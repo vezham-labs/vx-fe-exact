@@ -15,8 +15,8 @@ design system work can proceed once the reference tests are stable.
 Keep [the current example](./exact/README.md#how-todos-works-today) runnable without a backend.
 Save the Exact commit, toolchain versions, device list and test results with each
 reference build. Reuse the same add, trim, reject blank, complete, reopen, delete
-and remaining-count scenarios across implementations. Recheck this baseline
-after the [Todos folder migration](./exact/README.md#moving-the-todos-project).
+and remaining-count scenarios across implementations. Recheck the baseline after
+changes to the [native project configuration](./exact/README.md#native-project-configuration).
 
 ### 1. Centralize builds and verify physical devices
 
@@ -24,11 +24,11 @@ Start with a macOS worker. Build and sign Todos, pair a physical iPhone and then
 an iPad, and test each device separately. Edit the Contract view and the shared
 TypeScript count rule while connected. Record reload behavior and state retention.
 Add Android setup, build, test and launch targets alongside the
-[Apple targets](../../../apps-native/todos-native/package.json). Run the same Todo
+[Apple targets](../../../apps/todos-native/package.json). Run the same Todo
 test with stock Exact on an Android emulator and a physical Android phone.
 
 Check the actual Exact revision resolved by the
-[launcher](../../../apps-native/todos-native/exact.mjs) against the approved commit.
+[launcher](../../../apps/todos-native/exact.mjs) against the approved commit.
 Fail CI on a mismatch. Track patches separately and upstream generic fixes.
 
 **Exit when** clean workers reproduce the web and Apple baseline, the physical

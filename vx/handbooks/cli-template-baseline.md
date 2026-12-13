@@ -100,8 +100,7 @@ Link the domain package to the web app with pnpm's workspace protocol.
 
 For a standard product, use `exact new` under `apps/<product>-native` beside
 `apps/<product>` and `apps/<product>-e2e`. Apply `-native` once. Match the native
-project and package name to the folder basename. The existing Todos project
-still needs the [folder migration](./native/exact/README.md#moving-the-todos-project).
+project and package name to the folder basename. Follow the [Todos configuration](./native/exact/README.md#native-project-configuration).
 Point `typescript.sources` at the domain package's `src` folder and resolve its public name
 through the native app's own TypeScript config. Avoid copying the source or its dependencies.
 Keep platform builds opt-in with `build-mac`, `build-ios` and matching test targets.

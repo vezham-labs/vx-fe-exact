@@ -58,13 +58,12 @@ and keep the folder basename, Nx project name and app package name aligned.
 | Native       | `apps/<product>-native`      | `todos-native`   |
 | Shared logic | `packages/vx/<product>-core` | `@vx/todos-core` |
 
-**Existing checkout.** The [Todos native project](../../../apps-native/todos-native/package.json)
-still lives at `apps-native/todos-native`. The intended destination is
-`apps/todos-native`. Keep the Nx name `todos-native` through the
-[folder migration](./exact/README.md#moving-the-todos-project).
+The [native project](../../../apps/todos-native/package.json) lives at
+`apps/todos-native` alongside `apps/todos` and `apps/todos-e2e`. Follow the
+[Exact configuration](./exact/README.md#native-project-configuration) for
+generated files and source mapping.
 
-Use `pnpm nx run <project>:<target>` from the workspace root. Nx selects
-the project by name, so these commands stay the same after the move.
+Run `pnpm nx run <project>:<target>` from the workspace root.
 
 | Available today                     | Purpose                                   |
 | ----------------------------------- | ----------------------------------------- |
@@ -104,7 +103,7 @@ the reusable client package. Product apps follow the `-native` convention above.
 
 Reserve `app.vezham.native.go` for the Native Go bundle ID and
 `vezham-native-go://` for its development links. New products get their own
-`app.vezham.*` identities. The [Todos manifest](../../../apps-native/todos-native/app.json)
+`app.vezham.*` identities. The [Todos manifest](../../../apps/todos-native/app.json)
 still uses `com.vezham.todos`. Preserve existing IDs during generation and upgrades.
 
 ## Target architecture

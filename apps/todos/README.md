@@ -1,6 +1,6 @@
 # Todos
 
-[React web](src/pages/home/index.tsx) and [Exact Contract](../../apps-native/todos-native/app.contract)
+[React web](src/pages/home/index.tsx) and [Exact Contract](../todos-native/app.contract)
 use [the same TypeScript reducer](../../packages/vx/todos-core/src/index.ts). Add a task with Add
 or Enter, check or reopen it, or delete it. Each session has its own in-memory list.
 Reloading the page or restarting the native app starts a fresh list.
@@ -23,7 +23,7 @@ The [app stylesheet](src/app/global.css) loads workspace styles before [local CS
 
 The native launcher uses the sibling [Exact checkout](https://github.com/expo/exact) by path.
 For a different location, set `EXACT` to its absolute directory. The launcher records the
-checkout revision in [exact.mjs](../../apps-native/todos-native/exact.mjs).
+checkout revision in [exact.mjs](../todos-native/exact.mjs).
 Use Xcode and Bun 1.4.2. Run setup once for a new checkout.
 
 ```sh
