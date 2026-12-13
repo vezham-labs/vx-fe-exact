@@ -162,6 +162,10 @@ tsconfig.tsbuildinfo
 
 CHANGELOG.md
 
+# Vx metadata generates these pages on each Todos build
+apps/todos/public/404.html
+apps/todos/public/offline.html
+
 # Exact's generated files and local build artifacts
 apps*/*-native/.exact/
 apps*/*-native/target/

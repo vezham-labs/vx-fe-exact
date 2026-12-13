@@ -54,6 +54,11 @@ and TypeScript configuration.
   and targets. Follow the [Todos guide](../../../../apps/todos/README.md#tests)
   for core, web and native checks.
 
+When relocating a project, start with a fresh `target/` at its destination.
+Cargo dependency records include absolute paths. Exact rejects records from
+the old root and can reuse compatible crates from its machine cache. Keep
+generated outputs out of Git and rerun the native build and test targets.
+
 ## Native rendering
 
 Share Contract screens and the TypeScript client API across native platforms. Isolate
