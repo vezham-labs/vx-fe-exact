@@ -20,10 +20,10 @@ changes to the [native project configuration](./exact/README.md#native-project-c
 
 ### 1. Centralize builds and verify physical devices
 
-Follow the [iOS build guide](./ios-builds.md). Run the portable Todos suite on
-the second Mac's iPhone simulator before requesting internal TestFlight.
-The workflow and local test tools are implemented. A central run, second Mac
-pass and physical iPhone and iPad results still need to be recorded.
+The [local simulator rehearsal](./ios-builds.md#local-simulator-rehearsal)
+passed on the second Mac. Next, build the published revision with GitHub
+Actions and run its package on the same iPhone simulator. Use that result
+to request internal TestFlight. Verify the physical iPhone before the iPad.
 Test each device separately. Use a development build to edit the Contract
 view and shared TypeScript count rule. Record reload behavior and state retention.
 Add Android setup, build, test and launch targets alongside the

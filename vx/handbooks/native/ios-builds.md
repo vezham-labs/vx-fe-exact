@@ -14,6 +14,27 @@ Keep local packages private. Artifacts and logs in a public repository are
 accessible to readers. Never include customer data, credentials or private
 resources in that build.
 
+## Local simulator rehearsal
+
+On 13 December 2026 at 23:42:28 IST, the second Mac reported a pass on
+iPhone 18 Pro, iOS 27.2 Simulator, arm64. The portable runner completed
+all 40 steps and 19 assertions in the [Todos suite](../../../apps/todos-native/app.test.contract).
+The result matched the ZIP metadata, the development app's build receipt
+and a fresh compilation of the suite. This run covered only the iPhone
+simulator. The iPad and Duo simulators were untouched.
+
+| Evidence              | Value                                                              |
+| --------------------- | ------------------------------------------------------------------ |
+| Project and bundle    | `todos-native` · `com.vezham.todos`                                |
+| App revision          | `1ae90116f1c9771ac599a40450db08407a13882a`                         |
+| Exact revision        | `539a36b928b688ac3ec1ad776ac3521ba900d3c0`                         |
+| Toolchain             | Xcode 27.2, Swift 6.4.2, Rust 1.100.1                              |
+| Simulator ZIP SHA-256 | `026d4c71da6ef44d69a5dd8cce925fa67ab64f03c118166191dcf513a40eacb9` |
+| `passed.json` SHA-256 | `34eba78bfd616ba8f40e47edacbf31f3141806c2f329852c9f1bee3a847b5de6` |
+
+The local report has no GitHub run ID or attempt. Keep it as evidence
+of the rehearsal. Use a new result from the GitHub artifact for TestFlight.
+
 ## 1. Request a simulator build
 
 The [workflow](../../../.github/workflows/native-ios.yml) must already be on
