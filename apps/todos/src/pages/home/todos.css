@@ -1,0 +1,64 @@
+@layer components {
+  .todos {
+    width: min(100%, 38rem);
+    margin: clamp(2.5rem, 6vw, 6rem) auto;
+    padding-inline: 1.25rem;
+  }
+
+  .todos__header,
+  .todos__form,
+  .todos__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .todos__heading {
+    font-size: 2rem;
+    font-weight: 650;
+    letter-spacing: -0.07rem;
+  }
+
+  .todos__count,
+  .todos__empty {
+    color: var(--muted);
+    font-size: 0.9375rem;
+  }
+
+  .todos__count {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .todos__form {
+    margin-block: 1rem 1.5rem;
+  }
+
+  .todos__input {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .todos__row {
+    padding-block: 0.625rem;
+    border-bottom: 0.0625rem solid var(--separator);
+  }
+
+  .todos__checkbox {
+    min-width: 0;
+  }
+
+  .todos__title {
+    overflow-wrap: anywhere;
+  }
+
+  .todos__checkbox[data-selected] .todos__title {
+    color: var(--muted);
+    text-decoration: line-through;
+  }
+
+  .todos__delete {
+    flex-shrink: 0;
+    color: var(--danger);
+  }
+}

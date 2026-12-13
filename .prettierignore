@@ -161,6 +161,15 @@ tsconfig.tsbuildinfo
 # ============================================================================
 
 CHANGELOG.md
+
+# Exact's generated files and local build artifacts
+apps*/*-native/.exact/
+apps*/*-native/target/
+apps*/*-native/app.contract.d.ts
+apps*/*-native/exact.mjs
+apps*/*-native/AGENTS.md
+apps*/*-native/.vscode/tasks.json
+
 **/routeTree.gen.ts
 **/src/generated/**
 

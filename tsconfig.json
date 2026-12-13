@@ -7,6 +7,15 @@
   "references": [
     {
       "path": "./packages/vx/react"
+    },
+    {
+      "path": "./packages/vx/todos-core"
+    },
+    {
+      "path": "./apps/todos-e2e"
+    },
+    {
+      "path": "./apps/todos"
     }
   ],
   "compilerOptions": {

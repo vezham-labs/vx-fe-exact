@@ -1,0 +1,41 @@
+test "add, complete, reopen and delete todos"
+  expect text "count" == "0 items left"
+  expect tree has "empty"
+  type "new-todo" "   "
+  type "new-todo" key "Enter"
+  expect state listData.items == []
+  type "new-todo" "  Buy milk  "
+  tap "add"
+  clock data
+  expect text "new-todo" == ""
+  expect text "title-1" == "Buy milk"
+  expect tree missing "empty"
+  expect text "count" == "1 item left"
+  type "new-todo" "Walk the dog"
+  type "new-todo" key "Enter"
+  clock data
+  expect text "count" == "2 items left"
+  tap "toggle-1"
+  clock data
+  expect state listData.items.0.done == true
+  expect text "count" == "1 item left"
+  tap "toggle-1"
+  clock data
+  expect state listData.items.0.done == false
+  expect text "count" == "2 items left"
+  tap "toggle-1"
+  clock data
+  tap "remove-1"
+  clock data
+  expect tree missing "todo-1"
+  expect tree has "todo-2"
+  expect text "count" == "1 item left"
+  tap "remove-2"
+  clock data
+  expect text "count" == "0 items left"
+  expect tree has "empty"
+  type "new-todo" "Read a book"
+  tap "add"
+  clock data
+  expect text "title-3" == "Read a book"
+  expect text "count" == "1 item left"

@@ -22,7 +22,7 @@
           "sort-package-json \"package.json\" \"**/package.json\" \"!**/node_modules/**\" --quiet",
           "prettier . --write --log-level silent --cache --cache-strategy metadata",
           "eslint --cache --cache-strategy metadata",
-          "stylelint \"**/*.{css,module.css}\" --allow-empty-input --cache --cache-strategy metadata"
+          "stylelint \"**/*.{css,module.css}\" \"!**/.exact/**\" \"!apps*/*-native/target/**\" --allow-empty-input --cache --cache-strategy metadata"
         ],
         "parallel": true,
         "forwardAllArgs": false
@@ -33,7 +33,7 @@
       "options": {
         "commands": [
           "eslint --cache --cache-strategy metadata --fix",
-          "stylelint \"**/*.{css,module.css}\" --allow-empty-input --cache --cache-strategy metadata --fix"
+          "stylelint \"**/*.{css,module.css}\" \"!**/.exact/**\" \"!apps*/*-native/target/**\" --allow-empty-input --cache --cache-strategy metadata --fix"
         ],
         "// commands": ["sort-package-json", "prettier"],
         "parallel": false
@@ -176,7 +176,7 @@
           "sort-package-json \"package.json\" \"**/package.json\" \"!**/node_modules/**\"",
           "prettier . --write",
           "eslint",
-          "stylelint \"**/*.{css,module.css}\" --allow-empty-input"
+          "stylelint \"**/*.{css,module.css}\" \"!**/.exact/**\" \"!apps*/*-native/target/**\" --allow-empty-input"
         ],
         "parallel": false
       }
@@ -186,7 +186,7 @@
       "options": {
         "commands": [
           "prettier . --check --cache",
-          "stylelint \"**/*.{css,module.css}\" --allow-empty-input --cache --cache-strategy metadata",
+          "stylelint \"**/*.{css,module.css}\" \"!**/.exact/**\" \"!apps*/*-native/target/**\" --allow-empty-input --cache --cache-strategy metadata",
           "sort-package-json \"package.json\" \"**/package.json\" \"!**/node_modules/**\""
         ],
         "parallel": false

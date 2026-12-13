@@ -19,6 +19,10 @@ import wildcardBarrel from './vx/tools/eslint/wildcard-barrel.mjs'
 // import reactHooks from 'eslint-plugin-react-hooks'
 const ignores = [
   '**/dist',
+  '**/.exact',
+  'apps-native/*/target',
+  'apps-native/*/app.contract.d.ts',
+  'apps-native/*/exact.mjs',
   '**/.output',
   '**/out-tsc',
   '**/test-output',

@@ -1,0 +1,58 @@
+shape Todo
+  id: string
+  title: string
+  done: bool
+
+shape TodoList
+  items: Todo[]
+  remaining: number
+
+shape Change
+  count: number
+
+routes nav
+  home "/"
+
+component Todos
+  state draft = ""
+  resource listData = todos() as shape TodoList
+  mutation changed as shape Change queue refreshes listData
+  derive left = listData.remaining
+
+  action edit(value: string)
+    draft = value
+  action add
+    if draft.trim() != ""
+      send changed = addTodo(draft)
+      draft = ""
+  action toggle(id: string, done: bool)
+    send changed = setDone(id, done)
+  action remove(id: string)
+    send changed = removeTodo(id)
+  action follow(url: string)
+    nav = go(nav, url)
+
+  view
+    main testId="root" navigationKey=`${top(nav).id}` navigate=follow width="100%" height="100%"
+      for e in stack(nav) key=e.id
+        column navigationKey=`${e.id}` navigationScroll="content" position="absolute" inset=0
+          header display="flex" align-items="center" padding="8px 16px"
+            text "Todos" role="heading" aria-level=1 flex=1
+          list id="content" appearance="auto" listStyle="inset-grouped" flex=1 min-height=0
+            section
+              row gap=8 align-items="center"
+                input value=draft input=edit submit=add placeholder="What needs doing?" aria-label="New todo" testId="new-todo" flex=1 min-width=0
+                button press=add disabled=(draft.trim() == "") buttonStyle="filled" testId="add"
+                  text "Add"
+              footer
+                text `${left} ${left == 1 ? "item" : "items"} left` font-variant-numeric="tabular-nums" role="status" testId="count"
+            section
+              if listData.items.length == 0
+                row
+                  text "Your list is clear. Add a task to get started." color="-exact-secondary-label" testId="empty"
+              for t in listData.items key=t.id
+                row delete=remove(t.id) gap=12 align-items="center" testId=`todo-${t.id}`
+                  input type="checkbox" checked=t.done change=toggle(t.id) aria-label=t.title testId=`toggle-${t.id}`
+                  text t.title flex=1 min-width=0 text-decoration=(t.done ? "line-through" : "none") color=(t.done ? "-exact-secondary-label" : "-exact-label") testId=`title-${t.id}`
+                  button press=remove(t.id) destructive=true aria-label=`Delete ${t.title}` testId=`remove-${t.id}`
+                    text "Delete"

@@ -11,6 +11,10 @@
 
 # @vx/fe-kit
 
+### Todos
+
+[Run the React and Exact apps](apps/todos/README.md) or read the [shared TypeScript conventions](vx/handbooks/cli-template-baseline.md#products-with-a-react-site-and-an-exact-app).
+
 ### Getting Started
 
 See [guidelines](https://storybook.vezham.com/?path=/docs/guidelines-get-started--overview) to get started.

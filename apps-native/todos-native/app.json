@@ -1,0 +1,36 @@
+{
+  "host": {
+    "macos": {
+      "minimumOS": "14.0",
+      "window": {
+        "width": 900,
+        "height": 700
+      }
+    },
+    "ios": {
+      "minimumOS": "17.0",
+      "deviceFamily": ["iphone", "ipad"]
+    }
+  },
+  "deploy": {
+    "store": {
+      "macos": "0",
+      "ios": "0"
+    }
+  },
+  "$schema": ".exact/checkout/scripts/app.schema.json",
+  "name": "Vezham Todos",
+  "short_name": "Vezham Todos",
+  "id": "com.vezham.todos",
+  "start_url": "/",
+  "display": "standalone",
+  "app": {
+    "id": "com.vezham.todos",
+    "name": "Vezham Todos"
+  },
+  "typescript": {
+    "sources": {
+      "core": "../../packages/vx/todos-core/src"
+    }
+  }
+}

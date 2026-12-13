@@ -652,7 +652,19 @@ importers:
         specifier: 17.7.3
         version: 17.7.3
 
+  apps-native/todos-native: {}
+
+  apps/todos:
+    dependencies:
+      '@vx/todos-core':
+        specifier: workspace:*
+        version: link:../../packages/vx/todos-core
+
+  apps/todos-e2e: {}
+
   packages/vx/react: {}
+
+  packages/vx/todos-core: {}
 
 packages:
 

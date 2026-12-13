@@ -1,0 +1,3 @@
+apps-native/*/.exact/
+apps-native/*/target/
+apps-native/*/app.contract.d.ts

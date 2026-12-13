@@ -1,0 +1,52 @@
+# Todos
+
+[React web](src/pages/home/index.tsx) and [Exact Contract](../../apps-native/todos-native/app.contract)
+use [the same TypeScript reducer](../../packages/vx/todos-core/src/index.ts). Add a task with Add
+or Enter, check or reopen it, or delete it. Each session has its own in-memory list.
+Reloading the page or restarting the native app starts a fresh list.
+
+## Web
+
+Use Node 24 and the workspace's pnpm 12.14.0. Run these from the repository root.
+The build generates route and metadata files and uses production React for server rendering.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm nx run todos:build
+HOST=127.0.0.1 PORT=8767 NODE_ENV=production node apps/todos/.output/server/index.mjs
+```
+
+Open [the web app](http://127.0.0.1:8767). For development, use `pnpm nx run todos:dev`.
+The [app stylesheet](src/app/global.css) loads workspace styles before [local CSS](src/pages/home/todos.css).
+
+## macOS
+
+The native launcher uses the sibling [Exact checkout](https://github.com/expo/exact) by path.
+For a different location, set `EXACT` to its absolute directory. The launcher records the
+checkout revision in [exact.mjs](../../apps-native/todos-native/exact.mjs).
+Use Xcode and Bun 1.4.2. Run setup once for a new checkout.
+
+```sh
+bun ../exact/scripts/exact.mjs setup
+pnpm nx run todos-native:mac
+```
+
+Use `pnpm nx run todos-native:build-mac` for a build without launching.
+On a low-memory machine, set `CARGO_BUILD_JOBS=2` and `EXACT_SWIFT_JOBS=1` and run builds one at a time.
+
+## Tests
+
+Run after the web build. The browser check below reuses the local server above.
+
+```sh
+pnpm nx run @vx/todos-core:test
+pnpm nx run todos:test
+pnpm exec playwright install chromium --only-shell
+BASE_URL=http://127.0.0.1:8767 pnpm nx run todos-e2e:e2e --excludeTaskDependencies --skipNxCache --args=--project=chromium
+pnpm nx run todos-native:check-native
+pnpm nx run todos-native:test-mac
+```
+
+When an iPhone or iPad simulator is available, select it with `EXACT_SIM`.
+Run `pnpm nx run todos-native:test-ios` and `pnpm nx run todos-native:ios`.
+A successful `build-ios` checks compilation only.

@@ -1,0 +1,18 @@
+{
+  "name": "todos-native",
+  "private": true,
+  "scripts": {
+    "build-ios": "./exact.mjs ios --no-install",
+    "build-mac": "./exact.mjs mac",
+    "check-native": "./exact.mjs contract types app.contract -o app.contract.d.ts && tsc -p tsconfig.json --noEmit",
+    "ios": "./exact.mjs ios --run",
+    "mac": "./exact.mjs mac --run",
+    "test-ios": "./exact.mjs test ios",
+    "test-mac": "./exact.mjs test macos"
+  },
+  "nx": {
+    "tags": [
+      "category:app"
+    ]
+  }
+}
