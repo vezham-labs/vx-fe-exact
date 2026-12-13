@@ -20,10 +20,10 @@ changes to the [native project configuration](./exact/README.md#native-project-c
 
 ### 1. Centralize builds and verify physical devices
 
-The [local simulator rehearsal](./ios-builds.md#local-simulator-rehearsal)
-passed on the second Mac. Next, build the published revision with GitHub
-Actions and run its package on the same iPhone simulator. Use that result
-to request internal TestFlight. Verify the physical iPhone before the iPad.
+The second Mac passed the [local and GitHub simulator builds](./ios-builds.md#earlier-simulator-runs)
+under the previous bundle ID. Build `app.vezham.todos` from `timeline` and
+verify the GitHub artifact on the second Mac. Use the matching report to
+request internal TestFlight. Verify the physical iPhone before the iPad.
 Test each device separately. Use a development build to edit the Contract
 view and shared TypeScript count rule. Record reload behavior and state retention.
 Add Android setup, build, test and launch targets alongside the

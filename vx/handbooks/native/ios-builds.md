@@ -14,7 +14,11 @@ Keep local packages private. Artifacts and logs in a public repository are
 accessible to readers. Never include customer data, credentials or private
 resources in that build.
 
-## Local simulator rehearsal
+## Earlier simulator runs
+
+The local rehearsal below and [GitHub run 49169692652](https://github.com/vezham-labs/vx-fe-exact/actions/runs/49169692652)
+used the previous bundle ID. Keep both reports for reference. TestFlight
+requires a fresh Mac 2 pass for `app.vezham.todos` at the published commit.
 
 On 13 December 2026 at 23:42:28 IST, the second Mac reported a pass on
 iPhone 18 Pro, iOS 27.2 Simulator, arm64. The portable runner completed
@@ -25,15 +29,12 @@ simulator. The iPad and Duo simulators were untouched.
 
 | Evidence              | Value                                                              |
 | --------------------- | ------------------------------------------------------------------ |
-| Project and bundle    | `todos-native` · `com.vezham.todos`                                |
+| Project               | `todos-native`                                                     |
 | App revision          | `1ae90116f1c9771ac599a40450db08407a13882a`                         |
 | Exact revision        | `539a36b928b688ac3ec1ad776ac3521ba900d3c0`                         |
 | Toolchain             | Xcode 27.2, Swift 6.4.2, Rust 1.100.1                              |
 | Simulator ZIP SHA-256 | `026d4c71da6ef44d69a5dd8cce925fa67ab64f03c118166191dcf513a40eacb9` |
 | `passed.json` SHA-256 | `34eba78bfd616ba8f40e47edacbf31f3141806c2f329852c9f1bee3a847b5de6` |
-
-The local report has no GitHub run ID or attempt. Keep it as evidence
-of the rehearsal. Use a new result from the GitHub artifact for TestFlight.
 
 ## 1. Request a simulator build
 
@@ -69,9 +70,11 @@ same Xcode path. Keep the developer Macs out of the signing pool.
 ## 2. Test a downloaded app
 
 On Mac 2 use Node 24, full Xcode and an existing iOS 17 or newer iPhone
-simulator. Choose a dedicated simulator. Installation replaces the app with
-the same bundle ID. Run one device at a time. No workspace clone, Rust,
-Bun, pnpm, provisioning profile or additional runtime is required here.
+simulator. Choose a dedicated simulator. Installation replaces any existing
+`app.vezham.todos` on that simulator. An older build with a different ID
+can coexist under the same display name. Run one device at a time.
+No workspace clone, Rust, Bun, pnpm, provisioning profile or additional
+runtime is required here.
 
 Download the simulator artifact from the successful GitHub run. Extract the
 outer GitHub ZIP first, or use `gh run download "$RUN_ID" -D "$DEST"` with a
@@ -86,7 +89,9 @@ ditto -x -k todos-native.zip "$kit"
 xcrun simctl list devices available
 ```
 
-Select the dedicated iPhone's UDID from that list. In the same terminal run
+Confirm that `todos-native/build.json` in the extracted kit matches the
+GitHub run, attempt, commit and bundle ID `app.vezham.todos`. Select the
+dedicated iPhone's UDID from the list and run
 
 ```sh
 EXACT_SIM="$UDID" node "$kit/todos-native/simulator.mjs"
@@ -123,7 +128,7 @@ before changing the machine.
 > Use an available dedicated iPhone simulator. If simctl is blocked and
 > escalation is disabled, give me a read-only command to list devices in my
 > own Rex terminal. Wait for my output and confirmation of which simulator
-> can have com.vezham.todos replaced. Then give me the exact Rex command
+> can have `app.vezham.todos` replaced. Then give me the exact Rex command
 > with the confirmed UDID and absolute path to the extracted simulator.mjs.
 > Keep the directory available. Read passed.json after I run it and report
 > the device, runtime, revision, steps and assertions or the first failure.
@@ -131,7 +136,7 @@ before changing the machine.
 ## 3. Configure internal TestFlight
 
 Create the App Store Connect record and check that the team can provision
-the [manifest](../../../apps/todos-native/app.json) ID `com.vezham.todos`.
+the [manifest](../../../apps/todos-native/app.json) ID `app.vezham.todos`.
 Use a matching [App Store distribution profile](https://developer.apple.com/help/account/provisioning-profiles/create-an-app-store-provisioning-profile/).
 Confirm the provisional [app icon](../../../apps/todos-native/assets/todos.png)
 before the first upload. Register internal testers and enable automatic
@@ -144,7 +149,7 @@ The `ios-simulator` environment needs no Apple credentials.
 
 | Setting                                                       | Value                                                                                               |
 | ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| Variable `APPLE_BUNDLE_ID`                                    | The exact provisioned app ID                                                                        |
+| Variable `APPLE_BUNDLE_ID`                                    | `app.vezham.todos` for Todos                                                                        |
 | Variable `IOS_VERSION`                                        | Marketing version for the next upload                                                               |
 | Variable `IOS_TESTFLIGHT_ENABLED`                             | Set to `true` after configuring review and signing                                                  |
 | Secrets `IOS_P12_BASE64` and `IOS_P12_PASSWORD`               | Base64 of one Apple Distribution certificate with private key, and its export password              |

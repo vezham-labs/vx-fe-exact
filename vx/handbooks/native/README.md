@@ -115,7 +115,8 @@ the reusable client package. Product apps follow the `-native` convention above.
 Reserve `app.vezham.native.go` for the Native Go bundle ID and
 `vezham-native-go://` for its development links. New products get their own
 `app.vezham.*` identities. The [Todos manifest](../../../apps/todos-native/app.json)
-still uses `com.vezham.todos`. Preserve existing IDs during generation and upgrades.
+uses `app.vezham.todos` for both `id` and `app.id` on iOS and macOS.
+Preserve existing IDs during generation and upgrades.
 
 ## Target architecture
 

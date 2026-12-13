@@ -21,11 +21,11 @@
   "$schema": ".exact/checkout/scripts/app.schema.json",
   "name": "Vezham Todos",
   "short_name": "Vezham Todos",
-  "id": "com.vezham.todos",
+  "id": "app.vezham.todos",
   "start_url": "/",
   "display": "standalone",
   "app": {
-    "id": "com.vezham.todos",
+    "id": "app.vezham.todos",
     "name": "Vezham Todos"
   },
   "typescript": {
