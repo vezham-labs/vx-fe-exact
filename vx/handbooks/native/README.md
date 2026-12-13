@@ -1,0 +1,238 @@
+# Vezham Native
+
+Use [Todos](../../../apps/todos/README.md) as the reference for 50+ SaaS products
+in `vx-fe-exact`. Each product pairs a React website with a Vezham Native app
+and shares its TypeScript rules across both. Product teams release independently.
+The platform team maintains the runtime, CLI and build infrastructure.
+
+**Today** the [Todos reference](./exact/README.md#verification-baseline) runs in
+memory on web, macOS and Apple simulators. Native Go, remote mobile builds,
+shared native packages, Android support in Todos and the Go service are planned.
+
+| Guide                                                                       | What to look up                                               |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| [Windows and Linux](#desktop-platform-policy)                               | PWA coverage and the criteria for a native exception          |
+| [Project layout and Nx commands](#project-layout-and-nx-commands)           | Where a product lives and which targets work today            |
+| [Names](#names-and-identifiers) and [package ownership](#package-ownership) | Framework, tools, package names and app identities            |
+| [Exact integration](./exact/README.md)                                      | Todo files, verification results, Apple and Android rendering |
+| [Native Go](./native-go.md)                                                 | Proposed Nx preview target, QR pairing and switching projects |
+| [Centralized mobile builds](./mobile-builds.md)                             | What stays local, what needs a new binary and how to sign it  |
+| [Rollout](./rollout.md)                                                     | Implementation phases, exit criteria and release checks       |
+
+## Desktop platform policy
+
+**Use the React PWA first on Windows and Linux.** Every product supports the
+browser. Offer standalone installation where the browser supports it. Keep
+macOS on the Apple native path. Leave Windows and Linux native builds out of
+the default Vx Native CLI template, Native Go and the release matrix.
+
+Test keyboard navigation, accessibility, installation, relaunch, updates and
+network loss on the browsers each product supports. For offline workflows, test
+that edits survive a restart and synchronize after reconnecting. A manifest and
+offline page alone do not guarantee that behavior. [Todos](./exact/README.md#how-todos-works-today)
+still keeps its list in memory.
+
+A product team can request a native build for one OS when a required workflow
+fails in the PWA. Examples include unattended file synchronization, integration
+with a specific POS device or a managed desktop service. Document the failing
+scenario, customer need and browser tests. Pilot that workflow on the relevant
+[Exact host](https://github.com/expo/exact#readme), reuse the shared TypeScript
+rules and measure the result on real hardware.
+
+Approve the exception only for that product and OS when the pilot meets the
+requirement and the team owns packaging, signing, updates, accessibility tests
+and support. Keep other products on the PWA. Add shared desktop adapters only
+when another product needs the same integration.
+
+## Project layout and Nx commands
+
+For a standard product, put the web, E2E and native projects together in `apps/`.
+Follow the [application category rules](../application-categories.md#names-folders-and-repositories).
+The category determines the parent folder. Add `-native` once to the product name
+and keep the folder basename, Nx project name and app package name aligned.
+
+| Role         | Standard path                | Todos Nx project |
+| ------------ | ---------------------------- | ---------------- |
+| React web    | `apps/<product>`             | `todos`          |
+| Web E2E      | `apps/<product>-e2e`         | `todos-e2e`      |
+| Native       | `apps/<product>-native`      | `todos-native`   |
+| Shared logic | `packages/vx/<product>-core` | `@vx/todos-core` |
+
+**Existing checkout.** The [Todos native project](../../../apps-native/todos-native/package.json)
+still lives at `apps-native/todos-native`. The intended destination is
+`apps/todos-native`. Keep the Nx name `todos-native` through the
+[folder migration](./exact/README.md#moving-the-todos-project).
+
+Use `pnpm nx run <project>:<target>` from the workspace root. Nx selects
+the project by name, so these commands stay the same after the move.
+
+| Available today                     | Purpose                                   |
+| ----------------------------------- | ----------------------------------------- |
+| `pnpm nx run todos:dev`             | Start the React site                      |
+| `pnpm nx run todos-native:mac`      | Run the local macOS app                   |
+| `pnpm nx run todos-native:ios`      | Run the iOS Simulator on a configured Mac |
+| `pnpm nx run todos-native:test-mac` | Run the Contract suite on macOS           |
+| `pnpm nx run todos-native:test-ios` | Run the Contract suite on the simulator   |
+| `pnpm nx run @vx/todos-core:test`   | Test the shared rules                     |
+
+The proposed [Native Go target](./native-go.md#nx-preview-target) adds
+`pnpm nx run todos-native:dev` for mobile previews. Keep `todos:dev` for web.
+Inspect the available targets with `pnpm nx show project todos-native --json`.
+
+## Names and identifiers
+
+Use **Vezham** for products and **Vx** for tooling. Capitalize **CLI** and
+use `@vx-cli/*` for CLI packages. These names follow the [brand guide](../brand.md).
+
+| Name                   | Purpose                                                          | Package or usage                                                                                  |
+| ---------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Vezham Native          | Framework for Apple and Android apps                             | Exact is the underlying engine.                                                                   |
+| Vezham Native UI       | Product-facing Contract components                               | `@vezham/native`                                                                                  |
+| Vezham Native SDK      | Versioned set of compatible APIs, bindings and tooling           | Publish the supported versions together.                                                          |
+| Vezham Native Go       | Internal mobile preview client                                   | Home screen label **Native Go**, internal project `native-go`, client package `@vezham/native-go` |
+| Vezham Native DevTools | Session logs, inspection and diagnostics                         | Access through the client and CLI.                                                                |
+| Vx CLI                 | Umbrella for developer tools                                     | `@vx-cli/*` used through Nx                                                                       |
+| Vx React CLI           | React web projects                                               | `@vx-cli/react`                                                                                   |
+| Vx Apple CLI           | Standalone SwiftUI and XcodeGen projects                         | `@vx-cli/apple`                                                                                   |
+| Vx Native CLI          | Shared Apple and Android projects, validation and build requests | `@vx-cli/native`                                                                                  |
+| Vx Dev CLI             | Shared session tooling behind Nx targets                         | `@vx-cli/dev`                                                                                     |
+
+As an [internal tool](../application-categories.md#category-order-and-purpose),
+Native Go belongs in `apps-internals/native-go` under the proposed layout.
+Use `native-go` as its Nx project name and reserve `@vezham/native-go` for
+the reusable client package. Product apps follow the `-native` convention above.
+
+Reserve `app.vezham.native.go` for the Native Go bundle ID and
+`vezham-native-go://` for its development links. New products get their own
+`app.vezham.*` identities. The [Todos manifest](../../../apps-native/todos-native/app.json)
+still uses `com.vezham.todos`. Preserve existing IDs during generation and upgrades.
+
+## Target architecture
+
+```text
+React page (web)                       Contract view (native)
+@vezham/react + local CSS              @vezham/native
+       |                                       |
+React hook and adapters                app.ts and adapters
+       |                                       |
+       +------- Shared client packages --------+
+                 |                         |
+        @vx/<product>-core          Typed API client
+        Pure TypeScript rules              |
+                                     HTTP / OpenAPI
+                                           |
+                                 Go service and storage
+```
+
+Both clients call the same pure functions. Each client owns its state, storage
+and network adapters. A Go service owns authorization, tenant isolation, durable
+writes and final validation. A product can ship local-only features without a service.
+
+React owns the website, including server rendering and hydration. Vezham Native
+uses Exact to render the native screens. Edit a product rule once in the shared package and test both
+clients. Each platform can present the rule differently.
+
+| Owner              | Owns                                                                           | Boundary                                                                                |
+| ------------------ | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| Product team       | Web routes, native screens, product rules, copy, tests                         | Keep UI imports and platform APIs out of the product core.                              |
+| Design system team | Vezham components, brand tokens, accessibility conventions                     | Share semantic names and behavior. Respect platform layout, typography and interaction. |
+| Platform team      | Generators, native integrations, Exact revision, build and test infrastructure | Solve platform issues once. Keep renderer changes out of product repositories.          |
+| Service team       | Go service, OpenAPI document, tenant rules, data migrations                    | Preserve compatibility with installed clients during upgrades.                          |
+
+## Package ownership
+
+Preserve [Vezham and Vx naming](../brand.md). Keep private product logic under
+`@vx/*` in this workspace. Develop reusable `@vezham/*` packages in the shared
+`vx-fe-pkgs` repository and consume their published interfaces here. Use the
+[CLI baseline](../cli-template-baseline.md#products-with-a-react-site-and-an-exact-app)
+for project layout and generation.
+
+### Starting another product
+
+Use `@vx-cli/react:app` for the React and TanStack site. Keep site metadata,
+navigation and hosting in `vx.app.yaml`, `vx.nav.yaml` and `vx.deploy.yaml`.
+Use `exact new` once at `apps/<product>-native`. Keep the native manifest in
+`app.json` and the shared rules in a private package.
+
+Keep `@vx-cli/apple:app` for standalone SwiftUI projects. The planned
+[Vx Native CLI generator](../cli-template-baseline.md#products-with-a-react-site-and-an-exact-app)
+will automate this layout after a second product validates it. Keep the Todo
+fixtures and the demo's bundle identifier out of generated products.
+
+### Web packages
+
+| Stable import          | Today                                                                                      | Long-term direction                                                           |
+| ---------------------- | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
+| `@vezham/react`        | Vezham's own implementations, including the app shell, navigation and workspace components | Keep Vezham responsible for product-facing behavior and composition.          |
+| `@vezham/react-v3`     | npm alias to `@heroui/react` v3                                                            | Repoint the same alias to Vezham's OSS React fork after compatibility checks. |
+| `@vezham/styles-v3`    | npm alias to `@heroui/styles` v3                                                           | Move to the matching Vezham OSS styles fork together with the React alias.    |
+| `@vezham/react-pro-v3` | npm alias to `@heroui-pro/react`                                                           | Retain licensed web use separately from the OSS forks.                        |
+
+[Root dependencies](../../../package.json) select the implementations. Preserve app imports
+when the aliases change. Test both forks together for component exports, peer dependencies,
+theme variables, focus behavior, server rendering and hydration.
+[Global CSS](../../../apps/todos/src/app/global.css) loads the [workspace styles](../../../packages/vx/styles/index.css)
+before app-local CSS. Keep product-specific styles in the app.
+
+### Native packages
+
+Use `@vezham/native` as the public component API and keep engine details behind
+`@vezham/exact`. The table describes the target packages. Todos currently uses
+Exact directly. No package below is required to run the reference app.
+
+| Package                                             | Responsibility                                                                                                                                    |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@vezham/native`                                    | Vezham Native UI, including `AppFrame`, `ActionsHeader`, `WorkspaceNavigation` and `EmptyState`. Start with Exact's built-in controls.            |
+| `@vezham/native-styles`                             | Native theme values and Forma generation from semantic tokens. Version styles with the components that use them.                                  |
+| `@vezham/exact`                                     | Internal integration with the pinned Exact engine, including plan loading and compatibility checks. Product screens import the public components. |
+| `@vezham/native-apple` and `@vezham/native-android` | Swift and Kotlin integrations for platform capabilities.                                                                                          |
+| `@vezham/native-go`                                 | Shared client code for the internal Native Go app. Product releases exclude the launcher and project switcher.                                    |
+
+Use [Contract package exports](https://exact.expo.dev/learn/contract-for-humans/files-indentation-and-literals)
+for reusable `.contract` components. A future product could write the following.
+
+```contract
+use EmptyState from "@vezham/native"
+```
+
+HeroUI Native and Pro inform design decisions. Author native components independently.
+Keep Pro source and assets out of reusable packages and OSS forks. See the
+[HeroUI Pro terms](https://heroui.pro/terms) and the team's applicable agreement.
+The default mobile stack excludes React Native and the Expo SDK. Exact supplies the
+native runtime.
+
+Share role names for brand accents, status colours, icons and content hierarchy.
+Use a shared token source (proposed `@vezham/tokens`) to generate web CSS and
+native `app.forma` values. Keep product overrides in each app. Let the OS choose
+system colours, text scaling, focus, motion, safe areas and control metrics.
+
+## Client and service contracts
+
+TypeScript remains the default across React and Exact. Keep product rules portable
+between the browser and Hermes. Inject network and storage adapters at the app
+boundary. Keep service credentials and privileged decisions on the server.
+
+For the proposed connected version of Todos, use this workflow.
+
+1. The Go service publishes one versioned OpenAPI document. Generate TypeScript
+   request and response types and client methods from it. Keep generated files
+   separate from handwritten adapters. Reuse the same document
+   for [Vx API documentation](../vx-config.md#openapi). Reject stale generated output in CI.
+2. A client dispatches `check` locally and sends the intended value, task ID,
+   operation ID and known revision. The service checks tenant membership, permission
+   and revision before writing. It returns the stored task and new revision.
+   Other devices fetch changes when they reconnect or refresh.
+3. Persist pending changes across restarts. Retry with the same operation ID so
+   the server can deduplicate writes.
+   Resolve a stale revision by fetching the current task and offering a retry.
+   Revert rejected changes and surface the reason. Keep cached data scoped to the
+   signed-in workspace and clear it on sign-out.
+
+**Use Rust for measured bottlenecks.** Profile a representative workload first.
+For expensive search, parsing or calculation, compare a TypeScript baseline with
+a small Rust implementation. Include startup, memory, web download size, binding
+overhead and build time. Require a measured gain against a stated product budget,
+matching output tests and a reviewer who can maintain the code. Keep a TypeScript
+fallback during rollout. Exact can [mix Rust and TypeScript data sources](https://exact.expo.dev/docs/reference/developer/rust-data-sources).
+A React consumer needs separate WebAssembly bindings. This policy covers application
+logic. Exact's existing Rust runtime is part of the platform.

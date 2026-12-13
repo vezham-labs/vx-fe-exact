@@ -80,6 +80,47 @@ runtime dependency.
 - Use `V_RELEASE_CHANNEL` (`canary`, `beta`, or `stable`) as the only release-channel
   input in app templates. It defaults to `stable`; compare the channel directly for conditional behavior.
 
+## Products with a React site and an Exact app
+
+See [Vezham Native](./native/README.md) for project layout and package ownership,
+the [Exact reference](./native/exact/README.md) for verified behavior and
+the [rollout](./native/rollout.md) for the implementation plan across 50+ products.
+
+The [Todos example](../../apps/todos/README.md) uses a private TypeScript package for one product's rules.
+Keep that package free of React, platform APIs, build-time environment reads and mutable singletons.
+The web page owns its reducer state. The Exact data module owns its session state.
+Use adapters for storage or networking. Sharing code does not synchronize data between clients.
+
+Generate the web project with `@vx-cli/react:app`. Keep its route and metadata configuration local.
+The app stylesheet imports the workspace foundation and then the page's CSS.
+Keep `@vezham/react` for Vezham's own components. Import the React and style
+primitives through `@vezham/react-v3` and `@vezham/styles-v3` so the workspace
+can switch both aliases from HeroUI to Vezham's OSS forks without editing apps.
+Link the domain package to the web app with pnpm's workspace protocol.
+
+For a standard product, use `exact new` under `apps/<product>-native` beside
+`apps/<product>` and `apps/<product>-e2e`. Apply `-native` once. Match the native
+project and package name to the folder basename. The existing Todos project
+still needs the [folder migration](./native/exact/README.md#moving-the-todos-project).
+Point `typescript.sources` at the domain package's `src` folder and resolve its public name
+through the native app's own TypeScript config. Avoid copying the source or its dependencies.
+Keep platform builds opt-in with `build-mac`, `build-ios` and matching test targets.
+
+Keep `@vx-cli/apple:app` for standalone SwiftUI and XcodeGen projects.
+**Vx Native CLI** (`@vx-cli/native`) will own shared Apple and Android projects.
+Until its proposed `@vx-cli/native:app` generator ships, use `exact new`.
+After a second product validates the layout, delegate creation to Exact and
+wire one manifest, the shared core, native capabilities and opt-in Nx targets.
+Select the toolchain centrally. Generate a unique `app.vezham.*` ID for a new
+product and preserve existing identities and product-owned files on a rerun.
+
+Generated screens will use `@vezham/native` for Vezham Native UI. Keep the
+`@vezham/exact` engine adapter behind that API. Use Nx for all project commands.
+Keep `pnpm nx run <product>:dev` for web. The proposed [Native Go target](./native/native-go.md#nx-preview-target)
+will use `pnpm nx run <product>-native:dev` for mobile previews. Vx Native CLI
+registers the target and uses `@vx-cli/dev` for sessions. Keep mobile SDKs
+and signing credentials off the default web and macOS setup path.
+
 ## Demo and School OS baselines
 
 Both `apps/demo` and `apps/school-os` are CLI app template reference applications.
