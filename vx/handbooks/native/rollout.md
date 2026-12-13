@@ -113,7 +113,7 @@ Run the platform checks with a release build on representative hardware.
 
 Once the second team has validated the layout, implement the proposed
 [`@vx-cli/native:app` generator](../cli-template-baseline.md#products-with-a-react-site-and-an-exact-app).
-Delegate to `exact new` at `apps/<product>-native`, connect the product core
+Delegate to `exact new` at `apps/<product>-native`, connect the product package
 and generate the native manifest and opt-in Nx targets. Test the shared preview and a dedicated signed build.
 
 **Exit when** another team can generate, test and release a clean project without
@@ -149,7 +149,7 @@ clients migrate.
   stays isolated.
 - **Every client change.** Run affected Nx tests, type checks and lint. Build the
   web app and exercise browser interactions. Drive changed native workflows with
-  the Contract suite on each affected host. A shared core change affects both clients.
+  the Contract suite on each affected host. A change to `@vx/<product>` affects both clients.
 - **Every UI or SDK upgrade.** Compare screenshots and real interaction on iPhone,
   iPad, Duo, Mac and Android. Check compact and expanded layouts, large text,
   contrast, reduced motion, keyboard access and screen readers. Include the oldest

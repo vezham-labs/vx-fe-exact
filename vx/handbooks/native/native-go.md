@@ -46,7 +46,7 @@ Keep compilation and signing on the [central workers](./mobile-builds.md).
 1. **Select.** Nx selects the native project. The target resolves the developer,
    manifest, shared sources and SDK requirements. Send the selected revision
    and incremental edits to a private remote workspace. For Todos, include
-   changes to `@vx/todos-core`. Exclude secrets, build outputs and unrelated apps.
+   changes to `@vx/todos`. Exclude secrets, build outputs and unrelated apps.
 2. **Pair.** The server returns a short-lived, single-use pairing code. Scan it
    in Native Go, sign in, check the project and environment, and confirm. Validate
    project access on the server. Treat the QR code and deep link as invitations.

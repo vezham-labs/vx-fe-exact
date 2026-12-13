@@ -1,7 +1,7 @@
 # Todos
 
 [React web](src/pages/home/index.tsx) and [Exact Contract](../todos-native/app.contract)
-use [the same TypeScript reducer](../../packages/vx/todos-core/src/index.ts). Add a task with Add
+share the [`@vx/todos` reducer](../../packages/vx/products/todos/src/index.ts). Add a task with Add
 or Enter, check or reopen it, or delete it. Each session has its own in-memory list.
 Reloading the page or restarting the native app starts a fresh list.
 
@@ -39,7 +39,7 @@ On a low-memory machine, set `CARGO_BUILD_JOBS=2` and `EXACT_SWIFT_JOBS=1` and r
 Run after the web build. The browser check below reuses the local server above.
 
 ```sh
-pnpm nx run @vx/todos-core:test
+pnpm nx run @vx/todos:test
 pnpm nx run todos:test
 pnpm exec playwright install chromium --only-shell
 BASE_URL=http://127.0.0.1:8767 pnpm nx run todos-e2e:e2e --excludeTaskDependencies --skipNxCache --args=--project=chromium

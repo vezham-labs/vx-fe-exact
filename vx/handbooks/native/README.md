@@ -51,12 +51,19 @@ Follow the [application category rules](../application-categories.md#names-folde
 The category determines the parent folder. Add `-native` once to the product name
 and keep the folder basename, Nx project name and app package name aligned.
 
-| Role         | Standard path                | Todos Nx project |
-| ------------ | ---------------------------- | ---------------- |
-| React web    | `apps/<product>`             | `todos`          |
-| Web E2E      | `apps/<product>-e2e`         | `todos-e2e`      |
-| Native       | `apps/<product>-native`      | `todos-native`   |
-| Shared logic | `packages/vx/<product>-core` | `@vx/todos-core` |
+| Role         | Standard path                    | Todos Nx project |
+| ------------ | -------------------------------- | ---------------- |
+| React web    | `apps/<product>`                 | `todos`          |
+| Web E2E      | `apps/<product>-e2e`             | `todos-e2e`      |
+| Native       | `apps/<product>-native`          | `todos-native`   |
+| Shared logic | `packages/vx/products/<product>` | `@vx/todos`      |
+
+The [workspace glob](../../../pnpm-workspace.yaml) includes
+`packages/vx/products/*`. Give each product a private `@vx/<product>` package
+with a TypeScript entry point at `src/index.ts`. In Nx, `todos` names the
+React app and [`@vx/todos`](../../../packages/vx/products/todos/package.json) names the
+rules shared across its web and native clients. Reserve `packages/vx/core/`
+for infrastructure shared across products.
 
 The [native project](../../../apps/todos-native/package.json) lives at
 `apps/todos-native` alongside `apps/todos` and `apps/todos-e2e`. Follow the
@@ -76,7 +83,7 @@ Run `pnpm nx run <project>:<target>` from the workspace root.
 | `pnpm nx run todos-native:build-ios-ci`      | Request a GitHub simulator build                           |
 | `pnpm nx run todos-native:test-ios-artifact` | Test the matching extracted package on Mac 2               |
 | `pnpm nx run todos-native:distribute-ios`    | Request internal TestFlight after an iPhone simulator pass |
-| `pnpm nx run @vx/todos-core:test`            | Test the shared rules                                      |
+| `pnpm nx run @vx/todos:test`                 | Test the shared rules                                      |
 
 The proposed [Native Go target](./native-go.md#nx-preview-target) adds
 `pnpm nx run todos-native:dev` for mobile previews. Keep `todos:dev` for web.
@@ -120,7 +127,7 @@ React hook and adapters                app.ts and adapters
        |                                       |
        +------- Shared client packages --------+
                  |                         |
-        @vx/<product>-core          Typed API client
+           @vx/<product>            Typed API client
         Pure TypeScript rules              |
                                      HTTP / OpenAPI
                                            |
@@ -137,7 +144,7 @@ clients. Each platform can present the rule differently.
 
 | Owner              | Owns                                                                           | Boundary                                                                                |
 | ------------------ | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
-| Product team       | Web routes, native screens, product rules, copy, tests                         | Keep UI imports and platform APIs out of the product core.                              |
+| Product team       | Web routes, native screens, product rules, copy, tests                         | Keep UI imports and platform APIs out of the product package.                           |
 | Design system team | Vezham components, brand tokens, accessibility conventions                     | Share semantic names and behavior. Respect platform layout, typography and interaction. |
 | Platform team      | Generators, native integrations, Exact revision, build and test infrastructure | Solve platform issues once. Keep renderer changes out of product repositories.          |
 | Service team       | Go service, OpenAPI document, tenant rules, data migrations                    | Preserve compatibility with installed clients during upgrades.                          |
@@ -155,7 +162,7 @@ for project layout and generation.
 Use `@vx-cli/react:app` for the React and TanStack site. Keep site metadata,
 navigation and hosting in `vx.app.yaml`, `vx.nav.yaml` and `vx.deploy.yaml`.
 Use `exact new` once at `apps/<product>-native`. Keep the native manifest in
-`app.json` and the shared rules in a private package.
+`app.json` and the shared rules in `packages/vx/products/<product>`.
 
 Keep `@vx-cli/apple:app` for standalone SwiftUI projects. The planned
 [Vx Native CLI generator](../cli-template-baseline.md#products-with-a-react-site-and-an-exact-app)

@@ -6,17 +6,17 @@ the same behavior checks to evaluate an engine or renderer change.
 
 ## How Todos works today
 
-| Responsibility           | Files                                                                                                                                                                                       | How it works                                                                                                                        |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| Shared rules             | [Reducer](../../../../packages/vx/todos-core/src/index.ts) and [tests](../../../../packages/vx/todos-core/__tests__/todos.test.ts)                                                          | `createList`, `updateList` and `remaining` define the list. Trim titles, ignore blanks and address duplicates by stable ID.         |
-| React web                | [Root](../../../../apps/todos/src/routes/__root.tsx), [page](../../../../apps/todos/src/pages/home/index.tsx) and [CSS](../../../../apps/todos/src/pages/home/todos.css)                    | `AppFrame` provides the shell. The page uses `useReducer` and imports the core through [pnpm](../../../../apps/todos/package.json). |
-| Exact native             | [View](../../../../apps/todos-native/app.contract) and [data module](../../../../apps/todos-native/app.ts)                                                                                  | Contract holds draft text and binds the controls. `app.ts` owns the session list and maps actions to the same reducer.              |
-| Native source resolution | [Manifest](../../../../apps/todos-native/app.json) and [TypeScript config](../../../../apps/todos-native/tsconfig.json)                                                                     | `typescript.sources` includes the core source. The TypeScript path resolves `@vx/todos-core` to that same source.                   |
-| Behavior checks          | [React tests](../../../../apps/todos/__tests__/app.test.tsx), [Playwright](../../../../apps/todos-e2e/src/app.test.ts) and [Contract test](../../../../apps/todos-native/app.test.contract) | Run browser interactions in Playwright and drive native controls with Exact's agent.                                                |
+| Responsibility           | Files                                                                                                                                                                                       | How it works                                                                                                                           |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Shared rules             | [Reducer](../../../../packages/vx/products/todos/src/index.ts) and [tests](../../../../packages/vx/products/todos/__tests__/todos.test.ts)                                                  | `createList`, `updateList` and `remaining` define the list. Trim titles, ignore blanks and address duplicates by stable ID.            |
+| React web                | [Root](../../../../apps/todos/src/routes/__root.tsx), [page](../../../../apps/todos/src/pages/home/index.tsx) and [CSS](../../../../apps/todos/src/pages/home/todos.css)                    | `AppFrame` provides the shell. The page uses `useReducer` and imports `@vx/todos` through [pnpm](../../../../apps/todos/package.json). |
+| Exact native             | [View](../../../../apps/todos-native/app.contract) and [data module](../../../../apps/todos-native/app.ts)                                                                                  | Contract holds draft text and binds the controls. `app.ts` owns the session list and maps actions to the same reducer.                 |
+| Native source resolution | [Manifest](../../../../apps/todos-native/app.json) and [TypeScript config](../../../../apps/todos-native/tsconfig.json)                                                                     | `typescript.sources` includes the product source. The TypeScript path resolves `@vx/todos` to that same source.                        |
+| Behavior checks          | [React tests](../../../../apps/todos/__tests__/app.test.tsx), [Playwright](../../../../apps/todos-e2e/src/app.test.ts) and [Contract test](../../../../apps/todos-native/app.test.contract) | Run browser interactions in Playwright and drive native controls with Exact's agent.                                                   |
 
 **Trace one change.** Checking a task dispatches `check` in React. Contract calls
 `setDone`, which sends the same action to `updateList` in `app.ts`. Both views read
-the count from `remaining`. A new rule belongs in the core with a unit test,
+the count from `remaining`. A new rule belongs in `@vx/todos` with a unit test,
 followed by tests of the user action in each view.
 
 The lists live in separate sessions. A page refresh or a fresh app launch clears the list.
@@ -25,7 +25,7 @@ storage, retry handling and a policy for conflicting edits.
 
 ### Verification baseline
 
-The reference run passed the core and React tests, the production web build,
+The reference run passed the product and React tests, the production web build,
 three Chromium tests and the same Contract test on macOS, iPhone 18 Pro Simulator
 and iPad (A16) Simulator. Both simulators used a longer driver connection timeout.
 Run simulators one at a time on constrained machines. See the [run guide](../../../../apps/todos/README.md#tests)
@@ -40,8 +40,10 @@ remain unverified. Keep this distinction when evaluating the next product.
 [standard layout](../README.md#project-layout-and-nx-commands). The existing
 [workspace glob](../../../../pnpm-workspace.yaml) includes `apps/*`.
 Keep the app name, Nx project and lockfile importer aligned with the directory.
-Resolve the shared core from `../../packages/vx/todos-core/src` in the manifest
-and TypeScript configuration.
+Resolve `@vx/todos` from `../../packages/vx/products/todos/src` in the native
+TypeScript configuration. The manifest's `typescript.sources.core` includes
+the same directory when Exact bundles the app. This keeps the native worker
+independent of the web app's pnpm installation.
 
 - [Nx](../../../../nx.json) skips the Exact app's TypeScript config during
   target inference. Run `pnpm nx run todos-native:check-native` to regenerate
@@ -52,7 +54,7 @@ and TypeScript configuration.
   skip the generated launcher.
 - Use `pnpm nx show project todos-native --json` to inspect the resolved root
   and targets. Follow the [Todos guide](../../../../apps/todos/README.md#tests)
-  for core, web and native checks.
+  for product, web and native checks.
 
 When relocating a project, start with a fresh `target/` at its destination.
 Cargo dependency records include absolute paths. Exact rejects records from
