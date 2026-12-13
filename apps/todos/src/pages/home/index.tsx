@@ -2,7 +2,7 @@ import { useReducer, useState } from 'react'
 
 import { Button, Checkbox, Input } from '@vezham/react-v3'
 
-import { createList, remaining, updateList } from '@vx/todos-core'
+import { createList, remaining, updateList } from '@vx/todos'
 
 const TodosPage = () => {
   const [list, dispatch] = useReducer(updateList, undefined, createList)

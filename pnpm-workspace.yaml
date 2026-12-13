@@ -1,6 +1,7 @@
 packages:
   - 'packages/*'
   - 'packages/*/*'
+  - 'packages/vx/products/*'
   - '!packages/vx/styles'
   - 'apps/*'
   - 'apps-*/*'

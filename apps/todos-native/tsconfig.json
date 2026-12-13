@@ -8,13 +8,13 @@
     "noEmit": true,
     "skipLibCheck": true,
     "paths": {
-      "@vx/todos-core": ["../../packages/vx/todos-core/src/index.ts"]
+      "@vx/todos": ["../../packages/vx/products/todos/src/index.ts"]
     }
   },
   "files": ["app.ts"],
   "references": [
     {
-      "path": "../../packages/vx/todos-core"
+      "path": "../../packages/vx/products/todos"
     }
   ]
 }

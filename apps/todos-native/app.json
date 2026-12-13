@@ -30,7 +30,7 @@
   },
   "typescript": {
     "sources": {
-      "core": "../../packages/vx/todos-core/src"
+      "core": "../../packages/vx/products/todos/src"
     }
   },
   "icons": [

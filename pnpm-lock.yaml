@@ -654,17 +654,17 @@ importers:
 
   apps/todos:
     dependencies:
-      '@vx/todos-core':
+      '@vx/todos':
         specifier: workspace:*
-        version: link:../../packages/vx/todos-core
+        version: link:../../packages/vx/products/todos
 
   apps/todos-e2e: {}
 
   apps/todos-native: {}
 
-  packages/vx/react: {}
+  packages/vx/products/todos: {}
 
-  packages/vx/todos-core: {}
+  packages/vx/react: {}
 
 packages:
 

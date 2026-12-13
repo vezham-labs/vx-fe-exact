@@ -9,7 +9,7 @@
       "path": "./packages/vx/react"
     },
     {
-      "path": "./packages/vx/todos-core"
+      "path": "./packages/vx/products/todos"
     },
     {
       "path": "./apps/todos-e2e"

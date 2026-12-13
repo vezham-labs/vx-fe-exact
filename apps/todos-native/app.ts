@@ -1,9 +1,4 @@
-import {
-  type TodoAction,
-  createList,
-  remaining,
-  updateList
-} from '@vx/todos-core'
+import { type TodoAction, createList, remaining, updateList } from '@vx/todos'
 
 import type { Answer, Sources } from './app.contract.d.ts'
 

@@ -45,7 +45,7 @@
   "include": ["src/**/*.js", "src/**/*.jsx", "src/**/*.ts", "src/**/*.tsx"],
   "references": [
     {
-      "path": "../../packages/vx/todos-core/tsconfig.lib.json"
+      "path": "../../packages/vx/products/todos/tsconfig.lib.json"
     }
   ]
 }
