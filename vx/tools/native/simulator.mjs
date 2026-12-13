@@ -1,6 +1,7 @@
 // vx-bot/NOTE: The worker compiles the suite so the test Mac only needs Node and Xcode.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { once } from 'node:events'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { connect } from 'node:net'
@@ -134,11 +135,22 @@ const socketAt = async path => {
   throw new Error('Simulator app never opened its Exact agent socket')
 }
 
+export const fingerprint = directory =>
+  createHash('sha256')
+    .update(readFileSync(join(directory, 'Simulator.app', 'receipt.json')))
+    .update(readFileSync(join(directory, 'suite.json')))
+    .digest('hex')
+
 export const verify = async directory => {
   const root = resolve(directory)
   const meta = json(join(root, 'build.json'))
   rmSync(join(root, 'passed.json'), { force: true })
   const bundle = join(root, 'Simulator.app')
+  assert.equal(
+    fingerprint(root),
+    meta.fingerprint,
+    'Simulator app or test changed'
+  )
   const info = JSON.parse(
     run('plutil', ['-convert', 'json', '-o', '-', join(bundle, 'Info.plist')])
   )
@@ -179,7 +191,7 @@ export const verify = async directory => {
     const results = await drive(json(join(root, 'suite.json')), socket, socket)
     const report = {
       ...meta,
-      name,
+      deviceType: device.deviceTypeIdentifier,
       runtime,
       arch,
       ...results,

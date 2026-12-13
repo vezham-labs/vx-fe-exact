@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import {
+  appendFileSync,
   copyFileSync,
   mkdirSync,
   mkdtempSync,
@@ -12,6 +13,8 @@ import {
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+
+import { fingerprint } from './simulator.mjs'
 
 const [project, appPath, suitePath, output] = process.argv.slice(2)
 const app = resolve(appPath)
@@ -59,6 +62,12 @@ try {
     fileURLToPath(new URL('./simulator.mjs', import.meta.url)),
     join(kit, 'simulator.mjs')
   )
+  meta.fingerprint = fingerprint(kit)
+  if (process.env.GITHUB_OUTPUT)
+    appendFileSync(
+      process.env.GITHUB_OUTPUT,
+      'fingerprint=' + meta.fingerprint + '\n'
+    )
   writeFileSync(join(kit, 'build.json'), JSON.stringify(meta, null, 2) + '\n')
   mkdirSync(output, { recursive: true })
   const zip = resolve(output, project + '.zip')

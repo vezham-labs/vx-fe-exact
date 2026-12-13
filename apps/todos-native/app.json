@@ -32,5 +32,12 @@
     "sources": {
       "core": "../../packages/vx/todos-core/src"
     }
-  }
+  },
+  "icons": [
+    {
+      "src": "assets/todos.png",
+      "sizes": "1024x1024",
+      "type": "image/png"
+    }
+  ]
 }

@@ -3,16 +3,34 @@
   "private": true,
   "scripts": {
     "build-ios": "./exact.mjs ios --no-install",
+    "build-ios-ci": "node ../../vx/tools/native/ios.mjs simulator",
     "build-mac": "./exact.mjs mac",
     "check-native": "./exact.mjs contract types app.contract -o app.contract.d.ts && tsc -p tsconfig.json --noEmit",
+    "distribute-ios": "node ../../vx/tools/native/ios.mjs testflight",
     "ios": "./exact.mjs ios --run",
     "mac": "./exact.mjs mac --run",
     "test-ios": "./exact.mjs test ios",
+    "test-ios-artifact": "node ../../vx/tools/native/ios.mjs test",
+    "test-ios-tools": "node --test ../../vx/tools/native/*.test.mjs",
     "test-mac": "./exact.mjs test macos"
   },
   "nx": {
     "tags": [
       "category:app"
-    ]
+    ],
+    "targets": {
+      "build-ios-ci": {
+        "cache": false
+      },
+      "test-ios-artifact": {
+        "cache": false
+      },
+      "distribute-ios": {
+        "cache": false
+      },
+      "test-ios-tools": {
+        "cache": false
+      }
+    }
   }
 }
