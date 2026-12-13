@@ -1,7 +1,9 @@
 # Centralized mobile builds
 
-The [Native Go preview target](./native-go.md#nx-preview-target) and the build
-service below are planned. See the [rollout](./rollout.md) for acceptance tests.
+Start with [GitHub Actions, the second Mac and TestFlight](./ios-builds.md).
+This first workflow builds an app for one product. The shared build queue
+and [Native Go preview target](./native-go.md#nx-preview-target) below are
+planned. See the [rollout](./rollout.md) for acceptance tests.
 
 ```text
 Developer Mac                         Central infrastructure
@@ -16,9 +18,10 @@ Developer Mac                         Central infrastructure
                                        └─ Release jobs ───► Isolated signing ─► Product builds
 ```
 
-Keep web and macOS builds available locally, including the tools needed for
-macOS. Host mobile SDKs, signing, simulator runtimes, emulators and mobile
-build caches centrally. The goal is to use a physical device without a local
+Keep web and macOS builds available locally. During Phase 1 the second
+Mac temporarily runs an existing simulator. Keep mobile compilation, signing
+and build caches on workers. Move simulator and emulator coverage there as
+capacity becomes available. The goal is to use a physical device without a local
 mobile build or simulator installation. A remote preview still needs a reachable service.
 
 | Change                                                              | Work on the server                                             | Device action                                |

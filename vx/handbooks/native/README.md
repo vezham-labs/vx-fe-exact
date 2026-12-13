@@ -6,8 +6,8 @@ and shares its TypeScript rules across both. Product teams release independently
 The platform team maintains the runtime, CLI and build infrastructure.
 
 **Today** the [Todos reference](./exact/README.md#verification-baseline) runs in
-memory on web, macOS and Apple simulators. Native Go, remote mobile builds,
-shared native packages, Android support in Todos and the Go service are planned.
+memory on web, macOS and Apple simulators. The [iOS workflow](./ios-builds.md) and Nx targets are ready for a first centralized run.
+Native Go, shared native packages, Android support in Todos and the Go service are planned.
 
 | Guide                                                                       | What to look up                                               |
 | --------------------------------------------------------------------------- | ------------------------------------------------------------- |
@@ -65,14 +65,18 @@ generated files and source mapping.
 
 Run `pnpm nx run <project>:<target>` from the workspace root.
 
-| Available today                     | Purpose                                   |
-| ----------------------------------- | ----------------------------------------- |
-| `pnpm nx run todos:dev`             | Start the React site                      |
-| `pnpm nx run todos-native:mac`      | Run the local macOS app                   |
-| `pnpm nx run todos-native:ios`      | Run the iOS Simulator on a configured Mac |
-| `pnpm nx run todos-native:test-mac` | Run the Contract suite on macOS           |
-| `pnpm nx run todos-native:test-ios` | Run the Contract suite on the simulator   |
-| `pnpm nx run @vx/todos-core:test`   | Test the shared rules                     |
+| Available today                              | Purpose                                                    |
+| -------------------------------------------- | ---------------------------------------------------------- |
+| `pnpm nx run todos:dev`                      | Start the React site                                       |
+| `pnpm nx run todos-native:mac`               | Run the local macOS app                                    |
+| `pnpm nx run todos-native:ios`               | Run the iOS Simulator on a configured Mac                  |
+| `pnpm nx run todos-native:test-mac`          | Run the Contract suite on macOS                            |
+| `pnpm nx run todos-native:test-ios`          | Run the Contract suite on the simulator                    |
+| `pnpm nx run todos-native:test-ios-tools`    | Check the portable runner and release rules                |
+| `pnpm nx run todos-native:build-ios-ci`      | Request a GitHub simulator build                           |
+| `pnpm nx run todos-native:test-ios-artifact` | Test the matching extracted package on Mac 2               |
+| `pnpm nx run todos-native:distribute-ios`    | Request internal TestFlight after an iPhone simulator pass |
+| `pnpm nx run @vx/todos-core:test`            | Test the shared rules                                      |
 
 The proposed [Native Go target](./native-go.md#nx-preview-target) adds
 `pnpm nx run todos-native:dev` for mobile previews. Keep `todos:dev` for web.

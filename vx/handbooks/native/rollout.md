@@ -6,7 +6,7 @@
 
 ## Implementation phases
 
-Only phase 0 has recorded results. The platform team owns the client, CLI and
+Phase 0 has a verified baseline. Phase 1 is in progress. The platform team owns the client, CLI and
 workers. Product teams own their tests and release decisions. The service and
 design system work can proceed once the reference tests are stable.
 
@@ -20,9 +20,12 @@ changes to the [native project configuration](./exact/README.md#native-project-c
 
 ### 1. Centralize builds and verify physical devices
 
-Start with a macOS worker. Build and sign Todos, pair a physical iPhone and then
-an iPad, and test each device separately. Edit the Contract view and the shared
-TypeScript count rule while connected. Record reload behavior and state retention.
+Follow the [iOS build guide](./ios-builds.md). Run the portable Todos suite on
+the second Mac's iPhone simulator before requesting internal TestFlight.
+The workflow and local test tools are implemented. A central run, second Mac
+pass and physical iPhone and iPad results still need to be recorded.
+Test each device separately. Use a development build to edit the Contract
+view and shared TypeScript count rule. Record reload behavior and state retention.
 Add Android setup, build, test and launch targets alongside the
 [Apple targets](../../../apps/todos-native/package.json). Run the same Todo
 test with stock Exact on an Android emulator and a physical Android phone.
