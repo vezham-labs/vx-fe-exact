@@ -6,7 +6,7 @@ on:
       project:
         description: Registered stock Android project
         type: choice
-        options: [todos-native]
+        options: [todos-native, native-go]
         required: true
       commit:
         description: Published timeline revision
@@ -24,7 +24,7 @@ permissions:
   contents: read
 jobs:
   android:
-    if: github.ref == 'refs/heads/timeline' && github.sha == inputs.commit && inputs.project == 'todos-native'
+    if: github.ref == 'refs/heads/timeline' && github.sha == inputs.commit && (inputs.project == 'todos-native' || inputs.project == 'native-go')
     runs-on: ubuntu-24.04
     timeout-minutes: 100
     env:

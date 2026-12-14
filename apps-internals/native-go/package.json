@@ -2,6 +2,8 @@
   "name": "native-go",
   "private": true,
   "scripts": {
+    "android": "node ../../vx/tools/native/android.mjs open native-go",
+    "build-android-ci": "node ../../vx/tools/native/android.mjs ci native-go",
     "build-device-ci": "node tools/ci.mjs device",
     "build-ios": "node tools/build.mjs ios",
     "build-ios-ci": "node tools/ci.mjs",
@@ -10,10 +12,12 @@
     "dev": "node tools/dev.mjs",
     "mac": "node tools/run.mjs",
     "sign-device": "node tools/sign-device.mjs",
+    "test-android": "node ../../vx/tools/native/android.mjs test native-go",
     "test-host": "node --test tools/*.test.mjs",
     "test-ios-artifact": "node dist/ios/verify.mjs",
     "test-live": "node tools/verify-live.mjs",
-    "test-mac": "node dist/macos/verify.mjs"
+    "test-mac": "node dist/macos/verify.mjs",
+    "test-stock-mac": "node tools/verify-stock.mjs"
   },
   "nx": {
     "tags": [
@@ -58,6 +62,18 @@
         "cache": false
       },
       "sign-device": {
+        "cache": false
+      },
+      "test-stock-mac": {
+        "cache": false
+      },
+      "build-android-ci": {
+        "cache": false
+      },
+      "test-android": {
+        "cache": false
+      },
+      "android": {
         "cache": false
       }
     }

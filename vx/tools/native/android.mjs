@@ -1,9 +1,18 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import {
+  copyFileSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync
+} from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+
+import { stageUsingLauncher } from '../../../apps-internals/native-go/tools/stock.mjs'
 
 const root = fileURLToPath(new URL('../../../', import.meta.url))
 const read = file => JSON.parse(readFileSync(file, 'utf8'))
@@ -13,10 +22,16 @@ const sha = path =>
   createHash('sha256').update(readFileSync(path)).digest('hex')
 const repo = 'vezham-labs/vx-fe-exact'
 export const projectFor = name => {
-  assert.equal(name, 'todos-native', 'Unregistered Android project')
-  const dir = join(root, 'apps', name)
+  assert(
+    ['todos-native', 'native-go'].includes(name),
+    'Unregistered Android project'
+  )
+  const shared = name === 'native-go'
+  const dir = join(root, shared ? 'apps-internals' : 'apps', name)
   const manifest = read(join(dir, 'app.json'))
-  const pin = read(join(root, 'vx/tools/native/ios-projects.json'))[name].exact
+  const pin = read(join(root, 'vx/tools/native/ios-projects.json'))[
+    'todos-native'
+  ].exact
   assert.match(pin, /^[a-f0-9]{40}$/)
   assert.equal(
     readFileSync(join(dir, 'exact.mjs'), 'utf8').match(
@@ -24,14 +39,19 @@ export const projectFor = name => {
     )?.[1],
     pin
   )
-  assert.equal(manifest.id, 'app.vezham.todos')
+  assert.equal(
+    manifest.id,
+    shared ? 'app.vezham.native.go' : 'app.vezham.todos'
+  )
   assert.equal(manifest.app.id, manifest.id)
-  assert.equal(manifest.host.android.minimumOS, '12')
+  if (!shared) assert.equal(manifest.host.android.minimumOS, '12')
   return { name, dir, bundle: manifest.id, pin }
 }
 export const verifyBuild = (metadata, project, commit, digest) => {
   assert.match(digest, /^[0-9a-f]{64}$/)
   assert.match(commit, /^[a-f0-9]{40}$/)
+  assert.match(metadata.run, /^[1-9][0-9]*$/)
+  assert.match(metadata.attempt, /^[1-9][0-9]*$/)
   assert.equal(metadata.project, project.name)
   assert.equal(metadata.bundle, project.bundle)
   assert.equal(metadata.exact, project.pin)
@@ -42,7 +62,9 @@ export const verifyBuild = (metadata, project, commit, digest) => {
 }
 const main = () => {
   const action = process.argv[2]
-  const project = projectFor(process.env.VX_PROJECT || 'todos-native')
+  const project = projectFor(
+    process.argv[3] || process.env.VX_PROJECT || 'todos-native'
+  )
   const { dir, name, bundle, pin } = project
   if (action === 'pin') {
     console.log('exact=' + pin)
@@ -85,8 +107,30 @@ const main = () => {
     return
   }
   const env = { ...process.env, EXACT_FEEDBACK: '0' }
-  const cli = (args, options = {}) =>
-    run('./exact.mjs', args, { env, cwd: dir, ...options })
+  const cli = (args, options = {}, output) => {
+    if (name !== 'native-go')
+      return run('./exact.mjs', args, { env, cwd: dir, ...options })
+    mkdirSync(join(dir, '.exact'), { recursive: true })
+    const temp = mkdtempSync(join(dir, '.exact', 'stock-work-'))
+    try {
+      const source = join(temp, 'native-go')
+      stageUsingLauncher(source)
+      const exact = env.EXACT || join(dir, '.exact/checkout')
+      const result = run('./exact.mjs', args, {
+        env: { ...env, EXACT: exact },
+        cwd: source,
+        ...options
+      })
+      if (output) {
+        const built = JSON.parse(result)
+        copyFileSync(resolve(source, built.path), output)
+        return JSON.stringify({ ...built, path: output })
+      }
+      return result
+    } finally {
+      rmSync(temp, { recursive: true, force: true })
+    }
+  }
   if (action === 'build') {
     assert.equal(
       process.env.GITHUB_ACTIONS,
@@ -100,15 +144,19 @@ const main = () => {
     )
     const out = join(process.env.RUNNER_TEMP, 'android-kit')
     mkdirSync(out)
+    const apk = join(out, name + '.apk')
     const result = JSON.parse(
-      cli(['android', '--no-install', '--json'], {
-        stdio: ['ignore', 'pipe', 'inherit']
-      })
+      cli(
+        ['android', '--no-install', '--json'],
+        {
+          stdio: ['ignore', 'pipe', 'inherit']
+        },
+        apk
+      )
     )
     assert.equal(result.target, 'android')
     assert.equal(result.trust, 'development')
-    const apk = join(out, name + '.apk')
-    copyFileSync(resolve(dir, result.path), apk)
+    if (name !== 'native-go') copyFileSync(resolve(dir, result.path), apk)
     run('apksigner', ['verify', '--verbose', apk], { stdio: 'inherit' })
     const info = run('aapt2', ['dump', 'badging', apk])
     assert.equal(info.match(/^package: name='([^']+)'/m)?.[1], bundle)

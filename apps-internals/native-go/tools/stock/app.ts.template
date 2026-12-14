@@ -1,0 +1,31 @@
+import type { Answer, Sources } from './app.contract.d.ts'
+import { createTodos } from './todos/data'
+import { createInventory } from './inventory/data'
+
+export const grants = ''
+
+let project = 'todos'
+let todos = createTodos()
+let stock = createInventory()
+
+const sources: Sources = {
+  currentProject: () => ({project}),
+  switchProject: ([next]) => {
+    if (next !== 'todos' && next !== 'inventory') throw new Error('Unsupported preview')
+    if (next !== project) {
+      todos = createTodos()
+      stock = createInventory()
+      project = next
+    }
+    return {project}
+  },
+  todos: (...args) => todos.todos(...args),
+  addTodo: (...args) => todos.addTodo(...args),
+  removeTodo: (...args) => todos.removeTodo(...args),
+  setDone: (...args) => todos.setDone(...args),
+  inventory: (...args) => stock.inventory(...args),
+  adjust: (...args) => stock.adjust(...args)
+}
+
+export const answer: Answer = (source, args, store, storage, native) =>
+  sources[source](args, store, storage, native)

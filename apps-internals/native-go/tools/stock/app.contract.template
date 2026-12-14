@@ -1,0 +1,25 @@
+use Todos from "./todos.contract"
+use InventoryPreview from "./inventory.contract"
+
+shape PreviewChoice
+  project: string
+
+component Switcher
+  resource selected = currentProject() as shape PreviewChoice
+  mutation changed as shape PreviewChoice queue refreshes selected
+
+  action open(project: string)
+    send changed = switchProject(project)
+
+  view
+    column height="100%" width="100%"
+      row gap=12 padding=12
+        button testId="show-todos" flex=1 press=open("todos") disabled=(selected.project == "todos")
+          text "Todos"
+        button testId="show-inventory" flex=1 press=open("inventory") disabled=(selected.project == "inventory")
+          text "Inventory"
+      column min-height=0 flex=1
+        if selected.project == "todos"
+          Todos()
+        if selected.project == "inventory"
+          InventoryPreview()

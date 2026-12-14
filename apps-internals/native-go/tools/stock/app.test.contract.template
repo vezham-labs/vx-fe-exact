@@ -1,0 +1,28 @@
+test "switch trusted previews and discard transient data"
+  expect tree has "empty"
+  type "new-todo" "Only in Todos"
+  tap "add"
+  clock data
+  expect text "title-1" == "Only in Todos"
+  type "new-todo" "Unsubmitted"
+  tap "show-inventory"
+  clock data
+  expect tree missing "title-1"
+  expect tree missing "new-todo"
+  expect text "units" == "3 in stock"
+  tap "ship"
+  clock data
+  expect text "units" == "2 in stock"
+  tap "show-todos"
+  clock data
+  expect tree has "empty"
+  expect tree missing "title-1"
+  expect tree missing "units"
+  expect text "count" == "0 items left"
+  expect text "new-todo" == ""
+  tap "show-inventory"
+  clock data
+  expect text "units" == "3 in stock"
+  tap "show-todos"
+  clock data
+  expect tree has "empty"
