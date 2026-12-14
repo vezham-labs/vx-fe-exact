@@ -85,9 +85,15 @@ const connectWorker = async ({
     stopped = false,
     unavailable = false
   const send = value => child.stdin.write(JSON.stringify(value) + '\n')
+  let retire
+  const clearInvitation = () => {
+    if (typeof retire === 'function') retire()
+    retire = undefined
+  }
   const finish = () => {
     if (stopped) return
     stopped = true
+    clearInvitation()
     child.stdin.end()
   }
   const closed = new Promise(resolve => {
@@ -152,12 +158,16 @@ const connectWorker = async ({
           break
         case 'invite':
           assert.equal(packet.invite.project, project)
-          invite(packet.invite, dir)
+          clearInvitation()
+          retire = invite(packet.invite, dir)
           break
         case 'log':
-          if (packet.event === 'paired')
-            for (const file of ['pair.txt', 'invite.png'])
-              rmSync(join(dir, file), { force: true })
+          if (
+            packet.event === 'paired' ||
+            packet.event === 'expired' ||
+            packet.event === 'closed'
+          )
+            clearInvitation()
           log(packet.event, ...packet.details)
           break
         default:

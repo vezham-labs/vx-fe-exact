@@ -19,6 +19,7 @@
     "sign-adhoc": "node tools/sign-device.mjs adhoc",
     "sign-device": "node tools/sign-device.mjs",
     "test-android": "node ../../vx/tools/native/android.mjs test native-go",
+    "test-cli": "node tools/verify-cli.mjs",
     "test-device": "node tools/verify-device.mjs",
     "test-host": "node --test tools/*.test.mjs",
     "test-ios-artifact": "node dist/ios/verify.mjs",
@@ -103,6 +104,9 @@
         "cache": false
       },
       "check-adhoc": {
+        "cache": false
+      },
+      "test-cli": {
         "cache": false
       }
     }

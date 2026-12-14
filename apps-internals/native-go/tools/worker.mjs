@@ -6,6 +6,7 @@ import {
   mkdtempSync,
   readFileSync,
   realpathSync,
+  renameSync,
   rmSync,
   writeFileSync
 } from 'node:fs'
@@ -253,25 +254,57 @@ export const startWorker = async ({
   }
 }
 
-export const showInvitation = (invite, dir) => {
+export const showInvitation = (
+  invite,
+  dir,
+  { render = execFile, log = console.log } = {}
+) => {
+  const { project, port, id, code, invitation } = invite
+  assert(
+    Object.hasOwn(products, project) &&
+      Number.isInteger(port) &&
+      port > 1023 &&
+      port <= 65535 &&
+      /^[a-f0-9]{32}$/.test(id) &&
+      invitation ===
+        'vxnativego://pair/' + project + '?port=' + port + '&id=' + id &&
+      typeof code === 'string' &&
+      code.startsWith([project, port, id, ''].join('.')) &&
+      code.split('.').length === 4 &&
+      /^[a-f0-9]{64}$/.test(code.split('.').at(-1)),
+    'Invalid preview invitation'
+  )
   const path = join(dir, 'pair.txt')
-  writeFileSync(path, invite.code, { mode: 0o600 })
+  writeFileSync(path, code, { mode: 0o600, flag: 'wx' })
   const qr = join(dir, 'invite.png')
-  execFile(
+  // vx-bot/NOTE: A slow renderer can finish after pairing or rotation. Only publish the active invitation.
+  const staging = join(dir, 'render-' + id + '.png')
+  const controller = new AbortController()
+  render(
     'swift',
-    [join(home, 'tools/qr.swift'), invite.invitation, qr],
-    { env: toolEnvironment(), timeout: 30000 },
+    [join(home, 'tools/qr.swift'), invitation, staging],
+    { env: toolEnvironment(), timeout: 30000, signal: controller.signal },
     error => {
-      if (!error && existsSync(qr)) console.log('QR invitation', qr)
+      if (error || controller.signal.aborted || !existsSync(staging)) {
+        rmSync(staging, { force: true })
+        return
+      }
+      renameSync(staging, qr)
+      log('QR invitation', qr)
     }
   )
-  console.log(
+  log(
     'Native Go ·',
     invite.project,
     '· single-use invitation expires in 2 minutes'
   )
-  console.log(
+  log(
     'Choose Pair in Native Go and paste the private code. Copy on this Mac with'
   )
-  console.log('pbcopy < "' + path + '"')
+  log('pbcopy < "' + path + '"')
+  return () => {
+    if (controller.signal.aborted) return
+    controller.abort()
+    for (const file of [staging, path, qr]) rmSync(file, { force: true })
+  }
 }
