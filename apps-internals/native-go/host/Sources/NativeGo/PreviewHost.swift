@@ -29,7 +29,8 @@ final class RecentProjects {
     private let key = "NativeGoRecentProjects"
     private(set) var items: [Project]
     init() {
-        let store = ExactEnv.agentMode ? nil : UserDefaults.standard
+        let checking = ProcessInfo.processInfo.environment["VX_GO_CHECK"] == "1"
+        let store = ExactEnv.agentMode || checking ? nil : UserDefaults.standard
         defaults = store
         items = Array((store?.stringArray(forKey: key) ?? []).compactMap(Project.init(rawValue:)).prefix(5))
     }

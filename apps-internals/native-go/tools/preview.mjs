@@ -62,7 +62,11 @@ const desktop = async () => {
       'Start preview again for a fresh invitation'
     )
     child = spawn(join(app, 'Contents/MacOS/NativeGo'), [], {
-      env: { ...toolEnvironment(), VX_GO_PIPE: '1' },
+      env: {
+        ...toolEnvironment(),
+        VX_GO_PIPE: '1',
+        ...(check ? { VX_GO_CHECK: '1' } : {})
+      },
       stdio: ['ignore', 'ignore', 'inherit', 'pipe']
     })
     if (check) timer = setTimeout(stop, 30000)

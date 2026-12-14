@@ -129,7 +129,8 @@ export const monitor = async ({
       if (signal?.aborted || ended) break
       try {
         const status = await control('/status')
-        if (status.id !== build.id || !status.paired) break
+        // vx-bot/NOTE: The Apple session can return Home and use offline examples while its agent stays connected.
+        if (status.id !== build.id || (!stream && !status.paired)) break
         if ((await command?.()) === 'quit') break
         check()
         misses = 0

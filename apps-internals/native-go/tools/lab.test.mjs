@@ -6,6 +6,7 @@ import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 
 import { connection, credentials, forward } from './lab/link.mjs'
+import { monitor } from './lab/probe.mjs'
 import { pollWithRecovery } from './lab/reader.mjs'
 import { fixture } from './lab/source.mjs'
 import { products } from './previews.mjs'
@@ -124,4 +125,24 @@ test('only temporary poll failures can retry, with a bounded delay and immediate
     }
   )
   assert.equal(calls, 1)
+})
+
+test('Apple Home keeps the lab active after the live project disconnects', async () => {
+  let paired = true
+  let reachedHome = false
+  await monitor({
+    build: { id: 'session' },
+    stream: { setTimeout: () => undefined, destroyed: false },
+    check: () => undefined,
+    control: () => {
+      const status = { id: 'session', paired, confirmed: 1 }
+      paired = false
+      return status
+    },
+    command: () => {
+      reachedHome = true
+      return 'quit'
+    }
+  })
+  assert.equal(reachedHome, true)
 })
