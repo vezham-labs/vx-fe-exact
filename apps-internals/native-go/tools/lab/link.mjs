@@ -72,7 +72,8 @@ export const connection = (dir, hostname, port, servername) => {
           agent: false,
           method: 'POST',
           headers: { ...headers, 'content-length': Buffer.byteLength(body) },
-          timeout: 12000
+          // vx-bot/NOTE: These controls wait on a compiler with a 90-second deadline.
+          timeout: path === '/advance' || path === '/begin' ? 105000 : 30000
         },
         async res => {
           try {
@@ -89,7 +90,7 @@ export const connection = (dir, hostname, port, servername) => {
       )
       req.on('error', reject)
       req.on('timeout', () =>
-        req.destroy(new Error('Preview bridge timed out'))
+        req.destroy(new Error('Preview bridge timed out on ' + path))
       )
       req.once('socket', socket =>
         socket.once('secureConnect', () => {
