@@ -4,20 +4,22 @@ import { createInventory } from './inventory/data'
 
 export const grants = ''
 
-let project = 'todos'
+let project = 'home'
+let recent = ''
+let generation = 0
 let todos = createTodos()
 let stock = createInventory()
 
 const sources: Sources = {
-  currentProject: () => ({project}),
+  currentProject: () => ({ project, recent, generation }),
   switchProject: ([next]) => {
-    if (next !== 'todos' && next !== 'inventory') throw new Error('Unsupported preview')
-    if (next !== project) {
-      todos = createTodos()
-      stock = createInventory()
-      project = next
-    }
-    return {project}
+    if (!['home', 'todos', 'inventory'].includes(next)) throw new Error('Unsupported preview')
+    todos = createTodos()
+    stock = createInventory()
+    project = next
+    if (next !== 'home') recent = next
+    generation++
+    return { project, recent, generation }
   },
   todos: (...args) => todos.todos(...args),
   addTodo: (...args) => todos.addTodo(...args),

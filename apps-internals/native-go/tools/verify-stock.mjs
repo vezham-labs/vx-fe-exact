@@ -65,8 +65,8 @@ try {
     timeout: 45000
   })
   const result = await drive(suite, child.stdout, child.stdin)
-  assert.equal(result.steps, 27)
-  assert.equal(result.assertions, 13)
+  assert.equal(result.steps, 47)
+  assert.equal(result.assertions, 19)
   const proof = {
     platform: 'macos',
     fixture: 'android-stock',

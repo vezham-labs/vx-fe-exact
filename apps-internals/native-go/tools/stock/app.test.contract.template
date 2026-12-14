@@ -1,18 +1,38 @@
-test "switch trusted previews and discard transient data"
+test "open, reload and switch trusted previews without carrying unfinished edits"
+  expect tree has "native-home"
+  expect tree missing "recent"
+  tap "show-todos"
+  clock data
+  expect tree missing "native-home"
+  expect tree missing "show-inventory"
   expect tree has "empty"
   type "new-todo" "Only in Todos"
   tap "add"
   clock data
   expect text "title-1" == "Only in Todos"
   type "new-todo" "Unsubmitted"
-  tap "show-inventory"
+  tap "developer"
+  tap "dismiss"
+  expect text "new-todo" == "Unsubmitted"
+  tap "developer"
+  tap "go-home"
   clock data
   expect tree missing "title-1"
   expect tree missing "new-todo"
+  expect tree has "recent"
+  tap "show-inventory"
+  clock data
   expect text "units" == "3 in stock"
   tap "ship"
   clock data
   expect text "units" == "2 in stock"
+  tap "developer"
+  tap "reload"
+  clock data
+  expect text "units" == "3 in stock"
+  tap "developer"
+  tap "go-home"
+  clock data
   tap "show-todos"
   clock data
   expect tree has "empty"
@@ -20,9 +40,9 @@ test "switch trusted previews and discard transient data"
   expect tree missing "units"
   expect text "count" == "0 items left"
   expect text "new-todo" == ""
-  tap "show-inventory"
+  tap "developer"
+  tap "go-home"
   clock data
-  expect text "units" == "3 in stock"
-  tap "show-todos"
+  tap "recent"
   clock data
   expect tree has "empty"

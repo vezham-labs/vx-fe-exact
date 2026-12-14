@@ -3,23 +3,55 @@ use InventoryPreview from "./inventory.contract"
 
 shape PreviewChoice
   project: string
+  recent: string
+  generation: number
 
 component Switcher
+  state toolsOpen = false
   resource selected = currentProject() as shape PreviewChoice
   mutation changed as shape PreviewChoice queue refreshes selected
 
   action open(project: string)
+    toolsOpen = false
     send changed = switchProject(project)
+  action toggleTools
+    toolsOpen = !toolsOpen
 
   view
-    column height="100%" width="100%"
-      row gap=12 padding=12
-        button testId="show-todos" flex=1 press=open("todos") disabled=(selected.project == "todos")
-          text "Todos"
-        button testId="show-inventory" flex=1 press=open("inventory") disabled=(selected.project == "inventory")
-          text "Inventory"
-      column min-height=0 flex=1
-        if selected.project == "todos"
-          Todos()
-        if selected.project == "inventory"
-          InventoryPreview()
+    column position="relative" height="100%" width="100%"
+      if selected.project == "home"
+        column testId="native-home" padding=24 gap=16
+          text "Native Go" role="heading" aria-level=1
+          if selected.recent != ""
+            text "Recently opened" role="heading" aria-level=2
+            button testId="recent" press=open(selected.recent) buttonStyle="filled"
+              text (selected.recent == "todos" ? "Todos" : "Inventory")
+          text "Offline examples" role="heading" aria-level=2
+          button testId="show-todos" press=open("todos")
+            text "Todos"
+          button testId="show-inventory" press=open("inventory")
+            text "Inventory"
+          text "Start a live preview from the project's Nx preview target."
+      else
+        column height="100%" width="100%"
+          if selected.project == "todos"
+            if selected.generation % 2 == 0
+              Todos()
+            else
+              Todos()
+          if selected.project == "inventory"
+            if selected.generation % 2 == 0
+              InventoryPreview()
+            else
+              InventoryPreview()
+        button position="absolute" right=8 top=0 width=48 height=48 testId="developer" aria-label="Developer menu" press=toggleTools
+          text "⋯"
+        if toolsOpen
+          column position="absolute" top=48 right=8 width=210 padding=12 gap=8 background-color="Canvas" border-radius=16
+            text "Developer menu" role="heading" aria-level=2
+            button testId="reload" press=open(selected.project)
+              text "Reload"
+            button testId="go-home" press=open("home")
+              text "Go Home"
+            button testId="dismiss" press=toggleTools
+              text "Close"
