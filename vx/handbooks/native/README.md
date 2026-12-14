@@ -10,7 +10,8 @@ The [central iPhone build](./ios-builds.md) passed on Mac 2. The
 [Native Go prototype](./native-go.md) bundles Todos and Inventory in one Apple
 host. Both pass the switching test on macOS and iPhone Simulator.
 The [live preview proof](./native-go.md#private-preview-proof) runs on a private local worker.
-Remote access, shared UI packages and the Go service are planned.
+The [remote transport](./native-go.md#remote-nx-preview-target) awaits a private
+worker test. Shared UI packages and the Go service are planned.
 
 | Guide                                                                       | What to look up                                               |
 | --------------------------------------------------------------------------- | ------------------------------------------------------------- |
@@ -18,7 +19,7 @@ Remote access, shared UI packages and the Go service are planned.
 | [Project layout and Nx commands](#project-layout-and-nx-commands)           | Where a product lives and which targets work today            |
 | [Names](#names-and-identifiers) and [package ownership](#package-ownership) | Framework, tools, package names and app identities            |
 | [Exact integration](./exact/README.md)                                      | Todo files, verification results, Apple and Android rendering |
-| [Native Go](./native-go.md)                                                 | Run the local client, test switching and plan QR pairing      |
+| [Native Go](./native-go.md)                                                 | Run the local client, pair and test switching                 |
 | [Stock Android](./android.md)                                               | Build centrally and verify the downloaded APK                 |
 | [Centralized mobile builds](./mobile-builds.md)                             | What stays local, what needs a new binary and how to sign it  |
 | [Rollout](./rollout.md)                                                     | Implementation phases, exit criteria and release checks       |

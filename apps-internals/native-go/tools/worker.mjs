@@ -236,7 +236,7 @@ export const startWorker = async ({
       })
     return job
   }
-  const timer = setInterval(update, interval)
+  const timer = interval ? setInterval(update, interval) : undefined
   void update()
   return {
     dir,

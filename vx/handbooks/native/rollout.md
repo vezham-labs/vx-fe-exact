@@ -58,12 +58,15 @@ before investing in a shared client for that platform.
 ### 3. Connect Vx Native CLI to remote previews
 
 The [local proof](./native-go.md#private-preview-proof) covers two independent Nx
-workers, live edits, failure recovery and a project switch during an active request.
+workers, incremental source sync, single-use pairing, live edits, failure
+recovery and a project switch during an active request. The remote transport
+and the physical devices still need an end-to-end run.
 
 Register [the native Nx target](./native-go.md#remote-nx-preview-target) in
 `@vx-cli/native`. Implement manifest validation, capability checks, remote
 build requests and status reporting. Share session code with `@vx-cli/dev`.
-Add incremental sync, QR pairing, recent projects, reconnect and per-session logs.
+Verify sync and QR pairing on the private worker. Add recent projects,
+worker reconnection and per-session logs.
 Keep React and macOS commands usable independently of the preview service.
 
 **Exit when** `pnpm nx run todos-native:dev` and the second project's `dev`

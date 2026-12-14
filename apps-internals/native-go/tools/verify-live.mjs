@@ -15,6 +15,7 @@ import { join } from 'node:path'
 import { createInterface } from 'node:readline'
 import { setTimeout as delay } from 'node:timers/promises'
 
+import { runPreview } from './preview-cli.mjs'
 import { hash, home, json, products } from './previews.mjs'
 import { clientFor, resolveCompiler, startWorker } from './worker.mjs'
 
@@ -209,12 +210,53 @@ try {
     (await wait('todos', 'Live 4')).resources.listData.items.length,
     0
   )
+  const controller = new AbortController()
+  const transfers = []
+  let ticket, failure
+  change('app.contract', '} left', '} synced')
+  const connected = runPreview({
+    project: 'todos',
+    source,
+    interval: 100,
+    signal: controller.signal,
+    invite: value => {
+      ticket = value.code
+    },
+    log: (event, ...details) => {
+      if (event === 'Sync') transfers.push(details[2])
+      console.log('Worker', event, ...details)
+    }
+  }).catch(error => {
+    failure = error
+  })
+  try {
+    for (let n = 0; n < 300 && !ticket && !failure; n++) await delay(100)
+    if (failure) throw failure
+    assert(ticket, 'Worker did not issue an invitation')
+    invites.todos = ticket
+    await pair('todos')
+    const synced = await wait('todos', 'Live 1')
+    assert.equal(synced.resources.listData.items.length, 0)
+    assert.equal(await count(), '7 items synced')
+    change(rules, 'items.reduce', '9 + items.reduce')
+    await wait('todos', 'Live 2')
+    assert.equal(await count(), '9 items synced')
+    change('app.contract', '} left', '} transferred')
+    await wait('todos', 'Live 3')
+    assert.equal(await count(), '9 items transferred')
+    assert.deepEqual(transfers, ['contract, data, rules', 'rules', 'contract'])
+  } finally {
+    controller.abort()
+    await connected
+  }
+  if (failure) throw failure
   assert.equal(hash(readFileSync(exe)), digest)
   const report = {
     ...json(join(output, 'build.json')),
     binarySHA256: digest,
     pid: child.pid,
     events: log,
+    transfers,
     passedAt: new Date().toISOString()
   }
   writeFileSync(

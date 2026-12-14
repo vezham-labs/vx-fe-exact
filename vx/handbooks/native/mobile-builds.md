@@ -4,6 +4,7 @@ Use [Native Go](./native-go.md) for internal previews. Build its simulator kit
 on GitHub Actions and drive it on the second Mac. A real device needs a separate
 development-signed client. Reserve [TestFlight](./ios-builds.md) for product betas.
 The [private preview worker](./native-go.md#private-preview-proof) runs locally.
+The [SSH option](./native-go.md#remote-nx-preview-target) awaits a provisioned worker.
 [Private HTTPS](./native-go.md#private-https-on-a-prepared-worker) needs a trusted
 endpoint and a matching client. The shared build queue and account service are planned.
 See the [rollout](./rollout.md) for acceptance tests.

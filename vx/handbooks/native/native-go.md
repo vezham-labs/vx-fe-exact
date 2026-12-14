@@ -168,8 +168,8 @@ The worker and the terminal run under the same operating system account.
    to bundled content. Stop the worker with Control-C.
 
 Pairing protocol 2 requires a matching client build. The invitation expires
-after two minutes. On its first use the worker deletes the private code file
-and replaces the invitation secret with a fresh session key. The original
+after two minutes. On its first use the CLI deletes the private code file
+and the worker replaces the invitation secret with a fresh session key. The original
 code can no longer read or close that session. If the client does not confirm
 within 15 seconds, the worker issues a new invitation. Confirmed sessions expire
 after one hour. Compiler and QR helpers receive only toolchain settings.
@@ -181,7 +181,9 @@ worker holds one project's current preview in memory. Re-pair to return.
 `pnpm nx run native-go:test-live` uses disposable source copies. It drives the
 real Mac app through a text edit, an invalid edit, recovery, a dropped connection,
 a shared TypeScript edit, a project switch during a pending request and access
-revocation. Its report is `apps-internals/native-go/dist/macos/live-passed.json`.
+revocation. It also pairs a separate worker process, checks the initial snapshot,
+then verifies a shared TypeScript edit and a Contract edit as separate transfers
+in the same Mac process. Its report is `apps-internals/native-go/dist/macos/live-passed.json`.
 The two reference apps have no user accounts or persistent product credentials.
 
 ## Private HTTPS on a prepared worker
@@ -210,31 +212,58 @@ private network and a device build configured for that worker.
 
 `native-go:test-host` exercises HTTPS with a disposable certificate on loopback,
 including a mismatched hostname. It makes no system trust changes. The physical
-connection is unverified. Each worker still requires a trusted developer's
-checkout. Multi-user hosting needs account authorization, private source sync,
-isolated workspaces and independent access reviews before onboarding other teams.
+connection is unverified. Keep this proof limited to trusted sources.
 
 ## Remote Nx preview target
 
-**Proposed.** Vx Native CLI will add a `dev` target to each native Nx project.
-Run `pnpm nx run <product>-native:dev` at the workspace root. Each target
-starts or reconnects to its own remote workspace and prints a pairing QR code.
-For example, a team with Todos and CRM would run these in separate terminals.
+The [CLI](../../../apps-internals/native-go/tools/preview-cli.mjs) starts one
+[worker](../../../apps-internals/native-go/tools/workspace.mjs) per target.
+The default transport is a local pipe. The optional SSH transport has only
+been checked at the command and policy level. No remote host has been tested.
 
-```sh
-pnpm nx run todos-native:dev
-pnpm nx run crm-native:dev
-```
+Both transports use the same [source protocol](../../../apps-internals/native-go/tools/sync.mjs).
+The CLI sends the project name, Exact revision and configuration hashes first.
+The worker checks those values against its checkout before accepting source.
+For Todos the initial snapshot contains only `app.contract`, `app.ts` and
+`packages/vx/products/todos/src/index.ts`. Inventory sends the first two.
+On each save the CLI sends only changed files. The worker supplies paths,
+rejects replayed revisions and checks the complete set of hashes before writing.
+Each input must be a regular file of at most 512 KiB. Configuration changes
+require a matching worker and client. Keep secrets out of source code.
 
-CRM is illustrative. The [Todos commands](./README.md#project-layout-and-nx-commands)
-include `pnpm nx run todos:dev` for the website. The native target currently serves
-only the private local preview.
+A temporary directory isolates each workspace. Stopping the target removes
+its copy, closes the listener and revokes its invitations. After a broken
+CLI connection, restart the target and pair again. A short interruption
+between Native Go and a running worker reconnects automatically.
 
-Register the target through `@vx-cli/native` and reuse `@vx-cli/dev` for
-pairing, reconnection and logs. Read the project root from Nx so a folder
-move does not break the session. Keep the live target uncached. Stopping the
-target closes the connection and invalidates outstanding pairing codes.
-Keep compilation and signing on the [central workers](./mobile-builds.md).
+Before enabling SSH for a trusted pilot, provision a restricted account with
+its own isolated environment. Pin the SSH host key on the developer Mac.
+Bind the authenticated account to one authorized project on the server.
+Restrict the server to a forced `vx-native-worker` command which runs
+`node apps-internals/native-go/tools/workspace.mjs` in the trusted checkout.
+Set `VX_PREVIEW_PROJECT` to `todos` or `inventory` on the server and configure
+[private HTTPS](#private-https-on-a-prepared-worker) there. Use separate
+environments for separate developers. Keep signing and product credentials
+out of the worker. Only the operator sets the authorization and TLS values.
+
+After provisioning, set `VX_PREVIEW_WORKER` to the approved SSH alias on the
+developer Mac and run the same Nx target. Test denial for a different project,
+session cleanup after disconnect, and HTTPS access from the signed device
+before wider use. Leave the alias unset for the local proof.
+
+## Scaling to additional products
+
+Keep `pnpm nx run <product>-native:dev` uncached. For each product, register
+its Nx root, source fields, capability requirements and test suite. Validate
+these against the worker checkout. Use the Todos and Inventory tests as
+admission checks. Before expanding to 50+ products, move the target into
+`@vx-cli/native`, reuse `@vx-cli/dev` for session management, and replace the
+two-project registry with a reviewed catalog. Add developer identity,
+project authorization, resource limits and cleanup for abandoned workspaces.
+Run mobile builds and signing on [central workers](./mobile-builds.md).
+
+The following is the target workflow for the shared service. Account sign-in,
+recent projects, remote diagnostics and automatic worker recovery remain planned.
 
 ## From a saved edit to a device
 
