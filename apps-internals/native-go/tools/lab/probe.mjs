@@ -65,9 +65,16 @@ export const probe = async ({
         (seen ?? 'unavailable')
     )
   }
-  const baseline = await wait(1, '0 items left')
-  assert.deepEqual(baseline.items, [])
   if (!verify) {
+    const until = Date.now() + 115000
+    for (;;) {
+      check()
+      const { paired, confirmed } = await control('/status')
+      if (paired && confirmed > 0) break
+      assert(Date.now() < until, 'Pairing timed out')
+      await delay(500)
+    }
+    stream.setTimeout(0)
     console.log('Connected. Save changes in Todos. Press Control-C to stop.')
     await new Promise(resolve => {
       const timer = setTimeout(resolve, 3300000)
@@ -78,6 +85,8 @@ export const probe = async ({
     })
     return
   }
+  const baseline = await wait(1, '0 items left')
+  assert.deepEqual(baseline.items, [])
   const id = (await node('new-todo')).id
   const title = 'Retain on save'
   await ask({ op: 'type', id, text: title })

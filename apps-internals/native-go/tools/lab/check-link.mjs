@@ -2,16 +2,26 @@ import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { once } from 'node:events'
+import { mkdtempSync, rmSync } from 'node:fs'
 import { createServer } from 'node:net'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { createInterface } from 'node:readline'
 import { setTimeout as delay } from 'node:timers/promises'
+import { fileURLToPath } from 'node:url'
 
 import { host, pin } from '../previews.mjs'
 import { proxy } from './apple.mjs'
+import { identity, trust } from './identity.mjs'
 import { connection } from './link.mjs'
 import { reader } from './reader.mjs'
 
-const [dir] = process.argv.slice(2)
+const dir = mkdtempSync(join(tmpdir(), 'vx-check-link-'))
+process.on('exit', () => rmSync(dir, { recursive: true, force: true }))
+const hostCert = identity(join(dir, 'server'), '127.0.0.1')
+const miniCert = identity(join(dir, 'client'))
+trust(join(dir, 'server'), miniCert)
+trust(join(dir, 'client'), hostCert)
 for (const family of ['iphone', 'android']) {
   const android = family === 'android'
   const build = { family, run: '1', digest: 'a'.repeat(64) }
@@ -26,7 +36,12 @@ for (const family of ['iphone', 'android']) {
   }
   const child = spawn(
     process.execPath,
-    ['server.mjs', family, build.run, build.digest],
+    [
+      fileURLToPath(new URL('./server.mjs', import.meta.url)),
+      family,
+      build.run,
+      build.digest
+    ],
     {
       env: {
         ...process.env,

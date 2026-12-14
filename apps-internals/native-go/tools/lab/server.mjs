@@ -1,8 +1,14 @@
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
-import { lstatSync, mkdirSync, writeFileSync } from 'node:fs'
+import {
+  lstatSync,
+  mkdirSync,
+  readdirSync,
+  realpathSync,
+  writeFileSync
+} from 'node:fs'
 import { createServer } from 'node:https'
-import { join, resolve } from 'node:path'
+import { join } from 'node:path'
 
 import { checkout, home, host, pin } from '../previews.mjs'
 import { privateAddress } from '../transport.mjs'
@@ -10,7 +16,11 @@ import { startWorker, toolEnvironment } from '../worker.mjs'
 import { credentials, forward, ops, readBody } from './link.mjs'
 import { fixture } from './source.mjs'
 
-const [family, run, digest] = process.argv.slice(2)
+const [
+  family = process.env.VX_LAB_FAMILY,
+  run = process.env.VX_LAB_RUN,
+  digest = process.env.VX_LAB_DIGEST
+] = process.argv.slice(2)
 assert(['iphone', 'ipad', 'android'].includes(family))
 assert.match(run, /^[0-9]+$/)
 assert.match(digest, /^[0-9a-f]{64}$/)
@@ -19,7 +29,13 @@ const { options, check } = credentials(process.env.VX_LAB_TLS)
 const verify = process.env.VX_LAB_VERIFY === '1'
 const android = family === 'android'
 const exact = checkout()
-const baker = resolve(process.env.VX_LAB_BAKER)
+const cachedBaker = () => {
+  const dir = join(exact, 'target/host-dev/build/exact-js-bake-tool')
+  const versions = readdirSync(dir).filter(n => /^[0-9a-f]+$/.test(n))
+  assert.equal(versions.length, 1, 'Select one cached tool using VX_LAB_BAKER')
+  return join(dir, versions[0], 'out/build_script_build')
+}
+const baker = realpathSync(process.env.VX_LAB_BAKER || cachedBaker())
 assert(
   baker.startsWith(join(exact, 'target') + '/') && lstatSync(baker).isFile()
 )
@@ -34,7 +50,8 @@ const compiler = {
 }
 const dir = join(home, 'dist/lab')
 mkdirSync(dir, { recursive: true })
-let worker,
+let compiled = false,
+  worker,
   invite,
   copy,
   opening = false,
@@ -73,11 +90,14 @@ const begin = async ({ client, build, mode }) => {
       paired = false
     },
     log: event => {
+      if (event === 'Ready') compiled = true
+      if (event === 'Compile failed') compiled = false
       if (event === 'paired') paired = true
       console.log(family, event)
     }
   })
   await worker.update()
+  assert(compiled, 'The preview compiler rejected the initial snapshot')
 }
 // vx-bot/NOTE: Commands have fixed effects. The mini can never supply source, compiler options or a destination.
 const route = async (req, res) => {
@@ -134,6 +154,7 @@ const route = async (req, res) => {
     copy.advance(next)
     phase = next
     await worker.update()
+    assert(compiled, 'The preview compiler rejected this revision')
     return send({ phase })
   }
   if (req.url === '/finish') {
