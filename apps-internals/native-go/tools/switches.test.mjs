@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 
-import { checkSwitches } from './switches.mjs'
+import { checkSwitches, simulatorFamily } from './switches.mjs'
 
 test('switch evidence binds three boots to one launch, binary, device family and session at a time', () => {
   const expected = {
@@ -48,4 +48,16 @@ test('switch evidence binds three boots to one launch, binary, device family and
     Object.assign(broken.events[1], override)
     assert.throws(() => checkSwitches(broken, expected))
   }
+})
+
+test('iPad installation needs an explicit matching simulator selection', () => {
+  const prefix = 'com.apple.CoreSimulator.SimDeviceType.'
+  const phone = prefix + 'iPhone-17-Pro'
+  const pad = prefix + 'iPad-Pro-11-inch-M5'
+  assert.equal(simulatorFamily(phone), 'iphone')
+  assert.equal(simulatorFamily(pad, 'ipad'), 'ipad')
+  assert.throws(() => simulatorFamily(pad))
+  assert.throws(() => simulatorFamily(phone, 'ipad'))
+  assert.throws(() => simulatorFamily(pad, 'tablet'))
+  assert.throws(() => simulatorFamily(prefix + 'Apple-TV-4K', 'iphone'))
 })

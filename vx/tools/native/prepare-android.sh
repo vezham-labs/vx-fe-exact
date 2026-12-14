@@ -9,6 +9,7 @@ bun install --frozen-lockfile
 pin=$(bun -e 'console.log(Bun.TOML.parse(await Bun.file("rust-toolchain.toml").text()).toolchain.channel)')
 rustup toolchain install "$pin" --profile minimal --target aarch64-linux-android
 cargo +"$pin" run --locked --manifest-path vendor/ibex/crates/hermes-lean-sys-installer/Cargo.toml -- --target aarch64-linux-android
+cargo +"$pin" fetch --locked --manifest-path Cargo.toml
 sdkmanager "platforms;android-37.2" "build-tools;37.0.0" "ndk;27.1.12297006" "platform-tools"
 export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.1.12297006"
 echo "JAVA_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
