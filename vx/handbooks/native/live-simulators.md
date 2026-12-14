@@ -6,6 +6,29 @@ the mini. The two Macs need a private network route to each other. Rex carries
 commands and the public certificates. Preview payloads use a separate mutual
 TLS connection on a temporary port. No service runs at login.
 
+## Verified on 14 December 2026
+
+The lab ran the simulators one at a time with the GitHub Actions binaries
+from `8d08ed318d7b6c5d8a891d0f994e7e3010098245`. The developer Mac supplied
+the live Contract and shared TypeScript changes over mutual TLS.
+
+| Simulator                       | GitHub Actions build                                                               | Live revisions | Shutdown  |
+| ------------------------------- | ---------------------------------------------------------------------------------- | -------------- | --------- |
+| iPhone 17 Pro, iOS 26.3         | [49334883372](https://github.com/vezham-labs/vx-fe-exact/actions/runs/49334883372) | 4/4            | Confirmed |
+| iPad Pro 11-inch (M5), iOS 26.3 | [49334883372](https://github.com/vezham-labs/vx-fe-exact/actions/runs/49334883372) | 4/4            | Confirmed |
+| Medium Phone, Android 16 API 36 | [49334875819](https://github.com/vezham-labs/vx-fe-exact/actions/runs/49334875819) | 4/4            | Confirmed |
+
+All three showed `0 items left`, `0 items pending`, `7 items pending`
+and `0 items left` in order. The checked task survived the Contract edit.
+The restored source hashes matched the originals. Each installed binary
+matched its offline verification report. The final Android run recorded a
+successful launch in 4,375 ms. Keep the preview server responsive during
+startup by awaiting adb asynchronously.
+
+These checks cover the Todos preview and the Android development reader
+adapter. Physical devices, TestFlight and an Android pairing screen remain
+outside this verification.
+
 ## Before a session
 
 Use Node 24 on both Macs and a trusted simulator Mac. The checkout needs the
@@ -37,7 +60,7 @@ pass report.
 
 Copy `apple.mjs`, `android.mjs`, `identity.mjs`, `link.mjs`, `mini.mjs`,
 `probe.mjs` and `reader.mjs` from the lab directory to
-`~/VezhamSim/live/` on the mini. Use an authenticated transfer and compare
+`~/VezhamSim/go-live/` on the mini. Use an authenticated transfer and compare
 the file hashes. Confirm the Rex session belongs to the intended Mac.
 
 On the development Mac, set `VX_LAB_ADDRESS` to its private IPv4 address
@@ -52,7 +75,7 @@ In the Rex shell on the mini, create the client identity.
 
 ```sh
 cd ~/VezhamSim
-export LAB=live
+export LAB=go-live
 export VX_LAB_TLS="$(mktemp -d)/tls"
 node "$LAB/identity.mjs" init "$VX_LAB_TLS"
 ```
@@ -95,8 +118,8 @@ caffeinate -i node "$LAB/mini.mjs" "$VX_LAB_FAMILY" "$VX_LAB_RUN" \
 ```
 
 On iPhone and iPad the runner places a single-use code on the simulator's
-pasteboard and opens the pairing invitation. In the simulator long-press the
-secure field, choose **Paste**, then tap **Pair** within two minutes. Keep
+pasteboard and opens the pairing invitation. Choose **Open** if iOS asks. Long-press the secure field in the simulator,
+choose **Paste**, then tap **Pair** within two minutes. Keep
 the code out of chat and logs. The installed client checks each signed reply.
 On Android the mini authenticates to the worker and serves the verified plan
 and Hermes module through an emulator-only adb reverse mapping. The Android

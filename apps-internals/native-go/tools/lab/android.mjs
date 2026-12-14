@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
-import { spawn } from 'node:child_process'
+import { execFile, spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { once } from 'node:events'
 import fs from 'node:fs'
 import { connect } from 'node:net'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
+import { promisify } from 'node:util'
 
 import { probe } from './probe.mjs'
 import { reader } from './reader.mjs'
@@ -124,28 +125,38 @@ export const android = async ({
     const mapping = 'tcp:' + link.port
     adb('reverse', '--no-rebind', mapping, mapping)
     reverse = mapping
-    const launch = sh(
-      'am',
-      'start',
-      '-W',
-      '--activity-clear-task',
-      '-n',
-      bundle + '/dev.exact.app.MainActivity',
-      '--es',
-      'agent',
-      name,
-      '--es',
-      'lower',
-      '0',
-      '--es',
-      'x_agent',
-      '1',
-      '--es',
-      'x_dev_plan',
-      'http://127.0.0.1:' + link.port + '/'
+    // vx-bot/NOTE: The activity needs the first preview while adb waits for launch.
+    const { stdout: launch } = await promisify(execFile)(
+      'adb',
+      [
+        '-s',
+        serial,
+        'shell',
+        'am',
+        'start',
+        '-W',
+        '--activity-clear-task',
+        '-n',
+        bundle + '/dev.exact.app.MainActivity',
+        '--es',
+        'agent',
+        name,
+        '--es',
+        'lower',
+        '0',
+        '--es',
+        'x_agent',
+        '1',
+        '--es',
+        'x_dev_plan',
+        'http://127.0.0.1:' + link.port + '/'
+      ],
+      { encoding: 'utf8', timeout: 90000 }
     )
-    assert(!/Error/.test(launch), launch)
-    console.log('Launched', launch.slice(0, 230))
+    assert.match(launch, /^Status: ok\s*$/m, 'Android launch did not complete')
+    const launchMs = Number(launch.match(/^WaitTime: (\d+)/m)?.[1])
+    assert(Number.isSafeInteger(launchMs))
+    console.log('Android launch confirmed', launchMs, 'ms')
     const pid = sh('pidof', bundle)
     assert.match(pid, /^\d+$/)
     forward = adb('forward', 'tcp:0', 'localabstract:' + name)
@@ -164,7 +175,7 @@ export const android = async ({
     })
     assert.equal(sh('pidof', bundle), pid)
     assert.equal(baseHash(), expected)
-    result = { ...outcome, api, avd, os, commit: build.commit }
+    result = { ...outcome, api, avd, os, launchMs, commit: build.commit }
   } finally {
     stream?.destroy()
     if (forward)
