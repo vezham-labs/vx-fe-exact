@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import {
+  chmodSync,
   lstatSync,
   mkdirSync,
   readFileSync,
@@ -46,6 +47,7 @@ export const packIPA = (app, out, temp) => {
   renameSync(app, join(payload, 'NativeGo.app'))
   const ipa = join(out, 'NativeGo.ipa')
   run('ditto', '-c', '-k', '--norsrc', '--keepParent', payload, ipa)
+  chmodSync(ipa, 0o600)
   checkArchive(ipa, 'Payload')
   const extracted = join(temp, 'audit')
   run('ditto', '-x', '-k', ipa, extracted)

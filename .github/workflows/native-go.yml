@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       destination:
-        description: Device output requires private development signing
+        description: Device builds need private development or Ad Hoc signing
         type: choice
         required: true
         default: simulator

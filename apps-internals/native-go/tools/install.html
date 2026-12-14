@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Install Vezham Native Go</title>
+    <style nonce="__NONCE__">
+      :root {
+        color-scheme: light dark;
+        font:
+          100%/1.5 system-ui,
+          sans-serif;
+        background: light-dark(#f4f6f9, #101216);
+        color: light-dark(#192130, #f6f7f9);
+      }
+      body {
+        min-height: 100svh;
+        display: grid;
+        place-items: center;
+        margin: 0;
+      }
+      main {
+        width: min(24rem, 85vw);
+        text-align: center;
+        padding-block: 2.5rem;
+      }
+      svg {
+        width: 5.5rem;
+        height: 5.5rem;
+      }
+      h1 {
+        font-size: 1.7rem;
+        letter-spacing: -0.04em;
+        margin: 0.9rem 0 0.25rem;
+      }
+      p,
+      footer {
+        color: light-dark(#4a5566, #b6becc);
+        margin: 0.5rem 0 1.5rem;
+      }
+      a {
+        display: block;
+        padding: 0.85rem;
+        text-decoration: none;
+        background: #2156c2;
+        color: white;
+        border-radius: 1rem;
+        font-weight: 650;
+      }
+      a:active {
+        background: #163e96;
+      }
+      [hidden] {
+        display: none;
+      }
+      footer {
+        font-size: 0.9rem;
+        margin: 1.4rem auto 0;
+        max-width: 32ch;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <svg viewBox="0 0 88 88" aria-hidden="true">
+        <rect width="88" height="88" rx="21" fill="#182942" />
+        <path d="M16 23h13l16 34 15-34h13L52 68H38z" fill="#fff" />
+        <path d="M40 23h12l-6 13z" fill="#6be0ca" />
+      </svg>
+      <h1>Vezham Native Go</h1>
+      <p id="status" role="status">
+        Open your private invitation in Safari on the registered iPhone.
+      </p>
+      <a id="install" hidden>Install Native Go</a>
+      <footer id="help" hidden>
+        Confirm the installation when iOS asks. Keep this invitation private.
+      </footer>
+    </main>
+    <script nonce="__NONCE__">
+      const statusLine = document.getElementById('status')
+      const install = document.getElementById('install')
+      const help = document.getElementById('help')
+      function unavailable() {
+        install.removeAttribute('href')
+        install.hidden = help.hidden = true
+        statusLine.textContent =
+          'This invitation is unavailable. Ask the sender for a new link.'
+      }
+      async function prepare() {
+        const token = location.hash.slice(1)
+        history.replaceState(null, '', '/')
+        if (!/^[a-f0-9]{64}$/.test(token)) return
+        statusLine.textContent = 'Checking your invitation…'
+        const response = await fetch('/claim', {
+          method: 'POST',
+          headers: { Authorization: 'Bearer ' + token },
+          cache: 'no-store',
+          credentials: 'omit',
+          redirect: 'error'
+        })
+        if (!response.ok) return unavailable()
+        const data = await response.json()
+        const manifest = new URL(data.manifest)
+        if (manifest.origin !== location.origin) return unavailable()
+        const until = new Date(data.expires).toLocaleTimeString([], {
+          hour: 'numeric',
+          minute: '2-digit'
+        })
+        statusLine.textContent =
+          'Version ' +
+          data.version +
+          ' (' +
+          data.build +
+          ') · Install by ' +
+          until
+        install.href =
+          'itms-services://?action=download-manifest&url=' +
+          encodeURIComponent(manifest.href)
+        install.hidden = help.hidden = false
+        setTimeout(unavailable, Math.max(0, data.expires - Date.now()))
+      }
+      prepare().catch(unavailable)
+    </script>
+  </body>
+</html>
