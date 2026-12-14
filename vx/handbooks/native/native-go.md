@@ -43,10 +43,12 @@ The switch test runs the original Todos suite, rejects an unknown selection,
 drives Inventory to zero stock and returns to an empty Todos list. It reruns
 the Todos suite from scratch, checks the process ID, session count and binary
 digest, then writes `apps-internals/native-go/dist/macos/passed.json`.
-The macOS run completed 96 steps and 44 Contract assertions in one process.
-The iPhone simulator needs its own run. A new product or source edit currently
-requires rebuilding the kit. Switching
-between the bundled projects requires no build or installation.
+The [central simulator build](https://github.com/vezham-labs/vx-fe-exact/actions/runs/49246309511)
+from `f00c927` passed on an iPhone 18 Pro simulator with iOS 27.2. Both macOS
+and iPhone Simulator completed 96 steps and 44 Contract assertions in one
+process per platform. The runner checked that the executable stayed unchanged
+and only one session remained active. Switching between bundled projects
+requires no build or installation.
 
 ## Test an iPhone simulator on Mac 2
 

@@ -8,7 +8,8 @@ The platform team maintains the runtime, CLI and build infrastructure.
 **Today** Todos runs in memory on web, macOS and Apple simulators.
 The [central iPhone build](./ios-builds.md) passed on Mac 2. The
 [Native Go prototype](./native-go.md) bundles Todos and Inventory in one Apple
-host. Remote previews, shared packages, Android and the Go service are planned.
+host. Both pass the switching test on macOS and iPhone Simulator.
+Remote previews, shared packages, Android and the Go service are planned.
 
 | Guide                                                                       | What to look up                                               |
 | --------------------------------------------------------------------------- | ------------------------------------------------------------- |

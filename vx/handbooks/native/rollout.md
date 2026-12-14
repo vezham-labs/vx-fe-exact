@@ -6,7 +6,9 @@
 
 ## Implementation phases
 
-Phase 0 has a verified baseline. Phase 1 is in progress. The platform team owns the client, CLI and
+Phase 0 has a verified baseline. The Phase 2 bundled switch passed on macOS
+and [iPhone Simulator](./native-go.md#run-on-macos). Physical devices and
+Android still need verification. The platform team owns the client, CLI and
 workers. Product teams own their tests and release decisions. The service and
 design system work can proceed once the reference tests are stable.
 
