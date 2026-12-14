@@ -3,6 +3,8 @@ import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 import { once } from 'node:events'
 import { createServer } from 'node:http'
 
+import { products } from './previews.mjs'
+
 const random = n => randomBytes(n).toString('hex')
 export const sign = (key, value) =>
   createHmac('sha256', key).update(value).digest('hex')
@@ -21,9 +23,10 @@ export const listen = async ({
   address = '127.0.0.1',
   hostname = '127.0.0.1',
   onInvite = () => undefined,
+  onApplied = () => undefined,
   onChange = () => undefined
 }) => {
-  assert(['todos', 'inventory'].includes(project))
+  assert(Object.hasOwn(products, project), 'Unknown preview project')
   assert.equal(
     client.protocol,
     2,
@@ -122,6 +125,7 @@ export const listen = async ({
         session.confirmed = true
         session.expires = clock() + 60 * minute
       }
+      if (op === 'poll' && since > 0 && since === revision) onApplied(since)
       response = {
         project,
         revision,

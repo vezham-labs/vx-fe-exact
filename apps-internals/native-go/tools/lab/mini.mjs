@@ -14,10 +14,11 @@ import { join } from 'node:path'
 
 import { android } from './android.mjs'
 import { apple } from './apple.mjs'
+import { validateJob } from './jobs.mjs'
 import { connection } from './link.mjs'
 
 process.umask(0o077)
-const [family, run, digest, address, port] = process.argv.slice(2)
+const [family, run, digest, address, port, id, project] = process.argv.slice(2)
 assert(['iphone', 'ipad', 'android'].includes(family))
 assert.match(run, /^[0-9]+$/)
 assert.match(digest, /^[0-9a-f]{64}$/)
@@ -33,8 +34,14 @@ const cli = (bin, ...args) =>
     timeout: 240000,
     stdio: ['ignore', 'pipe', 'pipe']
   }).trim()
-const build = { family, run, digest }
+const build = id
+  ? { family, run, digest, id, project }
+  : { family, run, digest }
+if (id) validateJob({ ...build, mode }, process.env.VX_LAB_KITS)
 const lease = join(base, '.active')
+const controller = new AbortController()
+for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'])
+  process.on(signal, () => controller.abort())
 mkdirSync(lease)
 try {
   assert(
@@ -51,6 +58,7 @@ try {
     build,
     mode,
     bridge,
+    signal: controller.signal,
     hash,
     cli,
     bundle,
@@ -58,6 +66,7 @@ try {
   })
   const report = {
     ...result,
+    ...(id ? { id } : {}),
     family,
     run,
     installedSHA256: digest,
@@ -69,7 +78,16 @@ try {
     writeFileSync(file, JSON.stringify(report, null, 2) + '\n', { flag: 'wx' })
     console.log('Checked', family, file, hash(file))
   }
-  await bridge.control('/finish', report)
+  try {
+    await bridge.control('/finish', report)
+  } catch (error) {
+    if (
+      mode === 'verify' ||
+      !id ||
+      !['ECONNREFUSED', 'ECONNRESET'].includes(error.code)
+    )
+      throw error
+  }
   console.log('Closed', family)
 } finally {
   rmdirSync(lease)

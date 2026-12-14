@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { randomBytes } from 'node:crypto'
 import { once } from 'node:events'
 import {
   lstatSync,
@@ -10,23 +11,38 @@ import {
 import { createServer } from 'node:https'
 import { join } from 'node:path'
 
-import { checkout, home, host, pin } from '../previews.mjs'
+import { checkout, home, host, pin, products } from '../previews.mjs'
 import { privateAddress } from '../transport.mjs'
 import { startWorker, toolEnvironment } from '../worker.mjs'
+import { labEndpoint, pinnedKit } from './jobs.mjs'
 import { credentials, forward, ops, readBody } from './link.mjs'
 import { fixture } from './source.mjs'
 
+const automatic = process.env.VX_LAB_AUTOMATIC === '1'
+const project = automatic ? process.env.VX_LAB_PROJECT : 'todos'
+assert(Object.hasOwn(products, project), 'Unknown lab project')
 const [
   family = process.env.VX_LAB_FAMILY,
   run = process.env.VX_LAB_RUN,
   digest = process.env.VX_LAB_DIGEST
 ] = process.argv.slice(2)
 assert(['iphone', 'ipad', 'android'].includes(family))
-assert.match(run, /^[0-9]+$/)
-assert.match(digest, /^[0-9a-f]{64}$/)
+const kit = automatic
+  ? pinnedKit(family, process.env.VX_LAB_KITS)
+  : { family, run, digest }
+const id = automatic ? randomBytes(16).toString('hex') : undefined
+const expected = automatic ? { ...kit, project, id } : kit
+assert.match(kit.run, /^[0-9]+$/)
+assert.match(kit.digest, /^[0-9a-f]{64}$/)
 const address = privateAddress(process.env.VX_LAB_ADDRESS)
 const { options, check } = credentials(process.env.VX_LAB_TLS)
 const verify = process.env.VX_LAB_VERIFY === '1'
+if (verify)
+  assert.equal(
+    project,
+    'todos',
+    'The four-step verification suite targets Todos only'
+  )
 const android = family === 'android'
 const dropReply = process.env.VX_LAB_DROP_REPLY === '1'
 assert(
@@ -74,7 +90,7 @@ const stop = async () => {
 }
 const begin = async ({ client, build, mode }) => {
   assert.equal(mode, verify ? 'verify' : 'dev')
-  assert.deepEqual(build, { family, run, digest })
+  assert.deepEqual(build, expected)
   assert.equal(client.protocol, 2)
   assert.equal(client.bundle, host.id)
   assert.equal(client.exact, pin)
@@ -83,11 +99,12 @@ const begin = async ({ client, build, mode }) => {
     android ? 'aarch64-linux-android' : 'aarch64-apple-ios-sim'
   )
   assert(!client.httpsHost)
-  if (android) assert.equal(client.apkSHA256, digest)
+  if (automatic && !android) assert.equal(client.labTicket, 1)
+  if (android) assert.equal(client.apkSHA256, kit.digest)
   else assert.match(client.compatibilityId, /^[a-f0-9]{32}$/)
   if (verify) copy = fixture()
   worker = await startWorker({
-    project: 'todos',
+    project,
     client,
     compiler,
     source: copy?.source,
@@ -96,7 +113,7 @@ const begin = async ({ client, build, mode }) => {
       invite = value
       paired = false
     },
-    log: event => {
+    log: (event, ...details) => {
       if (event === 'Ready') compiled = true
       if (event === 'Compile failed') compiled = false
       if (event === 'paired') {
@@ -104,7 +121,8 @@ const begin = async ({ client, build, mode }) => {
         missed = undefined
         recovered = false
       }
-      console.log(family, event)
+      if (event === 'Compile failed') console.error(family, event, ...details)
+      else console.log(family, event)
     }
   })
   await worker.update()
@@ -122,6 +140,15 @@ const route = async (req, res) => {
   res.setHeader('cache-control', 'no-store')
   res.setHeader('content-type', 'application/json')
   const raw = await readBody(req, 8192)
+  if (automatic && req.url === '/job')
+    return send({ ...expected, mode: verify ? 'verify' : 'dev' })
+  if (automatic && req.url === '/failed') {
+    assert.deepEqual(JSON.parse(raw), { id })
+    console.error('The simulator runner failed. Check its Rex console.')
+    process.exitCode = 1
+    res.once('finish', () => setImmediate(stop))
+    return send({ ok: true })
+  }
   if (req.url === '/begin') {
     assert(!worker && !opening)
     opening = true
@@ -167,7 +194,12 @@ const route = async (req, res) => {
     return res.end(body)
   }
   if (req.url === '/status')
-    return send({ confirmed, paired, expired: Date.now() >= invite.expires })
+    return send({
+      id,
+      confirmed,
+      paired,
+      expired: Date.now() >= invite.expires
+    })
   if (req.url === '/advance') {
     const { next } = JSON.parse(raw)
     assert(
@@ -180,6 +212,7 @@ const route = async (req, res) => {
     return send({ phase })
   }
   if (req.url === '/finish') {
+    if (automatic) assert.equal(JSON.parse(raw).id, id)
     if (verify) {
       assert(confirmed === 4 && phase === 3)
       assert(
@@ -188,8 +221,8 @@ const route = async (req, res) => {
       )
       const report = JSON.parse(raw)
       assert.equal(report.family, family)
-      assert.equal(report.installedSHA256, digest)
-      assert.equal(report.run, run)
+      assert.equal(report.installedSHA256, kit.digest)
+      assert.equal(report.run, kit.run)
       assert.deepEqual(report.counts, [
         '0 items left',
         '0 items pending',
@@ -199,7 +232,10 @@ const route = async (req, res) => {
       assert(
         report.pid > 0 && report.retained === true && report.shutdown === true
       )
-      const file = join(dir, run + '-' + family + '-' + Date.now() + '.json')
+      const file = join(
+        dir,
+        kit.run + '-' + family + '-' + Date.now() + '.json'
+      )
       writeFileSync(
         file,
         JSON.stringify(
@@ -246,9 +282,21 @@ const server = createServer(
     })
   }
 )
-server.listen(0, address)
+server.listen(
+  automatic ? labEndpoint(address, process.env.VX_LAB_PORT).port : 0,
+  address
+)
 await once(server, 'listening')
-console.log(verify ? 'Verify' : 'Live', family, 'port', server.address().port)
+console.log(
+  verify ? 'Verify' : 'Live',
+  family,
+  'port',
+  String(server.address().port)
+)
+if (automatic)
+  console.log(
+    'Waiting for the paired simulator Mac. Run go-live/standby.mjs there once per lab session.'
+  )
 const expiry = setTimeout(
   () => {
     process.exitCode = 1

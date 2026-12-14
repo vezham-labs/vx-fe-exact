@@ -14,18 +14,13 @@ import {
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 
+import { fields } from './catalog.mjs'
 import { hash, pin, products } from './previews.mjs'
 
 const maxInput = 512 * 1024
 const names = project => {
   assert(Object.hasOwn(products, project), 'Unsupported preview project')
-  return {
-    contract: 'app.contract',
-    data: 'app.ts',
-    ...(project === 'todos'
-      ? { rules: '../../packages/vx/products/todos/src/index.ts' }
-      : {})
-  }
+  return fields(project, products[project])
 }
 const readInput = (source, path) => {
   const file = resolve(source, path)

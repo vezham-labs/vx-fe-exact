@@ -25,8 +25,11 @@
     "test-device": "node tools/verify-device.mjs",
     "test-host": "node --test tools/*.test.mjs",
     "test-ios-artifact": "node dist/ios/verify.mjs",
+    "test-launchers": "node tools/verify-launchers.mjs",
+    "test-link": "node tools/lab/check-link.mjs",
     "test-live": "node tools/verify-live.mjs",
     "test-mac": "node dist/macos/verify.mjs",
+    "test-registration": "node tools/verify-registration.mjs",
     "test-shell": "node tools/verify-shell.mjs",
     "test-stock-mac": "node tools/verify-stock.mjs"
   },
@@ -144,6 +147,15 @@
         }
       },
       "test-shell": {
+        "cache": false
+      },
+      "test-registration": {
+        "cache": false
+      },
+      "test-launchers": {
+        "cache": false
+      },
+      "test-link": {
         "cache": false
       }
     }

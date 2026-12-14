@@ -21,7 +21,8 @@
   },
   "nx": {
     "tags": [
-      "category:app"
+      "category:app",
+      "native-go:preview"
     ],
     "targets": {
       "build-ios-ci": {
@@ -51,6 +52,30 @@
       },
       "test-android-tools": {
         "cache": false
+      },
+      "preview": {
+        "executor": "nx:run-commands",
+        "cache": false,
+        "continuous": true,
+        "defaultConfiguration": "macos",
+        "options": {
+          "cwd": "{projectRoot}",
+          "forwardAllArgs": false
+        },
+        "configurations": {
+          "macos": {
+            "command": "node ../../apps-internals/native-go/tools/preview.mjs macos"
+          },
+          "iphone": {
+            "command": "node ../../apps-internals/native-go/tools/preview.mjs iphone"
+          },
+          "ipad": {
+            "command": "node ../../apps-internals/native-go/tools/preview.mjs ipad"
+          },
+          "android": {
+            "command": "node ../../apps-internals/native-go/tools/preview.mjs android"
+          }
+        }
       }
     }
   }

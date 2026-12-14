@@ -1,0 +1,178 @@
+import assert from 'node:assert/strict'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  writeFileSync
+} from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { PassThrough } from 'node:stream'
+import { test } from 'node:test'
+import { setTimeout as delay } from 'node:timers/promises'
+
+import { controls } from './lab/android.mjs'
+import { labEndpoint, validateJob } from './lab/jobs.mjs'
+import { reader } from './lab/reader.mjs'
+import { stageTicket } from './lab/ticket.mjs'
+import { listen } from './pairing.mjs'
+import { hash } from './previews.mjs'
+
+test('a standby runner only accepts an approved family, binary digest, project and mode', t => {
+  const root = mkdtempSync(join(tmpdir(), 'vx-job-'))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const file = join(root, 'kits.json')
+  const kit = { run: '47', digest: '1'.repeat(64) }
+  writeFileSync(file, JSON.stringify({ ipad: kit }))
+  const job = {
+    ...kit,
+    family: 'ipad',
+    mode: 'dev',
+    project: 'sales-desk',
+    id: 'c'.repeat(32)
+  }
+  assert.deepEqual(validateJob(job, file), job)
+  for (const override of [
+    { command: 'test' },
+    { family: 'phone' },
+    { family: 'iphone' },
+    { project: '../ops' },
+    { mode: 'verify' },
+    { id: 'invalid' },
+    { digest: 'a'.repeat(64) },
+    { run: '4711' }
+  ]) {
+    assert.throws(() => validateJob({ ...job, ...override }, file))
+  }
+  assert.equal(labEndpoint('192.168.2.4').port, 48781)
+  for (const ip of ['0.0.0.0', '8.8.8.8', '172.32.0.1', 'not an address'])
+    assert.throws(() => labEndpoint(ip))
+})
+
+test('automatic pairing stores a single private ticket outside the app bundle, then cleans it up', t => {
+  const root = mkdtempSync(join(tmpdir(), 'vx-ticket-'))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const dir = join(root, 'tmp')
+  mkdirSync(dir)
+  const id = '2'.repeat(32),
+    port = 30900,
+    project = 'orders'
+  const invite = {
+    project,
+    port,
+    id,
+    expires: Date.now() + 60000,
+    invitation: 'vxnativego://pair/orders?port=30900&id=' + id,
+    code: [project, port, id, 'c'.repeat(64)].join('.')
+  }
+  assert.throws(() => stageTicket(root, invite, 'other'))
+  assert.throws(() => stageTicket(root, { ...invite, expires: 0 }, project))
+  assert.throws(() => stageTicket(root, { ...invite, code: 'bad' }, project))
+  assert.deepEqual(readdirSync(dir), [])
+  const ticket = stageTicket(root, invite, project)
+  const path = join(dir, 'vx-go-' + ticket.id)
+  assert.equal(readFileSync(path, 'utf8'), invite.code)
+  assert.equal(statSync(path).mode & 0o777, 0o600)
+  assert(!JSON.stringify(ticket).includes(invite.code))
+  ticket.clear()
+  assert(!existsSync(path))
+})
+
+test('Android developer controls keep the last valid payload until resume and report failed builds', async t => {
+  const client = { protocol: 2, bundle: 'app.vezham.native.go' }
+  let invite
+  const endpoint = await listen({
+    project: 'inventory',
+    client,
+    onInvite: v => {
+      invite = v
+    }
+  })
+  const post = async (path, _, headers) => {
+    const response = await fetch('http://127.0.0.1:' + invite.port + path, {
+      method: 'POST',
+      headers
+    })
+    return {
+      status: response.status,
+      payload: await response.text(),
+      signature: response.headers.get('vx-signature')
+    }
+  }
+  const plan = Buffer.from('first')
+  const receipt = {
+    appId: client.bundle,
+    abi: 1,
+    version: 1,
+    grants: '',
+    backendOrigin: null,
+    surfaces: {},
+    androidPermissions: [],
+    grantSources: [],
+    rustSources: []
+  }
+  receipt.plan = receipt.module = { sha256: hash(plan), bytes: plan.length }
+  const payload = {
+    receipt: Buffer.from(JSON.stringify(receipt)).toString('base64'),
+    plan: plan.toString('base64'),
+    module: plan.toString('base64')
+  }
+  endpoint.publish(payload)
+  const link = await reader({ post }, client, invite).catch(async error => {
+    await endpoint.close()
+    throw error
+  })
+  const input = new PassThrough(),
+    actions = [],
+    log = []
+  const menu = controls(
+    link,
+    action => actions.push(action),
+    input,
+    line => log.push(line)
+  )
+  t.after(async () => {
+    menu.close()
+    try {
+      await link.close()
+    } finally {
+      await endpoint.close()
+    }
+  })
+  const command = async c => {
+    input.write(c + '\n')
+    return menu.next()
+  }
+  const wait = async fn => {
+    for (let i = 0; i < 100; i++) {
+      link.check()
+      if (fn()) return
+      await delay(50)
+    }
+    assert.fail('reader did not advance')
+  }
+  await command('p')
+  assert(link.status().paused)
+  endpoint.publish(payload)
+  endpoint.failed()
+  await wait(() => link.status().compileFailure)
+  assert.equal(link.status().revision, 1)
+  const failed = await fetch('http://127.0.0.1:' + link.port + '/')
+  assert.equal(failed.status, 500)
+  assert.equal((await failed.json()).status, 'failed')
+  await command('r')
+  assert.deepEqual(actions, [])
+  await command('p')
+  endpoint.publish(payload)
+  await wait(() => link.status().revision === 3)
+  await command('h')
+  await command('r')
+  await command('l')
+  assert.deepEqual(actions, ['home', 'reload'])
+  assert(log.some(text => text.includes('Refresh paused')))
+  assert.equal(await command('q'), 'quit')
+})

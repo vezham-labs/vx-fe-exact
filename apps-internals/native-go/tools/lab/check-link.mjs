@@ -9,6 +9,7 @@ import { join } from 'node:path'
 import { createInterface } from 'node:readline'
 import { setTimeout as delay } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
+import { stripVTControlCharacters } from 'node:util'
 
 import { host, pin } from '../previews.mjs'
 import { proxy } from './apple.mjs'
@@ -65,7 +66,7 @@ for (const family of ['iphone', 'android']) {
     const bridge = connection(
       dir + '/client',
       '127.0.0.1',
-      Number(value.split(' ').at(-1))
+      Number(stripVTControlCharacters(value).split(' ').at(-1))
     )
     await assert.rejects(
       bridge.control('/begin', {

@@ -14,6 +14,7 @@ import { homedir, tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { promisify } from 'node:util'
 
+import { fields } from './catalog.mjs'
 import { listen } from './pairing.mjs'
 import {
   checkReceipt,
@@ -97,18 +98,12 @@ export const resolveCompiler = () => {
 }
 
 const fingerprint = (project, source) => {
-  const files = ['app.ts', 'app.contract', 'app.json', 'tsconfig.json']
-  if (project === 'todos') {
-    const root = '../../packages/vx/products/todos/src'
-    assert.deepEqual(json(join(source, 'app.json')).typescript.sources, {
-      core: root
-    })
-    assert.deepEqual(
-      json(join(source, 'tsconfig.json')).compilerOptions.paths,
-      { '@vx/todos': [root + '/index.ts'] }
-    )
-    files.push(root + '/index.ts')
-  }
+  assert(Object.hasOwn(products, project), 'Unknown preview')
+  const files = [
+    ...Object.values(fields(project, source)),
+    'app.json',
+    'tsconfig.json'
+  ]
   return hash(
     JSON.stringify(
       files.map(name => {
@@ -176,6 +171,7 @@ export const startWorker = async ({
   log = console.log,
   createListener,
   onInvite,
+  onApplied,
   interval = 500
 }) => {
   const endpoint = transport(client)
@@ -186,6 +182,7 @@ export const startWorker = async ({
     client,
     createListener,
     ...endpoint,
+    onApplied,
     onChange: event => {
       if (event === 'paired') {
         rmSync(join(dir, 'pair.txt'), { force: true })

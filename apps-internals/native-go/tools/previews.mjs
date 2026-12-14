@@ -13,10 +13,12 @@ import {
 import { join, relative, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
+import { discover } from './catalog.mjs'
+
 export const home = fileURLToPath(new URL('../', import.meta.url))
 export const json = path => JSON.parse(readFileSync(path, 'utf8'))
 export const host = json(join(home, 'app.json'))
-export const products = {
+export const bundled = {
   todos: resolve(home, '../../apps/todos-native'),
   inventory: home
 }
@@ -25,6 +27,10 @@ export const pin = readFileSync(join(home, 'exact.mjs'), 'utf8').match(
   /^const commit = "([0-9a-f]{40})";/m
 )?.[1]
 
+export const products = Object.freeze({
+  inventory: home,
+  ...discover(resolve(home, '../..'), pin)
+})
 export const checkout = (env = process.env) => {
   const dir = realpathSync(process.env.EXACT || join(home, '.exact/checkout'))
   const commit = execFileSync('git', ['-C', dir, 'rev-parse', 'HEAD'], {
@@ -94,7 +100,7 @@ export const bake = async (exact, platform, target, out) => {
   mkdirSync(out, { recursive: true })
   const tmp = mkdtempSync(join(out, 'work-'))
   try {
-    for (const [key, source] of Object.entries(products)) {
+    for (const [key, source] of Object.entries(bundled)) {
       const input = join(tmp, key)
       const output = input + '-compiled'
       stage(source, input)

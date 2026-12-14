@@ -5,16 +5,18 @@ import { once } from 'node:events'
 import fs from 'node:fs'
 import { connect } from 'node:net'
 import { join } from 'node:path'
+import { createInterface } from 'node:readline'
 import { setTimeout as delay } from 'node:timers/promises'
 import { promisify } from 'node:util'
 
-import { probe } from './probe.mjs'
+import { monitor, probe } from './probe.mjs'
 import { reader } from './reader.mjs'
 
 export const android = async ({
   base,
   build: spec,
   mode,
+  signal,
   bridge,
   hash,
   cli,
@@ -72,6 +74,7 @@ export const android = async ({
     fs.closeSync(file)
     let up = false
     for (let i = 0; i < 150; i++) {
+      signal?.throwIfAborted()
       await delay(2000)
       if (emulator.exitCode !== null || emulator.signalCode)
         throw Error('Emulator stopped, inspect emulator.log')
@@ -121,59 +124,82 @@ export const android = async ({
       apkSHA256: expected
     }
     const invite = await bridge.control('/begin', { client, build: spec, mode })
+    assert.equal(invite.project, spec.project ?? 'todos')
     link = await reader(bridge, client, invite)
     const mapping = 'tcp:' + link.port
     adb('reverse', '--no-rebind', mapping, mapping)
     reverse = mapping
     // vx-bot/NOTE: The activity needs the first preview while adb waits for launch.
-    const { stdout: launch } = await promisify(execFile)(
-      'adb',
-      [
+    const start = async (action = 'start') => {
+      const verify = mode === 'verify'
+      const args = [
         '-s',
         serial,
         'shell',
         'am',
         'start',
         '-W',
+        ...(action === 'start' ? [] : ['-S']),
         '--activity-clear-task',
         '-n',
         bundle + '/dev.exact.app.MainActivity',
-        '--es',
-        'agent',
-        name,
-        '--es',
-        'lower',
-        '0',
+        ...(verify ? ['--es', 'agent', name, '--es', 'lower', '0'] : []),
         '--es',
         'x_agent',
-        '1',
-        '--es',
-        'x_dev_plan',
-        'http://127.0.0.1:' + link.port + '/'
-      ],
-      { encoding: 'utf8', timeout: 90000 }
-    )
-    assert.match(launch, /^Status: ok\s*$/m, 'Android launch did not complete')
-    const launchMs = Number(launch.match(/^WaitTime: (\d+)/m)?.[1])
-    assert(Number.isSafeInteger(launchMs))
-    console.log('Android launch confirmed', launchMs, 'ms')
+        verify ? '1' : 'live',
+        ...(action === 'home'
+          ? []
+          : ['--es', 'x_dev_plan', 'http://127.0.0.1:' + link.port + '/'])
+      ]
+      const { stdout: launch } = await promisify(execFile)('adb', args, {
+        encoding: 'utf8',
+        timeout: 90000
+      })
+      assert.match(
+        launch,
+        /^Status: ok\s*$/m,
+        'Android launch did not complete'
+      )
+      const time = Number(launch.match(/^WaitTime: (\d+)/m)?.[1])
+      assert(Number.isSafeInteger(time))
+      console.log('Android launch confirmed', time, 'ms')
+      return time
+    }
+    const launchMs = await start()
     const pid = sh('pidof', bundle)
     assert.match(pid, /^\d+$/)
-    forward = adb('forward', 'tcp:0', 'localabstract:' + name)
-    assert.match(forward, /^\d+$/)
-
-    stream = connect(Number(forward), '127.0.0.1')
-    await once(stream, 'connect')
-    const outcome = await probe({
-      stream,
-      linked: () => undefined,
-      control: bridge.control,
-      pid: Number(pid),
-      android: true,
-      check: link.check,
-      verify: mode === 'verify'
-    })
-    assert.equal(sh('pidof', bundle), pid)
+    let outcome
+    if (mode === 'verify') {
+      forward = adb('forward', 'tcp:0', 'localabstract:' + name)
+      assert.match(forward, /^\d+$/)
+      stream = connect(Number(forward), '127.0.0.1')
+      await once(stream, 'connect')
+      outcome = await probe({
+        signal,
+        stream,
+        build: spec,
+        linked: () => undefined,
+        control: bridge.control,
+        pid: Number(pid),
+        android: true,
+        check: link.check,
+        verify: true
+      })
+      assert.equal(sh('pidof', bundle), pid)
+    } else {
+      const menu = controls(link, start)
+      try {
+        await monitor({
+          signal,
+          build: spec,
+          control: bridge.control,
+          check: link.check,
+          command: menu.next
+        })
+      } finally {
+        menu.close()
+      }
+    }
     assert.equal(baseHash(), expected)
     result = { ...outcome, api, avd, os, launchMs, commit: build.commit }
   } finally {
@@ -229,4 +255,55 @@ export const android = async ({
     }
   }
   return result
+}
+
+// vx-bot/NOTE: Keep the stock reader's live project full-window. Only the trusted lab terminal can restart the selected emulator app.
+export const controls = (
+  link,
+  start,
+  input = process.stdin,
+  log = console.log
+) => {
+  const help =
+    'Android · p pause/resume · r reload live · h offline home · l session log · q disconnect'
+  const terminal = createInterface({ input, terminal: false })
+  let pending
+  const events = []
+  const record = text => {
+    events.push(text)
+    if (events.length > 16) events.shift()
+    log(text)
+  }
+  let previous
+  terminal.on('line', line => {
+    pending = line.trim().toLowerCase()
+  })
+  log(help)
+  return {
+    next: async () => {
+      const key = pending
+      pending = undefined
+      const { revision, compileFailure } = link.status()
+      const status = compileFailure
+        ? 'Build failed. Check the Nx terminal.'
+        : 'Live revision ' + revision
+      if (previous !== status) {
+        record(status)
+        previous = status
+      }
+      if (key === 'q') return 'quit'
+      if (key === 'p')
+        record(link.toggle() ? 'Refresh paused' : 'Refresh resumed')
+      else if (key === 'l') log(events.join('\n'))
+      else if (key === 'h' || key === 'r') {
+        if (key === 'r' && compileFailure) {
+          log('Fix the build before reloading.')
+          return
+        }
+        await start(key === 'h' ? 'home' : 'reload')
+        record(key === 'h' ? 'Offline examples' : 'Restarted live preview')
+      } else if (key) log(help)
+    },
+    close: () => terminal.close()
+  }
 }

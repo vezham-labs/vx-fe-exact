@@ -74,12 +74,17 @@ export const pollWithRecovery = async (poll, stopped, wait = delay) => {
 
 export const reader = async ({ post }, client, invite) => {
   const [project, , id, initial] = invite.code.split('.')
-  assert.equal(project, 'todos')
+  assert.equal(project, invite.project)
+  assert.match(project, /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/)
+  assert.equal(id, invite.id)
+  assert.match(initial, /^[a-f0-9]{64}$/)
   let counter = 0,
     revision = 0,
     key = initial,
     current,
     previous,
+    compileFailure = false,
+    paused = false,
     stopped = false,
     failed
   const send = async op => {
@@ -116,7 +121,9 @@ export const reader = async ({ post }, client, invite) => {
         packet.revision >= revision &&
         packet.revision > revision === Boolean(packet.generation)
     )
-    if (packet.generation) {
+    assert.equal(typeof packet.failure, 'boolean')
+    compileFailure = packet.failure
+    if (packet.generation && !paused) {
       const files = unpack(packet.generation, client.bundle)
       previous = current
       current = files
@@ -145,6 +152,18 @@ export const reader = async ({ post }, client, invite) => {
       return res.end()
     }
     res.setHeader('Cache-Control', 'no-store')
+    if (req.url === '/' && compileFailure) {
+      res.writeHead(500, {
+        'Content-Type': 'application/vnd.exact.dev-status+json'
+      })
+      return res.end(
+        JSON.stringify({
+          exact: 1,
+          status: 'failed',
+          message: 'Check the Nx terminal and save again.'
+        })
+      )
+    }
     res.setHeader(
       'Content-Type',
       req.url === '/'
@@ -166,6 +185,11 @@ export const reader = async ({ post }, client, invite) => {
   })
   return {
     port: server.address().port,
+    toggle: () => {
+      paused = !paused
+      return paused
+    },
+    status: () => ({ paused, revision, compileFailure }),
     check: () => {
       if (failed) throw failed
     },

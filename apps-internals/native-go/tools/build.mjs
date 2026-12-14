@@ -13,7 +13,7 @@ import {
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 
-import { checkout, home, host, json, pin, products } from './previews.mjs'
+import { bundled, checkout, home, host, json, pin } from './previews.mjs'
 import { previewHost } from './transport.mjs'
 
 const destination = process.argv[2]
@@ -124,6 +124,7 @@ try {
   assert.match(receipt.compatibilityId, /^[a-f0-9]{32}$/)
   const client = {
     protocol: 2,
+    ...(destination === 'ios' ? { labTicket: 1 } : {}),
     bundle: host.id,
     exact: pin,
     target,
@@ -176,7 +177,7 @@ try {
     join(embed.path, 'PrivacyInfo.xcprivacy'),
     join(resources, 'PrivacyInfo.xcprivacy')
   )
-  for (const [key, source] of Object.entries(products)) {
+  for (const [key, source] of Object.entries(bundled)) {
     cpSync(join(previews, key), join(resources, 'Previews', key), {
       recursive: true
     })

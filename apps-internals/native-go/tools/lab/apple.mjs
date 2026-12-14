@@ -9,6 +9,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 
 import { forward, ops } from './link.mjs'
 import { probe } from './probe.mjs'
+import { stageTicket } from './ticket.mjs'
 
 export const proxy = async ({ post }, port) => {
   const server = createServer(async (req, res) => {
@@ -40,7 +41,15 @@ export const proxy = async ({ post }, port) => {
   }
 }
 
-export const apple = async ({ build, mode, bridge, hash, cli, bundle }) => {
+export const apple = async ({
+  build,
+  mode,
+  bridge,
+  signal,
+  hash,
+  cli,
+  bundle
+}) => {
   const { family, digest } = build
   const model = family === 'iphone' ? 'iPhone 17 Pro' : 'iPad Pro 11-inch (M5)'
   const sim = (...args) => cli('xcrun', 'simctl', ...args)
@@ -57,7 +66,7 @@ export const apple = async ({ build, mode, bridge, hash, cli, bundle }) => {
   assert(!list.some(x => x.state !== 'Shutdown'))
   const scratch = mkdtempSync('/tmp/vx-live-')
   const socket = join(scratch, 'agent.sock')
-  let stream, stopProxy, result, code
+  let stream, stopProxy, result, code, ticket
   const clearCode = () => {
     if (code && sim('pbpaste', udid) === code) {
       execFileSync('xcrun', ['simctl', 'pbcopy', udid], { input: ' ' })
@@ -67,6 +76,7 @@ export const apple = async ({ build, mode, bridge, hash, cli, bundle }) => {
   try {
     console.log('Starting', model)
     sim('bootstatus', udid, '-b')
+    signal?.throwIfAborted()
     const app = sim('get_app_container', udid, bundle, 'app')
     cli('codesign', '--verify', '--strict', app)
     const check = () => assert.equal(hash(join(app, 'NativeGo')), digest)
@@ -78,11 +88,28 @@ export const apple = async ({ build, mode, bridge, hash, cli, bundle }) => {
     assert.equal(client.target, 'aarch64-apple-ios-sim')
     assert(!client.httpsHost)
     cli('open', '-a', 'Simulator', '--args', '-CurrentDeviceUDID', udid)
+    if (build.id) {
+      assert.equal(
+        client.labTicket,
+        1,
+        'Use a simulator build with automatic pairing enabled'
+      )
+      const invite = await bridge.control('/begin', { build, mode, client })
+      stopProxy = await proxy(bridge, invite.port)
+      ticket = stageTicket(
+        sim('get_app_container', udid, bundle, 'data'),
+        invite,
+        build.project
+      )
+    }
     const launched = execFileSync('xcrun', ['simctl', 'launch', udid, bundle], {
       encoding: 'utf8',
       env: {
         ...process.env,
+        ...(ticket ? { SIMCTL_CHILD_VX_GO_TICKET: ticket.id } : {}),
         SIMCTL_CHILD_EXACT_AGENT: '1',
+        SIMCTL_CHILD_EXACT_AGENT_TIMING:
+          mode === 'verify' ? 'agent' : 'platform',
         SIMCTL_CHILD_EXACT_AGENT_SOCKET: socket,
         SIMCTL_CHILD_VX_GO_SELECTOR: join(scratch, 'select')
       }
@@ -90,6 +117,7 @@ export const apple = async ({ build, mode, bridge, hash, cli, bundle }) => {
     const pid = Number(launched.trim().split(': ').at(-1))
     assert(pid > 0)
     for (let i = 0; i < 240; i++) {
+      signal?.throwIfAborted()
       stream = connect(socket)
       try {
         await once(stream, 'connect')
@@ -101,6 +129,7 @@ export const apple = async ({ build, mode, bridge, hash, cli, bundle }) => {
       }
     }
     const linked = async () => {
+      if (ticket) return
       const invite = await bridge.control('/begin', { build, mode, client })
       assert.equal(invite.project, 'todos')
       stopProxy = await proxy(bridge, invite.port)
@@ -118,11 +147,13 @@ export const apple = async ({ build, mode, bridge, hash, cli, bundle }) => {
     }
     const outcome = await probe({
       stream,
+      build,
       linked,
       control: bridge.control,
       pid,
       android: false,
-      check: () => undefined,
+      check: () => signal?.throwIfAborted(),
+      signal,
       verify: mode === 'verify'
     })
     check()
@@ -132,6 +163,7 @@ export const apple = async ({ build, mode, bridge, hash, cli, bundle }) => {
     )
     result = { ...outcome, model, runtime }
   } finally {
+    ticket?.clear()
     stream?.destroy()
     stopProxy?.()
     try {

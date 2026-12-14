@@ -4,6 +4,8 @@ import { setTimeout as delay } from 'node:timers/promises'
 
 export const probe = async ({
   stream,
+  build,
+  signal,
   linked,
   control,
   pid,
@@ -16,6 +18,7 @@ export const probe = async ({
   )
   const lines = createInterface({ input: stream })[Symbol.asyncIterator]()
   const read = async () => {
+    signal?.throwIfAborted()
     const { done, value } = await lines.next()
     assert(!done, 'Agent disconnected')
     const reply = JSON.parse(value)
@@ -65,26 +68,7 @@ export const probe = async ({
         (seen ?? 'unavailable')
     )
   }
-  if (!verify) {
-    const until = Date.now() + 115000
-    for (;;) {
-      check()
-      const { paired, confirmed } = await control('/status')
-      if (paired && confirmed > 0) break
-      assert(Date.now() < until, 'Pairing timed out')
-      await delay(500)
-    }
-    stream.setTimeout(0)
-    console.log('Connected. Save changes in Todos. Press Control-C to stop.')
-    await new Promise(resolve => {
-      const timer = setTimeout(resolve, 3300000)
-      process.once('SIGINT', () => {
-        clearTimeout(timer)
-        resolve()
-      })
-    })
-    return
-  }
+  if (!verify) return monitor({ build, signal, check, stream, control })
   const baseline = await wait(1, '0 items left')
   assert.deepEqual(baseline.items, [])
   const id = (await node('new-todo')).id
@@ -106,4 +90,66 @@ export const probe = async ({
   assert.deepEqual(await wait(4, '0 items left'), baseline)
   check()
   return { pid, counts, retained: true }
+}
+
+export const monitor = async ({
+  build,
+  signal,
+  check,
+  stream,
+  control,
+  command
+}) => {
+  const until = Date.now() + 115000
+  for (;;) {
+    signal?.throwIfAborted()
+    check()
+    const { paired, confirmed } = await control('/status')
+    if (paired && confirmed > 0) break
+    assert(Date.now() < until, 'Pairing timed out')
+    await delay(500)
+  }
+  stream?.setTimeout(0)
+  console.log(
+    'Connected.',
+    build.project ?? 'todos',
+    'Press Control-C to stop.'
+  )
+  let ended = signal?.aborted ?? false,
+    misses = 0
+  const stop = () => {
+    ended = true
+  }
+  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'])
+    process.once(signal, stop)
+  try {
+    const expires = Date.now() + 3300000
+    while (!ended && Date.now() < expires && !stream?.destroyed) {
+      await delay(1000)
+      if (signal?.aborted || ended) break
+      try {
+        const status = await control('/status')
+        if (status.id !== build.id || !status.paired) break
+        if ((await command?.()) === 'quit') break
+        check()
+        misses = 0
+      } catch (error) {
+        if (
+          ![
+            'ECONNRESET',
+            'ETIMEDOUT',
+            'EHOSTUNREACH',
+            'ECONNREFUSED',
+            'ENETUNREACH'
+          ].includes(error.code)
+        )
+          throw error
+        if (++misses >= 5) break
+      }
+    }
+  } finally {
+    for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'])
+      process.off(signal, stop)
+  }
+  return
 }

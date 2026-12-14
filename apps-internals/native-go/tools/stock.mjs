@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { home, json, products, stage } from './previews.mjs'
+import { bundled, home, json, products, stage } from './previews.mjs'
 
 // vx-bot/NOTE: Each example has one home route. Stock Android owns the outer shell and keeps both original screen bodies.
 const screen = (source, id) => {
@@ -32,7 +32,7 @@ export const stageStock = (dir, contract) => {
   const manifest = json(join(dir, 'app.json'))
   manifest.host.android = { minimumOS: '12' }
   writeFileSync(join(dir, 'app.json'), JSON.stringify(manifest))
-  for (const [name, source] of Object.entries(products)) {
+  for (const [name, source] of Object.entries(bundled)) {
     const folder = join(dir, name)
     mkdirSync(folder)
     writeFileSync(
