@@ -2,6 +2,8 @@
   "name": "todos-native",
   "private": true,
   "scripts": {
+    "android": "node ../../vx/tools/native/android.mjs open",
+    "build-android-ci": "node ../../vx/tools/native/android.mjs ci",
     "build-ios": "./exact.mjs ios --no-install",
     "build-ios-ci": "node ../../vx/tools/native/ios.mjs simulator",
     "build-mac": "./exact.mjs mac",
@@ -10,6 +12,8 @@
     "distribute-ios": "node ../../vx/tools/native/ios.mjs testflight",
     "ios": "./exact.mjs ios --run",
     "mac": "./exact.mjs mac --run",
+    "test-android": "node ../../vx/tools/native/android.mjs test",
+    "test-android-tools": "node --test ../../vx/tools/native/android.test.mjs",
     "test-ios": "./exact.mjs test ios",
     "test-ios-artifact": "node ../../vx/tools/native/ios.mjs test",
     "test-ios-tools": "node --test ../../vx/tools/native/*.test.mjs",
@@ -35,6 +39,18 @@
       "dev": {
         "cache": false,
         "continuous": true
+      },
+      "test-android": {
+        "cache": false
+      },
+      "build-android-ci": {
+        "cache": false
+      },
+      "android": {
+        "cache": false
+      },
+      "test-android-tools": {
+        "cache": false
       }
     }
   }

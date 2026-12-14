@@ -1,0 +1,208 @@
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const root = fileURLToPath(new URL('../../../', import.meta.url))
+const read = file => JSON.parse(readFileSync(file, 'utf8'))
+const run = (cmd, args, opts = {}) =>
+  execFileSync(cmd, args, { cwd: root, encoding: 'utf8', ...opts })?.trim()
+const sha = path =>
+  createHash('sha256').update(readFileSync(path)).digest('hex')
+const repo = 'vezham-labs/vx-fe-exact'
+export const projectFor = name => {
+  assert.equal(name, 'todos-native', 'Unregistered Android project')
+  const dir = join(root, 'apps', name)
+  const manifest = read(join(dir, 'app.json'))
+  const pin = read(join(root, 'vx/tools/native/ios-projects.json'))[name].exact
+  assert.match(pin, /^[a-f0-9]{40}$/)
+  assert.equal(
+    readFileSync(join(dir, 'exact.mjs'), 'utf8').match(
+      /^const commit = "([a-f0-9]{40})";/m
+    )?.[1],
+    pin
+  )
+  assert.equal(manifest.id, 'app.vezham.todos')
+  assert.equal(manifest.app.id, manifest.id)
+  assert.equal(manifest.host.android.minimumOS, '12')
+  return { name, dir, bundle: manifest.id, pin }
+}
+export const verifyBuild = (metadata, project, commit, digest) => {
+  assert.match(digest, /^[0-9a-f]{64}$/)
+  assert.match(commit, /^[a-f0-9]{40}$/)
+  assert.equal(metadata.project, project.name)
+  assert.equal(metadata.bundle, project.bundle)
+  assert.equal(metadata.exact, project.pin)
+  assert.equal(metadata.commit, commit)
+  assert.equal(metadata.abi, 'arm64-v8a')
+  assert.equal(metadata.sha256, digest)
+  assert.equal(metadata.trust, 'development')
+}
+const main = () => {
+  const action = process.argv[2]
+  const project = projectFor(process.env.VX_PROJECT || 'todos-native')
+  const { dir, name, bundle, pin } = project
+  if (action === 'pin') {
+    console.log('exact=' + pin)
+    return
+  }
+  const commit = run('git', ['rev-parse', 'HEAD'])
+  if (action === 'ci') {
+    assert.equal(
+      run('git', ['status', '--porcelain']),
+      '',
+      'Commit local changes before dispatch'
+    )
+    assert.equal(
+      run('gh', [
+        'api',
+        'repos/' + repo + '/branches/timeline',
+        '--jq',
+        '.commit.sha'
+      ]),
+      commit,
+      'Publish the reviewed revision first'
+    )
+    run(
+      'gh',
+      [
+        'workflow',
+        'run',
+        'native-android.yml',
+        '-R',
+        repo,
+        '--ref',
+        'timeline',
+        '-f',
+        'commit=' + commit,
+        '-f',
+        'project=' + name
+      ],
+      { stdio: 'inherit' }
+    )
+    return
+  }
+  const env = { ...process.env, EXACT_FEEDBACK: '0' }
+  const cli = (args, options = {}) =>
+    run('./exact.mjs', args, { env, cwd: dir, ...options })
+  if (action === 'build') {
+    assert.equal(
+      process.env.GITHUB_ACTIONS,
+      'true',
+      'Use the central Android workflow'
+    )
+    assert.equal(process.env.GITHUB_SHA, commit)
+    assert.equal(
+      run('git', ['-C', process.env.EXACT, 'rev-parse', 'HEAD']),
+      pin
+    )
+    const out = join(process.env.RUNNER_TEMP, 'android-kit')
+    mkdirSync(out)
+    const result = JSON.parse(
+      cli(['android', '--no-install', '--json'], {
+        stdio: ['ignore', 'pipe', 'inherit']
+      })
+    )
+    assert.equal(result.target, 'android')
+    assert.equal(result.trust, 'development')
+    const apk = join(out, name + '.apk')
+    copyFileSync(resolve(dir, result.path), apk)
+    run('apksigner', ['verify', '--verbose', apk], { stdio: 'inherit' })
+    const info = run('aapt2', ['dump', 'badging', apk])
+    assert.equal(info.match(/^package: name='([^']+)'/m)?.[1], bundle)
+    assert.match(info, /^native-code:.*'arm64-v8a'/m)
+    const digest = sha(apk)
+    const build = {
+      project: name,
+      bundle,
+      exact: pin,
+      commit,
+      trust: result.trust,
+      abi: 'arm64-v8a',
+      sha256: digest,
+      run: process.env.GITHUB_RUN_ID,
+      attempt: process.env.GITHUB_RUN_ATTEMPT
+    }
+    verifyBuild(build, project, commit, digest)
+    writeFileSync(
+      join(out, 'build.json'),
+      JSON.stringify(build, null, 2) + '\n'
+    )
+    writeFileSync(
+      process.env.GITHUB_STEP_SUMMARY,
+      digest + '  ' + name + '.apk\n',
+      { flag: 'a' }
+    )
+    return
+  }
+  assert(['test', 'open'].includes(action))
+  assert(env.ANDROID_SERIAL, 'Choose one dedicated device with ANDROID_SERIAL')
+  assert(
+    env.VX_ANDROID_KIT && env.VX_ANDROID_SHA256,
+    'Set the downloaded kit path and trusted Actions APK digest'
+  )
+  const kit = resolve(env.VX_ANDROID_KIT)
+  const apk = join(kit, name + '.apk')
+  const build = read(join(kit, 'build.json'))
+  verifyBuild(build, project, commit, env.VX_ANDROID_SHA256)
+  assert.equal(sha(apk), build.sha256, 'APK digest mismatch')
+  const adb = (...args) => run('adb', ['-s', env.ANDROID_SERIAL, ...args])
+  assert.equal(adb('get-state'), 'device')
+  const prop = key => adb('shell', 'getprop', key)
+  assert(
+    Number(prop('ro.build.version.sdk')) >= 31,
+    'Requires Android 12 or above'
+  )
+  assert(
+    prop('ro.product.cpu.abilist').split(',').includes(build.abi),
+    'Requires arm64 Android'
+  )
+  if (action === 'open') {
+    assert.match(adb('install', '-r', apk), /Success/)
+    const component = adb(
+      'shell',
+      'cmd',
+      'package',
+      'resolve-activity',
+      '--brief',
+      bundle
+    )
+      .split('\n')
+      .at(-1)
+    assert(component.startsWith(bundle + '/'))
+    console.log(adb('shell', 'am', 'start', '-W', '-n', component))
+    return
+  }
+  const check = env.EXACT || join(dir, '.exact/checkout')
+  assert.equal(run('git', ['-C', check, 'rev-parse', 'HEAD']), pin)
+  assert.equal(
+    run('git', ['status', '--porcelain']),
+    '',
+    'Use a clean checkout of the tested revision'
+  )
+  env.EXACT_ANDROID_BIN = apk
+  cli(['test', 'android'], { stdio: 'inherit' })
+  const output = join(dir, 'dist/android')
+  mkdirSync(output, { recursive: true })
+  writeFileSync(
+    join(output, 'passed-' + build.run + '-' + Date.now() + '.json'),
+    JSON.stringify(
+      {
+        ...build,
+        model: prop('ro.product.model'),
+        api: prop('ro.build.version.sdk'),
+        passedAt: new Date().toISOString()
+      },
+      null,
+      2
+    ) + '\n',
+    { flag: 'wx' }
+  )
+}
+if (
+  process.argv[1] &&
+  resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+)
+  main()

@@ -1,5 +1,6 @@
 {
   "host": {
+    "android": { "minimumOS": "12" },
     "macos": {
       "minimumOS": "14.0",
       "window": {

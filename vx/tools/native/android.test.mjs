@@ -1,0 +1,38 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+
+import { projectFor, verifyBuild } from './android.mjs'
+
+test('only registered Android apps with the reviewed launcher can build', () => {
+  assert.throws(() => projectFor('../unregistered'))
+  const project = projectFor('todos-native')
+  assert.equal(project.bundle, 'app.vezham.todos')
+  assert.match(project.pin, /^[0-9a-f]{40}$/)
+})
+test('refuse Android artifacts from another build, target or app', () => {
+  const project = projectFor('todos-native')
+  const commit = 'a'.repeat(40),
+    digest = 'b'.repeat(64)
+  const build = {
+    project: project.name,
+    commit,
+    exact: project.pin,
+    sha256: digest,
+    bundle: project.bundle,
+    abi: 'arm64-v8a',
+    trust: 'development'
+  }
+  verifyBuild(build, project, commit, digest)
+  for (const change of [
+    { project: 'unregistered' },
+    { commit: 'f'.repeat(40) },
+    { exact: '' },
+    { sha256: '0'.repeat(64) },
+    { bundle: 'com.vezham.todos' },
+    { abi: 'x86_64' },
+    { trust: 'production' }
+  ])
+    assert.throws(() =>
+      verifyBuild({ ...build, ...change }, project, commit, digest)
+    )
+})

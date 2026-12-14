@@ -28,7 +28,7 @@ product beta needs it. Use a registered device and a development-signed
 [Native Go client](./native-go.md) for the physical iPhone first and the iPad next.
 Test each device separately. Use a development build to edit the Contract
 view and shared TypeScript count rule. Record reload behavior and state retention.
-Add Android setup, build, test and launch targets alongside the
+Use the [stock Android worker and artifact targets](./android.md) alongside the
 [Apple targets](../../../apps/todos-native/package.json). Run the same Todo
 test with stock Exact on an Android emulator and a physical Android phone.
 

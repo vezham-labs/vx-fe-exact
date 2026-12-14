@@ -19,6 +19,7 @@ Remote access, shared UI packages and the Go service are planned.
 | [Names](#names-and-identifiers) and [package ownership](#package-ownership) | Framework, tools, package names and app identities            |
 | [Exact integration](./exact/README.md)                                      | Todo files, verification results, Apple and Android rendering |
 | [Native Go](./native-go.md)                                                 | Run the local client, test switching and plan QR pairing      |
+| [Stock Android](./android.md)                                               | Build centrally and verify the downloaded APK                 |
 | [Centralized mobile builds](./mobile-builds.md)                             | What stays local, what needs a new binary and how to sign it  |
 | [Rollout](./rollout.md)                                                     | Implementation phases, exit criteria and release checks       |
 
