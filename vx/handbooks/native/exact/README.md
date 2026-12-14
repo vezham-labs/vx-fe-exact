@@ -31,8 +31,10 @@ and iPad (A16) Simulator. Both simulators used a longer driver connection timeou
 Run simulators one at a time on constrained machines. See the [run guide](../../../../apps/todos/README.md#tests)
 for commands. A build checks compilation. Record a behavior pass only after driving the app.
 
-Android, iPhone Duo folds, physical devices, persistence and cross-device sync
-remain unverified. Keep this distinction when evaluating the next product.
+The [Native Go simulator lab](../live-simulators.md) separately verified the
+trusted Android fixture and live Todos edits on the emulator. The standalone
+Android app, iPhone Duo folds, physical devices, persistence and cross-device
+sync remain unverified.
 
 ## Native project configuration
 

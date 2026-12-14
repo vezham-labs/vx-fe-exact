@@ -7,11 +7,12 @@ The platform team maintains the runtime, CLI and build infrastructure.
 
 **Today** Todos runs in memory on web, macOS and Apple simulators.
 The [central iPhone build](./ios-builds.md) passed on Mac 2. The
-[Native Go prototype](./native-go.md) bundles Todos and Inventory in one Apple
-host. Both pass the switching test on macOS and iPhone Simulator.
-The [live preview proof](./native-go.md#private-preview-proof) runs on a private local worker.
-The [remote transport](./native-go.md#remote-nx-preview-target) awaits a private
-worker test. Shared UI packages and the Go service are planned.
+[Native Go client](./native-go.md) passed project switching on macOS,
+iPhone and iPad simulators and the stock Android emulator. The
+[simulator lab](./live-simulators.md) also verified live Contract and shared
+TypeScript edits on all three mobile targets. Use those targets for launch.
+Collect physical device feedback after launch. The shared preview service,
+UI packages and Go backend are planned.
 
 | Guide                                                                       | What to look up                                               |
 | --------------------------------------------------------------------------- | ------------------------------------------------------------- |
@@ -20,6 +21,7 @@ worker test. Shared UI packages and the Go service are planned.
 | [Names](#names-and-identifiers) and [package ownership](#package-ownership) | Framework, tools, package names and app identities            |
 | [Exact integration](./exact/README.md)                                      | Todo files, verification results, Apple and Android rendering |
 | [Native Go](./native-go.md)                                                 | Run the local client, pair and test switching                 |
+| [Simulator lab](./live-simulators.md)                                       | Pair through Rex and verify live edits on the mini            |
 | [Remote iPhone installation](./adhoc.md)                                    | Sign an Ad Hoc IPA and issue a private invitation             |
 | [Stock Android](./android.md)                                               | Build centrally and verify the downloaded APK                 |
 | [Centralized mobile builds](./mobile-builds.md)                             | What stays local, what needs a new binary and how to sign it  |
@@ -83,6 +85,9 @@ Run `pnpm nx run <project>:<target>` from the workspace root.
 | `pnpm nx run todos:dev`                      | Start the React site                                       |
 | `pnpm nx run todos-native:dev`               | Start the local Todos preview worker                       |
 | `pnpm nx run native-go:dev`                  | Start the local Inventory preview worker                   |
+| `pnpm nx run native-go:build-ios-ci`         | Request the central iPhone and iPad simulator kit          |
+| `pnpm nx run native-go:build-android-ci`     | Request the central stock Android APK                      |
+| `pnpm nx run native-go:lab`                  | Run the paired simulator preview worker                    |
 | `pnpm nx run native-go:build-device-ci`      | Request a central Apple device kit                         |
 | `pnpm nx run native-go:sign-adhoc`           | Sign and audit an IPA on a private Mac                     |
 | `pnpm nx run native-go:serve-adhoc`          | Offer one expiring iPhone installation                     |
@@ -94,7 +99,7 @@ Run `pnpm nx run <project>:<target>` from the workspace root.
 | `pnpm nx run todos-native:test-ios-tools`    | Check the portable runner and release rules                |
 | `pnpm nx run todos-native:build-ios-ci`      | Request a GitHub simulator build                           |
 | `pnpm nx run todos-native:test-ios-artifact` | Test the matching extracted package on Mac 2               |
-| `pnpm nx run todos-native:distribute-ios`    | Request internal TestFlight after an iPhone simulator pass |
+| `pnpm nx run todos-native:distribute-ios`    | Defer internal TestFlight until a product beta requires it |
 | `pnpm nx run @vx/todos:test`                 | Test the shared rules                                      |
 
 The [local worker](./native-go.md#private-preview-proof) handles

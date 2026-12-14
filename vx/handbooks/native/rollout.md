@@ -4,13 +4,20 @@
 [Native Go](./native-go.md) · [Central builds](./mobile-builds.md) ·
 [Release checks](#release-checks)
 
+## Native Go launch checks
+
+Use the [simulator lab](./live-simulators.md) for mobile acceptance. Run the
+iPhone 17 Pro simulator, iPad Pro simulator and stock Android emulator in order.
+Keep web and macOS available locally. GitHub Actions builds the mobile binaries.
+Collect physical device feedback from beta or public users after launch.
+Hardware testing and TestFlight are outside the launch checks.
+
 ## Implementation phases
 
-Phase 0 has a verified baseline. The Phase 2 bundled switch passed on macOS
-and [iPhone Simulator](./native-go.md#run-on-macos). Physical devices and
-Android still need verification. The platform team owns the client, CLI and
-workers. Product teams own their tests and release decisions. The service and
-design system work can proceed once the reference tests are stable.
+The platform team owns the client, CLI and workers. Product teams own
+their tests and release decisions. The [lab results](./live-simulators.md)
+cover the reference projects. Shared hosting, product integration and
+rollout to additional teams are separate milestones.
 
 ### 0. Preserve the Todo reference — verified on web and Apple
 
@@ -20,51 +27,47 @@ reference build. Reuse the same add, trim, reject blank, complete, reopen, delet
 and remaining-count scenarios across implementations. Recheck the baseline after
 changes to the [native project configuration](./exact/README.md#native-project-configuration).
 
-### 1. Centralize builds and verify physical devices
+### 1. Centralize builds and verify the simulator matrix
 
 The [centralized Todos build](https://github.com/vezham-labs/vx-fe-exact/actions/runs/49179660815)
-passed on the second Mac with `app.vezham.todos`. Defer TestFlight until a
-product beta needs it. Test [Ad Hoc installation](./adhoc.md) on the registered
-remote iPhone first and the iPad next. Record each manual result separately.
-Collect [automated switch evidence](./native-go.md#collect-switch-evidence-on-a-physical-apple-device)
-with a connected development client. Use a development build to edit the Contract
-view and shared TypeScript count rule. Record reload behavior and state retention.
-Use the [stock Android worker and artifact targets](./android.md) alongside the
-[Apple targets](../../../apps/todos-native/package.json). Run the same Todo
-test with stock Exact on an Android emulator and a physical Android phone.
+passed on the second Mac with `app.vezham.todos`. For Native Go, request the
+[Apple simulator kit](./native-go.md#test-an-iphone-simulator-on-mac-2) and
+[stock Android APK](./android.md#trusted-switching-fixture) from the same
+revision. Verify each artifact digest before running the offline switch
+suite. Reuse that binary for the live Contract and TypeScript checks.
 
 Check the actual Exact revision resolved by the
 [launcher](../../../apps/todos-native/exact.mjs) against the approved commit.
 Fail CI on a mismatch. Track patches separately and upstream generic fixes.
 
-**Exit when** clean workers reproduce the web and Apple baseline, the physical
-devices pass the Todo scenarios, and both kinds of edit reach each device.
-Record startup, frame times, memory, artifact size and build times. Agree on
-acceptable regressions before evaluating Compose.
+**Exit when** each simulator or emulator has a switching report and a
+matching live report with four confirmed revisions, retained task state
+and restored source hashes. Retain the build IDs and verified binary digests.
+Record startup, frame times, memory, artifact size and build times before
+evaluating Compose.
 
 ### 2. Prove that one Native Go installation can switch projects
 
 Start with the [bundled Todos and Inventory previews](./native-go.md#one-host-two-previews).
-Verify a fresh session in the same process on macOS and iPhone Simulator.
-Repeat on physical iPhone, iPad and stock Android. Reject unsupported capabilities
-before loading a preview. Keep product-specific signing tests separate.
+Verify a fresh session in the same process on macOS and both Apple simulators.
+On Android, use the trusted switching fixture and check that tasks and drafts
+are cleared. It shares a runtime. Use dedicated builds for products that
+require account or storage isolation.
 
-**Exit when** switching Todos → second app → Todos changes neither the installed
-binary digest nor the native build count on each platform. Verify that a
-distinctive test task, credentials and pending requests never appear in the
-other project. Refuse the incompatible preview with a clear next step. If
-reuse fails, retain central per-product builds and document the Exact constraint
-before investing in a shared client for that platform.
+**Exit when** Todos → Inventory → Todos reuses the installed binary with
+no native rebuild or leaked task state. Verify credential separation,
+rejected invitations and pending work on the authenticated worker and macOS
+client. Track Android account isolation separately.
 
 ### 3. Connect Vx Native CLI to remote previews
 
 The [local proof](./native-go.md#private-preview-proof) covers two independent Nx
 workers, incremental source sync, single-use pairing, live edits, failure
 recovery, worker replacement and a project switch during an active request.
-The remote transport
-and the physical devices still need an end-to-end run.
+The [lab](./live-simulators.md) verified remote simulators with a private
+worker on the developer Mac. The SSH worker and shared service remain planned.
 
-Register [the native Nx target](./native-go.md#remote-nx-preview-target) in
+For wider rollout, register [the native Nx target](./native-go.md#remote-nx-preview-target) in
 `@vx-cli/native`. Implement manifest validation, capability checks, remote
 build requests and status reporting. Share session code with `@vx-cli/dev`.
 Verify sync, reconnection and QR pairing on the private worker. Add recent
@@ -140,11 +143,25 @@ then onboard groups with similar capabilities. Leave specialized products on
 dedicated central builds where needed. Use the [release handbook](../release.md)
 for `canary`, `beta` and `stable` channels.
 
+Before admitting a cohort, run the simulator matrix against the shared
+host and each product's smoke tests against its pinned runtime. Record
+the maximum supported SDK version and rollback build for each product.
+
 **Expand when** the current group meets the agreed preview and build budgets,
 passes its release checks and has rehearsed rollback. On regression, pause
 promotion, restore the last compatible package and renderer set, and verify it
 against the current service. Keep previous API versions usable while installed
 clients migrate.
+
+## Optional hardware follow-up after launch
+
+Record the model, OS, app version and reproduction steps with each beta or
+public report. Keep hardware results separate from the simulator matrix.
+If a report needs a private reproduction, use [Ad Hoc installation](./adhoc.md)
+for a registered Apple device or the [stock Android guide](./android.md).
+Collect [automated switch evidence](./native-go.md#collect-switch-evidence-on-a-physical-apple-device)
+with a connected development client. Use a development build to edit the Contract
+view and shared TypeScript count rule. Record reload behavior and state retention.
 
 ## Release checks
 
@@ -152,7 +169,7 @@ clients migrate.
   Include desktop browser checks in web QA. Track each approved native exception
   with its product, OS, owner, acceptance test and rollback path. Only those
   products add the corresponding native build and test jobs.
-- **Every Native Go or CLI change.** Pair a device, switch projects, test revoked
+- **Every Native Go or CLI change.** Pair a simulator, switch projects, test revoked
   access and an incompatible host, then reconnect to the last supported client.
   Verify that compatible saves trigger zero native builds and that project data
   stays isolated.

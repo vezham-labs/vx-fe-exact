@@ -6,28 +6,59 @@ the mini. The two Macs need a private network route to each other. Rex carries
 commands and the public certificates. Preview payloads use a separate mutual
 TLS connection on a temporary port. No service runs at login.
 
+Use this sequence for the [Native Go launch checks](./rollout.md#native-go-launch-checks).
+Collect physical device feedback from beta or public users after launch.
+TestFlight remains deferred.
+
 ## Verified on 14 December 2026
 
 The lab ran the simulators one at a time with the GitHub Actions binaries
 from `8d08ed318d7b6c5d8a891d0f994e7e3010098245`. The developer Mac supplied
 the live Contract and shared TypeScript changes over mutual TLS.
 
-| Simulator                       | GitHub Actions build                                                               | Live revisions | Shutdown  |
-| ------------------------------- | ---------------------------------------------------------------------------------- | -------------- | --------- |
-| iPhone 17 Pro, iOS 26.3         | [49334883372](https://github.com/vezham-labs/vx-fe-exact/actions/runs/49334883372) | 4/4            | Confirmed |
-| iPad Pro 11-inch (M5), iOS 26.3 | [49334883372](https://github.com/vezham-labs/vx-fe-exact/actions/runs/49334883372) | 4/4            | Confirmed |
-| Medium Phone, Android 16 API 36 | [49334875819](https://github.com/vezham-labs/vx-fe-exact/actions/runs/49334875819) | 4/4            | Confirmed |
+| Simulator                       | GitHub Actions build                                                               | Switching steps | Assertions | Live revisions | Shutdown  |
+| ------------------------------- | ---------------------------------------------------------------------------------- | --------------- | ---------- | -------------- | --------- |
+| iPhone 17 Pro, iOS 26.3         | [49334883372](https://github.com/vezham-labs/vx-fe-exact/actions/runs/49334883372) | 96/96           | 44/44      | 4/4            | Confirmed |
+| iPad Pro 11-inch (M5), iOS 26.3 | [49334883372](https://github.com/vezham-labs/vx-fe-exact/actions/runs/49334883372) | 96/96           | 44/44      | 4/4            | Confirmed |
+| Medium Phone, Android 16 API 36 | [49334875819](https://github.com/vezham-labs/vx-fe-exact/actions/runs/49334875819) | 27/27           | 13/13      | 4/4            | Confirmed |
 
 All three showed `0 items left`, `0 items pending`, `7 items pending`
 and `0 items left` in order. The checked task survived the Contract edit.
 The restored source hashes matched the originals. Each installed binary
-matched its offline verification report. The final Android run recorded a
-successful launch in 4,375 ms. Keep the preview server responsive during
-startup by awaiting adb asynchronously.
+matched its offline verification report. The Apple suite switched
+Todos → Inventory → Todos in one process. The [Android fixture](./android.md#trusted-switching-fixture)
+also discarded an unfinished draft. It runs two trusted examples in a single
+runtime. Android account isolation remains unverified. The mini handles
+pairing because the Android reader has no pairing screen.
 
-These checks cover the Todos preview and the Android development reader
-adapter. Physical devices, TestFlight and an Android pairing screen remain
-outside this verification.
+A separate Android run recovered from a lost reply for revision two and
+confirmed all four revisions. The initial run launched in 4,375 ms and the
+recovery run in 4,984 ms. These are individual observations.
+
+The local reports are under `apps-internals/native-go/dist/`. Check
+`mini-reports/8d08ed3/SHA256SUMS` for the three switching reports and
+`lab/verified-2026-12-14/SHA256SUMS` for the four worker and mini pairs.
+Run `shasum -a 256 -c SHA256SUMS` in each directory. Check the worker's
+revision count, source hashes and the mini's installed digest and shutdown
+flag. These reports are local artifacts.
+
+### Developer Mac checks
+
+The existing macOS binary from `ca6da79` passed all 96 steps and 44 assertions.
+The live test recorded 15 events, including recovery from a compile error
+and network loss, worker replacement and a project switch with a pending
+request. The concurrent Nx test verified separate invitations and rotated
+credentials for Todos and Inventory. The host suite passed 34 tests.
+
+```sh
+pnpm nx run native-go:test-host
+pnpm nx run native-go:test-cli
+pnpm nx run native-go:test-mac
+pnpm nx run native-go:test-live
+```
+
+Keep the [earlier iPhone simulator results](./native-go.md#test-an-iphone-simulator-on-mac-2)
+separate from the current lab build.
 
 ## Before a session
 
@@ -37,7 +68,10 @@ versions exist, point `VX_LAB_BAKER` to the matching build script in the SDK's
 `target` directory. The mini needs Xcode, the existing Simulator runtimes,
 Android platform tools and an ARM64 AVD. Start with every simulator shut down.
 
-Run the offline GitHub artifact checks on the mini first. Keep the validated
+On the prepared mini, run `cd ~/VezhamSim` and `bash verify-current.sh all`
+in Rex to repeat the offline checks pinned to `8d08ed3`. Use `iphone`,
+`ipad` or `android` instead of `all` to run just one. For a newer build,
+verify the matching GitHub artifacts and update the pinned inputs first. Keep the validated
 Native Go installations on the two Apple simulators. Keep the Android
 `build.json` and `native-go.apk` in `~/VezhamSim/<run>`. Use the GitHub run
 number and the verified executable or APK SHA-256 from the offline report.
@@ -137,6 +171,18 @@ Wait for shutdown and a new report under
 The mini keeps its own `checked.json` in a fresh `~/VezhamSim/live-*`
 directory. A connection check or a bundled test alone provides no evidence
 of live UI updates.
+
+## Repeat the Android recovery check
+
+Start a fresh Android verification session. Only on the development Mac,
+prefix the worker command with `VX_LAB_DROP_REPLY=1`. The worker accepts
+this option only with `VX_LAB_VERIFY=1` and `VX_LAB_FAMILY=android`.
+It discards the first authenticated reply for revision two. The reader
+uses a fresh signed counter and the last applied revision to poll again.
+Check for `recoveredRevision` equal to `2` and `confirmed` equal to `4`
+in the worker report. The reader retries transient network failures at most
+four times with delays of 250, 500, 1,000 and 2,000 ms. Authentication and
+certificate failures stop the run.
 
 ## Interactive preview
 

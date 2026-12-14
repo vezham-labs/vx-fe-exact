@@ -3,7 +3,10 @@
 [Native Go](../../../apps-internals/native-go) is the internal Apple preview client.
 Its bundle ID is `app.vezham.native.go`. The client bundles two trusted projects for offline use.
 The [local preview](#private-preview-proof) also applies compatible saves on macOS.
-Physical devices and remote access need separate verification.
+The [simulator lab](./live-simulators.md) verified switching and live Todos
+updates on iPhone, iPad and the stock Android emulator. The Android test
+uses a [trusted fixture](./android.md#trusted-switching-fixture) and a
+separate adapter on the mini. Use these checks for launch.
 
 ## One host, two previews
 
@@ -82,6 +85,7 @@ beyond Xcode and Node. If sandbox access to CoreSimulator fails, use the
 
 ## Prepare a physical iPhone, then an iPad
 
+This optional path is for post-launch investigation of hardware reports.
 For a remote iPhone, follow the [private Ad Hoc installation guide](./adhoc.md).
 That path uses Apple Distribution signing and a one-time Safari invitation.
 It requires hardware verification. Keep the verified simulator kit separate.
@@ -155,10 +159,10 @@ offline report covers only the bundled session transitions.
 
 ## Next milestones
 
-Verify the [private installation](./adhoc.md) on a registered iPhone.
+Repeat the [simulator checks](./live-simulators.md) after host changes.
+Collect physical device feedback from beta or public users after launch.
+Keep [TestFlight](./ios-builds.md#3-configure-internal-testflight) deferred.
 Keep signing identities, profiles and signed binaries off the public artifact path.
-Test the iPhone before the iPad. Reserve [TestFlight](./ios-builds.md#3-configure-internal-testflight)
-for product betas.
 
 [Exact's development loader](https://exact.expo.dev/docs/reference/developer/open-the-same-development-url-on-apple-hosts)
 checks the native build receipt for the host and target. Remote previews must
@@ -243,14 +247,16 @@ including a mismatched hostname. A separate loopback check paired an authorized
 Todos worker and verified the compiled Mac plan and module. With CLI heartbeats
 paused, the worker stopped serving the polling client after 30 seconds and
 removed both temporary directories. This used a Node client with a disposable
-certificate. The remote network and the physical device remain unverified.
+certificate. The [two-Mac lab](./live-simulators.md) separately verified
+mutual TLS between the preview worker and the mini. The signed phone client
+and its production network route remain unverified.
 
 ## Remote Nx preview target
 
 The [CLI](../../../apps-internals/native-go/tools/preview-cli.mjs) starts one
 [worker](../../../apps-internals/native-go/tools/workspace.mjs) per target.
 The default transport is a local pipe. The optional SSH transport has only
-been checked at the command and policy level. No remote host has been tested.
+been checked at the command and policy level. The lab uses a local worker and a remote simulator runner.
 
 Both transports use the same [source protocol](../../../apps-internals/native-go/tools/sync.mjs).
 The CLI sends the project name, Exact revision and configuration hashes first.

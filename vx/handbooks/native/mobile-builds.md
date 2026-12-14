@@ -1,10 +1,16 @@
 # Centralized mobile builds
 
-Use [Native Go](./native-go.md) for internal previews. Build its simulator kit
-on GitHub Actions and drive it on the second Mac. A real iPhone needs a distinct
-device kit and private signing. Use [Ad Hoc installation](./adhoc.md) for a remote
-tester or a development build for connected-device diagnostics. Reserve [TestFlight](./ios-builds.md) for product betas.
-The [private preview worker](./native-go.md#private-preview-proof) runs locally.
+Build the [Native Go](./native-go.md) simulator kit and development APK on
+GitHub Actions. Use the [simulator lab](./live-simulators.md) for launch checks.
+The developer Mac runs web, macOS and the preview worker. The dedicated mini
+runs iPhone Simulator, then iPad Simulator, then the stock Android emulator.
+Shut down each target before starting the next. Rex carries operator commands.
+The worker sends live preview payloads over mutual TLS.
+
+Collect physical device feedback from beta or public users after launch.
+A physical iPhone needs a separately signed device kit. [Ad Hoc installation](./adhoc.md)
+is optional for follow-up testing. Keep [TestFlight](./ios-builds.md) deferred.
+
 The [SSH option](./native-go.md#remote-nx-preview-target) awaits a provisioned worker.
 [Private HTTPS](./native-go.md#private-https-on-a-prepared-worker) needs a trusted
 endpoint and a matching client. The shared build queue and account service are planned.
@@ -23,11 +29,10 @@ Developer Mac                         Central infrastructure
                                        └─ Release jobs ───► Isolated signing ─► Product builds
 ```
 
-Keep web and macOS builds available locally. During Phase 1 the second
-Mac temporarily runs an existing simulator. Keep mobile compilation, signing
-and build caches on workers. Move simulator and emulator coverage there as
-capacity becomes available. The goal is to use a physical device without a local
-mobile build or simulator installation. A remote preview still needs a reachable service.
+The diagram shows the planned build service. Today the worker compiles
+Contract and TypeScript changes locally using the cached Exact compiler.
+Keep native mobile compilation and build caches on GitHub Actions.
+A compatible source edit reuses the installed binary on the mini.
 
 | Change                                                              | Work on the server                                             | Device action                                |
 | ------------------------------------------------------------------- | -------------------------------------------------------------- | -------------------------------------------- |

@@ -1,7 +1,9 @@
 # Stock Android verification
 
-The first build target is Todos with Exact's stock Android reader. Compile on
-a worker. The Apple developer Mac needs no Android SDK, Gradle or emulator.
+The [Native Go fixture](#trusted-switching-fixture) passed on the stock
+Android emulator. Use it for the launch checks after the two Apple simulators.
+The standalone Todos project has a separate APK and test suite.
+Keep the Android SDK, Gradle and emulator off the developer Mac.
 
 ## Central worker
 
@@ -38,10 +40,18 @@ physical confirmation. The runner saves an ignored report in
 `apps/todos-native/dist/android`. Use `pnpm nx run todos-native:test-android-tools`
 to run the artifact checks without an SDK or a device.
 
-The workflow and hardware checks are pending. A successful APK build alone
-does not prove rendering, input or switching behavior.
+The standalone Todos APK and physical Android devices remain unverified.
+Record their results separately from the Native Go fixture.
 
 ## Trusted switching fixture
+
+[GitHub Actions run 49334875819](https://github.com/vezham-labs/vx-fe-exact/actions/runs/49334875819)
+built the Native Go APK at `8d08ed3`. The mini ran the ARM64 Medium Phone
+emulator on Android 16, API 36. All 27 steps and 13 assertions passed in one
+process. The installed APK digest matched the artifact. The [live lab](./live-simulators.md)
+also verified four Todos revisions and recovery after a dropped response.
+The mini handles authentication for the development reader over an adb
+reverse mapping. The Android app has no pairing screen.
 
 Use `pnpm nx run native-go:build-android-ci` for the separate
 `app.vezham.native.go` development APK. Use a fresh artifact folder and the
@@ -59,5 +69,5 @@ a dedicated build until Android session isolation is verified.
 
 `pnpm nx run native-go:test-stock-mac` compiles the same Contract and modules
 for the Mac host, uses a temporary signed copy of Native Go, and runs 27 steps
-with 13 assertions. This proves the switching behavior on macOS. Android
-rendering, touch, keyboard and lifecycle behavior need a real Android run.
+with 13 assertions. Keep these macOS results separate from the emulator
+report. Collect physical touch, keyboard and lifecycle feedback after launch.
