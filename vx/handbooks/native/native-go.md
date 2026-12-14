@@ -1,12 +1,15 @@
 # Vezham Native Go
 
-[Native Go](../../../apps-internals/native-go) is the internal Apple preview client.
-Its bundle ID is `app.vezham.native.go`. The client bundles two trusted projects for offline use.
-The [local preview](#private-preview-proof) also applies compatible saves on macOS.
-The [simulator lab](./live-simulators.md) verified switching and live Todos
-updates on iPhone, iPad and the stock Android emulator. The Android test
-uses a [trusted fixture](./android.md#trusted-switching-fixture) and a
-separate adapter on the mini. Use these checks for launch.
+Use [daily Nx previews](./internal-preview.md#daily-previews-on-vezham-lab-mini)
+to run a registered product on `vezham-lab-mini`. See the
+[v0.1 verification results](./live-simulators.md#native-go-v01-verification)
+for the tested clients and revisions.
+
+[Native Go](../../../apps-internals/native-go) uses `app.vezham.native.go`
+and bundles Todos and Inventory for offline use. The Apple client supports
+[local macOS previews](./internal-preview.md#start-on-macos) and iPhone and
+iPad simulators. The Android emulator uses a [trusted fixture](./android.md#trusted-switching-fixture)
+and a separate reader on the mini.
 
 ## One host, two previews
 

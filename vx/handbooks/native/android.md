@@ -71,4 +71,7 @@ a dedicated build until Android session isolation is verified.
 
 `pnpm nx run native-go:test-stock-mac` compiles the same Contract and modules
 for the Mac host, uses a temporary signed copy of Native Go, and runs 47 steps
-with 19 assertions. The updated APK still needs a fresh emulator run.
+with 19 assertions. The [v0.1 emulator run](./live-simulators.md#native-go-v01-verification)
+passed all 47 steps and 19 assertions on Android 16, followed by four live
+Todos revisions. Use the [daily Nx workflow](./internal-preview.md#daily-previews-on-vezham-lab-mini)
+for automatic pairing through the mini.

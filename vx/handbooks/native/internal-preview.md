@@ -5,6 +5,95 @@ The local worker watches edits. GitHub Actions builds the mobile clients. The
 simulator Mac runs one preview at a time. This workflow needs no hosted account
 or physical device.
 
+## Daily previews on vezham-lab-mini
+
+Use one developer Mac and one mobile target at a time. Your checkout runs
+the worker. Rex controls the mini. View and interact with the simulator on
+the mini's display or through authorized screen sharing. For a new developer
+or a client upgrade, [prepare the lab](#prepare-the-simulator-mac) first.
+
+### 1. Connect the two Macs
+
+Use the repository root on your Mac and a Rex terminal on `vezham-lab-mini`.
+In **both terminals**, replace the address with your **developer Mac's**
+private IPv4 address reachable from the mini. Keep both terminals open.
+
+```sh
+export VX_LAB_ADDRESS='<developer Mac private IPv4>'
+export VX_LAB_PORT=48781
+export VX_LAB_KITS="$HOME/.config/vezham/simulator-kits.json"
+```
+
+[Establish trust through Rex](./live-simulators.md#establish-trust-through-rex)
+in these shells. Each side needs its own `VX_LAB_TLS`. Reuse the pair for
+this session. Renew it after a handoff, an address change or one day.
+
+**In Rex**, check that no simulator is booted and no `emulator-` device is
+listed. If another team is using the mini, arrange a handoff with them.
+
+```sh
+xcrun simctl list devices booted
+adb devices
+```
+
+Once idle, start standby in Rex and leave it running across previews.
+
+```sh
+cd ~/VezhamSim
+caffeinate -i node go-live/standby.mjs
+```
+
+### 2. Choose a project and target
+
+**On your Mac**, check which projects expose `preview`. The list also
+includes web projects. Look for a registered `<product>-native` project
+with `iphone`, `ipad` and `android` in `targets.preview.configurations`.
+
+```sh
+unset VX_LAB_VERIFY VX_LAB_DROP_REPLY
+pnpm nx show projects --with-target preview
+pnpm nx show project todos-native --json
+```
+
+Use `pnpm nx run <product>-native:preview:<target>`. Run **one** command
+at a time, replacing `todos-native` with your registered project.
+The preview target starts its own worker and pairs automatically. Skip the
+separate `dev` and `native-go:lab` commands.
+
+| Target                | Command                                    |
+| --------------------- | ------------------------------------------ |
+| iPhone 17 Pro         | `pnpm nx run todos-native:preview:iphone`  |
+| iPad Pro 11-inch (M5) | `pnpm nx run todos-native:preview:ipad`    |
+| Android Medium Phone  | `pnpm nx run todos-native:preview:android` |
+
+For the built-in Inventory example, use `pnpm nx run native-go:preview:ipad`
+or substitute another mobile target. Omitting the configuration selects
+[local macOS](#start-on-macos). If your app is missing, [register it](#register-another-product).
+
+### 3. Edit, verify and switch
+
+For Todos on iPhone, expect `Launching iphone todos dev` in Rex,
+`iphone paired` and `iphone accepted revision 1` in Nx, then `Connected. todos`
+in Rex. No QR scan or code entry is needed.
+
+- Save `apps/todos-native/app.contract` to change the view. A compatible edit
+  keeps the current tasks.
+- Save `apps/todos-native/app.ts` or the shared `@vx/todos` entry at
+  `packages/vx/products/todos/src/index.ts` to change logic. State may reset.
+- Watch for the next accepted revision and check the change on the mini.
+  Use [developer controls](#use-the-controls) to reload or pause updates.
+
+Press **Control-C in Nx** and wait for `Closed iphone` (or the corresponding
+target) in Rex before starting another app or platform. Start a fresh preview
+after about 55 minutes. At handoff, stop standby with **Control-C in Rex**.
+
+| Symptom                             | Action                                                                                           |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Nx waits for the mini               | Check standby, the private route to the developer Mac, port and certificate pair.                |
+| Run or digest mismatch              | Compare both kit files with the verified installation. Restore the matching kit before retrying. |
+| Compilation fails                   | Read the Nx error, fix the source and save. Restart the target if the first snapshot failed.     |
+| Preview closes or pairing times out | Check both terminals and confirm the lab is idle before launching a fresh target.                |
+
 ## Start on macOS
 
 Run these commands at the workspace root with the pinned Exact checkout, Bun
@@ -58,12 +147,13 @@ Start with an existing private Nx project named `crm-native` under
 ```sh
 VX_NATIVE_PRODUCT=crm pnpm nx run native-go:register
 git diff -- apps/crm-native/package.json
-pnpm nx run crm-native:preview:macos
+pnpm nx show project crm-native --json
 ```
 
 Registration adds the `native-go:preview` tag and the `dev` and `preview`
 targets. It refuses conflicting commands. Commit the reviewed manifest.
-Existing compatible projects can run without a new Native Go binary.
+With standby running, try `pnpm nx run crm-native:preview:iphone`.
+Compatible projects reuse the existing Native Go binary.
 The catalog reads opt-in manifests at startup, so restart the worker after
 registering a project.
 
@@ -77,6 +167,12 @@ backend access.
 
 ## Prepare the simulator Mac
 
+The lab maintainer prepares the runners and verified kits once per client
+revision. Developers need Node 24, pnpm, Bun 1.4.2 and the pinned Exact
+checkout at `apps-internals/native-go/.exact/checkout` or an absolute
+`EXACT` path. Check the [cached compiler and mini prerequisites](./live-simulators.md#before-a-session).
+The mini needs Node 24, Xcode, `adb` and `emulator` on its Rex path.
+
 1. Get fresh [Apple simulator](../../../.github/workflows/native-go.yml) and
    [Android](../../../.github/workflows/native-android.yml) artifacts built by
    GitHub Actions from the reviewed revision. Check the run, commit, archive
@@ -87,68 +183,49 @@ backend access.
    Pro 11-inch (M5) simulators on iOS 26.3. Automatic pairing requires
    `labTicket: 1` in the simulator's `PreviewClient.json`. For Android, keep the
    first-attempt `build.json` and `native-go.apk` together in
-   `~/VezhamSim/<run>` and use `Medium_Phone_API_36.1`. Shut down all simulators
-   and emulators before starting.
-3. [Establish trust through Rex](./live-simulators.md#establish-trust-through-rex).
-   Copy the current runner files as listed there. Keep each Mac's private key
-   local. Renew the one-day certificates when they expire or the address changes.
-4. On each Mac, create a private JSON file outside the checkout with the reviewed
-   GitHub run IDs as strings and the verified lowercase SHA-256 digests. Use
-   the Apple executable or Android APK digest. Replace the placeholders below
-   and omit any platform without a verified build.
+   `~/VezhamSim/<run>` and use `Medium_Phone_API_36.1`. Start with an idle lab.
+3. [Copy the matching runner files](./live-simulators.md#install-the-lab-runner)
+   to the mini. Keep older test runners separate.
+4. On **each Mac**, save the same reviewed pins in
+   `~/.config/vezham/simulator-kits.json` outside the checkout. The following
+   values apply only to the [verified v0.1 builds](./live-simulators.md#native-go-v01-verification).
+   For upgrades, verify the new artifacts first, then update both files with
+   the run ID as a string and the installed Apple executable or Android APK
+   SHA-256. Archive checksums cover a different file.
 
 ```json
 {
   "iphone": {
-    "run": "<Apple run ID>",
-    "digest": "<NativeGo executable SHA-256>"
+    "run": "49374985877",
+    "digest": "dcb09780b73a65c3ff4a9e10539af0b399cdadc5209870ac8f43f327f11b0b4b"
   },
   "ipad": {
-    "run": "<Apple run ID>",
-    "digest": "<NativeGo executable SHA-256>"
+    "run": "49374985877",
+    "digest": "dcb09780b73a65c3ff4a9e10539af0b399cdadc5209870ac8f43f327f11b0b4b"
   },
-  "android": { "run": "<Android run ID>", "digest": "<APK SHA-256>" }
+  "android": {
+    "run": "49371831262",
+    "digest": "f6e38eb9cfbb57728d6cc6e3e13fbcdb1677c3ead0430cccbfe42aeb15b27590"
+  }
 }
 ```
 
-In both shells, keep `VX_LAB_TLS` from the trust step and set the same reachable
-developer Mac address and port. Point `VX_LAB_KITS` at the file on that Mac.
+Return to [daily previews](#daily-previews-on-vezham-lab-mini) to connect.
+
+## Repeat the Todos acceptance check
+
+With standby running, use verification mode on the developer Mac. It accepts
+only Todos. Repeat for `ipad` and `android` in order, waiting for shutdown
+between runs.
 
 ```sh
-export VX_LAB_ADDRESS='<private IPv4 of development Mac>'
-export VX_LAB_PORT=48781
-export VX_LAB_KITS="$HOME/.config/vezham/simulator-kits.json"
+VX_LAB_VERIFY=1 pnpm nx run todos-native:preview:iphone
 ```
 
-Start this foreground process once in Rex on `vezham-lab-mini`.
-
-```sh
-cd ~/VezhamSim
-caffeinate -i node go-live/standby.mjs
-```
-
-## Launch one simulator at a time
-
-Run one command on the developer Mac. Stop it with Control-C and wait for
-`Closed` in Rex before starting the next.
-
-```sh
-pnpm nx run todos-native:preview:iphone
-pnpm nx run todos-native:preview:ipad
-pnpm nx run todos-native:preview:android
-```
-
-The mini accepts a job only over mutual TLS and checks the run and binary
-digest against its own file. Apple uses a single-use ticket in the simulator
-app container. Android uses the local reader and an adb reverse mapping.
-If startup fails, inspect both terminals, check the pin, certificates and
-simulator state, then start a fresh target. Control-C in Rex stops standby.
-
-For the four-revision Todos check, prefix each command with `VX_LAB_VERIFY=1`.
 The worker edits a disposable copy of the Contract and shared rules and checks
-restoration. Confirm both the developer report under
-`apps-internals/native-go/dist/lab` and the mini's `checked.json`, including
-the installed digest and shutdown. See the [recovery check](./live-simulators.md#repeat-the-android-recovery-check)
+restoration. Compare the developer report in `apps-internals/native-go/dist/lab`
+with `~/VezhamSim/live-<family>-*/checked.json` on the mini. Confirm the run,
+installed digest, four revisions and shutdown. See the [recovery check](./live-simulators.md#repeat-the-android-recovery-check)
 for the dropped-reply case.
 
 ## Verification scope
@@ -161,7 +238,6 @@ for the dropped-reply case.
 | `test-stock-mac`                     | Android example Contract on macOS, 47 steps and 19 assertions                                           |
 | `test-launchers` and `test-link`     | Mobile Nx configurations, job validation and authenticated transfers on loopback                        |
 
-The v0.1 mobile binaries still need a centralized build and a fresh run on
-each lab simulator. The [previous lab results](./live-simulators.md#verified-on-14-december-2026)
-cover the earlier client. Local checks cannot establish mobile rendering,
-gesture behavior, simulator startup or Android lifecycle behavior.
+The [v0.1 simulator results](./live-simulators.md#native-go-v01-verification)
+cover full-window previews, automatic pairing and live updates on all three
+mobile targets. Each product still needs its own smoke test.

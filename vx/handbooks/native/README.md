@@ -21,7 +21,8 @@ UI packages and Go backend are planned.
 | [Names](#names-and-identifiers) and [package ownership](#package-ownership) | Framework, tools, package names and app identities            |
 | [Exact integration](./exact/README.md)                                      | Todo files, verification results, Apple and Android rendering |
 | [Native Go](./native-go.md)                                                 | Run the local client, pair and test switching                 |
-| [Simulator lab](./live-simulators.md)                                       | Pair through Rex and verify live edits on the mini            |
+| [Nx previews](./internal-preview.md#daily-previews-on-vezham-lab-mini)      | Run a registered app on `vezham-lab-mini` through Rex         |
+| [Simulator lab](./live-simulators.md#native-go-v01-verification)            | Native Go v0.1 results and automatic pairing checks           |
 | [Remote iPhone installation](./adhoc.md)                                    | Sign an Ad Hoc IPA and issue a private invitation             |
 | [Stock Android](./android.md)                                               | Build centrally and verify the downloaded APK                 |
 | [Centralized mobile builds](./mobile-builds.md)                             | What stays local, what needs a new binary and how to sign it  |
@@ -83,6 +84,9 @@ Run `pnpm nx run <project>:<target>` from the workspace root.
 | Available today                              | Purpose                                                    |
 | -------------------------------------------- | ---------------------------------------------------------- |
 | `pnpm nx run todos:dev`                      | Start the React site                                       |
+| `pnpm nx run todos-native:preview:iphone`    | Preview on the mini after starting standby in Rex          |
+| `pnpm nx run todos-native:preview:ipad`      | Preview on the dedicated iPad simulator                    |
+| `pnpm nx run todos-native:preview:android`   | Preview on the dedicated Android emulator                  |
 | `pnpm nx run todos-native:dev`               | Start the local Todos preview worker                       |
 | `pnpm nx run native-go:dev`                  | Start the local Inventory preview worker                   |
 | `pnpm nx run native-go:build-ios-ci`         | Request the central iPhone and iPad simulator kit          |

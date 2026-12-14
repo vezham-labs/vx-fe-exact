@@ -64,14 +64,16 @@ client. Track Android account isolation separately.
 The [local proof](./native-go.md#private-preview-proof) covers two independent Nx
 workers, incremental source sync, single-use pairing, live edits, failure
 recovery, worker replacement and a project switch during an active request.
-The [lab](./live-simulators.md) verified remote simulators with a private
-worker on the developer Mac. The SSH worker and shared service remain planned.
+The [v0.1 lab run](./live-simulators.md#native-go-v01-verification) verified
+automatic pairing and live edits on all three mobile targets. Teams can
+[register compatible apps and launch them through Nx](./internal-preview.md#daily-previews-on-vezham-lab-mini)
+with a worker on the developer Mac. Apple clients include recent projects
+and session logs. The SSH worker and shared service remain planned.
 
 For wider rollout, register [the native Nx target](./native-go.md#remote-nx-preview-target) in
 `@vx-cli/native`. Implement manifest validation, capability checks, remote
 build requests and status reporting. Share session code with `@vx-cli/dev`.
-Verify sync, reconnection and QR pairing on the private worker. Add recent
-projects and per-session logs.
+Verify sync, reconnection and QR pairing on the private worker.
 Keep React and macOS commands usable independently of the preview service.
 
 **Exit when** `pnpm nx run todos-native:dev` and the second project's `dev`
