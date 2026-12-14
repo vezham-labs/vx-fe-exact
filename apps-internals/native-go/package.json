@@ -3,13 +3,16 @@
   "private": true,
   "scripts": {
     "android": "node ../../vx/tools/native/android.mjs open native-go",
+    "archive-adhoc": "node tools/release.mjs archive",
     "build-android-ci": "node ../../vx/tools/native/android.mjs ci native-go",
     "build-device-ci": "node tools/ci.mjs device",
     "build-ios": "node tools/build.mjs ios",
     "build-ios-ci": "node tools/ci.mjs",
     "build-mac": "node tools/build.mjs macos",
     "check-native": "./exact.mjs contract types app.contract -o app.contract.d.ts && tsc -p tsconfig.json --noEmit",
+    "check-release-store": "node tools/release.mjs check",
     "dev": "node tools/dev.mjs",
+    "fetch-adhoc": "node tools/release.mjs fetch",
     "mac": "node tools/run.mjs",
     "serve-adhoc": "node tools/serve-adhoc.mjs",
     "sign-adhoc": "node tools/sign-device.mjs adhoc",
@@ -88,6 +91,15 @@
       "serve-adhoc": {
         "cache": false,
         "continuous": true
+      },
+      "check-release-store": {
+        "cache": false
+      },
+      "archive-adhoc": {
+        "cache": false
+      },
+      "fetch-adhoc": {
+        "cache": false
       }
     }
   }
