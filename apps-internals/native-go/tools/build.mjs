@@ -207,7 +207,7 @@ try {
         bundle: host.id,
         target,
         platform,
-        ...(device ? { requiresDevelopmentSigning: true } : {}),
+        ...(device ? { requiresPrivateSigning: true } : {}),
         commit,
         run: env.GITHUB_RUN_ID || null,
         attempt: env.GITHUB_RUN_ATTEMPT || null

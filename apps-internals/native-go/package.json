@@ -11,6 +11,7 @@
     "check-native": "./exact.mjs contract types app.contract -o app.contract.d.ts && tsc -p tsconfig.json --noEmit",
     "dev": "node tools/dev.mjs",
     "mac": "node tools/run.mjs",
+    "sign-adhoc": "node tools/sign-device.mjs adhoc",
     "sign-device": "node tools/sign-device.mjs",
     "test-android": "node ../../vx/tools/native/android.mjs test native-go",
     "test-device": "node tools/verify-device.mjs",
@@ -78,6 +79,9 @@
         "cache": false
       },
       "test-device": {
+        "cache": false
+      },
+      "sign-adhoc": {
         "cache": false
       }
     }

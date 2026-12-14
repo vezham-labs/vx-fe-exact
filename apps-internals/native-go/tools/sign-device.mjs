@@ -3,19 +3,30 @@ import { execFileSync } from 'node:child_process'
 import {
   copyFileSync,
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
+  realpathSync,
   renameSync,
   rmSync,
   writeFileSync
 } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { dirname, isAbsolute, join, resolve, sep } from 'node:path'
 
-import { deviceBuild, deviceProfile } from './device-policy.mjs'
+import {
+  certificateKind,
+  deviceBuild,
+  profileFor,
+  validateIdentity
+} from './device-policy.mjs'
+import { checkArchive, exportIPA, noLinks } from './ipa.mjs'
 import { hash, json } from './previews.mjs'
 
 assert(!process.env.GITHUB_ACTIONS, 'Run on a private signing Mac')
+const method = process.argv[2] ?? 'development'
+certificateKind(method)
+assert.equal(process.platform, 'darwin')
+process.umask(0o077)
 const required = key => {
   const value = process.env[key]
   assert(value, 'Set ' + key + ' on the signing Mac')
@@ -27,25 +38,35 @@ const commit = required('VX_DEVICE_COMMIT')
 const identity = required('EXACT_IDENTITY').toUpperCase()
 const profile = resolve(required('EXACT_PROFILE'))
 const udid = required('VX_DEVICE_UDID')
-const output = resolve(required('VX_SIGNED_OUTPUT'))
+const output = required('VX_SIGNED_OUTPUT')
+assert(isAbsolute(output), 'Use an absolute private output path')
 assert(!existsSync(output), 'Choose a new, private output directory')
 assert.match(digest, /^[0-9a-f]{64}$/)
 assert.equal(hash(readFileSync(archive)), digest, 'Archive digest mismatch')
-assert.equal(process.platform, 'darwin')
+checkArchive(archive, 'native-go')
 const run = (cmd, args, opts = {}) =>
   execFileSync(cmd, args, { encoding: 'utf8', ...opts }).trim()
-assert.equal(
-  run('git', ['rev-parse', 'HEAD']),
-  commit,
-  'Check out the exact worker commit first'
-)
-const identities = run('security', ['find-identity', '-v', '-p', 'codesigning'])
+assert.match(commit, /^[0-9a-f]{40}$/)
+const root = realpathSync(run('git', ['rev-parse', '--show-toplevel']))
+const parent = realpathSync(dirname(output))
 assert(
-  identities
-    .split('\n')
-    .some(line => line.includes(identity + ' "Apple Development:')),
-  'Use an installed Apple Development identity'
+  parent !== root && !parent.startsWith(root + sep),
+  'Keep signed output outside the checkout'
 )
+if (method === 'adhoc')
+  run('git', ['merge-base', '--is-ancestor', commit, 'HEAD'])
+else
+  assert.equal(
+    run('git', ['rev-parse', 'HEAD']),
+    commit,
+    'Check out the exact worker commit first'
+  )
+validateIdentity(
+  run('security', ['find-identity', '-v', '-p', 'codesigning']),
+  identity,
+  method
+)
+const profileHash = hash(readFileSync(profile))
 const input = run('security', ['cms', '-D', '-i', profile])
 const details = JSON.parse(
   run(
@@ -60,7 +81,8 @@ print(json.dumps(dict(
     certificates=[hashlib.sha1(x).hexdigest().upper() for x in p["DeveloperCertificates"]],
     expires=p["ExpirationDate"].replace(tzinfo=datetime.timezone.utc).isoformat(),
     devices=p.get("ProvisionedDevices",[]), platforms=p["Platform"],
-    debug=e.get("get-task-allow",False), team=p["TeamIdentifier"][0],
+    allDevices=p.get("ProvisionsAllDevices",False), beta=e.get("beta-reports-active",False),
+    debug=e.get("get-task-allow"), team=p["TeamIdentifier"][0],
     teamEntitlement=e["com.apple.developer.team-identifier"],
     prefix=p["ApplicationIdentifierPrefix"][0],app=e["application-identifier"])))
 `
@@ -68,14 +90,15 @@ print(json.dumps(dict(
     { input }
   )
 )
-const entitlements = deviceProfile(details, identity, udid)
-process.umask(0o077)
-const temp = mkdtempSync(join(tmpdir(), 'native-go-sign-'))
+const entitlements = profileFor(method, details, identity, udid)
+const temp = mkdtempSync(join(parent, '.native-go-sign-'))
 try {
   run('ditto', ['-x', '-k', archive, temp])
   const kit = join(temp, 'native-go'),
     app = join(kit, 'NativeGo.app')
-  deviceBuild(json(join(kit, 'build.json')), commit)
+  noLinks(kit)
+  const build = json(join(kit, 'build.json'))
+  deviceBuild(build, commit)
   const plist = join(app, 'Info.plist')
   const field = key => run('plutil', ['-extract', key, 'raw', plist])
   assert.equal(field('VXRevision'), commit)
@@ -88,10 +111,14 @@ try {
     /platform +IOS$/m
   )
   run('codesign', ['--verify', '--deep', '--strict', app])
-  const path = join(temp, 'development.plist')
+  const path = join(temp, 'sign.plist')
   writeFileSync(path, JSON.stringify(entitlements))
   run('plutil', ['-convert', 'xml1', path])
   copyFileSync(profile, join(app, 'embedded.mobileprovision'))
+  assert(
+    hash(readFileSync(join(app, 'embedded.mobileprovision'))) === profileHash,
+    'Profile changed during signing'
+  )
   run('codesign', [
     '--force',
     '--sign',
@@ -104,11 +131,28 @@ try {
   ])
   run('codesign', ['--verify', '--deep', '--strict', app])
   const result = join(temp, 'signed')
-  run('ditto', [app, join(result, 'NativeGo.app')])
-  copyFileSync(join(kit, 'build.json'), join(result, 'build.json'))
+  mkdirSync(result, { mode: 0o700 })
+  if (method === 'adhoc') {
+    exportIPA({
+      app,
+      out: result,
+      temp,
+      build,
+      entitlements,
+      identity,
+      profileHash,
+      expires: details.expires
+    })
+  } else {
+    run('ditto', [app, join(result, 'NativeGo.app')])
+    copyFileSync(join(kit, 'build.json'), join(result, 'build.json'))
+  }
+  assert(!existsSync(output), 'Output already exists')
   renameSync(result, output)
   console.log(
-    'Development-signed client is ready in the private output directory. No device installation was attempted.'
+    method === 'adhoc'
+      ? 'Verified NativeGo.ipa and install.json are ready in the private output directory.'
+      : 'Development-signed client is ready in the private output directory.'
   )
 } finally {
   rmSync(temp, { recursive: true, force: true })
