@@ -1,5 +1,9 @@
 # Live Todos previews on the simulator Mac
 
+For full-window previews and automatic startup, use the
+[internal Native Go v0.1 guide](./internal-preview.md). This page covers the
+manual Todos workflow and the earlier lab results.
+
 Keep the mobile binaries on GitHub Actions. Run the preview worker in the
 development checkout and the simulator runner in the existing Rex session on
 the mini. The two Macs need a private network route to each other. Rex carries
@@ -92,8 +96,9 @@ pass report.
 
 ## Establish trust through Rex
 
-Copy `apple.mjs`, `android.mjs`, `identity.mjs`, `link.mjs`, `mini.mjs`,
-`probe.mjs` and `reader.mjs` from the lab directory to
+Copy `apple.mjs`, `android.mjs`, `identity.mjs`, `jobs.mjs`, `link.mjs`,
+`mini.mjs`, `probe.mjs`, `reader.mjs`, `standby.mjs` and `ticket.mjs` from
+the lab directory to
 `~/VezhamSim/go-live/` on the mini. Use an authenticated transfer and compare
 the file hashes. Confirm the Rex session belongs to the intended Mac.
 

@@ -59,15 +59,16 @@ matching summary digest, then run `pnpm nx run native-go:test-android`.
 To open that build on the same selected device, run `pnpm nx run native-go:android`.
 
 The [stock adapter](../../../apps-internals/native-go/tools/stock.mjs) gives
-the two existing single-screen Contracts one outer selector. It stages their
-screen bodies and TypeScript modules in a temporary project. Changing the
-selection creates fresh data for both examples. The adapter assumes the
-current single home route and rejects a different screen structure.
+the two examples a Home screen, a recent project and a developer menu.
+It stages the screen bodies and TypeScript modules in a temporary project.
+Switching or reloading creates fresh data. The adapter requires the current
+single home route. See [internal preview controls](./internal-preview.md#use-the-controls)
+for the live reader.
+
 A single app runtime holds both trusted examples. Never supply credentials
 or third-party code. A product requiring account or storage isolation needs
 a dedicated build until Android session isolation is verified.
 
 `pnpm nx run native-go:test-stock-mac` compiles the same Contract and modules
-for the Mac host, uses a temporary signed copy of Native Go, and runs 27 steps
-with 13 assertions. Keep these macOS results separate from the emulator
-report. Collect physical touch, keyboard and lifecycle feedback after launch.
+for the Mac host, uses a temporary signed copy of Native Go, and runs 47 steps
+with 19 assertions. The updated APK still needs a fresh emulator run.
