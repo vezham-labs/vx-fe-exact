@@ -64,13 +64,14 @@ final class PreviewHost {
         guard live == nil, ticket.project == project, session != nil else {
             throw PreviewError.incompatible("Select the matching project before pairing.")
         }
+        let expected = ticket.project
         let link = LivePreview(ticket)
         live = link
         link.start(apply: { [weak self, weak link] payload in
-            guard let self, let link, self.live === link, self.project == ticket.project,
+            guard let self, let link, self.live === link, self.project == expected,
                   self.app.sessions.count == 1 else { throw CancellationError() }
-            let next = try self.generation(ticket.project, payload)
-            switch self.app.applyGeneration(next, label: ticket.project.rawValue, commit: { true }) {
+            let next = try self.generation(expected, payload)
+            switch self.app.applyGeneration(next, label: expected.rawValue, commit: { true }) {
             case .applied: return true
             case .held: return false
             case .refused(let reason): throw PreviewError.incompatible(reason)

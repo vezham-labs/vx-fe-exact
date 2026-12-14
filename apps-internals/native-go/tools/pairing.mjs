@@ -24,6 +24,11 @@ export const listen = async ({
   onChange = () => undefined
 }) => {
   assert(['todos', 'inventory'].includes(project))
+  assert.equal(
+    client.protocol,
+    2,
+    'Rebuild Native Go for the new pairing protocol'
+  )
   const identity = JSON.stringify(client)
   const server = createListener(
     { maxHeaderSize: 4096, requestTimeout: 5000, headersTimeout: 5000 },
@@ -104,19 +109,29 @@ export const listen = async ({
       return end(412)
     if ((op === 'pair') === session.paired) return end(409)
     session.counter = counter
+    const signingKey = session.key
+    let response
     if (op === 'pair') {
       session.paired = true
-      session.expires = clock() + 60 * minute
+      session.key = random(32)
+      session.expires = clock() + 15000
       onChange('paired')
+      response = { project, sessionKey: session.key }
+    } else {
+      if (!session.confirmed && op === 'poll') {
+        session.confirmed = true
+        session.expires = clock() + 60 * minute
+      }
+      response = {
+        project,
+        revision,
+        failure,
+        generation:
+          since === revision || op === 'close' ? null : (generation ?? null)
+      }
     }
-    const body = JSON.stringify({
-      project,
-      revision,
-      failure,
-      generation:
-        since === revision || op === 'close' ? null : (generation ?? null)
-    })
-    res.setHeader('vx-signature', sign(session.key, requestID + '/' + body))
+    const body = JSON.stringify(response)
+    res.setHeader('vx-signature', sign(signingKey, requestID + '/' + body))
     res.writeHead(200)
     res.end(body)
     if (op === 'close') {

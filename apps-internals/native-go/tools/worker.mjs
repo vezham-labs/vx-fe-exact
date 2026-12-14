@@ -35,7 +35,11 @@ const targets = {
 }
 export const clientFor = path => {
   const client = json(path)
-  assert.equal(client.protocol, 1)
+  assert.equal(
+    client.protocol,
+    2,
+    'Rebuild the Native Go client before pairing'
+  )
   assert.equal(client.bundle, host.id)
   assert.equal(client.exact, pin, 'Client uses a different Exact checkout')
   assert(Object.hasOwn(targets, client.target))
@@ -43,17 +47,40 @@ export const clientFor = path => {
   return client
 }
 
+// vx-bot/NOTE: Signing, session and TLS credentials belong to their owners, never a preview compiler.
+export const toolEnvironment = (source = process.env) =>
+  Object.fromEntries(
+    [
+      'HOME',
+      'PATH',
+      'TMPDIR',
+      'USER',
+      'LOGNAME',
+      'XDG_CACHE_HOME',
+      'LANG',
+      'LC_ALL',
+      'SHELL',
+      'RUSTUP_HOME',
+      'CARGO_HOME',
+      'DEVELOPER_DIR',
+      'SDKROOT',
+      'BUN_INSTALL',
+      'MACOSX_DEPLOYMENT_TARGET'
+    ]
+      .filter(k => source[k] !== undefined)
+      .map(k => [k, source[k]])
+  )
 export const resolveCompiler = () => {
   const local = join(homedir(), '.bun-1.4.2/bin/bun')
   const bun = process.env.BUN || (existsSync(local) ? local : 'bun')
   const env = {
-    ...process.env,
-    EXACT: checkout(),
+    ...toolEnvironment(),
+    EXACT: checkout(toolEnvironment()),
     EXACT_FEEDBACK: '0',
     EXACT_UPDATE_TRUST: 'development'
   }
   assert.equal(
-    execFileSync(bun, ['--version'], { encoding: 'utf8' }).trim(),
+    execFileSync(bun, ['--version'], { env, encoding: 'utf8' }).trim(),
     '1.4.2'
   )
   const code =
@@ -233,7 +260,7 @@ export const showInvitation = (invite, dir) => {
   execFile(
     'swift',
     [join(home, 'tools/qr.swift'), invite.invitation, qr],
-    { timeout: 30000 },
+    { env: toolEnvironment(), timeout: 30000 },
     error => {
       if (!error && existsSync(qr)) console.log('QR invitation', qr)
     }

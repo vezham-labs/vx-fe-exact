@@ -25,9 +25,10 @@ export const pin = readFileSync(join(home, 'exact.mjs'), 'utf8').match(
   /^const commit = "([0-9a-f]{40})";/m
 )?.[1]
 
-export const checkout = () => {
+export const checkout = (env = process.env) => {
   const dir = realpathSync(process.env.EXACT || join(home, '.exact/checkout'))
   const commit = execFileSync('git', ['-C', dir, 'rev-parse', 'HEAD'], {
+    env,
     encoding: 'utf8'
   }).trim()
   assert.equal(commit, pin, 'Native Go needs its pinned Exact checkout')

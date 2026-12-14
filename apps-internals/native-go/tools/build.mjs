@@ -123,7 +123,7 @@ try {
   copyFileSync(binary, join(executables, 'NativeGo'))
   assert.match(receipt.compatibilityId, /^[a-f0-9]{32}$/)
   const client = {
-    protocol: 1,
+    protocol: 2,
     bundle: host.id,
     exact: pin,
     target,

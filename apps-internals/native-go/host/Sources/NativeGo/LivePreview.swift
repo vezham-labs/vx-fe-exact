@@ -25,7 +25,7 @@ struct Pairing {
     let project: Project
     let port: UInt16
     let id: String
-    let key: SymmetricKey
+    var key: SymmetricKey
     let client: String
     let origin: String
 
@@ -69,7 +69,7 @@ struct Pairing {
 // The signed app supplies the origin. Invitations only select a project, port and nonce.
 @MainActor
 final class LivePreview {
-    private let ticket: Pairing
+    private var ticket: Pairing
     private let network: URLSession
     private var work: Task<Void, Never>?
     private var counter = 0
@@ -105,7 +105,7 @@ final class LivePreview {
         return (request, nonce)
     }
 
-    private func fetch() async throws -> Reply {
+    private func fetch() async throws -> Reply? {
         let (req, nonce) = request(paired ? "poll" : "pair")
         let (data, raw) = try await network.data(for: req)
         try Task.checkCancellation()
@@ -115,12 +115,22 @@ final class LivePreview {
               response.value(forHTTPHeaderField: "vx-signature") == sign(Data((nonce + "/").utf8) + data) else {
             throw PreviewError.incompatible("Access ended. Pair again.")
         }
+        if !paired {
+            struct Accepted: Decodable { let project: String; let sessionKey: String }
+            let accepted = try JSONDecoder().decode(Accepted.self, from: data)
+            guard accepted.project == ticket.project.rawValue, accepted.sessionKey.utf8.count == 64,
+                  accepted.sessionKey.allSatisfy({ $0.isHexDigit && !$0.isUppercase }) else {
+                throw PreviewError.incompatible("Invalid pairing response.")
+            }
+            ticket.key = SymmetricKey(data: Data(accepted.sessionKey.utf8))
+            paired = true
+            return nil
+        }
         let reply = try JSONDecoder().decode(Reply.self, from: data)
         guard reply.project == ticket.project.rawValue, reply.revision >= revision,
               (reply.revision > revision) == (reply.generation != nil) else {
             throw PreviewError.incompatible("Unexpected preview revision.")
         }
-        paired = true
         return reply
     }
 
@@ -132,7 +142,7 @@ final class LivePreview {
             status("Pairing")
             while !Task.isCancelled {
                 do {
-                    let packet = try await fetch()
+                    guard let packet = try await fetch() else { continue }
                     try Task.checkCancellation()
                     failures = 0
                     if let payload = packet.generation, try apply(payload) { revision = packet.revision }

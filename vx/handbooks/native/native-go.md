@@ -167,8 +167,12 @@ The worker and the terminal run under the same operating system account.
    A short interruption retries the connection. Select **Disconnect** to return
    to bundled content. Stop the worker with Control-C.
 
-The invitation expires after two minutes. One client can redeem it. Successful
-pairing deletes the private code file. A paired worker expires after one hour.
+Pairing protocol 2 requires a matching client build. The invitation expires
+after two minutes. On its first use the worker deletes the private code file
+and replaces the invitation secret with a fresh session key. The original
+code can no longer read or close that session. If the client does not confirm
+within 15 seconds, the worker issues a new invitation. Confirmed sessions expire
+after one hour. Compiler and QR helpers receive only toolchain settings.
 The client checks the project, revision, response signature, plan and bytecode.
 The worker checks the shipped SDK revision, target and compatibility ID. Switching
 cancels the poll, closes the old session and starts with fresh state. Each

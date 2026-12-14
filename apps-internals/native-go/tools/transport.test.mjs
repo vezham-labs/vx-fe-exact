@@ -53,7 +53,7 @@ test('TLS pairing checks the certificate and proves the response over loopback',
     VX_PREVIEW_TLS_KEY: key,
     VX_PREVIEW_TLS_CERT: cert
   }
-  const client = { httpsHost: host }
+  const client = { protocol: 2, httpsHost: host }
   const config = join(dir, 'test.conf')
   writeFileSync(
     config,
