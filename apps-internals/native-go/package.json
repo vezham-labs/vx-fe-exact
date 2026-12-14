@@ -2,12 +2,14 @@
   "name": "native-go",
   "private": true,
   "scripts": {
+    "build-device-ci": "node tools/ci.mjs device",
     "build-ios": "node tools/build.mjs ios",
     "build-ios-ci": "node tools/ci.mjs",
     "build-mac": "node tools/build.mjs macos",
     "check-native": "./exact.mjs contract types app.contract -o app.contract.d.ts && tsc -p tsconfig.json --noEmit",
     "dev": "node tools/dev.mjs",
     "mac": "node tools/run.mjs",
+    "sign-device": "node tools/sign-device.mjs",
     "test-host": "node --test tools/*.test.mjs",
     "test-ios-artifact": "node dist/ios/verify.mjs",
     "test-live": "node tools/verify-live.mjs",
@@ -50,6 +52,12 @@
         "continuous": true
       },
       "test-live": {
+        "cache": false
+      },
+      "build-device-ci": {
+        "cache": false
+      },
+      "sign-device": {
         "cache": false
       }
     }

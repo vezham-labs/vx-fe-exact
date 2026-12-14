@@ -15,14 +15,20 @@ import { join, resolve } from 'node:path'
 
 import { checkout, home, host, json, pin, products } from './previews.mjs'
 
-const platform = process.argv[2]
-assert(['macos', 'ios'].includes(platform))
+const destination = process.argv[2]
+assert(['macos', 'ios', 'device'].includes(destination))
+const device = destination === 'device'
+const platform = device ? 'ios' : destination
 const mac = platform === 'macos'
-const sdk = mac ? 'macosx' : 'iphonesimulator'
-const target = mac ? 'aarch64-apple-darwin' : 'aarch64-apple-ios-sim'
+const sdk = mac ? 'macosx' : device ? 'iphoneos' : 'iphonesimulator'
+const target = mac
+  ? 'aarch64-apple-darwin'
+  : device
+    ? 'aarch64-apple-ios'
+    : 'aarch64-apple-ios-sim'
 const verb = mac ? 'mac' : 'ios'
-const output = join(home, 'dist', platform)
-const scratch = join(home, 'target', 'swift-' + platform)
+const output = join(home, 'dist', destination)
+const scratch = join(home, 'target', 'swift-' + destination)
 const env = {
   ...process.env,
   EXACT_FEEDBACK: '0',
@@ -44,7 +50,12 @@ const pinned = join(homedir(), '.bun-1.4.2/bin/bun')
 const bun = env.BUN || (existsSync(pinned) ? pinned : 'bun')
 assert.equal(run(bun, ['--version']), '1.4.2')
 const embed = JSON.parse(
-  cli(verb, '--embed', ...(mac ? [] : ['--no-install']), '--json')
+  cli(
+    verb,
+    '--embed',
+    ...(mac ? [] : device ? ['--device', '--unsigned'] : ['--no-install']),
+    '--json'
+  )
 )
 assert.equal(embed.trust, 'development')
 const receipt = json(join(embed.path, 'receipt.json'))
@@ -53,7 +64,7 @@ assert.equal(receipt.target, target)
 assert.equal(receipt.build.trust, 'development')
 env.EXACT_LIB_DIR = embed.path
 env.EXACT_LIB = 'native_go_apple'
-const previews = join(home, 'target', 'previews-' + platform)
+const previews = join(home, 'target', 'previews-' + destination)
 run(bun, ['tools/bake.mjs', platform, target, previews], { stdio: 'inherit' })
 const options = [
   'build',
@@ -72,7 +83,7 @@ if (!mac) {
   const root = run('xcrun', ['--sdk', sdk, '--show-sdk-path'])
   options.push(
     '--triple',
-    'arm64-apple-ios' + host.host.ios.minimumOS + '-simulator',
+    'arm64-apple-ios' + host.host.ios.minimumOS + (device ? '' : '-simulator'),
     '--sdk',
     root,
     '-Xcc',
@@ -100,7 +111,7 @@ const binary = resolve(
   'NativeGo'
 )
 mkdirSync(join(home, 'dist'), { recursive: true })
-const kit = mkdtempSync(join(home, 'dist', platform + '-'))
+const kit = mkdtempSync(join(home, 'dist', destination + '-'))
 try {
   const app = join(kit, 'NativeGo.app')
   const contents = mac ? join(app, 'Contents') : app
@@ -136,7 +147,7 @@ try {
         }
       : {
           MinimumOSVersion: host.host.ios.minimumOS,
-          CFBundleSupportedPlatforms: ['iPhoneSimulator'],
+          CFBundleSupportedPlatforms: [device ? 'iPhoneOS' : 'iPhoneSimulator'],
           DTPlatformName: sdk,
           UIDeviceFamily: [1, 2],
           LSRequiresIPhoneOS: true,
@@ -167,11 +178,13 @@ try {
     assert.equal(JSON.parse(suite).tests.length, 1)
     writeFileSync(join(kit, key + '.json'), suite)
   }
-  copyFileSync(
-    join(home, '../../vx/tools/native/simulator.mjs'),
-    join(kit, 'simulator.mjs')
-  )
-  copyFileSync(join(home, 'tools/verify.mjs'), join(kit, 'verify.mjs'))
+  if (!device) {
+    copyFileSync(
+      join(home, '../../vx/tools/native/simulator.mjs'),
+      join(kit, 'simulator.mjs')
+    )
+    copyFileSync(join(home, 'tools/verify.mjs'), join(kit, 'verify.mjs'))
+  }
   run('codesign', ['--force', '--sign', '-', '--timestamp=none', app])
   run('codesign', ['--verify', '--deep', '--strict', app])
   writeFileSync(
@@ -181,6 +194,7 @@ try {
         bundle: host.id,
         target,
         platform,
+        ...(device ? { requiresDevelopmentSigning: true } : {}),
         commit: run('git', ['rev-parse', 'HEAD']),
         run: env.GITHUB_RUN_ID || null,
         attempt: env.GITHUB_RUN_ATTEMPT || null

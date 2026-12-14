@@ -80,6 +80,52 @@ check uses the downloaded binary. It needs no source checkout or build tools
 beyond Xcode and Node. If sandbox access to CoreSimulator fails, use the
 [manual terminal steps](./ios-builds.md#2-test-a-downloaded-app).
 
+## Prepare a physical iPhone, then an iPad
+
+The device path is implemented locally and awaits a private signing Mac and
+hardware verification. Keep the last verified simulator kit. An iOS Simulator
+executable cannot run on a physical Apple device.
+
+1. After review and separate authorization to publish, run
+   `pnpm nx run native-go:build-device-ci` from the clean published revision.
+   The workflow compiles for `aarch64-apple-ios` and packages an ad hoc signed
+   device executable. It has no installation rights on a stock device. The
+   public build job uses no Apple credentials and uploads no profile.
+2. On the private signing Mac, use the same checkout and download the matching
+   artifact. Extract the outer artifact only. Set `VX_DEVICE_ZIP` to the inner
+   `native-go.zip`, `VX_DEVICE_SHA256` to the trusted job summary digest and
+   `VX_DEVICE_COMMIT` to the full reviewed revision. Supply `EXACT_IDENTITY`
+   as the SHA-1 of an installed Apple Development identity, `EXACT_PROFILE`
+   as the absolute path to the explicit development profile for
+   `app.vezham.native.go`, `VX_DEVICE_UDID` as the selected registered device
+   and `VX_SIGNED_OUTPUT` as a new absolute directory outside the checkout.
+   Keep all signing inputs and the resulting app private.
+3. Run `pnpm nx run native-go:sign-device`. The signer checks the build,
+   certificate, team, expiration, entitlement and device membership before
+   signing. It never installs or uploads the result. See Apple's
+   [provisioning profiles](https://developer.apple.com/documentation/technotes/tn3125-inside-code-signing-provisioning-profiles).
+4. On the connected-device Mac, confirm the physical iPhone, trust the Mac
+   and enable [Developer Mode](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device)
+   if prompted. Transfer the signed app privately if necessary. Confirm its
+   signature before installing. This replaces only Native Go on the selected
+   device. Leave any existing Todos app installed.
+
+```sh
+xcrun devicectl list devices
+codesign --verify --strict --deep "$VX_SIGNED_OUTPUT/NativeGo.app"
+xcrun devicectl device install app --device "$VX_DEVICE_UDID" "$VX_SIGNED_OUTPUT/NativeGo.app"
+xcrun devicectl device process launch --device "$VX_DEVICE_UDID" app.vezham.native.go
+```
+
+Start with the offline previews. Add a distinctive task, complete and reopen
+it, delete it and check the remaining count. Leave another task in Todos.
+Switch to Inventory. Verify three units, ship one, check the reorder message,
+and receive one. Return to Todos and check that it is empty. Record the commit,
+device model, OS, process IDs before and after switching and the signed binary
+digest. Do not record device identifiers in the handbook. Repeat separately
+on the registered iPad after the iPhone passes. This manual check does not
+establish live network access or replace the automated simulator report.
+
 ## Next milestones
 
 The next physical-device build needs Apple development signing and a
