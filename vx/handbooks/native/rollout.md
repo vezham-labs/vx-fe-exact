@@ -24,10 +24,10 @@ changes to the [native project configuration](./exact/README.md#native-project-c
 
 The [centralized Todos build](https://github.com/vezham-labs/vx-fe-exact/actions/runs/49179660815)
 passed on the second Mac with `app.vezham.todos`. Defer TestFlight until a
-product beta needs it. Use a registered device and a development-signed
-[Native Go client](./native-go.md) for the physical iPhone first and the iPad next.
-Record [each switch test](./native-go.md#collect-switch-evidence-on-a-physical-apple-device)
-separately. Use a development build to edit the Contract
+product beta needs it. Test [Ad Hoc installation](./adhoc.md) on the registered
+remote iPhone first and the iPad next. Record each manual result separately.
+Collect [automated switch evidence](./native-go.md#collect-switch-evidence-on-a-physical-apple-device)
+with a connected development client. Use a development build to edit the Contract
 view and shared TypeScript count rule. Record reload behavior and state retention.
 Use the [stock Android worker and artifact targets](./android.md) alongside the
 [Apple targets](../../../apps/todos-native/package.json). Run the same Todo

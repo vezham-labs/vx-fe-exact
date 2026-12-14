@@ -82,13 +82,17 @@ beyond Xcode and Node. If sandbox access to CoreSimulator fails, use the
 
 ## Prepare a physical iPhone, then an iPad
 
-The device path is implemented locally and awaits a private signing Mac and
-hardware verification. Keep the last verified simulator kit. An iOS Simulator
-executable cannot run on a physical Apple device.
+For a remote iPhone, follow the [private Ad Hoc installation guide](./adhoc.md).
+That path uses Apple Distribution signing and a one-time Safari invitation.
+It requires hardware verification. Keep the verified simulator kit separate.
+
+### Install a development build on a connected device
+
+Use this path to collect automated switch evidence on a connected Mac.
 
 1. After review and separate authorization to publish, run
    `pnpm nx run native-go:build-device-ci` from the clean published revision.
-   The workflow compiles for `aarch64-apple-ios` and packages an ad hoc signed
+   The workflow compiles for `aarch64-apple-ios` and packages a temporarily signed
    device executable. It has no installation rights on a stock device. The
    public build job uses no Apple credentials and uploads no profile.
 2. On the private signing Mac, use the same checkout and download the matching
@@ -151,9 +155,8 @@ offline report covers only the bundled session transitions.
 
 ## Next milestones
 
-The next physical-device build needs Apple development signing and a
-[registered iPhone](https://developer.apple.com/documentation/xcode/distributing-apps-to-your-development-devices).
-Keep development signing and device profiles off the public artifact path.
+Verify the [private installation](./adhoc.md) on a registered iPhone.
+Keep signing identities, profiles and signed binaries off the public artifact path.
 Test the iPhone before the iPad. Reserve [TestFlight](./ios-builds.md#3-configure-internal-testflight)
 for product betas.
 

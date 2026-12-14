@@ -20,6 +20,7 @@ worker test. Shared UI packages and the Go service are planned.
 | [Names](#names-and-identifiers) and [package ownership](#package-ownership) | Framework, tools, package names and app identities            |
 | [Exact integration](./exact/README.md)                                      | Todo files, verification results, Apple and Android rendering |
 | [Native Go](./native-go.md)                                                 | Run the local client, pair and test switching                 |
+| [Remote iPhone installation](./adhoc.md)                                    | Sign an Ad Hoc IPA and issue a private invitation             |
 | [Stock Android](./android.md)                                               | Build centrally and verify the downloaded APK                 |
 | [Centralized mobile builds](./mobile-builds.md)                             | What stays local, what needs a new binary and how to sign it  |
 | [Rollout](./rollout.md)                                                     | Implementation phases, exit criteria and release checks       |
@@ -82,6 +83,9 @@ Run `pnpm nx run <project>:<target>` from the workspace root.
 | `pnpm nx run todos:dev`                      | Start the React site                                       |
 | `pnpm nx run todos-native:dev`               | Start the local Todos preview worker                       |
 | `pnpm nx run native-go:dev`                  | Start the local Inventory preview worker                   |
+| `pnpm nx run native-go:build-device-ci`      | Request a central Apple device kit                         |
+| `pnpm nx run native-go:sign-adhoc`           | Sign and audit an IPA on a private Mac                     |
+| `pnpm nx run native-go:serve-adhoc`          | Offer one expiring iPhone installation                     |
 | `pnpm nx run native-go:test-live`            | Verify edits and recovery on macOS                         |
 | `pnpm nx run todos-native:mac`               | Run the local macOS app                                    |
 | `pnpm nx run todos-native:ios`               | Run the iOS Simulator on a configured Mac                  |
