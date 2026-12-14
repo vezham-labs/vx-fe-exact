@@ -20,6 +20,9 @@ import wildcardBarrel from './vx/tools/eslint/wildcard-barrel.mjs'
 const ignores = [
   '**/dist',
   '**/.exact',
+  'apps-internals/native-go/target',
+  'apps-internals/native-go/app.contract.d.ts',
+  'apps-internals/native-go/exact.mjs',
   'apps/*-native/target',
   'apps/*-native/app.contract.d.ts',
   'apps/*-native/exact.mjs',

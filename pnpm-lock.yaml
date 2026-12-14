@@ -652,6 +652,8 @@ importers:
         specifier: 17.7.3
         version: 17.7.3
 
+  apps-internals/native-go: {}
+
   apps/todos:
     dependencies:
       '@vx/todos':

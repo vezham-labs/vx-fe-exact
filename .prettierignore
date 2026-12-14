@@ -167,6 +167,12 @@ apps/todos/public/404.html
 apps/todos/public/offline.html
 
 # Exact's generated files and local build artifacts
+apps-internals/native-go/.exact/
+apps-internals/native-go/target/
+apps-internals/native-go/app.contract.d.ts
+apps-internals/native-go/exact.mjs
+apps-internals/native-go/AGENTS.md
+apps-internals/native-go/.vscode/tasks.json
 apps*/*-native/.exact/
 apps*/*-native/target/
 apps*/*-native/app.contract.d.ts

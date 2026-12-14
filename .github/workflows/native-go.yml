@@ -1,0 +1,71 @@
+name: Native Go simulator
+run-name: Native Go · iPhone simulator · ${{ github.sha }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Expected timeline revision from Nx
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/timeline' && github.sha == inputs.commit
+    runs-on: ${{ vars.VX_IOS_RUNNER || 'xcode-27' }}
+    timeout-minutes: 100
+    environment: ios-simulator
+    concurrency:
+      group: native-go-simulator
+      cancel-in-progress: false
+    env:
+      EXACT: ${{ github.workspace }}/.build/exact
+      EXACT_FEEDBACK: '0'
+      DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Check both launcher pins and preview admission
+        id: pinned
+        working-directory: apps-internals/native-go
+        run: |
+          node --test tools/*.test.mjs
+          node --input-type=module -e "import { pin } from './tools/previews.mjs'; console.log('exact=' + pin)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: expo/exact
+          ref: ${{ steps.pinned.outputs.exact }}
+          path: .build/exact
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: '1.4.2'
+      - name: Prepare iOS Simulator
+        env:
+          EXACT_REF: ${{ steps.pinned.outputs.exact }}
+        run: bash vx/tools/native/prepare-ios.sh simulator
+      - name: Build the shared client and its two previews
+        working-directory: apps-internals/native-go
+        run: |
+          node tools/build.mjs ios
+          cd dist
+          mv ios native-go
+          mkdir -p "$RUNNER_TEMP/kit"
+          ditto -c -k --norsrc --keepParent native-go "$RUNNER_TEMP/kit/native-go.zip"
+          cd "$RUNNER_TEMP/kit"
+          shasum -a 256 native-go.zip | tee native-go.zip.sha256 >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: native-go-simulator-${{ github.run_attempt }}-${{ github.sha }}
+          path: ${{ runner.temp }}/kit/
+          retention-days: 3
+          if-no-files-found: error
+          compression-level: 0

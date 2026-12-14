@@ -1,9 +1,10 @@
 # Centralized mobile builds
 
-Start with [GitHub Actions, the second Mac and TestFlight](./ios-builds.md).
-This first workflow builds an app for one product. The shared build queue
-and [Native Go preview target](./native-go.md#nx-preview-target) below are
-planned. See the [rollout](./rollout.md) for acceptance tests.
+Use [Native Go](./native-go.md) for internal previews. Build its simulator kit
+on GitHub Actions and drive it on the second Mac. A real device needs a separate
+development-signed client. Reserve [TestFlight](./ios-builds.md) for product betas.
+The shared build queue and remote sessions below are planned.
+See the [rollout](./rollout.md) for acceptance tests.
 
 ```text
 Developer Mac                         Central infrastructure

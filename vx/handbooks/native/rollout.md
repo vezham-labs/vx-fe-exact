@@ -20,10 +20,10 @@ changes to the [native project configuration](./exact/README.md#native-project-c
 
 ### 1. Centralize builds and verify physical devices
 
-The second Mac passed the [local and GitHub simulator builds](./ios-builds.md#earlier-simulator-runs)
-under the previous bundle ID. Build `app.vezham.todos` from `timeline` and
-verify the GitHub artifact on the second Mac. Use the matching report to
-request internal TestFlight. Verify the physical iPhone before the iPad.
+The [centralized Todos build](https://github.com/vezham-labs/vx-fe-exact/actions/runs/49179660815)
+passed on the second Mac with `app.vezham.todos`. Defer TestFlight until a
+product beta needs it. Use a registered device and a development-signed
+[Native Go client](./native-go.md) for the physical iPhone first and the iPad next.
 Test each device separately. Use a development build to edit the Contract
 view and shared TypeScript count rule. Record reload behavior and state retention.
 Add Android setup, build, test and launch targets alongside the
@@ -41,11 +41,10 @@ acceptable regressions before evaluating Compose.
 
 ### 2. Prove that one Native Go installation can switch projects
 
-Use Todos and a second, independent Contract app with a different data model.
-Build a minimal client and project selector for iPhone first. Establish a
-supported way to create a fresh Exact session against the installed host for
-each project. Repeat on iPad and stock Android. Test an incompatible native
-capability as well as two compatible projects.
+Start with the [bundled Todos and Inventory previews](./native-go.md#one-host-two-previews).
+Verify a fresh session in the same process on macOS and iPhone Simulator.
+Repeat on physical iPhone, iPad and stock Android. Reject unsupported capabilities
+before loading a preview. Keep product-specific signing tests separate.
 
 **Exit when** switching Todos → second app → Todos changes neither the installed
 binary digest nor the native build count on each platform. Verify that a

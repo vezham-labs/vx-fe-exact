@@ -1,0 +1,48 @@
+{
+  "name": "native-go",
+  "private": true,
+  "scripts": {
+    "build-ios": "node tools/build.mjs ios",
+    "build-ios-ci": "node tools/ci.mjs",
+    "build-mac": "node tools/build.mjs macos",
+    "check-native": "./exact.mjs contract types app.contract -o app.contract.d.ts && tsc -p tsconfig.json --noEmit",
+    "mac": "node tools/run.mjs",
+    "test-host": "node --test tools/*.test.mjs",
+    "test-ios-artifact": "node dist/ios/verify.mjs",
+    "test-mac": "node dist/macos/verify.mjs"
+  },
+  "nx": {
+    "tags": [
+      "category:internal"
+    ],
+    "implicitDependencies": [
+      "todos-native"
+    ],
+    "targets": {
+      "check-native": {
+        "cache": false
+      },
+      "build-mac": {
+        "cache": false
+      },
+      "mac": {
+        "cache": false
+      },
+      "test-mac": {
+        "cache": false
+      },
+      "test-host": {
+        "cache": false
+      },
+      "build-ios": {
+        "cache": false
+      },
+      "build-ios-ci": {
+        "cache": false
+      },
+      "test-ios-artifact": {
+        "cache": false
+      }
+    }
+  }
+}

@@ -1,0 +1,37 @@
+shape Inventory
+  units: number
+  low: bool
+
+shape Adjustment
+  units: number
+
+routes nav
+  home "/"
+
+component InventoryPreview
+  resource stock = inventory() as shape Inventory
+  mutation adjustment as shape Adjustment queue refreshes stock
+
+  action receive
+    send adjustment = adjust(1)
+  action ship
+    send adjustment = adjust(-1)
+
+  view
+    main testId="inventory" navigationKey=`${top(nav).id}` width="100%" height="100%"
+      for e in stack(nav) key=e.id
+        column navigationKey=`${e.id}` navigationScroll="content" position="absolute" inset=0
+          header display="flex" align-items="center" padding="8px 16px"
+            text "Inventory" role="heading" aria-level=1 flex=1
+          list id="content" appearance="auto" listStyle="inset-grouped" flex=1 min-height=0
+            section
+              row align-items="center" gap=12
+                text "Field notebooks" flex=1
+                text `${stock.units} in stock` font-variant-numeric="tabular-nums" role="status" testId="units"
+              row gap=12 align-items="center"
+                button press=ship disabled=(stock.units == 0) testId="ship" flex=1
+                  text "Ship one"
+                button press=receive buttonStyle="filled" testId="receive" flex=1
+                  text "Receive one"
+              footer
+                text (stock.low ? "Low stock. Reorder notebooks." : "Stock is above the reorder level.") testId="status"

@@ -1,17 +1,95 @@
 # Vezham Native Go
 
-[Native Go](./README.md#names-and-identifiers) is the planned internal client for
-trusted team projects. Install one compatible build per platform and runtime
-version. A new product can use that installation when its required native
-capabilities are already present.
+[Native Go](../../../apps-internals/native-go) is the internal Apple preview client.
+Its bundle ID is `app.vezham.native.go`. The current prototype switches between
+two trusted projects embedded in one app. Both work offline. Remote pairing,
+live editing, direct device installation and Android support are separate milestones.
 
-**Engineering constraint.** [Exact's development loader](https://exact.expo.dev/docs/reference/developer/open-the-same-development-url-on-apple-hosts)
-supports live updates. On Apple it expects a matching native build receipt for
-the host and target. The built-in launch scheme is app-specific. A QR code alone
-cannot make an ordinary Todos binary load another project. Prototype a common
-host and verify which inputs bind a plan to an app before promising reuse.
-Keep the receipt checks intact. If a project requires a different native binary,
-offer a centrally built development app for that project.
+## One host, two previews
+
+The [builder](../../../apps-internals/native-go/tools/build.mjs) links ExactKit
+once. The [preview baker](../../../apps-internals/native-go/tools/previews.mjs)
+compiles two distinct Contract plans and Hermes modules for the host identity.
+
+- **Todos** uses the [product's original view and data module](../../../apps/todos-native)
+  and `@vx/todos`. The standalone product keeps `app.vezham.todos`.
+- **Inventory** uses the [client's reference Contract](../../../apps-internals/native-go/app.contract)
+  and [TypeScript module](../../../apps-internals/native-go/app.ts). Ship or receive
+  notebooks and check the reorder message.
+
+The native selector owns navigation between projects. A switch discards transient
+state, including unfinished edits. [PreviewHost](../../../apps-internals/native-go/host/Sources/NativeGo/PreviewHost.swift)
+checks the plan and bytecode digests and host ID, disconnects the old session,
+destroys it, asks Exact to accept the new generation and boots a fresh session.
+Each preview has an empty asset namespace. Reject unexpected grants, native data
+sources, backend origins and custom surfaces. Do not accept arbitrary project URLs
+or untrusted code. This prototype has no account or persistent storage isolation
+for third-party apps.
+
+## Run on macOS
+
+Use the pinned Exact checkout, Bun 1.4.2, Rust toolchain and Xcode 27.1 or later.
+Only the build step compiles the client. Use the Nx targets from the repository root.
+
+```sh
+pnpm nx run native-go:check-native
+pnpm nx run native-go:test-host
+pnpm nx run native-go:build-mac
+pnpm nx run native-go:test-mac
+pnpm nx run native-go:mac
+```
+
+The switch test runs the original Todos suite, rejects an unknown selection,
+drives Inventory to zero stock and returns to an empty Todos list. It reruns
+the Todos suite from scratch, checks the process ID, session count and binary
+digest, then writes `apps-internals/native-go/dist/macos/passed.json`.
+The macOS run completed 96 steps and 44 Contract assertions in one process.
+The iPhone simulator needs its own run. A new product or source edit currently
+requires rebuilding the kit. Switching
+between the bundled projects requires no build or installation.
+
+## Test an iPhone simulator on Mac 2
+
+From a clean checkout of the published `timeline` revision, run
+`pnpm nx run native-go:build-ios-ci`. The [simulator workflow](../../../.github/workflows/native-go.yml)
+has read-only repository access and no distribution step. It packages the app,
+two compiled suites and a portable test runner. Check the job's SHA-256 summary
+before extracting the inner ZIP. The GitHub artifact expires after three days.
+
+On an Apple silicon Mac with Node 24 and Xcode, download the successful run into
+a fresh directory. Compare the inner ZIP digest with the workflow summary before
+running any code. Select a dedicated iPhone simulator. Installation replaces
+only `app.vezham.native.go` on the selected device. Leave the standalone Todos
+app and other simulators alone.
+
+```sh
+gh run download "$RUN_ID" --repo vezham-labs/vx-fe-exact -D "$DEST"
+cd "$DEST"
+echo "$EXPECTED_SHA256  native-go.zip" | shasum -a 256 -c - || exit 1
+ditto -x -k native-go.zip .
+cat native-go/build.json
+xcrun simctl list devices available
+```
+
+Verify the run, attempt, commit, bundle and simulator target in `build.json`.
+Run `EXACT_SIM="$UDID" node native-go/verify.mjs` with the selected UDID.
+Return `native-go/passed.json` and its checksum, or the first error. A Mac 2
+check uses the downloaded binary. It needs no source checkout or build tools
+beyond Xcode and Node. If sandbox access to CoreSimulator fails, use the
+[manual terminal steps](./ios-builds.md#2-test-a-downloaded-app).
+
+## Next milestones
+
+The next physical-device build needs Apple development signing and a
+[registered iPhone](https://developer.apple.com/documentation/xcode/distributing-apps-to-your-development-devices).
+Keep development signing and device profiles off the public artifact path.
+Test the iPhone before the iPad. Reserve [TestFlight](./ios-builds.md#3-configure-internal-testflight)
+for product betas.
+
+[Exact's development loader](https://exact.expo.dev/docs/reference/developer/open-the-same-development-url-on-apple-hosts)
+checks the native build receipt for the host and target. Remote previews must
+preserve these checks and reject unsupported capabilities. A QR code alone
+cannot make a standalone Todos binary load another project.
 
 Keep the client, runtime checks and server independently testable. If extracted,
 the proposed package names are `@vezham/dev-client` for development features

@@ -1,6 +1,12 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "ignorePatterns": ["apps/*-native/exact.mjs"],
+  "ignorePatterns": [
+    "apps/*-native/exact.mjs",
+    "apps-internals/native-go/exact.mjs",
+    "apps-internals/native-go/target/**",
+    "apps-internals/native-go/.exact/**",
+    "apps-internals/native-go/app.contract.d.ts"
+  ],
   "plugins": ["typescript", "unicorn", "oxc"],
   "categories": {
     "correctness": "error"

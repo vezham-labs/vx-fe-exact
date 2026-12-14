@@ -5,9 +5,10 @@ in `vx-fe-exact`. Each product pairs a React website with a Vezham Native app
 and shares its TypeScript rules across both. Product teams release independently.
 The platform team maintains the runtime, CLI and build infrastructure.
 
-**Today** the [Todos reference](./exact/README.md#verification-baseline) runs in
-memory on web, macOS and Apple simulators. The [iOS workflow](./ios-builds.md) and Nx targets are ready for a first centralized run.
-Native Go, shared native packages, Android support in Todos and the Go service are planned.
+**Today** Todos runs in memory on web, macOS and Apple simulators.
+The [central iPhone build](./ios-builds.md) passed on Mac 2. The
+[Native Go prototype](./native-go.md) bundles Todos and Inventory in one Apple
+host. Remote previews, shared packages, Android and the Go service are planned.
 
 | Guide                                                                       | What to look up                                               |
 | --------------------------------------------------------------------------- | ------------------------------------------------------------- |
@@ -15,7 +16,7 @@ Native Go, shared native packages, Android support in Todos and the Go service a
 | [Project layout and Nx commands](#project-layout-and-nx-commands)           | Where a product lives and which targets work today            |
 | [Names](#names-and-identifiers) and [package ownership](#package-ownership) | Framework, tools, package names and app identities            |
 | [Exact integration](./exact/README.md)                                      | Todo files, verification results, Apple and Android rendering |
-| [Native Go](./native-go.md)                                                 | Proposed Nx preview target, QR pairing and switching projects |
+| [Native Go](./native-go.md)                                                 | Run the local client, test switching and plan QR pairing      |
 | [Centralized mobile builds](./mobile-builds.md)                             | What stays local, what needs a new binary and how to sign it  |
 | [Rollout](./rollout.md)                                                     | Implementation phases, exit criteria and release checks       |
 
@@ -108,7 +109,7 @@ use `@vx-cli/*` for CLI packages. These names follow the [brand guide](../brand.
 | Vx Dev CLI             | Shared session tooling behind Nx targets                         | `@vx-cli/dev`                                                                                     |
 
 As an [internal tool](../application-categories.md#category-order-and-purpose),
-Native Go belongs in `apps-internals/native-go` under the proposed layout.
+Native Go lives in [apps-internals/native-go](../../../apps-internals/native-go).
 Use `native-go` as its Nx project name and reserve `@vezham/native-go` for
 the reusable client package. Product apps follow the `-native` convention above.
 

@@ -1,0 +1,185 @@
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import {
+  copyFileSync,
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  renameSync,
+  rmSync,
+  writeFileSync
+} from 'node:fs'
+import { homedir } from 'node:os'
+import { join, resolve } from 'node:path'
+
+import { checkout, home, host, json, products } from './previews.mjs'
+
+const platform = process.argv[2]
+assert(['macos', 'ios'].includes(platform))
+const mac = platform === 'macos'
+const sdk = mac ? 'macosx' : 'iphonesimulator'
+const target = mac ? 'aarch64-apple-darwin' : 'aarch64-apple-ios-sim'
+const verb = mac ? 'mac' : 'ios'
+const output = join(home, 'dist', platform)
+const scratch = join(home, 'target', 'swift-' + platform)
+const env = {
+  ...process.env,
+  EXACT_FEEDBACK: '0',
+  EXACT_UPDATE_TRUST: 'development'
+}
+const run = (command, args, options = {}) =>
+  execFileSync(command, args, {
+    cwd: home,
+    env,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'inherit'],
+    ...options
+  })?.trim()
+const cli = (...args) => run('./exact.mjs', args)
+cli('--help')
+const exact = checkout()
+env.EXACT = exact
+const pinned = join(homedir(), '.bun-1.4.2/bin/bun')
+const bun = env.BUN || (existsSync(pinned) ? pinned : 'bun')
+assert.equal(run(bun, ['--version']), '1.4.2')
+const embed = JSON.parse(
+  cli(verb, '--embed', ...(mac ? [] : ['--no-install']), '--json')
+)
+assert.equal(embed.trust, 'development')
+const receipt = json(join(embed.path, 'receipt.json'))
+assert.equal(receipt.app.id, host.id)
+assert.equal(receipt.target, target)
+assert.equal(receipt.build.trust, 'development')
+env.EXACT_LIB_DIR = embed.path
+env.EXACT_LIB = 'native_go_apple'
+const previews = join(home, 'target', 'previews-' + platform)
+run(bun, ['tools/bake.mjs', platform, target, previews], { stdio: 'inherit' })
+const options = [
+  'build',
+  '--package-path',
+  'host',
+  '--scratch-path',
+  scratch,
+  '--product',
+  'NativeGo',
+  '-j',
+  '3',
+  '-Xswiftc',
+  '-gnone'
+]
+if (!mac) {
+  const root = run('xcrun', ['--sdk', sdk, '--show-sdk-path'])
+  options.push(
+    '--triple',
+    'arm64-apple-ios' + host.host.ios.minimumOS + '-simulator',
+    '--sdk',
+    root,
+    '-Xcc',
+    '-isysroot',
+    '-Xcc',
+    root,
+    '-Xlinker',
+    '-syslibroot',
+    '-Xlinker',
+    root,
+    '-Xswiftc',
+    '-Xclang-linker',
+    '-Xswiftc',
+    '-isysroot',
+    '-Xswiftc',
+    '-Xclang-linker',
+    '-Xswiftc',
+    root
+  )
+}
+run('swift', options, { stdio: 'inherit' })
+const binary = resolve(
+  home,
+  run('swift', [...options, '--show-bin-path']),
+  'NativeGo'
+)
+mkdirSync(join(home, 'dist'), { recursive: true })
+const kit = mkdtempSync(join(home, 'dist', platform + '-'))
+try {
+  const app = join(kit, 'NativeGo.app')
+  const contents = mac ? join(app, 'Contents') : app
+  const resources = mac ? join(contents, 'Resources') : app
+  const executables = mac ? join(contents, 'MacOS') : app
+  mkdirSync(executables, { recursive: true })
+  mkdirSync(resources, { recursive: true })
+  copyFileSync(binary, join(executables, 'NativeGo'))
+  const plist = {
+    CFBundleIdentifier: host.id,
+    CFBundleExecutable: 'NativeGo',
+    CFBundleDisplayName: host.short_name,
+    CFBundleName: host.name,
+    CFBundlePackageType: 'APPL',
+    CFBundleVersion: '1',
+    CFBundleShortVersionString: '0.1',
+    ...(mac
+      ? {
+          LSMinimumSystemVersion: host.host.macos.minimumOS,
+          NSHighResolutionCapable: true
+        }
+      : {
+          MinimumOSVersion: host.host.ios.minimumOS,
+          CFBundleSupportedPlatforms: ['iPhoneSimulator'],
+          DTPlatformName: sdk,
+          UIDeviceFamily: [1, 2],
+          LSRequiresIPhoneOS: true,
+          UILaunchScreen: {},
+          UIApplicationSceneManifest: {
+            UIApplicationSupportsMultipleScenes: false
+          }
+        })
+  }
+  const info = join(contents, 'Info.plist')
+  writeFileSync(info, JSON.stringify(plist))
+  run('plutil', ['-convert', 'xml1', info])
+  copyFileSync(
+    join(embed.path, 'PrivacyInfo.xcprivacy'),
+    join(resources, 'PrivacyInfo.xcprivacy')
+  )
+  for (const [key, source] of Object.entries(products)) {
+    cpSync(join(previews, key), join(resources, 'Previews', key), {
+      recursive: true
+    })
+    const suite = cli(
+      'contract',
+      'test',
+      join(source, 'app.test.contract'),
+      '--app',
+      source
+    )
+    assert.equal(JSON.parse(suite).tests.length, 1)
+    writeFileSync(join(kit, key + '.json'), suite)
+  }
+  copyFileSync(
+    join(home, '../../vx/tools/native/simulator.mjs'),
+    join(kit, 'simulator.mjs')
+  )
+  copyFileSync(join(home, 'tools/verify.mjs'), join(kit, 'verify.mjs'))
+  run('codesign', ['--force', '--sign', '-', '--timestamp=none', app])
+  run('codesign', ['--verify', '--deep', '--strict', app])
+  writeFileSync(
+    join(kit, 'build.json'),
+    JSON.stringify(
+      {
+        bundle: host.id,
+        target,
+        platform,
+        commit: run('git', ['rev-parse', 'HEAD']),
+        run: env.GITHUB_RUN_ID || null,
+        attempt: env.GITHUB_RUN_ATTEMPT || null
+      },
+      null,
+      2
+    )
+  )
+  rmSync(output, { recursive: true, force: true })
+  renameSync(kit, output)
+  console.log('Native Go', join(output, 'NativeGo.app'))
+} finally {
+  rmSync(kit, { recursive: true, force: true })
+}

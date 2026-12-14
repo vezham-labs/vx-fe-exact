@@ -1,3 +1,6 @@
+apps-internals/native-go/.exact/
+apps-internals/native-go/target/
+apps-internals/native-go/app.contract.d.ts
 apps/*-native/.exact/
 apps/*-native/target/
 apps/*-native/app.contract.d.ts

@@ -1,0 +1,31 @@
+{
+  "host": {
+    "ios": {
+      "minimumOS": "17.0",
+      "deviceFamily": ["iphone", "ipad"]
+    },
+    "macos": {
+      "minimumOS": "14.0",
+      "window": {
+        "width": 900,
+        "height": 700
+      }
+    }
+  },
+  "deploy": {
+    "store": {
+      "ios": "0",
+      "macos": "0"
+    }
+  },
+  "$schema": ".exact/checkout/scripts/app.schema.json",
+  "name": "Vezham Native Go",
+  "short_name": "Native Go",
+  "id": "app.vezham.native.go",
+  "start_url": "/",
+  "display": "standalone",
+  "app": {
+    "id": "app.vezham.native.go",
+    "name": "Vezham Native Go"
+  }
+}

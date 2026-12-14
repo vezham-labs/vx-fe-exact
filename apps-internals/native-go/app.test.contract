@@ -1,0 +1,17 @@
+test "receive and ship notebooks"
+  expect text "units" == "3 in stock"
+  tap "ship"
+  clock data
+  expect state stock.low == true
+  expect text "units" == "2 in stock"
+  tap "receive"
+  clock data
+  expect state stock.low == false
+  expect text "units" == "3 in stock"
+  tap "ship"
+  clock data
+  tap "ship"
+  clock data
+  tap "ship"
+  clock data
+  expect text "units" == "0 in stock"

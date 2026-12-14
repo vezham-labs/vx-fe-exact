@@ -2,10 +2,11 @@
 
 [Native overview](./README.md) · [Rollout](./rollout.md) · [Workflow](../../../.github/workflows/native-ios.yml)
 
-Phase 1 starts with an iPhone simulator. The primary Mac dispatches a build,
-GitHub Actions compiles it and the second Mac runs the downloaded app.
-After the iPhone simulator passes, request a separate signed device build for
-internal TestFlight. Test on the physical iPhone first and the iPad next.
+The primary Mac dispatches a simulator build, GitHub Actions compiles it
+and the second Mac runs the downloaded app. Use [Native Go](./native-go.md)
+for shared previews. The separate TestFlight path below is optional for a
+product beta. Deferring it lets the simulator artifact expire. Build and verify
+the release revision again before promoting it.
 
 A local ZIP can rehearse the second Mac steps before the workflow reaches
 GitHub. Only a current GitHub build can be submitted for TestFlight. The
@@ -15,6 +16,12 @@ accessible to readers. Never include customer data, credentials or private
 resources in that build.
 
 ## Earlier simulator runs
+
+[Run 49179660815](https://github.com/vezham-labs/vx-fe-exact/actions/runs/49179660815)
+built `app.vezham.todos` at `9ccb82d`. On 14 December 2026 the second Mac
+reported all 40 steps and 19 assertions passing on an arm64 iPhone 18 Pro
+simulator with iOS 27.2. The report matched the app receipt and compiled suite.
+This evidence covers standalone Todos only.
 
 The local rehearsal below and [GitHub run 49169692652](https://github.com/vezham-labs/vx-fe-exact/actions/runs/49169692652)
 used the previous bundle ID. Keep both reports for reference. TestFlight

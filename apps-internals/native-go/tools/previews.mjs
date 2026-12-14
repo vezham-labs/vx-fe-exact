@@ -1,0 +1,110 @@
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import {
+  copyFileSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync
+} from 'node:fs'
+import { join, relative, resolve } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+
+export const home = fileURLToPath(new URL('../', import.meta.url))
+export const json = path => JSON.parse(readFileSync(path, 'utf8'))
+export const host = json(join(home, 'app.json'))
+export const products = {
+  todos: resolve(home, '../../apps/todos-native'),
+  inventory: home
+}
+export const hash = bytes => createHash('sha256').update(bytes).digest('hex')
+export const pin = readFileSync(join(home, 'exact.mjs'), 'utf8').match(
+  /^const commit = "([0-9a-f]{40})";/m
+)?.[1]
+
+export const checkout = () => {
+  const dir = realpathSync(process.env.EXACT || join(home, '.exact/checkout'))
+  const commit = execFileSync('git', ['-C', dir, 'rev-parse', 'HEAD'], {
+    encoding: 'utf8'
+  }).trim()
+  assert.equal(commit, pin, 'Native Go needs its pinned Exact checkout')
+  assert.equal(host.id, 'app.vezham.native.go')
+  assert.equal(host.id, host.app.id)
+  return dir
+}
+
+export const checkReceipt = (receipt, plan, module) => {
+  assert.equal(receipt.appId, host.id)
+  assert.equal(
+    receipt.grants,
+    '',
+    'A preview with grants needs a dedicated build'
+  )
+  assert.deepEqual(receipt.rustSources, [])
+  assert.deepEqual(receipt.surfaces, {})
+  assert.equal(receipt.backendOrigin, null)
+  assert.equal(receipt.module.sha256, hash(module))
+  assert.equal(receipt.plan.sha256, hash(plan))
+}
+
+// vx-bot/NOTE: Bake the original product sources under the host identity. Never edit a generated receipt.
+const stage = (source, dir) => {
+  const manifest = json(join(source, 'app.json'))
+  const tsconfig = json(join(source, 'tsconfig.json'))
+  const app = structuredClone(host)
+  const rebase = path => relative(dir, resolve(source, path))
+  if (manifest.typescript?.sources) {
+    const roots = Object.entries(manifest.typescript.sources).map(
+      ([key, path]) => [key, rebase(path)]
+    )
+    app.typescript = { sources: Object.fromEntries(roots) }
+  }
+  const paths = tsconfig.compilerOptions.paths || {}
+  for (const [name, files] of Object.entries(paths))
+    paths[name] = files.map(rebase)
+  delete tsconfig.references
+  mkdirSync(dir)
+  for (const file of ['app.ts', 'app.contract'])
+    copyFileSync(join(source, file), join(dir, file))
+  writeFileSync(join(dir, 'app.json'), JSON.stringify(app))
+  writeFileSync(join(dir, 'tsconfig.json'), JSON.stringify(tsconfig))
+}
+
+export const bake = async (exact, platform, target, out) => {
+  const load = script =>
+    import(pathToFileURL(join(exact, 'scripts', script)).href)
+  const { appleBakeTool } = await load('linked-plan.mjs')
+  const { developmentBuildEnv } = await load('app.mjs')
+  const env = developmentBuildEnv()
+  const baker = appleBakeTool(env)
+  mkdirSync(out, { recursive: true })
+  const tmp = mkdtempSync(join(out, 'work-'))
+  try {
+    for (const [key, source] of Object.entries(products)) {
+      const input = join(tmp, key)
+      const output = input + '-compiled'
+      stage(source, input)
+      execFileSync(
+        baker,
+        [input, '--out', output, '--platform', platform, '--target', target],
+        { env, stdio: ['ignore', 'ignore', 'inherit'] }
+      )
+      const receipt = json(join(output, 'app.module.json'))
+      checkReceipt(
+        receipt,
+        readFileSync(join(output, 'app.plan')),
+        readFileSync(join(output, 'app.hbc'))
+      )
+      const preview = join(out, key)
+      mkdirSync(preview, { recursive: true })
+      for (const file of ['app.plan', 'app.hbc', 'app.module.json'])
+        copyFileSync(join(output, file), join(preview, file))
+      console.log('Baked', key, receipt.appId, receipt.plan.sha256)
+    }
+  } finally {
+    rmSync(tmp, { recursive: true, force: true })
+  }
+}
