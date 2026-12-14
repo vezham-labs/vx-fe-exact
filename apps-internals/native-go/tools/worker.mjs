@@ -144,7 +144,9 @@ export const compile = async ({
         '--out',
         out,
         '--platform',
-        targets[client.target],
+        client.target === 'aarch64-linux-android'
+          ? 'android'
+          : targets[client.target],
         '--target',
         client.target
       ],

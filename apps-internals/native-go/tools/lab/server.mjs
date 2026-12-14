@@ -1,0 +1,207 @@
+import assert from 'node:assert/strict'
+import { once } from 'node:events'
+import { lstatSync, mkdirSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:https'
+import { join, resolve } from 'node:path'
+
+import { checkout, home, host, pin } from '../previews.mjs'
+import { privateAddress } from '../transport.mjs'
+import { startWorker, toolEnvironment } from '../worker.mjs'
+import { credentials, forward, ops, readBody } from './link.mjs'
+import { fixture } from './source.mjs'
+
+const [family, run, digest] = process.argv.slice(2)
+assert(['iphone', 'ipad', 'android'].includes(family))
+assert.match(run, /^[0-9]+$/)
+assert.match(digest, /^[0-9a-f]{64}$/)
+const address = privateAddress(process.env.VX_LAB_ADDRESS)
+const { options, check } = credentials(process.env.VX_LAB_TLS)
+const verify = process.env.VX_LAB_VERIFY === '1'
+const android = family === 'android'
+const exact = checkout()
+const baker = resolve(process.env.VX_LAB_BAKER)
+assert(
+  baker.startsWith(join(exact, 'target') + '/') && lstatSync(baker).isFile()
+)
+const compiler = {
+  baker,
+  env: {
+    ...toolEnvironment(),
+    EXACT: exact,
+    EXACT_FEEDBACK: '0',
+    EXACT_UPDATE_TRUST: 'development'
+  }
+}
+const dir = join(home, 'dist/lab')
+mkdirSync(dir, { recursive: true })
+let worker,
+  invite,
+  copy,
+  opening = false,
+  confirmed = 0,
+  phase = 0,
+  paired = false
+const stop = async () => {
+  clearTimeout(expiry)
+  server.close()
+  server.closeAllConnections()
+  await worker?.close()
+  copy?.close()
+}
+const begin = async ({ client, build, mode }) => {
+  assert.equal(mode, verify ? 'verify' : 'dev')
+  assert.deepEqual(build, { family, run, digest })
+  assert.equal(client.protocol, 2)
+  assert.equal(client.bundle, host.id)
+  assert.equal(client.exact, pin)
+  assert.equal(
+    client.target,
+    android ? 'aarch64-linux-android' : 'aarch64-apple-ios-sim'
+  )
+  assert(!client.httpsHost)
+  if (android) assert.equal(client.apkSHA256, digest)
+  else assert.match(client.compatibilityId, /^[a-f0-9]{32}$/)
+  if (verify) copy = fixture()
+  worker = await startWorker({
+    project: 'todos',
+    client,
+    compiler,
+    source: copy?.source,
+    interval: verify ? 0 : 450,
+    onInvite: value => {
+      invite = value
+      paired = false
+    },
+    log: event => {
+      if (event === 'paired') paired = true
+      console.log(family, event)
+    }
+  })
+  await worker.update()
+}
+// vx-bot/NOTE: Commands have fixed effects. The mini can never supply source, compiler options or a destination.
+const route = async (req, res) => {
+  check(req.socket)
+  assert(
+    req.method === 'POST' &&
+      !req.headers.origin &&
+      !req.headers['transfer-encoding']
+  )
+  const send = value => res.end(JSON.stringify(value))
+  res.setHeader('cache-control', 'no-store')
+  res.setHeader('content-type', 'application/json')
+  const raw = await readBody(req, 8192)
+  if (req.url === '/begin') {
+    assert(!worker && !opening)
+    opening = true
+    try {
+      await begin(JSON.parse(raw))
+    } finally {
+      opening = false
+    }
+    return send(invite)
+  }
+  assert(worker && !opening)
+  if (ops.includes(req.url)) {
+    assert(!raw)
+    const answer = await fetch('http://127.0.0.1:' + invite.port + req.url, {
+      method: 'POST',
+      redirect: 'error',
+      headers: forward(req.headers),
+      signal: AbortSignal.timeout(5000)
+    })
+    const body = await answer.text()
+    if (answer.ok) {
+      res.setHeader('vx-signature', answer.headers.get('vx-signature'))
+      if (req.url === '/poll') {
+        const revision = Number(req.headers['vx-revision'])
+        if (revision > confirmed) {
+          confirmed = revision
+          console.log(family, 'accepted revision', confirmed)
+        }
+      }
+    }
+    res.writeHead(answer.status)
+    return res.end(body)
+  }
+  if (req.url === '/status')
+    return send({ confirmed, paired, expired: Date.now() >= invite.expires })
+  if (req.url === '/advance') {
+    const { next } = JSON.parse(raw)
+    assert(
+      verify && paired && next === phase + 1 && confirmed === next && next <= 3
+    )
+    copy.advance(next)
+    phase = next
+    await worker.update()
+    return send({ phase })
+  }
+  if (req.url === '/finish') {
+    if (verify) {
+      assert(confirmed === 4 && phase === 3)
+      const report = JSON.parse(raw)
+      assert.equal(report.family, family)
+      assert.equal(report.installedSHA256, digest)
+      assert.equal(report.run, run)
+      assert.deepEqual(report.counts, [
+        '0 items left',
+        '0 items pending',
+        '7 items pending',
+        '0 items left'
+      ])
+      assert(
+        report.pid > 0 && report.retained === true && report.shutdown === true
+      )
+      const file = join(dir, run + '-' + family + '-' + Date.now() + '.json')
+      writeFileSync(
+        file,
+        JSON.stringify(
+          { ...report, source: copy.versions, confirmed, exact: pin },
+          null,
+          2
+        ) + '\n',
+        { flag: 'wx', mode: 0o600 }
+      )
+      console.log('Verified', file)
+    }
+    res.once('finish', () => setImmediate(stop))
+    return send({ ok: true })
+  }
+  res.writeHead(404)
+  res.end()
+}
+const server = createServer(
+  {
+    ...options,
+    requestCert: true,
+    headersTimeout: 8000,
+    requestTimeout: 15000,
+    maxHeaderSize: 4096
+  },
+  (req, res) => {
+    route(req, res).catch(error => {
+      console.error(
+        'Rejected preview request',
+        error.code || error.name,
+        error.stack
+          ?.split('\n')
+          .find(l => l.includes('server.mjs:'))
+          ?.trim()
+      )
+      if (!res.headersSent) res.writeHead(403)
+      res.end()
+    })
+  }
+)
+server.listen(0, address)
+await once(server, 'listening')
+console.log(verify ? 'Verify' : 'Live', family, 'port', server.address().port)
+const expiry = setTimeout(
+  () => {
+    process.exitCode = 1
+    void stop()
+  },
+  verify ? 900000 : 3600000
+)
+for (const signal of ['SIGINT', 'SIGTERM'])
+  process.once(signal, () => void stop())
