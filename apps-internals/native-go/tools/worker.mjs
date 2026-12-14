@@ -25,6 +25,7 @@ import {
   products,
   stage
 } from './previews.mjs'
+import { transport } from './transport.mjs'
 
 const exec = promisify(execFile)
 const targets = {
@@ -147,12 +148,14 @@ export const startWorker = async ({
   onInvite,
   interval = 500
 }) => {
+  const endpoint = transport(client)
   const dir = mkdtempSync(join(realpathSync(tmpdir()), 'vx-go-'))
   const abort = new AbortController()
   const server = await listen({
     project,
     client,
     createListener,
+    ...endpoint,
     onChange: event => {
       if (event === 'paired') {
         rmSync(join(dir, 'pair.txt'), { force: true })

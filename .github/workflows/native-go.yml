@@ -63,6 +63,8 @@ jobs:
         run: bash vx/tools/native/prepare-ios.sh "$DESTINATION"
       - name: Build the shared client and its two previews
         working-directory: apps-internals/native-go
+        env:
+          VX_PREVIEW_HTTPS_HOST: ${{ vars.VX_PREVIEW_HTTPS_HOST }}
         run: |
           case "$DESTINATION" in
             simulator) target=ios ;;

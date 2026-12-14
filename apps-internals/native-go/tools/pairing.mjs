@@ -18,6 +18,8 @@ export const listen = async ({
   client,
   clock = Date.now,
   createListener = createServer,
+  address = '127.0.0.1',
+  hostname = '127.0.0.1',
   onInvite = () => undefined,
   onChange = () => undefined
 }) => {
@@ -70,7 +72,7 @@ export const listen = async ({
     if (
       !session ||
       req.headers.origin ||
-      req.headers.host !== '127.0.0.1:' + server.address().port ||
+      req.headers.host !== hostname + ':' + server.address().port ||
       req.method !== 'POST' ||
       req.headers['transfer-encoding'] ||
       Number(req.headers['content-length'] ?? 0) !== 0
@@ -122,7 +124,7 @@ export const listen = async ({
       revoke()
     }
   }
-  server.listen(0, '127.0.0.1')
+  server.listen(0, address)
   await once(server, 'listening')
   try {
     issue()

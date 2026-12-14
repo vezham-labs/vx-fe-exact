@@ -27,6 +27,7 @@ struct Pairing {
     let id: String
     let key: SymmetricKey
     let client: String
+    let origin: String
 
     static func project(for url: URL) -> Project? {
         guard url.scheme == "vxnativego", url.host == "pair", url.user == nil, url.password == nil,
@@ -47,11 +48,25 @@ struct Pairing {
         self.port = port
         id = fields[2]
         key = SymmetricKey(data: Data(fields[3].utf8))
-        client = try Data(contentsOf: file).base64EncodedString()
+        struct Client: Decodable { let httpsHost: String? }
+        let configuration = try Data(contentsOf: file)
+        client = configuration.base64EncodedString()
+        if let host = try JSONDecoder().decode(Client.self, from: configuration).httpsHost {
+            guard host.range(of: "^[a-z0-9.-]+$", options: .regularExpression) != nil else {
+                throw PreviewError.incompatible("Invalid worker hostname in this build.")
+            }
+            origin = "https://" + host
+        } else {
+            #if os(iOS) && !targetEnvironment(simulator)
+            throw PreviewError.incompatible("A physical device needs a client built for a private HTTPS worker.")
+            #else
+            origin = "http://127.0.0.1"
+            #endif
+        }
     }
 }
 
-// A local worker is reachable only on loopback. Invitations cannot supply a network origin.
+// The signed app supplies the origin. Invitations only select a project, port and nonce.
 @MainActor
 final class LivePreview {
     private let ticket: Pairing
@@ -80,7 +95,7 @@ final class LivePreview {
         counter += 1
         let nonce = UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "")
         let message = [ticket.id, ticket.project.rawValue, op, String(counter), String(revision), nonce].joined(separator: "/")
-        var request = URLRequest(url: URL(string: "http://127.0.0.1:\(ticket.port)/\(op)")!)
+        var request = URLRequest(url: URL(string: "\(ticket.origin):\(ticket.port)/\(op)")!)
         request.httpMethod = "POST"
         request.setValue(String(counter), forHTTPHeaderField: "vx-counter")
         request.setValue(String(revision), forHTTPHeaderField: "vx-revision")

@@ -148,7 +148,7 @@ and `@vezham/dev-server` for remote previews. Keep these separate from
 ## Private preview proof
 
 The Vx Native CLI prototype lives in [the workspace](../../../apps-internals/native-go/tools/dev.mjs).
-Each uncached Nx target starts a separate worker bound to `127.0.0.1` on this
+By default each uncached Nx target starts a separate worker bound to `127.0.0.1` on this
 Mac. The worker compiles one project's Contract and TypeScript using the pinned
 Exact compiler. It does not build a mobile client. Use trusted local sources.
 The worker and the terminal run under the same operating system account.
@@ -180,10 +180,35 @@ a shared TypeScript edit, a project switch during a pending request and access
 revocation. Its report is `apps-internals/native-go/dist/macos/live-passed.json`.
 The two reference apps have no user accounts or persistent product credentials.
 
-This is a local proof. Loopback on a physical phone points to the phone itself.
-Keep the server private. A remote deployment still needs a private worker,
-authenticated transport, user and project authorization and isolated workspaces.
-The QR code alone cannot connect a phone to the Mac.
+## Private HTTPS on a prepared worker
+
+Loopback on a physical phone points to the phone itself. The default device
+build runs the two offline examples. A live device session requires a trusted
+private network and a device build configured for that worker.
+
+1. Choose a stable DNS name for a trusted worker. Set `VX_PREVIEW_HTTPS_HOST`
+   on the builder before creating the client. Supply only the hostname.
+   The GitHub workflow can read this as a repository variable. Any name in a
+   public artifact is visible to readers. Use a private builder for internal
+   hostnames. The signed app fixes the hostname and refuses redirects.
+2. Copy the matching `NativeGo.app/PreviewClient.json` from the verified
+   artifact to the worker. Set `VX_PREVIEW_CLIENT` to its absolute path. The
+   worker must use the same Exact revision and the selected project's sources.
+3. On the worker set `VX_PREVIEW_ADDRESS` to one private IPv4 interface,
+   `VX_PREVIEW_TLS_CERT` to the PEM chain trusted by the test device and
+   `VX_PREVIEW_TLS_KEY` to its owner-only private key file. Keep these files
+   outside the checkout. Use separate credentials for app signing.
+4. Run the project's Nx dev target. The worker checks the TLS identity and
+   listens on a dynamically allocated port on the selected interface. Keep
+   it reachable only by the intended devices. Open the invitation with the
+   system camera, confirm the workspace and enter the separate private code.
+   Disconnect to revoke the session.
+
+`native-go:test-host` exercises HTTPS with a disposable certificate on loopback,
+including a mismatched hostname. It makes no system trust changes. The physical
+connection is unverified. Each worker still requires a trusted developer's
+checkout. Multi-user hosting needs account authorization, private source sync,
+isolated workspaces and independent access reviews before onboarding other teams.
 
 ## Remote Nx preview target
 

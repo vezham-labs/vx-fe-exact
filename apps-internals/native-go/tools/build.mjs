@@ -14,6 +14,7 @@ import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 
 import { checkout, home, host, json, pin, products } from './previews.mjs'
+import { previewHost } from './transport.mjs'
 
 const destination = process.argv[2]
 assert(['macos', 'ios', 'device'].includes(destination))
@@ -126,10 +127,19 @@ try {
     bundle: host.id,
     exact: pin,
     target,
+    ...(env.VX_PREVIEW_HTTPS_HOST
+      ? { httpsHost: previewHost(env.VX_PREVIEW_HTTPS_HOST) }
+      : {}),
     compatibilityId: receipt.compatibilityId
   }
   writeFileSync(join(resources, 'PreviewClient.json'), JSON.stringify(client))
   const plist = {
+    ...(client.httpsHost
+      ? {
+          NSLocalNetworkUsageDescription:
+            'Connect to your trusted private Native Go preview worker.'
+        }
+      : {}),
     CFBundleIdentifier: host.id,
     CFBundleExecutable: 'NativeGo',
     CFBundleDisplayName: host.short_name,
