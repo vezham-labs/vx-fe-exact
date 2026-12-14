@@ -6,6 +6,7 @@ import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 
 import { connection, credentials, forward } from './lab/link.mjs'
+import { pollWithRecovery } from './lab/reader.mjs'
 import { fixture } from './lab/source.mjs'
 import { products } from './previews.mjs'
 import { testCertificate } from './test-certificate.mjs'
@@ -75,4 +76,52 @@ test('a lab server only accepts the designated client certificate', async t => {
   assert.deepEqual(await call(mini), {})
   await assert.rejects(call(other))
   assert.equal(accepted, 1)
+})
+
+test('only temporary poll failures can retry, with a bounded delay and immediate cancellation', async () => {
+  const failure = code => Object.assign(new Error('test'), { code })
+  for (const code of [
+    'ERR_ASSERTION',
+    'ERR_TLS_CERT_ALTNAME_INVALID',
+    'CERT_HAS_EXPIRED'
+  ]) {
+    let calls = 0
+    await assert.rejects(
+      pollWithRecovery(
+        async () => {
+          calls++
+          throw failure(code)
+        },
+        () => false
+      ),
+      { code }
+    )
+    assert.equal(calls, 1)
+  }
+  let calls = 0
+  const waits = []
+  const reset = async () => {
+    calls++
+    throw failure('ECONNRESET')
+  }
+  await assert.rejects(
+    pollWithRecovery(
+      reset,
+      () => false,
+      ms => waits.push(ms)
+    ),
+    { code: 'ECONNRESET' }
+  )
+  assert.equal(calls, 5)
+  assert.deepEqual(waits, [250, 500, 1000, 2000])
+  let stopped = false
+  calls = 0
+  await pollWithRecovery(
+    reset,
+    () => stopped,
+    () => {
+      stopped = true
+    }
+  )
+  assert.equal(calls, 1)
 })

@@ -47,12 +47,15 @@ for (const family of ['iphone', 'android']) {
         ...process.env,
         VX_LAB_ADDRESS: '127.0.0.1',
         VX_LAB_TLS: dir + '/server',
-        VX_LAB_VERIFY: '1'
+        VX_LAB_VERIFY: '1',
+        VX_LAB_DROP_REPLY: android ? '1' : '0'
       },
       stdio: ['ignore', 'pipe', 'inherit']
     }
   )
-  let link, stop
+  let link,
+    stop,
+    repeated = false
   try {
     const lines = createInterface({ input: child.stdout })[
       Symbol.asyncIterator
@@ -78,7 +81,36 @@ for (const family of ['iphone', 'android']) {
     })
     await assert.rejects(bridge.control('/advance', { next: 1 }))
     let transport = bridge
-    if (!android) {
+    if (android) {
+      let lost
+      transport = {
+        post: async (path, data, headers) => {
+          try {
+            const response = await bridge.post(path, data, headers)
+            if (
+              lost &&
+              path === '/poll' &&
+              JSON.parse(response.payload).revision === 2
+            ) {
+              assert.equal(headers['vx-revision'], '1')
+              assert(Number(headers['vx-counter']) > Number(lost['vx-counter']))
+              assert.notEqual(headers['vx-request'], lost['vx-request'])
+              repeated = true
+              lost = undefined
+            }
+            return response
+          } catch (error) {
+            if (
+              path === '/poll' &&
+              headers['vx-revision'] === '1' &&
+              error.code === 'ECONNRESET'
+            )
+              lost = headers
+            throw error
+          }
+        }
+      }
+    } else {
       const sample = createServer()
       sample.listen(0, '127.0.0.1')
       await once(sample, 'listening')
@@ -129,6 +161,7 @@ for (const family of ['iphone', 'android']) {
       }
       history.push([manifest.plan.sha256, manifest.module.native.sha256])
     }
+    if (android) assert(repeated, 'Expected a dropped reply and a signed retry')
     const [a, b, c, d] = history
     assert.notEqual(a[0], b[0])
     assert.equal(a[1], b[1])

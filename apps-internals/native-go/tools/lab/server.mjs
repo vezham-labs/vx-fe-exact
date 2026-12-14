@@ -28,6 +28,13 @@ const address = privateAddress(process.env.VX_LAB_ADDRESS)
 const { options, check } = credentials(process.env.VX_LAB_TLS)
 const verify = process.env.VX_LAB_VERIFY === '1'
 const android = family === 'android'
+const dropReply = process.env.VX_LAB_DROP_REPLY === '1'
+assert(
+  !dropReply || (verify && android),
+  'Drop a reply only in an Android verification run'
+)
+let missed,
+  recovered = false
 const exact = checkout()
 const cachedBaker = () => {
   const dir = join(exact, 'target/host-dev/build/exact-js-bake-tool')
@@ -92,7 +99,11 @@ const begin = async ({ client, build, mode }) => {
     log: event => {
       if (event === 'Ready') compiled = true
       if (event === 'Compile failed') compiled = false
-      if (event === 'paired') paired = true
+      if (event === 'paired') {
+        paired = true
+        missed = undefined
+        recovered = false
+      }
       console.log(family, event)
     }
   })
@@ -135,6 +146,17 @@ const route = async (req, res) => {
       res.setHeader('vx-signature', answer.headers.get('vx-signature'))
       if (req.url === '/poll') {
         const revision = Number(req.headers['vx-revision'])
+        if (dropReply && revision === 1 && JSON.parse(body).revision === 2) {
+          const counter = Number(req.headers['vx-counter'])
+          if (!missed) {
+            missed = counter
+            console.log('Dropping the first response for revision 2')
+            res.destroy()
+            return
+          }
+          assert(counter > missed)
+          recovered = true
+        }
         if (revision > confirmed) {
           confirmed = revision
           console.log(family, 'accepted revision', confirmed)
@@ -160,6 +182,10 @@ const route = async (req, res) => {
   if (req.url === '/finish') {
     if (verify) {
       assert(confirmed === 4 && phase === 3)
+      assert(
+        !dropReply || recovered,
+        'Expected a fresh poll for the lost revision'
+      )
       const report = JSON.parse(raw)
       assert.equal(report.family, family)
       assert.equal(report.installedSHA256, digest)
@@ -177,7 +203,13 @@ const route = async (req, res) => {
       writeFileSync(
         file,
         JSON.stringify(
-          { ...report, source: copy.versions, confirmed, exact: pin },
+          {
+            ...report,
+            source: copy.versions,
+            confirmed,
+            exact: pin,
+            ...(dropReply ? { recoveredRevision: 2 } : {})
+          },
           null,
           2
         ) + '\n',

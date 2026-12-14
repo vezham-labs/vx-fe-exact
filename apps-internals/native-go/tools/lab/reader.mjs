@@ -51,6 +51,27 @@ export const unpack = (generation, bundle) => {
   return files
 }
 
+// vx-bot/NOTE: A lost poll may have reached the worker. Sign the next request with a fresh counter and the last applied revision.
+const transient = new Set([
+  'ECONNRESET',
+  'ECONNREFUSED',
+  'ETIMEDOUT',
+  'ENETUNREACH',
+  'EHOSTUNREACH',
+  'EPIPE'
+])
+export const pollWithRecovery = async (poll, stopped, wait = delay) => {
+  for (let attempt = 0; !stopped(); attempt++) {
+    try {
+      await poll()
+      return
+    } catch (error) {
+      if (!transient.has(error.code) || attempt >= 4) throw error
+      if (!stopped()) await wait(250 * 2 ** attempt)
+    }
+  }
+}
+
 export const reader = async ({ post }, client, invite) => {
   const [project, , id, initial] = invite.code.split('.')
   assert.equal(project, 'todos')
@@ -102,8 +123,13 @@ export const reader = async ({ post }, client, invite) => {
       revision = packet.revision
     }
   }
+  const next = () =>
+    pollWithRecovery(
+      () => send('poll'),
+      () => stopped
+    )
   await send('pair')
-  await send('poll')
+  await next()
   assert(current, 'Worker did not produce a preview')
   const server = createServer((req, res) => {
     const body = current.get(req.url) ?? previous?.get(req.url)
@@ -132,7 +158,7 @@ export const reader = async ({ post }, client, invite) => {
   const poll = async () => {
     while (!stopped) {
       await delay(400)
-      if (!stopped) await send('poll')
+      await next()
     }
   }
   const running = poll().catch(e => {

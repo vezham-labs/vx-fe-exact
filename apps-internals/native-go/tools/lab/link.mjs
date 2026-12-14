@@ -90,7 +90,11 @@ export const connection = (dir, hostname, port, servername) => {
       )
       req.on('error', reject)
       req.on('timeout', () =>
-        req.destroy(new Error('Preview bridge timed out on ' + path))
+        req.destroy(
+          Object.assign(new Error('Preview bridge timed out on ' + path), {
+            code: 'ETIMEDOUT'
+          })
+        )
       )
       req.once('socket', socket =>
         socket.once('secureConnect', () => {
