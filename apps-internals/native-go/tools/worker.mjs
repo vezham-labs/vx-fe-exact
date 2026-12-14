@@ -1,0 +1,247 @@
+import assert from 'node:assert/strict'
+import { execFile, execFileSync } from 'node:child_process'
+import {
+  existsSync,
+  lstatSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync
+} from 'node:fs'
+import { homedir, tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { promisify } from 'node:util'
+
+import { listen } from './pairing.mjs'
+import {
+  checkReceipt,
+  checkout,
+  hash,
+  home,
+  host,
+  json,
+  pin,
+  products,
+  stage
+} from './previews.mjs'
+
+const exec = promisify(execFile)
+const targets = {
+  'aarch64-apple-darwin': 'macos',
+  'aarch64-apple-ios-sim': 'ios',
+  'aarch64-apple-ios': 'ios'
+}
+export const clientFor = path => {
+  const client = json(path)
+  assert.equal(client.protocol, 1)
+  assert.equal(client.bundle, host.id)
+  assert.equal(client.exact, pin, 'Client uses a different Exact checkout')
+  assert(Object.hasOwn(targets, client.target))
+  assert.match(client.compatibilityId, /^[a-f0-9]{32}$/)
+  return client
+}
+
+export const resolveCompiler = () => {
+  const local = join(homedir(), '.bun-1.4.2/bin/bun')
+  const bun = process.env.BUN || (existsSync(local) ? local : 'bun')
+  const env = {
+    ...process.env,
+    EXACT: checkout(),
+    EXACT_FEEDBACK: '0',
+    EXACT_UPDATE_TRUST: 'development'
+  }
+  assert.equal(
+    execFileSync(bun, ['--version'], { encoding: 'utf8' }).trim(),
+    '1.4.2'
+  )
+  const code =
+    "import {checkout,compiler} from './tools/previews.mjs';console.log((await compiler(checkout())).baker)"
+  const baker = execFileSync(bun, ['-e', code], {
+    cwd: home,
+    env,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'inherit']
+  }).trim()
+  assert(lstatSync(baker).isFile())
+  return { baker, env }
+}
+
+const fingerprint = (project, source) => {
+  const files = ['app.ts', 'app.contract', 'app.json', 'tsconfig.json']
+  if (project === 'todos') {
+    const root = '../../packages/vx/products/todos/src'
+    assert.deepEqual(json(join(source, 'app.json')).typescript.sources, {
+      core: root
+    })
+    assert.deepEqual(
+      json(join(source, 'tsconfig.json')).compilerOptions.paths,
+      { '@vx/todos': [root + '/index.ts'] }
+    )
+    files.push(root + '/index.ts')
+  }
+  return hash(
+    JSON.stringify(
+      files.map(name => {
+        const path = resolve(source, name)
+        assert.equal(
+          realpathSync(path),
+          path,
+          'Preview sources must be regular files'
+        )
+        return hash(readFileSync(path))
+      })
+    )
+  )
+}
+
+export const compile = async ({
+  project,
+  source,
+  client,
+  compiler,
+  dir,
+  signal
+}) => {
+  const tmp = mkdtempSync(join(dir, 'bake-'))
+  try {
+    const input = join(tmp, project),
+      out = join(tmp, 'compiled')
+    stage(source, input)
+    await exec(
+      compiler.baker,
+      [
+        input,
+        '--out',
+        out,
+        '--platform',
+        targets[client.target],
+        '--target',
+        client.target
+      ],
+      { env: compiler.env, signal, timeout: 90000, maxBuffer: 1024 * 1024 }
+    )
+    const load = name => readFileSync(join(out, 'app.' + name))
+    const receipt = load('module.json'),
+      plan = load('plan'),
+      module = load('hbc')
+    checkReceipt(JSON.parse(receipt), plan, module)
+    return {
+      receipt: receipt.toString('base64'),
+      plan: plan.toString('base64'),
+      module: module.toString('base64')
+    }
+  } finally {
+    rmSync(tmp, { recursive: true, force: true })
+  }
+}
+
+// vx-bot/NOTE: Watch only the current preview's declared inputs. Never serve source files or build diagnostics.
+export const startWorker = async ({
+  project,
+  source = products[project],
+  client,
+  compiler = resolveCompiler(),
+  log = console.log,
+  createListener,
+  onInvite,
+  interval = 500
+}) => {
+  const dir = mkdtempSync(join(realpathSync(tmpdir()), 'vx-go-'))
+  const abort = new AbortController()
+  const server = await listen({
+    project,
+    client,
+    createListener,
+    onChange: event => {
+      if (event === 'paired') {
+        rmSync(join(dir, 'pair.txt'), { force: true })
+        rmSync(join(dir, 'invite.png'), { force: true })
+      }
+      log(event)
+    },
+    onInvite: invite => onInvite(invite, dir)
+  })
+  let seen,
+    job,
+    closed = false
+  const tick = async () => {
+    let fingerprintBefore
+    try {
+      fingerprintBefore = fingerprint(project, source)
+      if (seen === fingerprintBefore) return
+      seen = fingerprintBefore
+      const generation = await compile({
+        project,
+        source,
+        client,
+        compiler,
+        dir,
+        signal: abort.signal
+      })
+      if (closed || fingerprint(project, source) !== fingerprintBefore) {
+        seen = undefined
+        return
+      }
+      server.publish(generation)
+      log('Ready', project, seen.slice(0, 12))
+    } catch (error) {
+      if (closed) return
+      if (!fingerprintBefore) {
+        if (seen === 'missing') return
+        seen = 'missing'
+      }
+      server.failed()
+      log(
+        'Compile failed',
+        project,
+        String(error.stderr || error.message).slice(0, 1200)
+      )
+    }
+  }
+  const update = () => {
+    if (!job)
+      job = tick().finally(() => {
+        job = undefined
+      })
+    return job
+  }
+  const timer = setInterval(update, interval)
+  void update()
+  return {
+    dir,
+    update,
+    revoke: server.revoke,
+    close: async () => {
+      if (closed) return
+      closed = true
+      clearInterval(timer)
+      abort.abort()
+      await Promise.all([server.close(), job])
+      rmSync(dir, { recursive: true, force: true })
+    }
+  }
+}
+
+export const showInvitation = (invite, dir) => {
+  const path = join(dir, 'pair.txt')
+  writeFileSync(path, invite.code, { mode: 0o600 })
+  const qr = join(dir, 'invite.png')
+  execFile(
+    'swift',
+    [join(home, 'tools/qr.swift'), invite.invitation, qr],
+    { timeout: 30000 },
+    error => {
+      if (!error && existsSync(qr)) console.log('QR invitation', qr)
+    }
+  )
+  console.log(
+    'Native Go ·',
+    invite.project,
+    '· single-use invitation expires in 2 minutes'
+  )
+  console.log(
+    'Choose Pair in Native Go and paste the private code. Copy on this Mac with'
+  )
+  console.log('pbcopy < "' + path + '"')
+}

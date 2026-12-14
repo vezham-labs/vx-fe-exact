@@ -13,7 +13,7 @@ import {
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 
-import { checkout, home, host, json, products } from './previews.mjs'
+import { checkout, home, host, json, pin, products } from './previews.mjs'
 
 const platform = process.argv[2]
 assert(['macos', 'ios'].includes(platform))
@@ -109,6 +109,15 @@ try {
   mkdirSync(executables, { recursive: true })
   mkdirSync(resources, { recursive: true })
   copyFileSync(binary, join(executables, 'NativeGo'))
+  assert.match(receipt.compatibilityId, /^[a-f0-9]{32}$/)
+  const client = {
+    protocol: 1,
+    bundle: host.id,
+    exact: pin,
+    target,
+    compatibilityId: receipt.compatibilityId
+  }
+  writeFileSync(join(resources, 'PreviewClient.json'), JSON.stringify(client))
   const plist = {
     CFBundleIdentifier: host.id,
     CFBundleExecutable: 'NativeGo',
@@ -116,6 +125,9 @@ try {
     CFBundleName: host.name,
     CFBundlePackageType: 'APPL',
     CFBundleVersion: '1',
+    CFBundleURLTypes: [
+      { CFBundleURLName: host.id, CFBundleURLSchemes: ['vxnativego'] }
+    ],
     CFBundleShortVersionString: '0.1',
     ...(mac
       ? {

@@ -118,9 +118,9 @@ product and preserve existing identities and product-owned files on a rerun.
 
 Generated screens will use `@vezham/native` for Vezham Native UI. Keep the
 `@vezham/exact` engine adapter behind that API. Use Nx for all project commands.
-Keep `pnpm nx run <product>:dev` for web. The proposed [Native Go target](./native/native-go.md#nx-preview-target)
-will use `pnpm nx run <product>-native:dev` for mobile previews. Vx Native CLI
-registers the target and uses `@vx-cli/dev` for sessions. Keep mobile SDKs
+Keep `pnpm nx run <product>:dev` for web. The [Native Go prototype](./native/native-go.md#private-preview-proof)
+uses `pnpm nx run todos-native:dev` for a local preview. The proposed [remote target](./native/native-go.md#remote-nx-preview-target)
+will share session support with `@vx-cli/dev`. Keep mobile SDKs
 and signing credentials off the default web and macOS setup path.
 
 ## Demo and School OS baselines

@@ -1,9 +1,9 @@
 # Vezham Native Go
 
 [Native Go](../../../apps-internals/native-go) is the internal Apple preview client.
-Its bundle ID is `app.vezham.native.go`. The current prototype switches between
-two trusted projects embedded in one app. Both work offline. Remote pairing,
-live editing, direct device installation and Android support are separate milestones.
+Its bundle ID is `app.vezham.native.go`. The client bundles two trusted projects for offline use.
+The [local preview](#private-preview-proof) also applies compatible saves on macOS.
+Physical devices and remote access need separate verification.
 
 ## One host, two previews
 
@@ -99,7 +99,47 @@ in a dedicated app, `@vezham/dev-runtime` for session and compatibility logic
 and `@vezham/dev-server` for remote previews. Keep these separate from
 `@vezham/native-go`, the package used by the internal client.
 
-## Nx preview target
+## Private preview proof
+
+The Vx Native CLI prototype lives in [the workspace](../../../apps-internals/native-go/tools/dev.mjs).
+Each uncached Nx target starts a separate worker bound to `127.0.0.1` on this
+Mac. The worker compiles one project's Contract and TypeScript using the pinned
+Exact compiler. It does not build a mobile client. Use trusted local sources.
+The worker and the terminal run under the same operating system account.
+
+1. Run `pnpm nx run native-go:build-mac` once after a host change.
+2. Run `pnpm nx run todos-native:dev` in one terminal. For the embedded
+   Inventory example use `pnpm nx run native-go:dev` in another.
+3. Open the app with `pnpm nx run native-go:mac`. Select the project, choose
+   **Pair** and paste the private code using the command printed by its worker.
+   Keep the code out of chat, source control, screenshots and shared clipboards.
+   The QR image contains an invitation without the private code. The app asks
+   for the code even if opened from the invitation.
+4. Edit the count text in `apps/todos-native/app.contract` or the count rule
+   in `packages/vx/products/todos/src/index.ts`. The revision advances after
+   Exact accepts a replacement. A syntax error preserves the last working UI.
+   A short interruption retries the connection. Select **Disconnect** to return
+   to bundled content. Stop the worker with Control-C.
+
+The invitation expires after two minutes. One client can redeem it. Successful
+pairing deletes the private code file. A paired worker expires after one hour.
+The client checks the project, revision, response signature, plan and bytecode.
+The worker checks the shipped SDK revision, target and compatibility ID. Switching
+cancels the poll, closes the old session and starts with fresh state. Each
+worker holds one project's current preview in memory. Re-pair to return.
+
+`pnpm nx run native-go:test-live` uses disposable source copies. It drives the
+real Mac app through a text edit, an invalid edit, recovery, a dropped connection,
+a shared TypeScript edit, a project switch during a pending request and access
+revocation. Its report is `apps-internals/native-go/dist/macos/live-passed.json`.
+The two reference apps have no user accounts or persistent product credentials.
+
+This is a local proof. Loopback on a physical phone points to the phone itself.
+Keep the server private. A remote deployment still needs a private worker,
+authenticated transport, user and project authorization and isolated workspaces.
+The QR code alone cannot connect a phone to the Mac.
+
+## Remote Nx preview target
 
 **Proposed.** Vx Native CLI will add a `dev` target to each native Nx project.
 Run `pnpm nx run <product>-native:dev` at the workspace root. Each target
@@ -111,9 +151,9 @@ pnpm nx run todos-native:dev
 pnpm nx run crm-native:dev
 ```
 
-CRM is illustrative. The current [Todos commands](./README.md#project-layout-and-nx-commands)
-include `pnpm nx run todos:dev` for the website. The native project has no
-`dev` target yet.
+CRM is illustrative. The [Todos commands](./README.md#project-layout-and-nx-commands)
+include `pnpm nx run todos:dev` for the website. The native target currently serves
+only the private local preview.
 
 Register the target through `@vx-cli/native` and reuse `@vx-cli/dev` for
 pairing, reconnection and logs. Read the project root from Nx so a folder

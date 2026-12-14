@@ -57,7 +57,10 @@ before investing in a shared client for that platform.
 
 ### 3. Connect Vx Native CLI to remote previews
 
-Register [the native Nx target](./native-go.md#nx-preview-target) in
+The [local proof](./native-go.md#private-preview-proof) covers two independent Nx
+workers, live edits, failure recovery and a project switch during an active request.
+
+Register [the native Nx target](./native-go.md#remote-nx-preview-target) in
 `@vx-cli/native`. Implement manifest validation, capability checks, remote
 build requests and status reporting. Share session code with `@vx-cli/dev`.
 Add incremental sync, QR pairing, recent projects, reconnect and per-session logs.

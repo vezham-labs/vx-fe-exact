@@ -6,9 +6,11 @@
     "build-ios-ci": "node tools/ci.mjs",
     "build-mac": "node tools/build.mjs macos",
     "check-native": "./exact.mjs contract types app.contract -o app.contract.d.ts && tsc -p tsconfig.json --noEmit",
+    "dev": "node tools/dev.mjs",
     "mac": "node tools/run.mjs",
     "test-host": "node --test tools/*.test.mjs",
     "test-ios-artifact": "node dist/ios/verify.mjs",
+    "test-live": "node tools/verify-live.mjs",
     "test-mac": "node dist/macos/verify.mjs"
   },
   "nx": {
@@ -41,6 +43,13 @@
         "cache": false
       },
       "test-ios-artifact": {
+        "cache": false
+      },
+      "dev": {
+        "cache": false,
+        "continuous": true
+      },
+      "test-live": {
         "cache": false
       }
     }

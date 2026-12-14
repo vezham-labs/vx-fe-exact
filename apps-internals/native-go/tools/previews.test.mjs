@@ -35,13 +35,21 @@ test('only unprivileged, matching plan and module pairs can be packaged', () => 
     rustSources: [],
     backendOrigin: null,
     surfaces: {},
-    plan: { sha256: hash(plan) },
-    module: { sha256: hash(module) }
+    androidPermissions: [],
+    grantSources: [],
+    version: 1,
+    abi: 1,
+    plan: { bytes: plan.length, sha256: hash(plan) },
+    module: { bytes: module.length, sha256: hash(module) }
   }
   checkReceipt(receipt, plan, module)
   for (const change of [
     { appId: 'app.vezham.todos' },
     { grants: 'camera' },
+    { androidPermissions: ['camera'] },
+    { grantSources: ['camera'] },
+    { version: 2 },
+    { abi: 3 },
     { rustSources: ['worker'] },
     { surfaces: { tools: true } },
     { backendOrigin: 'https://example.com' }

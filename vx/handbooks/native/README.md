@@ -9,7 +9,8 @@ The platform team maintains the runtime, CLI and build infrastructure.
 The [central iPhone build](./ios-builds.md) passed on Mac 2. The
 [Native Go prototype](./native-go.md) bundles Todos and Inventory in one Apple
 host. Both pass the switching test on macOS and iPhone Simulator.
-Remote previews, shared packages, Android and the Go service are planned.
+The [live preview proof](./native-go.md#private-preview-proof) runs on a private local worker.
+Remote access, shared UI packages and the Go service are planned.
 
 | Guide                                                                       | What to look up                                               |
 | --------------------------------------------------------------------------- | ------------------------------------------------------------- |
@@ -77,6 +78,9 @@ Run `pnpm nx run <project>:<target>` from the workspace root.
 | Available today                              | Purpose                                                    |
 | -------------------------------------------- | ---------------------------------------------------------- |
 | `pnpm nx run todos:dev`                      | Start the React site                                       |
+| `pnpm nx run todos-native:dev`               | Start the local Todos preview worker                       |
+| `pnpm nx run native-go:dev`                  | Start the local Inventory preview worker                   |
+| `pnpm nx run native-go:test-live`            | Verify edits and recovery on macOS                         |
 | `pnpm nx run todos-native:mac`               | Run the local macOS app                                    |
 | `pnpm nx run todos-native:ios`               | Run the iOS Simulator on a configured Mac                  |
 | `pnpm nx run todos-native:test-mac`          | Run the Contract suite on macOS                            |
@@ -87,8 +91,8 @@ Run `pnpm nx run <project>:<target>` from the workspace root.
 | `pnpm nx run todos-native:distribute-ios`    | Request internal TestFlight after an iPhone simulator pass |
 | `pnpm nx run @vx/todos:test`                 | Test the shared rules                                      |
 
-The proposed [Native Go target](./native-go.md#nx-preview-target) adds
-`pnpm nx run todos-native:dev` for mobile previews. Keep `todos:dev` for web.
+The [local worker](./native-go.md#private-preview-proof) handles
+`pnpm nx run todos-native:dev` on macOS. Keep `todos:dev` for web.
 Inspect the available targets with `pnpm nx show project todos-native --json`.
 
 ## Names and identifiers

@@ -6,6 +6,7 @@
     "build-ios-ci": "node ../../vx/tools/native/ios.mjs simulator",
     "build-mac": "./exact.mjs mac",
     "check-native": "./exact.mjs contract types app.contract -o app.contract.d.ts && tsc -p tsconfig.json --noEmit",
+    "dev": "node ../../apps-internals/native-go/tools/dev.mjs",
     "distribute-ios": "node ../../vx/tools/native/ios.mjs testflight",
     "ios": "./exact.mjs ios --run",
     "mac": "./exact.mjs mac --run",
@@ -30,6 +31,10 @@
       },
       "test-ios-tools": {
         "cache": false
+      },
+      "dev": {
+        "cache": false,
+        "continuous": true
       }
     }
   }

@@ -46,12 +46,18 @@ export const checkReceipt = (receipt, plan, module) => {
   assert.deepEqual(receipt.rustSources, [])
   assert.deepEqual(receipt.surfaces, {})
   assert.equal(receipt.backendOrigin, null)
+  assert.deepEqual(receipt.androidPermissions, [])
+  assert.deepEqual(receipt.grantSources, [])
+  assert.equal(receipt.version, 1)
+  assert.equal(receipt.abi, 1)
+  assert.equal(receipt.plan.bytes, plan.length)
+  assert.equal(receipt.module.bytes, module.length)
   assert.equal(receipt.module.sha256, hash(module))
   assert.equal(receipt.plan.sha256, hash(plan))
 }
 
 // vx-bot/NOTE: Bake the original product sources under the host identity. Never edit a generated receipt.
-const stage = (source, dir) => {
+export const stage = (source, dir) => {
   const manifest = json(join(source, 'app.json'))
   const tsconfig = json(join(source, 'tsconfig.json'))
   const app = structuredClone(host)
@@ -73,13 +79,17 @@ const stage = (source, dir) => {
   writeFileSync(join(dir, 'tsconfig.json'), JSON.stringify(tsconfig))
 }
 
-export const bake = async (exact, platform, target, out) => {
+export const compiler = async exact => {
   const load = script =>
     import(pathToFileURL(join(exact, 'scripts', script)).href)
   const { appleBakeTool } = await load('linked-plan.mjs')
   const { developmentBuildEnv } = await load('app.mjs')
   const env = developmentBuildEnv()
-  const baker = appleBakeTool(env)
+  return { baker: appleBakeTool(env), env }
+}
+
+export const bake = async (exact, platform, target, out) => {
+  const { baker, env } = await compiler(exact)
   mkdirSync(out, { recursive: true })
   const tmp = mkdtempSync(join(out, 'work-'))
   try {

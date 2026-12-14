@@ -21,9 +21,17 @@ final class PreviewScene: UIResponder, UIWindowSceneDelegate {
         AgentLink.install()
         #endif
         let window = ExactWindow(windowScene: scene)
-        window.rootViewController = PreviewController()
+        let preview = PreviewController()
+        preview.invitation = options.urlContexts.first?.url
+        window.rootViewController = preview
         window.makeKeyAndVisible()
         self.window = window
+    }
+
+    func scene(_ scene: UIScene, openURLContexts contexts: Set<UIOpenURLContext>) {
+        guard let preview = window?.rootViewController as? PreviewController, let url = contexts.first?.url,
+              Pairing.project(for: url) != nil else { return }
+        preview.showPairDialog(url)
     }
 
     func sceneDidDisconnect(_ scene: UIScene) {
@@ -36,6 +44,52 @@ final class PreviewController: UIViewController {
     let host = PreviewHost()
     private let picker = UISegmentedControl(items: Project.allCases.map(\.title))
     private let pane = UIView()
+    private let pairing = UIButton(type: .system)
+    var invitation: URL?
+
+    @objc private func pairTapped() {
+        if host.live != nil { resetPreview(); return }
+        showPairDialog(nil)
+    }
+
+    private func resetPreview() {
+        host.close()
+        selectProject()
+    }
+
+    func showPairDialog(_ url: URL?) {
+        guard presentedViewController == nil else { return }
+        let project = url.flatMap(Pairing.project(for:)) ?? host.project ?? .todos
+        let prompt = UIAlertController(title: "Pair with " + project.title,
+            message: "Paste the private code for this preview.", preferredStyle: .alert)
+        prompt.addTextField { input in
+            input.isSecureTextEntry = true
+            input.autocapitalizationType = .none
+            input.autocorrectionType = .no
+        }
+        prompt.addAction(UIAlertAction(title: "Pair", style: .default) { [weak self, weak prompt] _ in
+            guard let self, let field = prompt?.textFields?.first else { return }
+            defer { field.text = nil }
+            do {
+                let ticket = try Pairing(field.text ?? "", invitation: url)
+                guard let index = Project.allCases.firstIndex(of: ticket.project) else { return }
+                self.picker.selectedSegmentIndex = index
+                self.resetPreview()
+                try self.host.pair(ticket) { [weak self] reason in
+                    self?.resetPreview()
+                    self?.showFailure(reason)
+                }
+            } catch { self.showFailure(error.localizedDescription) }
+        })
+        prompt.addAction(UIAlertAction(title:"Cancel", style:.cancel))
+        present(prompt, animated: true)
+    }
+
+    private func showFailure(_ message: String) {
+        let alert = UIAlertController(title: "Preview unavailable", message:message, preferredStyle:.alert)
+        alert.addAction(UIAlertAction(title:"OK", style:.default))
+        present(alert,animated:true)
+    }
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -44,13 +98,23 @@ final class PreviewController: UIViewController {
         picker.addTarget(self, action: #selector(selectProject), for: .valueChanged)
         picker.selectedSegmentIndex = 0
         let safe = view.safeAreaLayoutGuide
-        for child in [picker, pane] {
+        pairing.setTitle("Pair", for:.normal)
+        pairing.addTarget(self, action:#selector(pairTapped), for:.touchUpInside)
+        host.statusChanged = { [weak self] status in
+            self?.pairing.setTitle(status == "Bundled" ? "Pair" : status, for:.normal)
+            self?.pairing.accessibilityHint = status == "Bundled" ? "Connect a workspace" : "Disconnect preview"
+        }
+        for child in [picker, pane, pairing] {
             child.translatesAutoresizingMaskIntoConstraints = false
             view.addSubview(child)
         }
         NSLayoutConstraint.activate([
             picker.topAnchor.constraint(equalTo: safe.topAnchor, constant: 8),
-            picker.centerXAnchor.constraint(equalTo: safe.centerXAnchor),
+            picker.leadingAnchor.constraint(equalTo: safe.leadingAnchor, constant: 16),
+            pairing.leadingAnchor.constraint(greaterThanOrEqualTo: picker.trailingAnchor, constant: 8),
+            pairing.trailingAnchor.constraint(equalTo: safe.trailingAnchor, constant: -16),
+            pairing.centerYAnchor.constraint(equalTo: picker.centerYAnchor),
+            pairing.heightAnchor.constraint(greaterThanOrEqualToConstant:44),
             picker.widthAnchor.constraint(lessThanOrEqualTo: safe.widthAnchor, constant: -32),
             pane.topAnchor.constraint(equalTo: picker.bottomAnchor, constant: 8),
             pane.leadingAnchor.constraint(equalTo: view.leadingAnchor),
@@ -63,6 +127,7 @@ final class PreviewController: UIViewController {
         super.viewDidAppear(animated)
         guard host.session == nil else { return }
         selectProject()
+        if let invitation, Pairing.project(for:invitation) != nil { self.invitation = nil; showPairDialog(invitation) }
         #if targetEnvironment(simulator)
         if ExactEnv.agentMode { startAgent() }
         #endif
@@ -81,9 +146,7 @@ final class PreviewController: UIViewController {
         } catch {
             picker.selectedSegmentIndex = Project.allCases.firstIndex { $0 == host.project } ?? UISegmentedControl.noSegment
             if host.session == nil { pane.subviews.forEach { $0.removeFromSuperview() } }
-            let alert = UIAlertController(title: "Preview unavailable", message: error.localizedDescription, preferredStyle: .alert)
-            alert.addAction(UIAlertAction(title: "OK", style: .default))
-            present(alert, animated: true)
+            showFailure(error.localizedDescription)
         }
     }
 

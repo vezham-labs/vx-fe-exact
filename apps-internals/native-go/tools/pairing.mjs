@@ -1,0 +1,155 @@
+import assert from 'node:assert/strict'
+import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
+import { once } from 'node:events'
+import { createServer } from 'node:http'
+
+const random = n => randomBytes(n).toString('hex')
+export const sign = (key, value) =>
+  createHmac('sha256', key).update(value).digest('hex')
+const equal = (a, b) =>
+  typeof a === 'string' &&
+  /^[a-f0-9]{64}$/.test(a) &&
+  timingSafeEqual(Buffer.from(a), Buffer.from(b))
+const minute = 60_000
+
+// vx-bot/NOTE: One worker per developer and product. The QR carries no authorization material.
+export const listen = async ({
+  project,
+  client,
+  clock = Date.now,
+  createListener = createServer,
+  onInvite = () => undefined,
+  onChange = () => undefined
+}) => {
+  assert(['todos', 'inventory'].includes(project))
+  const identity = JSON.stringify(client)
+  const server = createListener(
+    { maxHeaderSize: 4096, requestTimeout: 5000, headersTimeout: 5000 },
+    respond
+  )
+  let active,
+    generation,
+    failure = false,
+    revision = 0,
+    stopping = false
+  const publish = payload => {
+    assert(!stopping)
+    assert(Buffer.byteLength(JSON.stringify(payload)) < 4 * 1024 * 1024)
+    generation = payload
+    revision++
+    failure = false
+  }
+  const issue = () => {
+    const id = random(16),
+      key = random(32),
+      port = server.address().port
+    const expires = clock() + 2 * minute
+    active = { id, key, expires, paired: false, counter: 0 }
+    onInvite({
+      id,
+      port,
+      project,
+      expires,
+      invitation:
+        'vxnativego://pair/' + project + '?port=' + port + '&id=' + id,
+      code: project + '.' + port + '.' + id + '.' + key
+    })
+  }
+  const revoke = () => {
+    active = undefined
+    if (!stopping) issue()
+  }
+  function respond(req, res) {
+    res.setHeader('Cache-Control', 'no-store')
+    res.setHeader('Content-Type', 'application/json')
+    const end = (status, value = {}) => {
+      res.writeHead(status)
+      res.end(JSON.stringify(value))
+    }
+    const session = active
+    if (
+      !session ||
+      req.headers.origin ||
+      req.headers.host !== '127.0.0.1:' + server.address().port ||
+      req.method !== 'POST' ||
+      req.headers['transfer-encoding'] ||
+      Number(req.headers['content-length'] ?? 0) !== 0
+    )
+      return end(403)
+    const op = req.url.slice(1)
+    if (!['pair', 'poll', 'close'].includes(op)) return end(404)
+    const counter = Number(req.headers['vx-counter'])
+    const since = Number(req.headers['vx-revision'])
+    const requestID = req.headers['vx-request']
+    if (
+      !Number.isSafeInteger(counter) ||
+      counter <= session.counter ||
+      !Number.isSafeInteger(since) ||
+      since < 0 ||
+      !/^[a-f0-9]{32}$/.test(requestID)
+    )
+      return end(409)
+    const message = [session.id, project, op, counter, since, requestID].join(
+      '/'
+    )
+    if (!equal(req.headers['vx-proof'], sign(session.key, message)))
+      return end(403)
+    if (clock() >= session.expires) {
+      revoke()
+      return end(410)
+    }
+    if (req.headers['vx-client'] !== Buffer.from(identity).toString('base64'))
+      return end(412)
+    if ((op === 'pair') === session.paired) return end(409)
+    session.counter = counter
+    if (op === 'pair') {
+      session.paired = true
+      session.expires = clock() + 60 * minute
+      onChange('paired')
+    }
+    const body = JSON.stringify({
+      project,
+      revision,
+      failure,
+      generation:
+        since === revision || op === 'close' ? null : (generation ?? null)
+    })
+    res.setHeader('vx-signature', sign(session.key, requestID + '/' + body))
+    res.writeHead(200)
+    res.end(body)
+    if (op === 'close') {
+      onChange('closed')
+      revoke()
+    }
+  }
+  server.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  try {
+    issue()
+  } catch (error) {
+    server.close()
+    throw error
+  }
+  const timer = setInterval(() => {
+    if (active && clock() >= active.expires) {
+      onChange('expired')
+      revoke()
+    }
+  }, 1000)
+  timer.unref()
+  return {
+    publish,
+    failed: () => {
+      failure = true
+    },
+    revoke,
+    close: async () => {
+      stopping = true
+      active = undefined
+      generation = undefined
+      clearInterval(timer)
+      server.closeAllConnections()
+      await new Promise(resolve => server.close(resolve))
+    }
+  }
+}
