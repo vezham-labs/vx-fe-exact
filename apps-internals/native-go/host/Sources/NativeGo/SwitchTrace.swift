@@ -27,10 +27,13 @@ final class SwitchTrace {
     private let family: String
     private let output: URL
     private var events: [Event] = []
+    private let completed: ((URL) -> Void)?
 
-    init?() {
+    init?(request: UUID? = nil, completed: ((URL) -> Void)? = nil) {
         let env = ProcessInfo.processInfo.environment
-        guard let token = env["VX_GO_SWITCH_RUN"], UUID(uuidString: token) != nil else { return nil }
+        guard let token = request?.uuidString.lowercased() ?? env["VX_GO_SWITCH_RUN"],
+              UUID(uuidString: token) != nil else { return nil }
+        self.completed = completed
         run = token
         #if os(macOS)
         guard env["VX_GO_TEST"] == "1", let path = env["VX_GO_TRACE_DIR"] else { return nil }
@@ -48,7 +51,11 @@ final class SwitchTrace {
         #endif
         guard let directory = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first else { return nil }
         #endif
-        output = directory.appendingPathComponent("native-go-switch.json")
+        if request != nil {
+            output = FileManager.default.temporaryDirectory.appendingPathComponent("NativeGo-" + token + ".json")
+        } else {
+            output = directory.appendingPathComponent("native-go-switch.json")
+        }
     }
 
     func record(_ project: Project, sequence: Int, sessions: Int) {
@@ -62,7 +69,9 @@ final class SwitchTrace {
         let report = Report(run: run, family: family, system: ProcessInfo.processInfo.operatingSystemVersionString,
                             bundle: bundle, commit: commit, events: events)
         do {
+            guard completed == nil || events.count == 3 else { return }
             try JSONEncoder().encode(report).write(to: output, options: .atomic)
+            completed?(output)
         } catch {
             NSLog("Native Go could not save the switch report.")
         }

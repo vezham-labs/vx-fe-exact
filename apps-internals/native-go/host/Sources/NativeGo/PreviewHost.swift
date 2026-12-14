@@ -132,6 +132,17 @@ final class PreviewHost {
         return view
     }
 
+    #if os(iOS) && !targetEnvironment(simulator)
+    func beginSwitchCheck(_ run: UUID, completed: @escaping (URL) -> Void) throws {
+        guard live == nil, let next = SwitchTrace(request: run, completed: completed) else {
+            throw PreviewError.incompatible("Disconnect the live preview before starting the check.")
+        }
+        close()
+        sequence = 0
+        trace = next
+    }
+    #endif
+
     func close() {
         live?.stop()
         live = nil

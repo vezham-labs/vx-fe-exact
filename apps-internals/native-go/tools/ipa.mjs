@@ -61,6 +61,8 @@ export const installMetadata = (record, now = Date.now()) => {
   assert.equal(record.target, 'aarch64-apple-ios')
   assert.match(record.commit, /^[a-f\d]{40}$/)
   assert.match(record.sha256, /^[a-f\d]{64}$/)
+  if (record.binarySHA256 !== undefined)
+    assert.match(record.binarySHA256, /^[a-f\d]{64}$/)
   assert.match(record.version, /^\d+(?:\.\d+){0,2}$/)
   assert.match(record.build, /^\d+(?:\.\d+){0,2}$/)
   assert(Date.parse(record.expires) > now, 'The provisioning profile expired')
@@ -115,6 +117,7 @@ export const exportIPA = ({
     version: field('CFBundleShortVersionString'),
     build: field('CFBundleVersion'),
     expires,
+    binarySHA256: hash(readFileSync(join(signed, 'NativeGo'))),
     sha256: hash(readFileSync(saved.ipa))
   })
   writeFileSync(

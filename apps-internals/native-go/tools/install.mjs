@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { randomBytes, timingSafeEqual } from 'node:crypto'
+import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
 import { lstatSync, readFileSync, realpathSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { isAbsolute, join, resolve, sep } from 'node:path'
@@ -132,6 +132,7 @@ export const installer = (
   now = Date.now
 ) => {
   const invite = secret()
+  const run = record.binarySHA256 ? randomUUID() : undefined
   const list = '/' + secret() + '/manifest.plist'
   const binary = '/' + secret() + '/NativeGo.ipa'
   const expires = Math.min(now() + 15 * 60 * 1000, Date.parse(record.expires))
@@ -176,6 +177,7 @@ export const installer = (
           200,
           'application/json',
           JSON.stringify({
+            run,
             manifest: base + list,
             version: record.version,
             build: record.build,
@@ -207,5 +209,5 @@ export const installer = (
     }
   )
   server.maxConnections = 32
-  return { server, expires, invitation: base + '/#' + invite }
+  return { server, expires, run, invitation: base + '/#' + invite }
 }

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
 import { once } from 'node:events'
 import {
   chmodSync,
@@ -13,6 +14,7 @@ import { request } from 'node:https'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
+import { fileURLToPath } from 'node:url'
 import { runInNewContext } from 'node:vm'
 
 import { endpoint, installer, readRelease } from './install.mjs'
@@ -32,6 +34,7 @@ const fixture = t => {
     commit: 'a'.repeat(40),
     version: '1.0',
     build: '9',
+    binarySHA256: 'd'.repeat(64),
     sha256: hash(ipa),
     expires: new Date(Date.now() + 3600000).toISOString()
   }
@@ -79,7 +82,7 @@ test('a single HTTPS invitation produces the iOS manifest, private package and r
     VX_INSTALL_TLS_KEY: key
   })
   let now = Date.now()
-  const { server, invitation, expires } = installer(
+  const { server, invitation, expires, run } = installer(
     config,
     readRelease(dir),
     () => now
@@ -153,6 +156,12 @@ test('a single HTTPS invitation produces the iOS manifest, private package and r
         delete this[name]
       }
     },
+    verify: {
+      hidden: true,
+      removeAttribute(name) {
+        delete this[name]
+      }
+    },
     help: {}
   }
   const script = page.body.match(
@@ -179,6 +188,8 @@ test('a single HTTPS invitation produces the iOS manifest, private package and r
     }
   })
   assert.equal(elements.install.hidden, false)
+  assert.equal(elements.verify.href, 'vxnativego://verify/' + run)
+  assert.match(run, /^[0-9a-f-]{36}$/)
   assert.equal((await get('/claim', 'POST', auth)).status, 404)
   const link = new URL(elements.install.href)
   assert.equal(link.protocol, 'itms-services:')
@@ -237,6 +248,7 @@ test('a single HTTPS invitation produces the iOS manifest, private package and r
     assert.equal((await get(url.pathname, 'GET', { range })).status, 416)
   expire()
   assert.equal(elements.install.href, undefined)
+  assert.equal(elements.verify.href, undefined)
   assert.equal(elements.install.hidden, true)
   now = expires
   for (const path of [list.pathname, url.pathname, '/'])
@@ -273,4 +285,48 @@ test('a proxy must forward HTTPS and preserve the public host, even on loopback'
     await status({ host: config.origin.host, 'x-forwarded-proto': 'https' }),
     200
   )
+})
+
+test('Ad Hoc reports must match this invitation, the signed binary and the expected hardware family', t => {
+  const { dir, record } = fixture(t)
+  const report = join(dir, 'report.json')
+  const run = randomUUID()
+  const payload = {
+    run,
+    family: 'iphone',
+    system: 'test fixture',
+    bundle: record.bundle,
+    commit: record.commit,
+    events: ['todos', 'inventory', 'todos'].map((project, index) => ({
+      sequence: index + 1,
+      project,
+      sessions: 1,
+      pid: 32,
+      binarySHA256: record.binarySHA256
+    }))
+  }
+  const check = (over = {}) =>
+    spawnSync(
+      process.execPath,
+      [fileURLToPath(new URL('./check-adhoc.mjs', import.meta.url))],
+      {
+        env: {
+          VX_SWITCH_REPORT: report,
+          VX_SIGNED_OUTPUT: dir,
+          VX_SWITCH_RUN: run,
+          VX_DEVICE_FAMILY: 'iphone',
+          ...over
+        },
+        encoding: 'utf8',
+        timeout: 5000
+      }
+    )
+  writeFileSync(report, JSON.stringify(payload))
+  const result = check()
+  assert.equal(result.status, 0, result.stderr)
+  assert.equal(check({ VX_SWITCH_RUN: randomUUID() }).status, 1)
+  assert.equal(check({ VX_DEVICE_FAMILY: 'ipad' }).status, 1)
+  payload.events[2].binarySHA256 = 'a'.repeat(64)
+  writeFileSync(report, JSON.stringify(payload))
+  assert.equal(check().status, 1)
 })

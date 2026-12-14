@@ -50,6 +50,11 @@
       a:active {
         background: #163e96;
       }
+      #verify {
+        background: transparent;
+        color: inherit;
+        text-decoration: underline;
+      }
       [hidden] {
         display: none;
       }
@@ -75,13 +80,17 @@
       <footer id="help" hidden>
         Confirm the installation when iOS asks. Keep this invitation private.
       </footer>
+      <a id="verify" hidden>After installing, check project switching</a>
     </main>
     <script nonce="__NONCE__">
       const statusLine = document.getElementById('status')
       const install = document.getElementById('install')
       const help = document.getElementById('help')
+      const verify = document.getElementById('verify')
       function unavailable() {
         install.removeAttribute('href')
+        verify.removeAttribute('href')
+        verify.hidden = true
         install.hidden = help.hidden = true
         statusLine.textContent =
           'This invitation is unavailable. Ask the sender for a new link.'
@@ -116,6 +125,10 @@
         install.href =
           'itms-services://?action=download-manifest&url=' +
           encodeURIComponent(manifest.href)
+        if (data.run) {
+          verify.href = 'vxnativego://verify/' + data.run
+          verify.hidden = false
+        }
         install.hidden = help.hidden = false
         setTimeout(unavailable, Math.max(0, data.expires - Date.now()))
       }

@@ -29,9 +29,8 @@ final class PreviewScene: UIResponder, UIWindowSceneDelegate {
     }
 
     func scene(_ scene: UIScene, openURLContexts contexts: Set<UIOpenURLContext>) {
-        guard let preview = window?.rootViewController as? PreviewController, let url = contexts.first?.url,
-              Pairing.project(for: url) != nil else { return }
-        preview.showPairDialog(url)
+        guard let preview = window?.rootViewController as? PreviewController, let url = contexts.first?.url else { return }
+        preview.openInvitation(url)
     }
 
     func sceneDidDisconnect(_ scene: UIScene) {
@@ -56,6 +55,48 @@ final class PreviewController: UIViewController {
         host.close()
         selectProject()
     }
+
+    func openInvitation(_ url: URL) {
+        if Pairing.project(for: url) != nil {
+            showPairDialog(url)
+            return
+        }
+        #if !targetEnvironment(simulator)
+        guard presentedViewController == nil, let run = UUID(uuidString: url.lastPathComponent),
+              url.absoluteString == "vxnativego://verify/" + run.uuidString.lowercased() else { return }
+        let prompt = UIAlertController(title: "Check project switching?",
+            message: "This resets the bundled preview. Test Todos, switch to Inventory, then return to Todos. You can share a report with the app build, OS, process ID and session counts. It contains no tasks or pairing codes.",
+            preferredStyle: .alert)
+        prompt.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        prompt.addAction(UIAlertAction(title: "Start check", style: .default) { [weak self] _ in
+            guard let self else { return }
+            do {
+                try self.host.beginSwitchCheck(run) { [weak self] file in
+                    DispatchQueue.main.async { [weak self] in self?.shareCheck(file) }
+                }
+                self.picker.selectedSegmentIndex = 0
+                self.selectProject()
+            } catch { self.showFailure(error.localizedDescription) }
+        })
+        present(prompt, animated: true)
+        #endif
+    }
+
+    #if !targetEnvironment(simulator)
+    private func shareCheck(_ file: URL) {
+        guard presentedViewController == nil, host.live == nil, host.project == .todos else {
+            try? FileManager.default.removeItem(at: file)
+            return
+        }
+        let share = UIActivityViewController(activityItems: [file], applicationActivities: nil)
+        share.popoverPresentationController?.sourceView = picker
+        share.popoverPresentationController?.sourceRect = picker.bounds
+        share.completionWithItemsHandler = { _, _, _, _ in
+            try? FileManager.default.removeItem(at: file)
+        }
+        present(share, animated: true)
+    }
+    #endif
 
     func showPairDialog(_ url: URL?) {
         guard presentedViewController == nil else { return }
@@ -127,7 +168,7 @@ final class PreviewController: UIViewController {
         super.viewDidAppear(animated)
         guard host.session == nil else { return }
         selectProject()
-        if let invitation, Pairing.project(for:invitation) != nil { self.invitation = nil; showPairDialog(invitation) }
+        if let invitation { self.invitation = nil; openInvitation(invitation) }
         #if targetEnvironment(simulator)
         if ExactEnv.agentMode { startAgent() }
         #endif

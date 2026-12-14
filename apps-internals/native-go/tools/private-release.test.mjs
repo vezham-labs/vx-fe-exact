@@ -46,6 +46,7 @@ const stub = t => {
     version: '1.0',
     build: '1',
     expires: new Date(Date.now() + 60000).toISOString(),
+    binarySHA256: 'e'.repeat(64),
     sha256: hash(ipa)
   }
   const bytes = Buffer.from(JSON.stringify(record, null, 2) + '\n')

@@ -13,7 +13,7 @@ assert(
 process.umask(0o077)
 const release = readRelease(process.env.VX_SIGNED_OUTPUT)
 const config = endpoint(process.env)
-const { server, expires, invitation } = installer(config, release)
+const { server, expires, run, invitation } = installer(config, release)
 server.listen(config.port, config.address)
 await once(server, 'listening')
 const privateDir = mkdtempSync(join(tmpdir(), 'vx-native-install-'))
@@ -29,6 +29,7 @@ process.once('SIGINT', stop)
 process.once('SIGTERM', stop)
 writeFileSync(path, invitation, { flag: 'wx', mode: 0o600 })
 console.log('Private invitation file:', path)
+if (run) console.log('For the switch report use VX_SWITCH_RUN=' + run)
 console.log(
   'Expires at',
   new Date(expires).toISOString(),

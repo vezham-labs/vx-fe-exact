@@ -106,11 +106,30 @@ const save = (dir, name, bytes) =>
 export const archive = (dir, run = gh) => {
   const { record, ipa } = readRelease(dir)
   assert(ipa.length <= limit, 'Package exceeds the internal installer limit')
-  const { bundle, method, commit, target, version, build, expires, sha256 } =
-    record
+  const {
+    bundle,
+    method,
+    commit,
+    target,
+    version,
+    build,
+    expires,
+    binarySHA256,
+    sha256
+  } = record
   const bytes = Buffer.from(
     JSON.stringify(
-      { bundle, method, commit, target, version, build, expires, sha256 },
+      {
+        bundle,
+        method,
+        commit,
+        target,
+        version,
+        build,
+        expires,
+        binarySHA256,
+        sha256
+      },
       null,
       2
     ) + '\n'

@@ -9,6 +9,7 @@
     "build-ios": "node tools/build.mjs ios",
     "build-ios-ci": "node tools/ci.mjs",
     "build-mac": "node tools/build.mjs macos",
+    "check-adhoc": "node tools/check-adhoc.mjs",
     "check-native": "./exact.mjs contract types app.contract -o app.contract.d.ts && tsc -p tsconfig.json --noEmit",
     "check-release-store": "node tools/release.mjs check",
     "dev": "node tools/dev.mjs",
@@ -99,6 +100,9 @@
         "cache": false
       },
       "fetch-adhoc": {
+        "cache": false
+      },
+      "check-adhoc": {
         "cache": false
       }
     }
