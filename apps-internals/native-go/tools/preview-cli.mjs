@@ -4,10 +4,11 @@ import { mkdtempSync, realpathSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createInterface } from 'node:readline'
+import { setTimeout as delay } from 'node:timers/promises'
 import { isDeepStrictEqual } from 'node:util'
 
 import { home, products } from './previews.mjs'
-import { changes, describe } from './sync.mjs'
+import { changes, describe, heartbeatMs } from './sync.mjs'
 import { showInvitation, toolEnvironment } from './worker.mjs'
 
 export const workerCommand = (alias, env = process.env) => {
@@ -59,24 +60,26 @@ export const workerCommand = (alias, env = process.env) => {
   }
 }
 
-export const runPreview = async ({
+const connectWorker = async ({
   project,
-  source = products[project],
-  alias,
-  invite = showInvitation,
-  log = console.log,
+  source,
+  description,
+  command,
+  invite,
+  log,
   signal,
-  interval = 500
+  interval,
+  launch
 }) => {
-  const description = describe(project, source)
-  const command = workerCommand(alias)
   const dir = mkdtempSync(join(realpathSync(tmpdir()), 'vx-go-cli-'))
-  const child = spawn(command.cmd, command.args, {
+  const child = launch(command.cmd, command.args, {
     stdio: ['pipe', 'pipe', 'inherit'],
     env: command.env
   })
   const output = createInterface({ input: child.stdout })
   let revision = 0,
+    acknowledged = false,
+    configChanged = false,
     waiting = true,
     previous,
     stopped = false,
@@ -98,6 +101,7 @@ export const runPreview = async ({
     try {
       const actual = describe(project, source)
       if (!isDeepStrictEqual(description, actual)) {
+        configChanged = true
         log(
           'Native configuration changed. Rebuild the matching client and restart this target.'
         )
@@ -119,6 +123,10 @@ export const runPreview = async ({
       unavailable = true
     }
   }
+  const heartbeat = setInterval(() => {
+    if (!stopped && child.stdin.writable && !child.stdin.writableNeedDrain)
+      send({ type: 'heartbeat' })
+  }, heartbeatMs)
   const timer = setInterval(sync, interval)
   try {
     if (signal?.aborted) finish()
@@ -129,13 +137,16 @@ export const runPreview = async ({
       const packet = JSON.parse(line)
       switch (packet.type) {
         case 'ready':
+          assert(waiting)
           assert.equal(packet.project, project)
           assert.equal(revision, 0)
           waiting = false
           sync()
           break
         case 'ack':
+          assert(waiting && revision > 0)
           assert.equal(packet.revision, revision)
+          acknowledged = true
           waiting = false
           sync()
           break
@@ -154,17 +165,63 @@ export const runPreview = async ({
       }
     }
     const exit = await closed
-    if (!signal?.aborted)
-      assert.equal(
-        exit,
-        0,
-        'Private preview worker disconnected. Restart this target to pair again.'
-      )
+    if (signal?.aborted || configChanged) return false
+    assert(
+      acknowledged && (exit === 0 || exit === 255 || exit === null),
+      'Preview worker unavailable. Check authorization, client configuration and worker prerequisites.'
+    )
+    return true
   } finally {
     clearInterval(timer)
+    clearInterval(heartbeat)
     signal?.removeEventListener('abort', finish)
     if (!stopped) finish()
     output.close()
     rmSync(dir, { recursive: true, force: true })
+  }
+}
+
+export const runPreview = async ({
+  project,
+  source = products[project],
+  alias,
+  invite = showInvitation,
+  log = console.log,
+  signal,
+  interval = 500,
+  launch = spawn
+}) => {
+  if (signal?.aborted) return
+  const description = describe(project, source)
+  const command = workerCommand(alias)
+  for (let attempt = 0; !signal?.aborted; attempt++) {
+    const retry = await connectWorker({
+      project,
+      source,
+      description,
+      command,
+      invite,
+      log,
+      signal,
+      interval,
+      launch
+    })
+    if (!retry || signal?.aborted) return
+    assert(
+      attempt < 3,
+      'Preview worker disconnected repeatedly. Restart the target to pair again.'
+    )
+    log(
+      'Reconnecting worker',
+      project,
+      attempt + 1,
+      'Pair again with the new invitation.'
+    )
+    try {
+      await delay(500 * 2 ** attempt, undefined, { signal })
+    } catch (error) {
+      if (signal?.aborted) return
+      throw error
+    }
   }
 }

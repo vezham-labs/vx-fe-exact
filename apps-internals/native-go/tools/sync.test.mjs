@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { spawnSync } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
+import { EventEmitter } from 'node:events'
 import {
   existsSync,
   readFileSync,
@@ -10,9 +11,15 @@ import {
 import { join } from 'node:path'
 import { test } from 'node:test'
 
-import { workerCommand } from './preview-cli.mjs'
+import { runPreview, workerCommand } from './preview-cli.mjs'
 import { home, pin } from './previews.mjs'
-import { changes, describe, workspace } from './sync.mjs'
+import {
+  changes,
+  describe,
+  heartbeatMs,
+  watchWorkspace,
+  workspace
+} from './sync.mjs'
 
 test('sync only transmits declared source deltas and keeps workspaces independent', t => {
   const meta = describe('todos'),
@@ -147,4 +154,64 @@ test('worker checks server-side project access before accepting sources', t => {
     type: 'ready',
     project: 'todos'
   })
+})
+
+test('refused workers and cancelled reconnects never launch an extra workspace', async () => {
+  for (const scenario of ['denied', 'stopped']) {
+    const controller = new AbortController()
+    let launches = 0,
+      attempts = 0
+    const run = runPreview({
+      project: 'todos',
+      signal: controller.signal,
+      launch: (cmd, _args, options) => {
+        launches++
+        const response =
+          scenario === 'denied'
+            ? 'process.exit(1)'
+            : `
+     const reader=require('node:readline').createInterface({input:process.stdin})
+     reader.on('line',line=>{
+       const packet=JSON.parse(line)
+       if(packet.project)console.log(JSON.stringify({type:'ready',project:packet.project}))
+       else{
+        console.log(JSON.stringify({type:'ack',revision:packet.revision}))
+        reader.close()
+        process.stdin.destroy()
+       }
+     })
+    `
+        return spawn(cmd, ['--input-type=commonjs', '-e', response], options)
+      },
+      log: event => {
+        if (event === 'Reconnecting worker') {
+          attempts++
+          controller.abort()
+        }
+      }
+    })
+    if (scenario === 'denied') await assert.rejects(run, /worker unavailable/)
+    else await run
+    assert.equal(launches, 1)
+    assert.equal(attempts, scenario === 'denied' ? 0 : 1)
+  }
+})
+
+test('a silent workspace expires even when the pipe remains open', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const input = new EventEmitter()
+  let stopped = 0
+  const release = watchWorkspace(input, () => {
+    stopped++
+  })
+  t.mock.timers.tick(5 * heartbeatMs)
+  input.emit('line', '{"type":"heartbeat"}')
+  t.mock.timers.tick(5 * heartbeatMs)
+  assert.equal(stopped, 0)
+  t.mock.timers.tick(heartbeatMs)
+  assert.equal(stopped, 1)
+  release()
+  input.emit('line', '{"type":"heartbeat"}')
+  t.mock.timers.tick(6 * heartbeatMs)
+  assert.equal(stopped, 1)
 })

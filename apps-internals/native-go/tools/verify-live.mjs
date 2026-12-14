@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
 import {
   copyFileSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -212,18 +213,31 @@ try {
   )
   const controller = new AbortController()
   const transfers = []
-  let ticket, failure
+  let ticket,
+    failure,
+    workerProcess,
+    invitationDir,
+    reconnects = 0
   change('app.contract', '} left', '} synced')
   const connected = runPreview({
     project: 'todos',
     source,
     interval: 100,
     signal: controller.signal,
-    invite: value => {
+    launch: (...args) => {
+      workerProcess = spawn(...args)
+      return workerProcess
+    },
+    invite: (value, dir) => {
+      invitationDir = dir
       ticket = value.code
     },
     log: (event, ...details) => {
       if (event === 'Sync') transfers.push(details[2])
+      if (event === 'Reconnecting worker') {
+        reconnects++
+        change(rules, 'items.reduce', '11 + items.reduce')
+      }
       console.log('Worker', event, ...details)
     }
   }).catch(error => {
@@ -244,7 +258,49 @@ try {
     change('app.contract', '} left', '} transferred')
     await wait('todos', 'Live 3')
     assert.equal(await count(), '9 items transferred')
-    assert.deepEqual(transfers, ['contract, data, rules', 'rules', 'contract'])
+    const prior = workerProcess
+    const priorTicket = ticket
+    const priorDir = invitationDir
+    const field = (await ask({ op: 'tree' })).nodes.find(
+      node => node.props.testId === 'new-todo'
+    )
+    await ask({ op: 'type', id: field.id, text: 'Before disconnect' })
+    await ask({ op: 'type', id: field.id, key: 'Enter' })
+    assert.equal(
+      (await state()).resources.listData.items[0].title,
+      'Before disconnect'
+    )
+    prior.stdin.end()
+    await wait('todos', 'Reconnecting')
+    for (let n = 0; n < 300 && ticket === priorTicket && !failure; n++)
+      await delay(100)
+    if (failure) throw failure
+    assert.equal(reconnects, 1)
+    assert(
+      prior.exitCode === 0 && prior.pid !== workerProcess.pid,
+      'Expected a replacement preview process'
+    )
+    assert(!existsSync(priorDir), 'Previous invitation directory still present')
+    assert(
+      ticket !== priorTicket &&
+        ticket.split('.').at(-1) !== priorTicket.split('.').at(-1),
+      'Expected new invitation credentials'
+    )
+    invites.todos = ticket
+    await pair('todos')
+    const restored = await wait('todos', 'Live 1')
+    assert.equal(restored.resources.listData.items.length, 0)
+    assert.equal(await count(), '11 items transferred')
+    change('app.contract', '} left', '} recovered')
+    await wait('todos', 'Live 2')
+    assert.equal(await count(), '11 items recovered')
+    assert.deepEqual(transfers, [
+      'contract, data, rules',
+      'rules',
+      'contract',
+      'contract, data, rules',
+      'contract'
+    ])
   } finally {
     controller.abort()
     await connected
@@ -257,6 +313,7 @@ try {
     pid: child.pid,
     events: log,
     transfers,
+    reconnects,
     passedAt: new Date().toISOString()
   }
   writeFileSync(

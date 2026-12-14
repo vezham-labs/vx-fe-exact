@@ -206,7 +206,9 @@ real Mac app through a text edit, an invalid edit, recovery, a dropped connectio
 a shared TypeScript edit, a project switch during a pending request and access
 revocation. It also pairs a separate worker process, checks the initial snapshot,
 then verifies a shared TypeScript edit and a Contract edit as separate transfers
-in the same Mac process. Its report is `apps-internals/native-go/dist/macos/live-passed.json`.
+in the same Mac process. The test closes the worker pipe, edits a rule during
+reconnection and checks the new invitation, empty state and next live save.
+Its report is `apps-internals/native-go/dist/macos/live-passed.json`.
 The two reference apps have no user accounts or persistent product credentials.
 
 ## Private HTTPS on a prepared worker
@@ -234,8 +236,11 @@ private network and a device build configured for that worker.
    Disconnect to revoke the session.
 
 `native-go:test-host` exercises HTTPS with a disposable certificate on loopback,
-including a mismatched hostname. It makes no system trust changes. The physical
-connection is unverified. Keep this proof limited to trusted sources.
+including a mismatched hostname. A separate loopback check paired an authorized
+Todos worker and verified the compiled Mac plan and module. With CLI heartbeats
+paused, the worker stopped serving the polling client after 30 seconds and
+removed both temporary directories. This used a Node client with a disposable
+certificate. The remote network and the physical device remain unverified.
 
 ## Remote Nx preview target
 
@@ -254,10 +259,19 @@ rejects replayed revisions and checks the complete set of hashes before writing.
 Each input must be a regular file of at most 512 KiB. Configuration changes
 require a matching worker and client. Keep secrets out of source code.
 
-A temporary directory isolates each workspace. Stopping the target removes
-its copy, closes the listener and revokes its invitations. After a broken
-CLI connection, restart the target and pair again. A short interruption
-between Native Go and a running worker reconnects automatically.
+After a short network interruption, Native Go retries the same worker.
+If the link between the CLI and an established worker drops, the CLI discards
+the invitation directory and attempts to start a fresh worker. It allows up
+to three restarts. Each new worker receives the full current snapshot, including
+edits made while disconnected. Pair again with the new invitation. State and
+credentials from the old session do not transfer. A denied startup or cancelled
+target ends the command.
+
+The CLI sends a heartbeat every five seconds. The worker closes its listener
+and removes its temporary workspace after 30 seconds of silence, even when a
+client is still polling. Stopping the target normally closes it immediately.
+Use matching CLI and worker revisions for source protocol 3. The client pairing
+protocol remains at version 2.
 
 Before enabling SSH for a trusted pilot, provision a restricted account with
 its own isolated environment. Pin the SSH host key on the developer Mac.
@@ -286,7 +300,7 @@ project authorization, resource limits and cleanup for abandoned workspaces.
 Run mobile builds and signing on [central workers](./mobile-builds.md).
 
 The following is the target workflow for the shared service. Account sign-in,
-recent projects, remote diagnostics and automatic worker recovery remain planned.
+recent projects and remote diagnostics remain planned.
 
 ## From a saved edit to a device
 

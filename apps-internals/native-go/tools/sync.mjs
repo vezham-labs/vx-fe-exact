@@ -49,10 +49,27 @@ const readInput = (source, path) => {
 }
 const configFiles = ['app.json', 'tsconfig.json']
 
+export const heartbeatMs = 5000
+
+// vx-bot/NOTE: A partition can leave the input pipe open after the developer has lost access.
+export const watchWorkspace = (input, stop) => {
+  let timer
+  const renew = () => {
+    clearTimeout(timer)
+    timer = setTimeout(stop, 6 * heartbeatMs)
+  }
+  input.on('line', renew)
+  renew()
+  return () => {
+    clearTimeout(timer)
+    input.off('line', renew)
+  }
+}
+
 export const describe = (project, source = products[project]) => {
   names(project)
   const config = configFiles.map(path => hash(readInput(source, path)))
-  return { protocol: 2, project, exact: pin, config }
+  return { protocol: 3, project, exact: pin, config }
 }
 
 // vx-bot/NOTE: Only send changed source contents. The trusted worker supplies every path and both config files.

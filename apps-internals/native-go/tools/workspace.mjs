@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { createInterface } from 'node:readline'
 
 import { home } from './previews.mjs'
-import { workspace } from './sync.mjs'
+import { watchWorkspace, workspace } from './sync.mjs'
 import { clientFor, startWorker } from './worker.mjs'
 
 const send = packet => process.stdout.write(JSON.stringify(packet) + '\n')
@@ -39,6 +39,7 @@ const serve = async () => {
     input.close()
     process.stdin.destroy()
   }
+  const release = watchWorkspace(input, stop)
   process.stdout.on('error', stop)
   process.stdin.once('end', stop)
   for (const signal of ['SIGINT', 'SIGHUP', 'SIGTERM'])
@@ -53,6 +54,10 @@ const serve = async () => {
         if (!local) assert.equal(project, allowed, 'Unauthorized project')
         mirror = workspace(packet)
         send({ type: 'ready', project })
+        continue
+      }
+      if (packet.type === 'heartbeat') {
+        assert.deepEqual(packet, { type: 'heartbeat' })
         continue
       }
       mirror.apply(packet)
@@ -72,6 +77,7 @@ const serve = async () => {
       send({ type: 'ack', revision: packet.revision })
     }
   } finally {
+    release()
     input.close()
     try {
       await closing
