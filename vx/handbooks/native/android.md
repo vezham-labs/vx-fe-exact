@@ -31,7 +31,10 @@ pnpm nx run todos-native:android
 The test checks the artifact and passes `EXACT_ANDROID_BIN` to the pinned
 Exact test runner. It can replace the test device's `app.vezham.todos`
 installation. Stop on signing conflicts. Never remove an existing app to get
-past a mismatch. A test pass saves an ignored report in
+past a mismatch. A pass requires the expected test to run without skips or
+cache hits and the installed base APK to match the reviewed checksum. The
+report marks recognized emulators. An unconfirmed device requires independent
+physical confirmation. The runner saves an ignored report in
 `apps/todos-native/dist/android`. Use `pnpm nx run todos-native:test-android-tools`
 to run the artifact checks without an SDK or a device.
 

@@ -60,6 +60,49 @@ export const verifyBuild = (metadata, project, commit, digest) => {
   assert.equal(metadata.sha256, digest)
   assert.equal(metadata.trust, 'development')
 }
+export const androidEvidence = (
+  project,
+  result,
+  installedDigest,
+  expectedDigest
+) => {
+  const name =
+    project.name === 'native-go'
+      ? 'switch trusted previews and discard transient data'
+      : 'add, complete, reopen and delete todos'
+  assert.match(expectedDigest, /^[a-f0-9]{64}$/)
+  assert.equal(
+    installedDigest,
+    expectedDigest,
+    'Installed APK differs from the reviewed artifact'
+  )
+  assert.equal(
+    result.passed,
+    1,
+    'Exact must run and pass the expected Android test'
+  )
+  assert.equal(result.failed, 0)
+  assert.equal(result.skipped, 0)
+  assert.equal(result.cached ?? 0, 0)
+  assert.equal(result.results.length, 1)
+  const [test] = result.results
+  assert.equal(test.name, name)
+  assert.deepEqual(test.failures, [])
+  assert(!test.skipped && !test.cached)
+  return { test: name, installedSHA256: installedDigest }
+}
+
+export const installedAPK = output => {
+  const match = /^package:(\/data\/app\/[a-zA-Z0-9~_./+=-]+\/base\.apk)$/.exec(
+    output
+  )
+  assert(
+    match && !match[1].includes('..'),
+    'Expected one installed development APK'
+  )
+  return match[1]
+}
+
 const main = () => {
   const action = process.argv[2]
   const project = projectFor(
@@ -230,8 +273,21 @@ const main = () => {
     '',
     'Use a clean checkout of the tested revision'
   )
+  for (const key of Object.keys(env))
+    if (key.startsWith('EXACT_') && key !== 'EXACT_FEEDBACK') delete env[key]
   env.EXACT_ANDROID_BIN = apk
-  cli(['test', 'android'], { stdio: 'inherit' })
+  const result = JSON.parse(
+    cli(['test', 'android', 'app.test.contract', '--json', '--no-cache'], {
+      stdio: ['ignore', 'pipe', 'inherit']
+    })
+  )
+  const installed = installedAPK(adb('shell', 'pm', 'path', bundle))
+  const checksum = adb('shell', 'sha256sum', installed).split(/\s+/)[0]
+  const evidence = androidEvidence(project, result, checksum, build.sha256)
+  const emulator =
+    env.ANDROID_SERIAL.startsWith('emulator-') ||
+    prop('ro.kernel.qemu') === '1' ||
+    prop('ro.boot.qemu') === '1'
   const output = join(dir, 'dist/android')
   mkdirSync(output, { recursive: true })
   writeFileSync(
@@ -239,6 +295,8 @@ const main = () => {
     JSON.stringify(
       {
         ...build,
+        ...evidence,
+        deviceKind: emulator ? 'emulator' : 'unconfirmed',
         model: prop('ro.product.model'),
         api: prop('ro.build.version.sdk'),
         passedAt: new Date().toISOString()
