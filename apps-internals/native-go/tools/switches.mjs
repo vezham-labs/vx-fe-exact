@@ -1,5 +1,18 @@
 import assert from 'node:assert/strict'
 
+export const simulatorFamily = (deviceType, requested = 'iphone') => {
+  assert(
+    ['iphone', 'ipad'].includes(requested),
+    'Use VX_DEVICE_FAMILY=iphone or ipad'
+  )
+  const prefix = requested === 'ipad' ? 'iPad-' : 'iPhone-'
+  assert(
+    deviceType.startsWith('com.apple.CoreSimulator.SimDeviceType.' + prefix),
+    'Selected simulator does not match VX_DEVICE_FAMILY=' + requested
+  )
+  return requested
+}
+
 export const checkSwitches = (
   report,
   { run, family, commit, binarySHA256, pid }

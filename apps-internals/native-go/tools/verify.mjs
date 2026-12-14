@@ -16,7 +16,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 
 import { replay, selectDevice } from './simulator.mjs'
-import { checkSwitches } from './switches.mjs'
+import { checkSwitches, simulatorFamily } from './switches.mjs'
 
 const dir = fileURLToPath(new URL('.', import.meta.url))
 const read = name => JSON.parse(readFileSync(join(dir, name + '.json'), 'utf8'))
@@ -48,13 +48,16 @@ const simulator = async scratch => {
   assert.match(
     process.env.EXACT_SIM ?? '',
     /^[0-9a-f-]{36}$/i,
-    'Set EXACT_SIM to the dedicated iPhone UDID'
+    'Set EXACT_SIM to the dedicated simulator UDID'
   )
   const device = selectDevice(
     JSON.parse(sim('list', 'devices', 'available', '--json')).devices,
     process.env.EXACT_SIM
   )
-  assert(device.deviceTypeIdentifier.includes('.iPhone-'))
+  const family = simulatorFamily(
+    device.deviceTypeIdentifier,
+    process.env.VX_DEVICE_FAMILY
+  )
   const socket = join(scratch, 'agent.sock')
   const selector = join(scratch, 'select')
   sim('bootstatus', device.udid, '-b')
@@ -93,6 +96,7 @@ const simulator = async scratch => {
         select,
         close: () => stream.end(),
         device: {
+          family,
           runtime: device.runtime,
           deviceType: device.deviceTypeIdentifier
         }
