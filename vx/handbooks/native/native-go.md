@@ -114,17 +114,40 @@ executable cannot run on a physical Apple device.
 xcrun devicectl list devices
 codesign --verify --strict --deep "$VX_SIGNED_OUTPUT/NativeGo.app"
 xcrun devicectl device install app --device "$VX_DEVICE_UDID" "$VX_SIGNED_OUTPUT/NativeGo.app"
-xcrun devicectl device process launch --device "$VX_DEVICE_UDID" app.vezham.native.go
 ```
 
-Start with the offline previews. Add a distinctive task, complete and reopen
-it, delete it and check the remaining count. Leave another task in Todos.
-Switch to Inventory. Verify three units, ship one, check the reorder message,
-and receive one. Return to Todos and check that it is empty. Record the commit,
-device model, OS, process IDs before and after switching and the signed binary
-digest. Do not record device identifiers in the handbook. Repeat separately
-on the registered iPad after the iPhone passes. This manual check does not
-establish live network access or replace the automated simulator report.
+### Collect switch evidence on a physical Apple device
+
+Use the private signed kit on the connected Mac. Keep its `build.json` beside
+`NativeGo.app` and check out the same commit. Set `VX_DEVICE_UDID` and
+`VX_SIGNED_OUTPUT` as above. Close Native Go if it is open. With the iPhone
+unlocked and the development build installed, run the following command.
+
+```sh
+VX_DEVICE_FAMILY=iphone pnpm nx run native-go:test-device --output-style=stream
+```
+
+The [runner](../../../apps-internals/native-go/tools/verify-device.mjs) launches
+the installed app with a fresh run ID. It never installs, builds or signs.
+Stay offline in the bundled examples for this check. Within three minutes,
+add a task, complete and reopen it, then delete it. Check the count each time.
+Leave a new task in Todos. Select Inventory, check three units, ship one,
+check the reorder message and receive one. Return to Todos and confirm the
+list is empty. Record failures in the visual checks even if the runner succeeds.
+
+The [recorder](../../../apps-internals/native-go/host/Sources/NativeGo/SwitchTrace.swift)
+observes the first three successful project boots. The runner reads only that
+cache file from the app container and checks the launch ID, family, revision,
+signed executable digest, process ID, project order and single active session.
+It saves a new report under `apps-internals/native-go/dist/device-checks`.
+The recorder stores no task text, pairing codes or device identifiers.
+Ordinary launches do not create a report. The same recorder runs during
+`native-go:test-mac`. Physical device collection remains unverified.
+
+After the iPhone passes, install on the registered iPad and repeat with its
+own UDID and `VX_DEVICE_FAMILY=ipad`. Use [the separate live check](#private-https-on-a-prepared-worker)
+to verify pairing, edits, reconnection and switching with the worker. An
+offline report covers only the bundled session transitions.
 
 ## Next milestones
 

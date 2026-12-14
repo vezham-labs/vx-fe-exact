@@ -78,6 +78,7 @@ try {
   deviceBuild(json(join(kit, 'build.json')), commit)
   const plist = join(app, 'Info.plist')
   const field = key => run('plutil', ['-extract', key, 'raw', plist])
+  assert.equal(field('VXRevision'), commit)
   assert.equal(field('CFBundleIdentifier'), 'app.vezham.native.go')
   assert.equal(field('DTPlatformName'), 'iphoneos')
   assert.equal(field('CFBundleExecutable'), 'NativeGo')

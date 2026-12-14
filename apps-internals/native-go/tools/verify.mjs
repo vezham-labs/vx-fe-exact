@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
-import { createHash } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { once } from 'node:events'
 import {
   mkdtempSync,
@@ -16,6 +16,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 
 import { replay, selectDevice } from './simulator.mjs'
+import { checkSwitches } from './switches.mjs'
 
 const dir = fileURLToPath(new URL('.', import.meta.url))
 const read = name => JSON.parse(readFileSync(join(dir, name + '.json'), 'utf8'))
@@ -105,9 +106,16 @@ const simulator = async scratch => {
   throw new Error('Timed out waiting for Native Go on the simulator')
 }
 
-const desktop = () => {
+const desktop = scratch => {
+  const runID = randomUUID()
   const child = spawn(binary, [], {
-    env: { ...process.env, EXACT_AGENT: '1', VX_GO_TEST: '1' },
+    env: {
+      ...process.env,
+      EXACT_AGENT: '1',
+      VX_GO_TEST: '1',
+      VX_GO_SWITCH_RUN: runID,
+      VX_GO_TRACE_DIR: scratch
+    },
     stdio: ['pipe', 'pipe', 'inherit', 'pipe']
   })
   return {
@@ -115,6 +123,7 @@ const desktop = () => {
     output: child.stdin,
     select: index => child.stdio[3].write(Buffer.from([index])),
     close: () => child.stdin.end(),
+    runID,
     pid: child.pid
   }
 }
@@ -202,8 +211,19 @@ const verify = async client => {
 const scratch = mkdtempSync('/tmp/vx-go-')
 let client
 try {
-  client = mac ? desktop() : await simulator(scratch)
+  client = mac ? desktop(scratch) : await simulator(scratch)
   const result = await verify(client)
+  if (mac)
+    result.hostEvidence = checkSwitches(
+      JSON.parse(readFileSync(join(scratch, 'native-go-switch.json'), 'utf8')),
+      {
+        run: client.runID,
+        pid: client.pid,
+        binarySHA256: initial,
+        commit: build.commit,
+        family: 'mac'
+      }
+    )
   writeFileSync(report, JSON.stringify(result, null, 2) + '\n')
   console.log('PASS', result)
 } finally {

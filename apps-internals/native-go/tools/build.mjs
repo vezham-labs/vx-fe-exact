@@ -133,7 +133,9 @@ try {
     compatibilityId: receipt.compatibilityId
   }
   writeFileSync(join(resources, 'PreviewClient.json'), JSON.stringify(client))
+  const commit = run('git', ['rev-parse', 'HEAD'])
   const plist = {
+    VXRevision: commit,
     ...(client.httpsHost
       ? {
           NSLocalNetworkUsageDescription:
@@ -193,7 +195,8 @@ try {
       join(home, '../../vx/tools/native/simulator.mjs'),
       join(kit, 'simulator.mjs')
     )
-    copyFileSync(join(home, 'tools/verify.mjs'), join(kit, 'verify.mjs'))
+    for (const name of ['verify.mjs', 'switches.mjs'])
+      copyFileSync(join(home, 'tools', name), join(kit, name))
   }
   run('codesign', ['--force', '--sign', '-', '--timestamp=none', app])
   run('codesign', ['--verify', '--deep', '--strict', app])
@@ -205,7 +208,7 @@ try {
         target,
         platform,
         ...(device ? { requiresDevelopmentSigning: true } : {}),
-        commit: run('git', ['rev-parse', 'HEAD']),
+        commit,
         run: env.GITHUB_RUN_ID || null,
         attempt: env.GITHUB_RUN_ATTEMPT || null
       },

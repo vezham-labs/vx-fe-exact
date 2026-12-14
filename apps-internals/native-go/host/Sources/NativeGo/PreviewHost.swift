@@ -47,6 +47,7 @@ enum PreviewError: LocalizedError {
 @MainActor
 final class PreviewHost {
     private let app = ExactApp.shared
+    private var trace = SwitchTrace()
     private(set) var session: ExactSession?
     private(set) var project: Project?
     private(set) var sequence = 0
@@ -64,6 +65,7 @@ final class PreviewHost {
         guard live == nil, ticket.project == project, session != nil else {
             throw PreviewError.incompatible("Select the matching project before pairing.")
         }
+        trace = nil
         let expected = ticket.project
         let link = LivePreview(ticket)
         live = link
@@ -125,6 +127,7 @@ final class PreviewHost {
         session = fresh
         project = next
         sequence += 1
+        trace?.record(next, sequence: sequence, sessions: app.sessions.count)
         if ExactEnv.agentMode { AgentLink.route("preview", fresh) }
         return view
     }

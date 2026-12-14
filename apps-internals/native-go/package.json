@@ -13,6 +13,7 @@
     "mac": "node tools/run.mjs",
     "sign-device": "node tools/sign-device.mjs",
     "test-android": "node ../../vx/tools/native/android.mjs test native-go",
+    "test-device": "node tools/verify-device.mjs",
     "test-host": "node --test tools/*.test.mjs",
     "test-ios-artifact": "node dist/ios/verify.mjs",
     "test-live": "node tools/verify-live.mjs",
@@ -74,6 +75,9 @@
         "cache": false
       },
       "android": {
+        "cache": false
+      },
+      "test-device": {
         "cache": false
       }
     }
