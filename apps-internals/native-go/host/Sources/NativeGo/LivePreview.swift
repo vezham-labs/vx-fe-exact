@@ -75,6 +75,7 @@ final class LivePreview {
     private var counter = 0
     private var revision = 0
     private var paired = false
+    var paused = false
 
     init(_ ticket: Pairing) {
         self.ticket = ticket
@@ -145,8 +146,8 @@ final class LivePreview {
                     guard let packet = try await fetch() else { continue }
                     try Task.checkCancellation()
                     failures = 0
-                    if let payload = packet.generation, try apply(payload) { revision = packet.revision }
-                    status(packet.failure ? "Compile error" : revision == 0 ? "Building" : "Live \(revision)")
+                    if !paused, let payload = packet.generation, try apply(payload) { revision = packet.revision }
+                    status(paused ? "Refresh paused" : packet.failure ? "Compile error" : revision == 0 ? "Building" : "Live \(revision)")
                 } catch {
                     if Task.isCancelled { return }
                     failures += 1

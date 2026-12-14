@@ -16,6 +16,7 @@
     "fetch-adhoc": "node tools/release.mjs fetch",
     "lab": "node tools/lab/server.mjs",
     "mac": "node tools/run.mjs",
+    "register": "node tools/register.mjs",
     "serve-adhoc": "node tools/serve-adhoc.mjs",
     "sign-adhoc": "node tools/sign-device.mjs adhoc",
     "sign-device": "node tools/sign-device.mjs",
@@ -26,6 +27,7 @@
     "test-ios-artifact": "node dist/ios/verify.mjs",
     "test-live": "node tools/verify-live.mjs",
     "test-mac": "node dist/macos/verify.mjs",
+    "test-shell": "node tools/verify-shell.mjs",
     "test-stock-mac": "node tools/verify-stock.mjs"
   },
   "nx": {
@@ -112,6 +114,36 @@
         "cache": false
       },
       "test-cli": {
+        "cache": false
+      },
+      "register": {
+        "cache": false
+      },
+      "preview": {
+        "executor": "nx:run-commands",
+        "cache": false,
+        "continuous": true,
+        "defaultConfiguration": "macos",
+        "options": {
+          "cwd": "{projectRoot}",
+          "forwardAllArgs": false
+        },
+        "configurations": {
+          "macos": {
+            "command": "node ../../apps-internals/native-go/tools/preview.mjs macos"
+          },
+          "iphone": {
+            "command": "node ../../apps-internals/native-go/tools/preview.mjs iphone"
+          },
+          "ipad": {
+            "command": "node ../../apps-internals/native-go/tools/preview.mjs ipad"
+          },
+          "android": {
+            "command": "node ../../apps-internals/native-go/tools/preview.mjs android"
+          }
+        }
+      },
+      "test-shell": {
         "cache": false
       }
     }

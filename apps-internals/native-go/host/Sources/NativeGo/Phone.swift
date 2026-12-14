@@ -41,19 +41,186 @@ final class PreviewScene: UIResponder, UIWindowSceneDelegate {
 
 final class PreviewController: UIViewController {
     let host = PreviewHost()
-    private let picker = UISegmentedControl(items: Project.allCases.map(\.title))
-    private let pane = UIView()
-    private let pairing = UIButton(type: .system)
+    private let banner = UILabel()
+    private var appeared = false
     var invitation: URL?
-
-    @objc private func pairTapped() {
-        if host.live != nil { resetPreview(); return }
-        showPairDialog(nil)
+    override var canBecomeFirstResponder: Bool { true }
+    override var keyCommands: [UIKeyCommand]? {
+        [UIKeyCommand(input: "d", modifierFlags: .command, action: #selector(developer)),
+         UIKeyCommand(input: "r", modifierFlags: .command, action: #selector(reload))]
     }
 
-    private func resetPreview() {
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = .systemBackground
+        let tap = UITapGestureRecognizer(target: self, action: #selector(developer))
+        tap.numberOfTouchesRequired = 3
+        view.addGestureRecognizer(tap)
+        host.statusChanged = { [weak self] value in self?.status(value) }
+    }
+
+    override func motionEnded(_ motion: UIEvent.EventSubtype, with event: UIEvent?) {
+        if motion == .motionShake { developer() } else { super.motionEnded(motion, with: event) }
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        becomeFirstResponder()
+        guard !appeared else { return }
+        appeared = true
+        #if targetEnvironment(simulator)
+        if let id = ProcessInfo.processInfo.environment["VX_GO_TICKET"] {
+            do { try automaticPair(id) } catch { home(); showFailure(error.localizedDescription) }
+            return
+        }
+        if ExactEnv.agentMode { select(.todos); startAgent(); return }
+        #endif
+        home()
+        if let invitation { self.invitation = nil; openInvitation(invitation) }
+    }
+
+    private func status(_ value: String) {
+        banner.removeFromSuperview()
+        guard value == "Compile error" || value == "Reconnecting" || (host.project != nil && host.session == nil) else { return }
+        banner.text = value == "Compile error" ? "Build failed. Check the Nx terminal and save again." : value
+        banner.textColor = value == "Compile error" ? .systemRed : .secondaryLabel
+        banner.numberOfLines = 0
+        banner.backgroundColor = .secondarySystemBackground
+        banner.textAlignment = .center
+        banner.font = .preferredFont(forTextStyle: .callout)
+        banner.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(banner)
+        let safe = view.safeAreaLayoutGuide
+        NSLayoutConstraint.activate([banner.topAnchor.constraint(equalTo: safe.topAnchor),
+                                     banner.leadingAnchor.constraint(equalTo: safe.leadingAnchor),
+                                     banner.trailingAnchor.constraint(equalTo: safe.trailingAnchor)])
+    }
+
+    private func replace(_ content: UIView) {
+        view.endEditing(true)
+        view.subviews.forEach { $0.removeFromSuperview() }
+        content.frame = view.bounds
+        content.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        view.addSubview(content)
+        becomeFirstResponder()
+    }
+
+    private func display(_ preview: ExactView) {
+        replace(preview)
+        status(host.status)
+        #if targetEnvironment(simulator)
+        if ExactEnv.agentMode && events == nil && ProcessInfo.processInfo.environment["VX_GO_TICKET"] != nil {
+            startAgent()
+        }
+        #endif
+    }
+    private func home() {
         host.close()
-        selectProject()
+        let scroll = UIScrollView()
+        replace(scroll)
+        let stack = UIStackView()
+        stack.axis = .vertical
+        stack.spacing = 12
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        scroll.addSubview(stack)
+        let frame = scroll.frameLayoutGuide
+        let content = scroll.contentLayoutGuide
+        let width = stack.widthAnchor.constraint(equalTo: frame.widthAnchor, constant: -40)
+        width.priority = .defaultHigh
+        NSLayoutConstraint.activate([
+            stack.topAnchor.constraint(equalTo: content.topAnchor, constant: 24),
+            stack.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -24),
+            content.widthAnchor.constraint(equalTo: frame.widthAnchor),
+            stack.centerXAnchor.constraint(equalTo: frame.centerXAnchor),
+            stack.widthAnchor.constraint(lessThanOrEqualToConstant: 540), width
+        ])
+        func label(_ text: String, _ style: UIFont.TextStyle) {
+            let label = UILabel()
+            label.font = .preferredFont(forTextStyle: style)
+            label.adjustsFontForContentSizeCategory = true
+            label.text = text
+            label.numberOfLines = 0
+            if style == .footnote { label.textColor = .secondaryLabel }
+            else { label.accessibilityTraits = .header }
+            stack.addArrangedSubview(label)
+        }
+        func button(_ title: String, filled: Bool = false, action: @escaping () -> Void) {
+            var config: UIButton.Configuration = filled ? .filled() : .tinted()
+            config.title = title
+            config.buttonSize = .large
+            let button = UIButton(configuration: config, primaryAction: UIAction { _ in action() })
+            button.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
+            stack.addArrangedSubview(button)
+        }
+        label("Native Go", .largeTitle)
+        button("Pair a project", filled: true) { [weak self] in self?.showPairDialog(nil) }
+        if !host.recent.items.isEmpty {
+            label("Recent projects", .headline)
+            for p in host.recent.items {
+                button(p.title + (p.bundled ? "" : " · Pair")) { [weak self] in
+                    if p.bundled { self?.select(p) } else { self?.showPairDialog(nil, expected: p) }
+                }
+            }
+            button("Clear Recent Projects") { [weak self] in self?.host.recent.clear(); self?.home() }
+        }
+        label("Offline examples", .headline)
+        for p in Project.allCases { button(p.title) { [weak self] in self?.select(p) } }
+        label("Tap with three fingers, shake or press ⌘D for developer controls.", .footnote)
+    }
+
+    private func select(_ project: Project) {
+        guard host.project != project || host.live != nil else { return }
+        do { display(try host.select(project, size: view.bounds.size)) }
+        catch { if host.session == nil { home() }; showFailure(error.localizedDescription) }
+    }
+
+    private func disconnect() {
+        guard let project = host.project else { return }
+        if project.bundled { host.close(); select(project) } else { home() }
+    }
+
+    @objc private func reload() {
+        guard host.session != nil else { return }
+        do { display(try host.reload(size: view.bounds.size)) }
+        catch { showFailure(error.localizedDescription) }
+    }
+
+    @objc private func developer() {
+        guard presentedViewController == nil, let project = host.project else { return }
+        let actions = UIAlertController(title: project.title, message: host.status, preferredStyle: .actionSheet)
+        func add(_ name: String, _ run: @escaping (PreviewController) -> Void) {
+            actions.addAction(UIAlertAction(title: name, style: .default) { [weak self] _ in
+                if let self { run(self) }
+            })
+        }
+        if host.session != nil { add("Reload") { $0.reload() } }
+        if let live = host.live {
+            add(live.paused ? "Resume Live Refresh" : "Pause Live Refresh") { $0.host.live?.paused.toggle() }
+            add("Session Log") { owner in
+                let alert = UIAlertController(title: project.title, message: owner.host.events.joined(separator: "\n"), preferredStyle: .alert)
+                alert.addAction(UIAlertAction(title: "Done", style: .default))
+                owner.present(alert, animated: true)
+            }
+            add("Disconnect") { $0.disconnect() }
+        } else {
+            add("Pair Project") { $0.showPairDialog(nil) }
+        }
+        add("Go Home") { $0.home() }
+        actions.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        actions.popoverPresentationController?.sourceView = view
+        actions.popoverPresentationController?.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 1, height: 1)
+        present(actions, animated: true)
+    }
+
+    private func pair(_ ticket: Pairing) throws {
+        host.close()
+        replace(UIView())
+        if ticket.project.bundled { select(ticket.project) }
+        try host.pair(ticket, size: { [weak self] in self?.view.bounds.size ?? .zero },
+                      display: { [weak self] in self?.display($0) }) { [weak self] reason in
+            self?.disconnect()
+            self?.showFailure(reason)
+        }
     }
 
     func openInvitation(_ url: URL) {
@@ -74,8 +241,7 @@ final class PreviewController: UIViewController {
                 try self.host.beginSwitchCheck(run) { [weak self] file in
                     DispatchQueue.main.async { [weak self] in self?.shareCheck(file) }
                 }
-                self.picker.selectedSegmentIndex = 0
-                self.selectProject()
+                self.select(.todos)
             } catch { self.showFailure(error.localizedDescription) }
         })
         present(prompt, animated: true)
@@ -89,8 +255,8 @@ final class PreviewController: UIViewController {
             return
         }
         let share = UIActivityViewController(activityItems: [file], applicationActivities: nil)
-        share.popoverPresentationController?.sourceView = picker
-        share.popoverPresentationController?.sourceRect = picker.bounds
+        share.popoverPresentationController?.sourceView = view
+        share.popoverPresentationController?.sourceRect = view.bounds
         share.completionWithItemsHandler = { _, _, _, _ in
             try? FileManager.default.removeItem(at: file)
         }
@@ -98,10 +264,10 @@ final class PreviewController: UIViewController {
     }
     #endif
 
-    func showPairDialog(_ url: URL?) {
+    func showPairDialog(_ url: URL?, expected: Project? = nil) {
         guard presentedViewController == nil else { return }
-        let project = url.flatMap(Pairing.project(for:)) ?? host.project ?? .todos
-        let prompt = UIAlertController(title: "Pair with " + project.title,
+        let project = expected ?? url.flatMap(Pairing.project(for:))
+        let prompt = UIAlertController(title: "Pair with " + (project?.title ?? "a project"),
             message: "Paste the private code for this preview.", preferredStyle: .alert)
         prompt.addTextField { input in
             input.isSecureTextEntry = true
@@ -113,13 +279,8 @@ final class PreviewController: UIViewController {
             defer { field.text = nil }
             do {
                 let ticket = try Pairing(field.text ?? "", invitation: url)
-                guard let index = Project.allCases.firstIndex(of: ticket.project) else { return }
-                self.picker.selectedSegmentIndex = index
-                self.resetPreview()
-                try self.host.pair(ticket) { [weak self] reason in
-                    self?.resetPreview()
-                    self?.showFailure(reason)
-                }
+                guard project == nil || ticket.project == project else { throw PreviewError.incompatible("Wrong project.") }
+                try self.pair(ticket)
             } catch { self.showFailure(error.localizedDescription) }
         })
         prompt.addAction(UIAlertAction(title:"Cancel", style:.cancel))
@@ -132,66 +293,25 @@ final class PreviewController: UIViewController {
         present(alert,animated:true)
     }
 
-    override func viewDidLoad() {
-        super.viewDidLoad()
-        view.backgroundColor = .systemBackground
-        picker.accessibilityLabel = "Preview project"
-        picker.addTarget(self, action: #selector(selectProject), for: .valueChanged)
-        picker.selectedSegmentIndex = 0
-        let safe = view.safeAreaLayoutGuide
-        pairing.setTitle("Pair", for:.normal)
-        pairing.addTarget(self, action:#selector(pairTapped), for:.touchUpInside)
-        host.statusChanged = { [weak self] status in
-            self?.pairing.setTitle(status == "Bundled" ? "Pair" : status, for:.normal)
-            self?.pairing.accessibilityHint = status == "Bundled" ? "Connect a workspace" : "Disconnect preview"
-        }
-        for child in [picker, pane, pairing] {
-            child.translatesAutoresizingMaskIntoConstraints = false
-            view.addSubview(child)
-        }
-        NSLayoutConstraint.activate([
-            picker.topAnchor.constraint(equalTo: safe.topAnchor, constant: 8),
-            picker.leadingAnchor.constraint(equalTo: safe.leadingAnchor, constant: 16),
-            pairing.leadingAnchor.constraint(greaterThanOrEqualTo: picker.trailingAnchor, constant: 8),
-            pairing.trailingAnchor.constraint(equalTo: safe.trailingAnchor, constant: -16),
-            pairing.centerYAnchor.constraint(equalTo: picker.centerYAnchor),
-            pairing.heightAnchor.constraint(greaterThanOrEqualToConstant:44),
-            picker.widthAnchor.constraint(lessThanOrEqualTo: safe.widthAnchor, constant: -32),
-            pane.topAnchor.constraint(equalTo: picker.bottomAnchor, constant: 8),
-            pane.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            pane.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            pane.bottomAnchor.constraint(equalTo: view.bottomAnchor)
-        ])
-    }
-
-    override func viewDidAppear(_ animated: Bool) {
-        super.viewDidAppear(animated)
-        guard host.session == nil else { return }
-        selectProject()
-        if let invitation { self.invitation = nil; openInvitation(invitation) }
-        #if targetEnvironment(simulator)
-        if ExactEnv.agentMode { startAgent() }
-        #endif
-    }
-
-    @objc private func selectProject() {
-        let project = Project.allCases[picker.selectedSegmentIndex]
-        guard host.project != project else { return }
-        view.endEditing(true)
-        do {
-            let preview = try host.select(project, size: pane.bounds.size)
-            pane.subviews.forEach { $0.removeFromSuperview() }
-            preview.frame = pane.bounds
-            preview.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-            pane.addSubview(preview)
-        } catch {
-            picker.selectedSegmentIndex = Project.allCases.firstIndex { $0 == host.project } ?? UISegmentedControl.noSegment
-            if host.session == nil { pane.subviews.forEach { $0.removeFromSuperview() } }
-            showFailure(error.localizedDescription)
-        }
-    }
-
     #if targetEnvironment(simulator)
+    // Only a simulator launched by the trusted lab may consume a ticket from its own data container.
+    private func automaticPair(_ id: String) throws {
+        guard ExactEnv.agentMode, let uuid = UUID(uuidString: id), uuid.uuidString.lowercased() == id else {
+            throw PreviewError.incompatible("Invalid simulator invitation.")
+        }
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("vx-go-" + id)
+        let fd = open(file.path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK)
+        guard fd >= 0 else { throw PreviewError.incompatible("Simulator invitation expired.") }
+        let input = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+        var info = stat()
+        guard unlink(file.path) == 0, fstat(fd, &info) == 0, info.st_uid == getuid(),
+              info.st_mode & S_IFMT == S_IFREG, info.st_mode & 0o077 == 0, info.st_size <= 256,
+              let data = try input.read(upToCount: 257), Int64(data.count) == info.st_size else {
+            throw PreviewError.incompatible("Invalid simulator invitation file.")
+        }
+        try pair(Pairing(String(decoding: data, as: UTF8.self)))
+    }
+
     private var events: DispatchSourceTimer?
     private func startAgent() {
         guard let session = host.session,
@@ -208,8 +328,7 @@ final class PreviewController: UIViewController {
                 AgentLink.reply(["error": "Unknown preview"])
                 return
             }
-            self.picker.selectedSegmentIndex = Int(index)
-            self.picker.sendActions(for: .valueChanged)
+            self.select(Project.allCases[Int(index)])
             AgentLink.reply(["project": self.host.project?.rawValue ?? "", "sequence": self.host.sequence,
                              "sessions": ExactApp.shared.sessions.count, "pid": Int(getpid())])
         }
