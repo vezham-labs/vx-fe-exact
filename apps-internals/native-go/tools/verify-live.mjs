@@ -160,24 +160,43 @@ try {
     assert((await next()).pairing)
     rmSync(code)
   }
-  const count = async () => {
+  const activeNode = async testId => {
     const { nodes } = await ask({ op: 'tree' })
-    return nodes.find(n => !n.inactive && n.props.testId === 'count')?.props
-      .text
+    const node = nodes.find(n => !n.inactive && n.props.testId === testId)
+    assert(node, 'Missing active node ' + testId)
+    return node
+  }
+  const count = async () => (await activeNode('count')).props.text
+  const add = async title => {
+    const { id } = await activeNode('new-todo')
+    await ask({ op: 'type', id, text: title })
+    await ask({ op: 'type', id, key: 'Enter' })
+    assert.equal((await state()).resources.listData.items[0].title, title)
   }
   assert.equal((await next()).pid, child.pid)
   await pair('todos')
   await wait('todos', 'Live 1')
   assert.equal(await count(), '0 items left')
+  await add('Keep through save')
+  await ask({ op: 'tap', id: (await activeNode('toggle-1')).id })
+  const checked = (await state()).resources.listData
+  assert.equal(checked.items[0].done, true)
+  const checkRetained = async label => {
+    assert.deepEqual((await state()).resources.listData, checked)
+    assert.equal(await count(), label)
+    assert.equal((await activeNode('title-1')).props.text, 'Keep through save')
+  }
   change('app.contract', '} left', '} pending')
   await wait('todos', 'Live 2')
-  assert.equal(await count(), '0 items pending')
+  await checkRetained('0 items pending')
   change('app.contract', 'shape Todo', 'this is not a Contract')
   await wait('todos', 'Compile error')
-  assert.equal(await count(), '0 items pending')
+  await checkRetained('0 items pending')
   change('app.contract', '} left', '} remaining')
   await wait('todos', 'Live 3')
-  assert.equal(await count(), '0 items remaining')
+  await checkRetained('0 items remaining')
+  await ask({ op: 'tap', id: (await activeNode('remove-1')).id })
+  assert.equal((await state()).resources.listData.items.length, 0)
   offline = true
   await wait('todos', 'Reconnecting')
   change(rules, 'items.reduce', '7 + items.reduce')
@@ -186,12 +205,7 @@ try {
   const changed = await wait('todos', 'Live 4')
   assert.equal(changed.resources.listData.remaining, 7)
   assert.equal(await count(), '7 items remaining')
-  const entry = (await ask({ op: 'tree' })).nodes.find(
-    n => n.props.testId === 'new-todo'
-  )
-  await ask({ op: 'type', id: entry.id, text: 'Local only' })
-  await ask({ op: 'type', id: entry.id, key: 'Enter' })
-  assert.equal((await state()).resources.listData.items[0].title, 'Local only')
+  await add('Local only')
   hold = true
   for (let n = 0; n < 50 && !release; n++) await delay(50)
   assert(release, 'Expected a pending Todos poll')
@@ -261,15 +275,7 @@ try {
     const prior = workerProcess
     const priorTicket = ticket
     const priorDir = invitationDir
-    const field = (await ask({ op: 'tree' })).nodes.find(
-      node => node.props.testId === 'new-todo'
-    )
-    await ask({ op: 'type', id: field.id, text: 'Before disconnect' })
-    await ask({ op: 'type', id: field.id, key: 'Enter' })
-    assert.equal(
-      (await state()).resources.listData.items[0].title,
-      'Before disconnect'
-    )
+    await add('Before disconnect')
     prior.stdin.end()
     await wait('todos', 'Reconnecting')
     for (let n = 0; n < 300 && ticket === priorTicket && !failure; n++)

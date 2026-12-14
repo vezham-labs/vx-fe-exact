@@ -30,6 +30,26 @@ release checks. An iPhone Simulator pass covers neither.
    Each additional device needs registration, an updated profile and a newly
    signed IPA. The same reviewed device binary can be reused.
 
+### Collect the device ID with consent
+
+With a Mac, use [Finder to copy the UDID](https://developer.apple.com/documentation/xcode/locating-device-identifiers).
+Without a Mac, the [Expo website option](https://docs.expo.dev/tutorial/eas/ios-development-build-for-devices/)
+can collect it. Use this option only if the owner agrees to share the identifier
+with Expo and Vezham. The Native Go installation link does not collect identifiers.
+
+1. A team operator signs into the approved Expo account using EAS CLI, runs
+   `eas device:create`, confirms the Apple team and chooses **Website**.
+   Send the registration URL privately to the owner.
+2. The owner opens the URL in iPhone Safari, taps **Download Profile → Allow**
+   and opens **Settings → Profile Downloaded** [within eight minutes](https://support.apple.com/en-us/102400).
+   Check the expected registration profile and tap **Install**. Enter the device passcode only on the
+   phone. Stop if the profile requests unrelated permissions or management.
+3. After Safari confirms success, the operator uses `eas device:list` in a private
+   terminal to locate the UDID. Check Apple Developer and register the selected
+   device if missing. Expo's registration step alone does not add it to the Apple
+   team. Wait for Apple to mark it available before including it in a profile.
+   Only the owner needs to approve the collection on the phone.
+
 ## Build centrally and sign privately
 
 Use the [Native Go workflow](../../../.github/workflows/native-go.yml) with
@@ -69,6 +89,43 @@ disabled, packs `Payload/NativeGo.app`, reopens the IPA and verifies the signatu
 certificate, entitlements and embedded profile. Keep `NativeGo.ipa` and
 `install.json` together in the owner-only output directory. The latter contains
 the build version, revision, profile expiration and package checksum.
+
+## Hand off the kit through private GitHub Releases
+
+Skip this step if you serve from the signing Mac. The release store and preview
+workers have separate responsibilities. Keep product code and build jobs in
+`vx-fe-exact`. Use a dedicated private GitHub repository for signed packages.
+Only people authorized to see the embedded device list should have read access.
+
+Authenticate GitHub CLI on each private host with the minimum access it needs.
+The [release tool](../../../apps-internals/native-go/tools/private-release.mjs)
+checks the owner, repository ID and private visibility. On the signer, review
+`VX_SIGNED_OUTPUT` and the destination before explicitly starting an upload.
+
+```sh
+pnpm nx run native-go:check-release-store
+VX_ARCHIVE_ADHOC=1 pnpm nx run native-go:archive-adhoc
+```
+
+The second command publishes a private prerelease in `vezham-labs/vx-native-builds`.
+Only the IPA and install metadata are included. The prerelease tag uses the
+SHA-256 of that metadata. Verify both asset digests and pass the printed
+`VX_INSTALL_PIN` to the installer operator over an independently trusted channel.
+The pin identifies a specific signed kit. Never resolve the latest release by date.
+
+On the installation host, use read access and a new output directory outside the checkout.
+
+```sh
+export VX_INSTALL_PIN="<64 hexadecimal characters from the signing Mac>"
+export VX_SIGNED_OUTPUT="$HOME/NativeGo-download-01"
+pnpm nx run native-go:fetch-adhoc
+```
+
+The downloader checks the release type, tag, asset list, metadata digest, expiry
+and IPA digest before making the directory available. Serve the local verified
+copy. The tester needs neither a GitHub login nor a link containing a GitHub token.
+Deleting an invitation does not remove archived releases. Apply the team's
+retention policy to the private repository separately.
 
 ## Serve one invitation
 
@@ -132,9 +189,8 @@ cannot revoke a downloaded file or an installed app.
    Check the counts. Leave another task, switch to Inventory, ship one item,
    check the reorder message, receive one and return to an empty Todos list.
 3. Record model, iOS version, revision, IPA digest and observed behavior privately.
-   A remote manual check produces no automated switch report. The
-   [connected development flow](./native-go.md#collect-switch-evidence-on-a-physical-apple-device)
-   collects that evidence. Verify the iPad separately after the iPhone.
+   Use the optional report below or the [connected development flow](./native-go.md#collect-switch-evidence-on-a-physical-apple-device)
+   to check session transitions. Verify the iPad separately after the iPhone.
    [Live edits](./native-go.md#private-https-on-a-prepared-worker) need their own
    compatible worker endpoint in the client build.
 
@@ -142,6 +198,30 @@ If installation fails, check that the iPhone can reach the origin, the certifica
 chain is trusted, the invitation has time left, and the device is in this exact
 profile. Regenerate the profile and sign again if membership changed. Never
 publish the IPA to work around an installation error.
+
+### Check a remote switch report
+
+For builds with switch reporting, the terminal also prints a fresh `VX_SWITCH_RUN`.
+Save it for this invitation. After installation, return to the Safari tab and
+choose **After installing, check project switching**. Confirm **Start check**
+to reset the bundled preview. Perform the steps above without pairing. The
+third project boot opens the system share sheet. The tester decides whether
+to send the JSON report to the operator. Use a private channel.
+
+On the installation host, keep the same `VX_SIGNED_OUTPUT` and run the following.
+
+```sh
+export VX_SWITCH_RUN="<UUID from this installer session>"
+export VX_SWITCH_REPORT="$HOME/Downloads/NativeGo-<UUID>.json"
+VX_DEVICE_FAMILY=iphone pnpm nx run native-go:check-adhoc
+```
+
+The report must match the invitation, family, commit and executable hash from
+the signed IPA. It must contain three consecutive boots in one process with
+one active session each. A matching report is a diagnostic observation supplied
+by the tester. It provides no hardware attestation or proof of individual UI actions.
+Record the tester's results separately. Repeat with a fresh invitation and
+`VX_DEVICE_FAMILY=ipad` only after the physical iPhone passes.
 
 ## Hosting choices
 
@@ -151,8 +231,8 @@ directory expose deployed files. A [Google Drive browser download](https://devel
 can depend on browser access and redirects. Keep the signed IPA and profile off
 all three.
 
-For a future managed service, use a dedicated [Firebase Hosting rewrite](https://firebase.google.com/docs/hosting/full-config#rewrite)
-to a trusted backend, atomic one-use redemption in shared storage and short-lived
-URLs to a private object bucket. Keep URL paths out of logs. The current
-single-process server stores invitations in memory and requires a direct HTTPS
-listener or same-host reverse proxy. It does not deploy Firebase resources.
+A separate site is optional. The installer serves the entire page and keeps
+invitations in memory. Use a direct HTTPS listener or same-host reverse proxy.
+[Firebase Spark](https://firebase.google.com/docs/hosting/faq-and-troubleshooting)
+blocks IPA hosting on new projects. The private release flow needs no Firebase
+resources. A future multi-instance service must store one-use claims atomically.

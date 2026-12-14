@@ -212,14 +212,22 @@ cancels the poll, closes the old session and starts with fresh state. Each
 worker holds one project's current preview in memory. Re-pair to return.
 
 `pnpm nx run native-go:test-live` uses disposable source copies. It drives the
-real Mac app through a text edit, an invalid edit, recovery, a dropped connection,
-a shared TypeScript edit, a project switch during a pending request and access
-revocation. It also pairs a separate worker process, checks the initial snapshot,
+real Mac app and checks a completed Todo keeps its title and state through
+a Contract edit, a compile error and recovery. It then tests a dropped connection,
+a shared TypeScript edit, a switch during a pending request and access revocation. It also pairs a separate worker process, checks the initial snapshot,
 then verifies a shared TypeScript edit and a Contract edit as separate transfers
 in the same Mac process. The test closes the worker pipe, edits a rule during
 reconnection and checks the new invitation, empty state and next live save.
 Its report is `apps-internals/native-go/dist/macos/live-passed.json`.
 The two reference apps have no user accounts or persistent product credentials.
+
+Run `pnpm nx run native-go:test-cli` with a loopback Mac build. This starts the
+actual Todos and Inventory Nx targets together. It verifies QR generation,
+private file permissions, authenticated pairing, receipt digests and rejection
+of keys from the other worker. Closing Todos must leave Inventory connected.
+The test stops its own targets and checks their invitation directories disappear.
+A separate regression test completes an obsolete QR render after rotation.
+Pairing, expiry and shutdown cancel pending QR work.
 
 ## Private HTTPS on a prepared worker
 

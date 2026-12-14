@@ -12,6 +12,16 @@ Keep web and macOS available locally. GitHub Actions builds the mobile binaries.
 Collect physical device feedback from beta or public users after launch.
 Hardware testing and TestFlight are outside the launch checks.
 
+## Verification evidence
+
+| Check                                                                                                | Confirmed result                                                                                                                                                     | Follow-up                                                                  |
+| ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| macOS client at `ca6da79`                                                                            | Todos → Inventory → Todos passed 96 steps and 44 assertions in one process.                                                                                          | Repeat after changes to the client.                                        |
+| [iPhone Simulator](https://github.com/vezham-labs/vx-fe-exact/actions/runs/49246309511) at `f00c927` | The same 96 steps and 44 assertions passed on iPhone 18 Pro, iOS 27.2.                                                                                               | Keep this earlier artifact separate from device builds.                    |
+| [Local preview](./native-go.md#private-preview-proof)                                                | Two Nx workers paired independently. Contract and shared TypeScript changes, error recovery, worker replacement and switching with a poll in flight passed on macOS. | The two-Mac lab passed. Provision a shared worker before expanding access. |
+| [Ad Hoc delivery](./adhoc.md)                                                                        | The release store passed a read-only check. Host tests used fixtures for package transfer, HTTPS installation and report validation.                                 | Optional after launch for hardware investigations.                         |
+| [Stock Android fixture](./android.md#trusted-switching-fixture)                                      | The Mac adapter and the [v0.1 Android 16 emulator build](./live-simulators.md#native-go-v01-verification) each passed 47 steps and 19 assertions.                    | Repeat all four live Todos revisions after client changes.                 |
+
 ## Implementation phases
 
 The platform team owns the client, CLI and workers. Product teams own
@@ -145,6 +155,13 @@ then onboard groups with similar capabilities. Leave specialized products on
 dedicated central builds where needed. Use the [release handbook](../release.md)
 for `canary`, `beta` and `stable` channels.
 
+For each new product, map `apps/<product>-native` to its own
+`packages/vx/products/<product>` and include both in the Nx input graph.
+Review its permissions and runtime requirements before enabling previews.
+Run affected product suites on source changes. For a shared host upgrade,
+run the switching suite and each compatible product's smoke test. Keep products
+that need new entitlements or independent storage on dedicated central builds.
+
 Before admitting a cohort, run the simulator matrix against the shared
 host and each product's smoke tests against its pinned runtime. Record
 the maximum supported SDK version and rollback build for each product.
@@ -161,9 +178,11 @@ Record the model, OS, app version and reproduction steps with each beta or
 public report. Keep hardware results separate from the simulator matrix.
 If a report needs a private reproduction, use [Ad Hoc installation](./adhoc.md)
 for a registered Apple device or the [stock Android guide](./android.md).
-Collect [automated switch evidence](./native-go.md#collect-switch-evidence-on-a-physical-apple-device)
-with a connected development client. Use a development build to edit the Contract
-view and shared TypeScript count rule. Record reload behavior and state retention.
+Collect a [remote switch report](./adhoc.md#check-a-remote-switch-report)
+or use the [connected development client](./native-go.md#collect-switch-evidence-on-a-physical-apple-device).
+For live edits, build a client with the [approved worker hostname](./native-go.md#private-https-on-a-prepared-worker).
+Edit the Contract view and shared TypeScript count rule. Record reload behavior
+and state retention separately from the bundled switch results.
 
 ## Release checks
 

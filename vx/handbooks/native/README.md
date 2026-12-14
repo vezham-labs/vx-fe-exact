@@ -6,7 +6,7 @@ and shares its TypeScript rules across both. Product teams release independently
 The platform team maintains the runtime, CLI and build infrastructure.
 
 **Today** Todos runs in memory on web, macOS and Apple simulators.
-The [central iPhone build](./ios-builds.md) passed on Mac 2. The
+The [central iPhone simulator build](./ios-builds.md) passed on Mac 2. The
 [Native Go client](./native-go.md) passed project switching on macOS,
 iPhone and iPad simulators and the stock Android emulator. The
 [simulator lab](./live-simulators.md) also verified live Contract and shared
@@ -95,6 +95,8 @@ Run `pnpm nx run <project>:<target>` from the workspace root.
 | `pnpm nx run native-go:build-device-ci`      | Request a central Apple device kit                         |
 | `pnpm nx run native-go:sign-adhoc`           | Sign and audit an IPA on a private Mac                     |
 | `pnpm nx run native-go:serve-adhoc`          | Offer one expiring iPhone installation                     |
+| `pnpm nx run native-go:test-cli`             | Exercise concurrent Nx previews and isolation              |
+| `pnpm nx run native-go:check-adhoc`          | Verify a remote switch report against a signed kit         |
 | `pnpm nx run native-go:test-live`            | Verify edits and recovery on macOS                         |
 | `pnpm nx run todos-native:mac`               | Run the local macOS app                                    |
 | `pnpm nx run todos-native:ios`               | Run the iOS Simulator on a configured Mac                  |
