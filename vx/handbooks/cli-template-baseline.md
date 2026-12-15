@@ -101,20 +101,19 @@ primitives through `@vezham/react-v3` and `@vezham/styles-v3` so the workspace
 can switch both aliases from HeroUI to Vezham's OSS forks without editing apps.
 Link the product package to the web app with pnpm's `workspace:*` protocol.
 
-For a standard product, use `exact new` under `apps/<product>-native` beside
-`apps/<product>` and `apps/<product>-e2e`. Apply `-native` once. Match the native
-project and package name to the folder basename. Follow the [Todos configuration](./native/exact/README.md#native-project-configuration).
-Point `typescript.sources` at the product package's `src` folder and resolve `@vx/<product>`
-through the native app's own TypeScript config. Avoid copying the source or its dependencies.
-Keep platform builds opt-in with `build-mac`, `build-ios` and matching test targets.
+Use [Vx Native CLI](./native/internal-preview.md#create-a-native-product)
+to create and register the native app. Run `pnpm nx g @vx-cli/native:app <product>`.
+It delegates to the pinned `exact new`, applies `-native` once, and places
+the client beside its web project by default. The native manifest and local
+TypeScript paths point at the matching product package. A new package gets a
+TypeScript entry point and a root project reference. An existing package
+keeps its implementation. Use `@vx-cli/native:register` to opt in an existing
+client without changing product code or bundle identity.
 
-Keep `@vx-cli/apple:app` for standalone SwiftUI and XcodeGen projects.
-**Vx Native CLI** (`@vx-cli/native`) will own shared Apple and Android projects.
-Until its proposed `@vx-cli/native:app` generator ships, use `exact new`.
-After a second product validates the layout, delegate creation to Exact and
-wire one manifest, the product package, native capabilities and opt-in Nx targets.
-Select the toolchain centrally. Generate a unique `app.vezham.*` ID for a new
-product and preserve existing identities and product-owned files on a rerun.
+Use `pnpm nx run <product>-native:preview:macos` for a local preview.
+Follow the [lab guide](./native/internal-preview.md#daily-previews-on-vezham-lab-mini)
+for `iphone`, `ipad` and `android`. Keep mobile builds on GitHub Actions and
+`@vx-cli/apple:app` for standalone SwiftUI and XcodeGen projects.
 
 Generated screens will use `@vezham/native` for Vezham Native UI. Keep the
 `@vezham/exact` engine adapter behind that API. Use Nx for all project commands.

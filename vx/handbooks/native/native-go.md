@@ -310,17 +310,18 @@ before wider use. Leave the alias unset for the local proof.
 
 ## Scaling to additional products
 
-Keep `pnpm nx run <product>-native:dev` uncached. For each product, register
-its Nx root, source fields, capability requirements and test suite. Validate
-these against the worker checkout. Use the Todos and Inventory tests as
-admission checks. Before expanding to 50+ products, move the target into
-`@vx-cli/native`, reuse `@vx-cli/dev` for session management, and replace the
-two-project registry with a reviewed catalog. Add developer identity,
-project authorization, resource limits and cleanup for abandoned workspaces.
-Run mobile builds and signing on [central workers](./mobile-builds.md).
+[Vx Native CLI](./internal-preview.md#create-a-native-product) creates private
+native projects and registers existing ones. The workspace catalog discovers
+opted-in products by Nx tag. The offline client still bundles Todos and
+Inventory only. Each compatible product gets its own `dev` worker and
+`preview` target. Run `pnpm nx run native-go:test-generator` to check this
+integration on a prepared Mac.
 
-The following is the target workflow for the shared service. Account sign-in,
-recent projects and remote diagnostics remain planned.
+For a shared service, validate capabilities and the test suite against the
+worker checkout. Reuse `@vx-cli/dev` for session management. Add developer
+identity, project authorization, resource limits and cleanup for abandoned
+workspaces. Keep mobile builds and signing on [central workers](./mobile-builds.md).
+The following workflow describes that planned service.
 
 ## From a saved edit to a device
 

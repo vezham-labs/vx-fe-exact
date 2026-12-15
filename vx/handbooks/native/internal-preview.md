@@ -5,6 +5,8 @@ The local worker watches edits. GitHub Actions builds the mobile clients. The
 simulator Mac runs one preview at a time. This workflow needs no hosted account
 or physical device.
 
+For a new app, [connect Vx Native CLI and generate a product](#create-a-native-product).
+
 ## Daily previews on vezham-lab-mini
 
 Use one developer Mac and one mobile target at a time. Your checkout runs
@@ -138,6 +140,81 @@ and reset their state when switching. Account and storage isolation on Android
 remain unverified. The live Android reader uses the trusted mini for pairing
 and developer controls.
 
+## Create a native product
+
+Use `@vx-cli/native:app` from the root of `vx-fe-exact`. Keep the CLI and
+consumer on compatible revisions. The generator delegates to the pinned
+`exact new`, the installed React CLI version resolver and this workspace's
+[Native Go catalog](../../../apps-internals/native-go/tools/catalog.mjs).
+
+### Connect the unpublished CLI
+
+Install the pinned dependencies in both checkouts. Use Node 24, pnpm,
+Bun 1.4.2 and the Exact checkout pinned by Native Go. The generator looks
+for `EXACT`, the host's `.exact/checkout` or a sibling `../exact`, in order.
+Set `EXACT` to an absolute path when the SDK lives elsewhere.
+
+For a sibling `../vx-fe-cli`, run `pnpm nx run native-go:link-cli`.
+Otherwise supply the path to the CLI repository on the first run.
+
+```sh
+VX_NATIVE_CLI=/absolute/path/to/vx-fe-cli pnpm nx run native-go:link-cli
+pnpm nx list @vx-cli/native
+```
+
+The link lives under `node_modules/@vx-cli/native`. The target refuses to
+replace a different installation. Repeat the link step if an install removes
+it. No machine-specific CLI path belongs in the workspace lockfile. Existing
+registered apps use the checked-in preview tools independently of this link.
+
+### Generate and preview
+
+```sh
+pnpm nx g @vx-cli/native:app field-notes --dry-run --no-interactive
+pnpm nx g @vx-cli/native:app field-notes --no-interactive
+pnpm nx run field-notes-native:check-native
+pnpm nx run field-notes-native:preview:macos
+```
+
+Build the [macOS client](#start-on-macos) once before the first preview.
+The starter shows a counter. Add one twice and check that it reaches two.
+Review the new files, TypeScript references and pnpm workspace lockfile
+before committing. The product’s own Mac targets are `build-mac`, `mac`
+and `test-mac`. A preview reuses the Native Go binary.
+
+| Output                             | Purpose                                                                              |
+| ---------------------------------- | ------------------------------------------------------------------------------------ |
+| `apps/field-notes-native`          | Exact launcher, app manifest, Contract view, smoke test and session-local TypeScript |
+| `packages/vx/products/field-notes` | Private `@vx/field-notes` rules with a pure increment function                       |
+| `field-notes-native:preview`       | Uncached Nx target with `macos`, `iphone`, `ipad` and `android` configurations       |
+| `field-notes-native:dev`           | Separate worker for manual invitations                                               |
+
+The app ID defaults to `app.vezham.field-notes`. Use `--bundlePrefix` for a
+different namespace. The suffix `-native` is applied once. The same
+[category](../application-categories.md#category-order-and-purpose) and
+`--directory` options as the Apple generator work here. For example,
+`--category=internal --directory=ops/mobile` puts the client under
+`apps-internals/ops/mobile/field-notes-native`. The product key must be
+unique across the workspace.
+
+If a private `@vx/field-notes` package already exists at the expected path,
+the generator maps its entry point and preserves its files. The counter
+then uses local logic until you import the product’s actual exports.
+Use `@vx-cli/react:app` separately for the web client.
+
+For mobile, follow [daily previews](#daily-previews-on-vezham-lab-mini)
+and run one target at a time with the mini connected.
+
+```sh
+pnpm nx run field-notes-native:preview:iphone
+pnpm nx run field-notes-native:preview:ipad
+pnpm nx run field-notes-native:preview:android
+```
+
+Creation registers a preview. Enrolling a standalone app for distribution
+and setting up capabilities are separate steps. Mobile binaries stay on
+GitHub Actions.
+
 ## Register another product
 
 Start with an existing private Nx project named `crm-native` under
@@ -145,10 +222,18 @@ Start with an existing private Nx project named `crm-native` under
 `tsconfig.json`, `exact.mjs`, `app.contract` and `app.ts`.
 
 ```sh
-VX_NATIVE_PRODUCT=crm pnpm nx run native-go:register
+pnpm nx g @vx-cli/native:register crm --dry-run --no-interactive
+pnpm nx g @vx-cli/native:register crm --no-interactive
 git diff -- apps/crm-native/package.json
 pnpm nx show project crm-native --json
 ```
+
+For a grouped app, supply its original `--category` and `--directory`.
+Re-running `:app` refuses an existing app. Re-running `:register` with the
+same settings makes no changes. The workspace also supports
+`VX_NATIVE_PRODUCT=crm pnpm nx run native-go:register` without the CLI link.
+For that command set `VX_NATIVE_CATEGORY` and `VX_NATIVE_DIRECTORY` for a
+nonstandard location.
 
 Registration adds the `native-go:preview` tag and the `dev` and `preview`
 targets. It refuses conflicting commands. Commit the reviewed manifest.
@@ -230,13 +315,14 @@ for the dropped-reply case.
 
 ## Verification scope
 
-| Local Nx target under `native-go`    | What it checks                                                                                          |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------- |
-| `test-host` and `test-cli`           | Catalog discovery, pairing, session boundaries, credentials and concurrent CLI workers                  |
-| `test-mac` and `test-live`           | Signed Mac client, 96 switching steps and 44 assertions, live edits, failure recovery and reconnection  |
-| `test-shell` and `test-registration` | Full-window preview, Home, Recents, developer controls and a third unbundled project on the same binary |
-| `test-stock-mac`                     | Android example Contract on macOS, 47 steps and 19 assertions                                           |
-| `test-launchers` and `test-link`     | Mobile Nx configurations, job validation and authenticated transfers on loopback                        |
+| Local Nx target under `native-go`    | What it checks                                                                                                   |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| `test-generator`                     | Linked CLI, dry run, nested product, registration, fresh type check and live Mac launch in a temporary workspace |
+| `test-host` and `test-cli`           | Catalog discovery, pairing, session boundaries, credentials and concurrent CLI workers                           |
+| `test-mac` and `test-live`           | Signed Mac client, 96 switching steps and 44 assertions, live edits, failure recovery and reconnection           |
+| `test-shell` and `test-registration` | Full-window preview, Home, Recents, developer controls and a third unbundled project on the same binary          |
+| `test-stock-mac`                     | Android example Contract on macOS, 47 steps and 19 assertions                                                    |
+| `test-launchers` and `test-link`     | Mobile Nx configurations, job validation and authenticated transfers on loopback                                 |
 
 The [v0.1 simulator results](./live-simulators.md#native-go-v01-verification)
 cover full-window previews, automatic pairing and live updates on all three

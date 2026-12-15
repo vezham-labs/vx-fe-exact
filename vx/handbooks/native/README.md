@@ -21,6 +21,7 @@ UI packages and Go backend are planned.
 | [Names](#names-and-identifiers) and [package ownership](#package-ownership) | Framework, tools, package names and app identities            |
 | [Exact integration](./exact/README.md)                                      | Todo files, verification results, Apple and Android rendering |
 | [Native Go](./native-go.md)                                                 | Run the local client, pair and test switching                 |
+| [Vx Native CLI](./internal-preview.md#create-a-native-product)              | Create, register and preview an Exact app                     |
 | [Nx previews](./internal-preview.md#daily-previews-on-vezham-lab-mini)      | Run a registered app on `vezham-lab-mini` through Rex         |
 | [Simulator lab](./live-simulators.md#native-go-v01-verification)            | Native Go v0.1 results and automatic pairing checks           |
 | [Remote iPhone installation](./adhoc.md)                                    | Sign an Ad Hoc IPA and issue a private invitation             |
@@ -117,18 +118,18 @@ Inspect the available targets with `pnpm nx show project todos-native --json`.
 Use **Vezham** for products and **Vx** for tooling. Capitalize **CLI** and
 use `@vx-cli/*` for CLI packages. These names follow the [brand guide](../brand.md).
 
-| Name                   | Purpose                                                          | Package or usage                                                                                  |
-| ---------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| Vezham Native          | Framework for Apple and Android apps                             | Exact is the underlying engine.                                                                   |
-| Vezham Native UI       | Product-facing Contract components                               | `@vezham/native`                                                                                  |
-| Vezham Native SDK      | Versioned set of compatible APIs, bindings and tooling           | Publish the supported versions together.                                                          |
-| Vezham Native Go       | Internal mobile preview client                                   | Home screen label **Native Go**, internal project `native-go`, client package `@vezham/native-go` |
-| Vezham Native DevTools | Session logs, inspection and diagnostics                         | Access through the client and CLI.                                                                |
-| Vx CLI                 | Umbrella for developer tools                                     | `@vx-cli/*` used through Nx                                                                       |
-| Vx React CLI           | React web projects                                               | `@vx-cli/react`                                                                                   |
-| Vx Apple CLI           | Standalone SwiftUI and XcodeGen projects                         | `@vx-cli/apple`                                                                                   |
-| Vx Native CLI          | Shared Apple and Android projects, validation and build requests | `@vx-cli/native`                                                                                  |
-| Vx Dev CLI             | Shared session tooling behind Nx targets                         | `@vx-cli/dev`                                                                                     |
+| Name                   | Purpose                                                 | Package or usage                                                                                  |
+| ---------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Vezham Native          | Framework for Apple and Android apps                    | Exact is the underlying engine.                                                                   |
+| Vezham Native UI       | Product-facing Contract components                      | `@vezham/native`                                                                                  |
+| Vezham Native SDK      | Versioned set of compatible APIs, bindings and tooling  | Publish the supported versions together.                                                          |
+| Vezham Native Go       | Internal mobile preview client                          | Home screen label **Native Go**, internal project `native-go`, client package `@vezham/native-go` |
+| Vezham Native DevTools | Session logs, inspection and diagnostics                | Access through the client and CLI.                                                                |
+| Vx CLI                 | Umbrella for developer tools                            | `@vx-cli/*` used through Nx                                                                       |
+| Vx React CLI           | React web projects                                      | `@vx-cli/react`                                                                                   |
+| Vx Apple CLI           | Standalone SwiftUI and XcodeGen projects                | `@vx-cli/apple`                                                                                   |
+| Vx Native CLI          | Exact app creation, registration and Nx preview targets | `@vx-cli/native`                                                                                  |
+| Vx Dev CLI             | Shared session tooling behind Nx targets                | `@vx-cli/dev`                                                                                     |
 
 As an [internal tool](../application-categories.md#category-order-and-purpose),
 Native Go lives in [apps-internals/native-go](../../../apps-internals/native-go).
@@ -185,13 +186,11 @@ for project layout and generation.
 
 Use `@vx-cli/react:app` for the React and TanStack site. Keep site metadata,
 navigation and hosting in `vx.app.yaml`, `vx.nav.yaml` and `vx.deploy.yaml`.
-Use `exact new` once at `apps/<product>-native`. Keep the native manifest in
-`app.json` and the shared rules in `packages/vx/products/<product>`.
-
-Keep `@vx-cli/apple:app` for standalone SwiftUI projects. The planned
-[Vx Native CLI generator](../cli-template-baseline.md#products-with-a-react-site-and-an-exact-app)
-will automate this layout after a second product validates it. Keep the Todo
-fixtures and the demo's bundle identifier out of generated products.
+Use [Vx Native CLI](./internal-preview.md#create-a-native-product) to generate
+the Exact client and register it with Native Go. From the workspace root,
+run `pnpm nx g @vx-cli/native:app field-notes --no-interactive`. For a client
+that already exists, use `@vx-cli/native:register` with the same product name.
+Keep `@vx-cli/apple:app` for standalone SwiftUI projects.
 
 ### Web packages
 

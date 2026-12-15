@@ -80,9 +80,10 @@ automatic pairing and live edits on all three mobile targets. Teams can
 with a worker on the developer Mac. Apple clients include recent projects
 and session logs. The SSH worker and shared service remain planned.
 
-For wider rollout, register [the native Nx target](./native-go.md#remote-nx-preview-target) in
-`@vx-cli/native`. Implement manifest validation, capability checks, remote
-build requests and status reporting. Share session code with `@vx-cli/dev`.
+The [native generators](./internal-preview.md#create-a-native-product) now
+register the local and lab targets. For wider rollout, extend the
+[remote workflow](./native-go.md#remote-nx-preview-target) with capability
+checks, remote build requests and status reporting. Share session code with `@vx-cli/dev`.
 Verify sync, reconnection and QR pairing on the private worker.
 Keep React and macOS commands usable independently of the preview service.
 
@@ -135,10 +136,15 @@ Exercise deep links, offline recovery, window resizing, Duo folding and keyboard
 shortcuts. Add charts, notifications or payments when the product actually uses them.
 Run the platform checks with a release build on representative hardware.
 
-Once the second team has validated the layout, implement the proposed
-[`@vx-cli/native:app` generator](../cli-template-baseline.md#products-with-a-react-site-and-an-exact-app).
-Delegate to `exact new` at `apps/<product>-native`, connect the product package
-and generate the native manifest and opt-in Nx targets. Test the shared preview and a dedicated signed build.
+Use [`@vx-cli/native:app`](./internal-preview.md#create-a-native-product)
+for the pilot. Run `pnpm nx run native-go:test-generator` after CLI changes.
+The local generator checks covered a nested Field Notes app, a standard
+Orders app and a Customers app with existing rules. All three ran the
+counter Contract in Native Go on macOS, each passing seven steps and three
+assertions. The generated Field Notes targets paired, applied a revision and
+closed over authenticated loopback for iPhone, iPad and Android. The new
+products still need simulator smoke tests. A real second product also needs
+a dedicated release build.
 
 **Exit when** another team can generate, test and release a clean project without
 copying Todo fixtures, maintaining a renderer or duplicating business rules.
