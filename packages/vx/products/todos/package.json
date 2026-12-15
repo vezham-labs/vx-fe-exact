@@ -8,6 +8,11 @@
       "types": "./src/index.ts",
       "import": "./src/index.ts",
       "default": "./src/index.ts"
+    },
+    "./connected": {
+      "types": "./src/connected.ts",
+      "import": "./src/connected.ts",
+      "default": "./src/connected.ts"
     }
   },
   "main": "./src/index.ts",
