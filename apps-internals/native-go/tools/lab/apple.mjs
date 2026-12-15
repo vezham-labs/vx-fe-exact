@@ -41,6 +41,16 @@ export const proxy = async ({ post }, port) => {
   }
 }
 
+export const showSimulator = ({ cli, mode, udid, automatic }) => {
+  if (mode === 'verify' && automatic) return
+  try {
+    cli('open', '-a', 'Simulator', '--args', '-CurrentDeviceUDID', udid)
+  } catch {
+    // vx-bot/NOTE: Xcode 27 opens a specific simulator through Device Hub.
+    cli('open', 'devices://device/open?id=' + encodeURIComponent(udid))
+  }
+}
+
 export const apple = async ({
   build,
   mode,
@@ -87,7 +97,7 @@ export const apple = async ({
     assert.equal(client.bundle, bundle)
     assert.equal(client.target, 'aarch64-apple-ios-sim')
     assert(!client.httpsHost)
-    cli('open', '-a', 'Simulator', '--args', '-CurrentDeviceUDID', udid)
+    showSimulator({ cli, mode, udid, automatic: Boolean(build.id) })
     if (build.id) {
       assert.equal(
         client.labTicket,

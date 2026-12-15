@@ -28,15 +28,15 @@ The versions below are proposed milestones. The numbered phases group work
 by owner and dependency. The [connected Todos reference](./connected-todos.md)
 maps the web, Go and Swift implementations to this workspace.
 
-| Milestone | Deliverable                                     | Evidence needed to advance                                                                                                |
-| --------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| v0.2      | Align the generators and verify a fresh product | Generate Field Notes in a nested category. Verify its actual Nx previews on Mac, iPhone, iPad and Android, one at a time. |
-| v0.3      | Match the SwiftUI editor in Contract            | Resizing, large text, keyboard input and toolbar changes preserve the draft and accessible actions.                       |
-| v0.4      | Extend the simulator lab to Duo                 | Run the three poses and return to Closed with an open editor. Keep the v0.1 simulator checks green.                       |
-| v0.5      | Deliver connected Todos                         | Web and a dedicated native build pass the [sync acceptance tests](./connected-todos.md#acceptance-evidence) against Go.   |
-| v0.6      | Extract reusable controls and tokens            | A clean consumer renders the catalog and retains platform accessibility.                                                  |
-| v0.7      | Pilot a second SaaS workflow                    | A product team can generate, test and release independently. Confirm which sync and UI patterns recur.                    |
-| v1.0      | Start cohort rollout                            | Publish the compatibility matrix, measure the pilot and rehearse rollback before expanding.                               |
+| Milestone | Deliverable                                     | Evidence needed to advance                                                                                                        |
+| --------- | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| v0.2      | Align the generators and verify a fresh product | [Passed on Mac, iPhone, iPad and Android](./live-simulators.md#generated-product-verification-for-v02) with a nested CLI project. |
+| v0.3      | Match the SwiftUI editor in Contract            | Resizing, large text, keyboard input and toolbar changes preserve the draft and accessible actions.                               |
+| v0.4      | Extend the simulator lab to Duo                 | Run the three poses and return to Closed with an open editor. Keep the v0.1 simulator checks green.                               |
+| v0.5      | Deliver connected Todos                         | Web and a dedicated native build pass the [sync acceptance tests](./connected-todos.md#acceptance-evidence) against Go.           |
+| v0.6      | Extract reusable controls and tokens            | A clean consumer renders the catalog and retains platform accessibility.                                                          |
+| v0.7      | Pilot a second SaaS workflow                    | A product team can generate, test and release independently. Confirm which sync and UI patterns recur.                            |
+| v1.0      | Start cohort rollout                            | Publish the compatibility matrix, measure the pilot and rehearse rollback before expanding.                                       |
 
 Run the Compose comparison when the Android baseline and representative
 screens are available. Keep stock Exact available throughout the pilot.
@@ -198,11 +198,20 @@ extensions. Record the result before committing the portfolio to a renderer fork
 
 ### 7. Pilot a second SaaS product and automate project creation
 
-Choose a real workflow such as customer management with sign-in, role-based
-actions, search, filtering, a paginated grid, detail forms and attachments.
-Exercise deep links, offline recovery, window resizing, Duo folding and keyboard
-shortcuts. Add charts, notifications or payments when the product actually uses them.
-Run the platform checks with a release build on representative hardware.
+Use **shared reminders** as the proposed pilot. Use Apple Reminders as
+a behavioral reference for lists, quick entry, notes, dates and keyboard
+interaction. Keep the product's own visual identity and native controls.
+
+- Start with a personal list, then share it with another workspace member.
+  Verify owner, editor and viewer actions in the UI and at the Go service.
+- Test all-day and timed reminders, time zone changes, repeat completion,
+  overdue items, search and filtering. A retry must create at most one next
+  occurrence. Keep undated items out of overdue counts.
+- Open the same item by deep link and from a list. Preserve an unsaved
+  note across resizing, rotation and Duo transitions. Exercise offline
+  conflicts, revoked membership and keyboard navigation.
+- Keep OS notification delivery and permission tests on dedicated builds.
+  Record hardware verification separately when devices are available.
 
 Use [`@vx-cli/native:app`](./internal-preview.md#create-a-native-product)
 for the pilot. Run `pnpm nx run native-go:test-generator` after CLI changes.

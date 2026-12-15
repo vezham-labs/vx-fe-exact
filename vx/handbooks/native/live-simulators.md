@@ -14,6 +14,27 @@ Use this sequence for the [Native Go launch checks](./rollout.md#native-go-launc
 Collect physical device feedback from beta or public users after launch.
 TestFlight remains deferred.
 
+## Generated product verification for v0.2
+
+On 16 December 2026 (IST), the [generated app check](./internal-preview.md#verify-a-generated-app-in-the-lab)
+created Field Notes in a temporary nested workspace with the local CLI at
+`0389408`. The generated Nx target launched on macOS. The mini reused the
+[v0.1 binaries](#native-go-v01-verification) without rebuilding them.
+
+| Target                          | GitHub run  | Confirmed revisions | Mini report SHA-256                                                |
+| ------------------------------- | ----------- | ------------------- | ------------------------------------------------------------------ |
+| iPhone 17 Pro, iOS 26.3         | 49374985877 | 4/4                 | `2753a134549fad1e1b3875feca131d9b6889437487b5278bc2ca96ba7d31cfa2` |
+| iPad Pro 11-inch (M5), iOS 26.3 | 49374985877 | 4/4                 | `f659a0bf5481430cadd4e2368c1d4e90780eab318ea5f4480ac31925c754425f` |
+| Medium Phone, Android 16 API 36 | 49371831262 | 4/4                 | `03031a6167ddb496e1d75c3d386439302259c4d8e01a421d114e5608681507e7` |
+
+Each mobile session retained the counter across a Contract change, applied
+the new TypeScript increment, restored both original source hashes and shut
+down. The table identifies the mini's original `checked.json` files. The
+developer reports also include source hashes and the Exact revision.
+
+On Xcode 27 the automated ticket flow can run with no simulator window.
+Interactive previews fall back to Device Hub if Simulator.app is unavailable.
+
 ## Native Go v0.1 verification
 
 On 15 December 2026 (IST), `vezham-lab-mini` ran the GitHub Actions builds

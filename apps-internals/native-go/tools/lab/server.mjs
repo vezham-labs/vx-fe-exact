@@ -14,7 +14,7 @@ import { join } from 'node:path'
 import { checkout, home, host, pin, products } from '../previews.mjs'
 import { privateAddress } from '../transport.mjs'
 import { startWorker, toolEnvironment } from '../worker.mjs'
-import { labEndpoint, pinnedKit } from './jobs.mjs'
+import { canVerify, labEndpoint, pinnedKit } from './jobs.mjs'
 import { credentials, forward, ops, readBody } from './link.mjs'
 import { fixture } from './source.mjs'
 
@@ -37,12 +37,7 @@ assert.match(kit.digest, /^[0-9a-f]{64}$/)
 const address = privateAddress(process.env.VX_LAB_ADDRESS)
 const { options, check } = credentials(process.env.VX_LAB_TLS)
 const verify = process.env.VX_LAB_VERIFY === '1'
-if (verify)
-  assert.equal(
-    project,
-    'todos',
-    'The four-step verification suite targets Todos only'
-  )
+if (verify) assert(canVerify(project), 'No verification suite for this project')
 const android = family === 'android'
 const dropReply = process.env.VX_LAB_DROP_REPLY === '1'
 assert(
@@ -102,7 +97,7 @@ const begin = async ({ client, build, mode }) => {
   if (automatic && !android) assert.equal(client.labTicket, 1)
   if (android) assert.equal(client.apkSHA256, kit.digest)
   else assert.match(client.compatibilityId, /^[a-f0-9]{32}$/)
-  if (verify) copy = fixture()
+  if (verify) copy = fixture(project)
   worker = await startWorker({
     project,
     client,
@@ -223,18 +218,30 @@ const route = async (req, res) => {
       assert.equal(report.family, family)
       assert.equal(report.installedSHA256, kit.digest)
       assert.equal(report.run, kit.run)
-      assert.deepEqual(report.counts, [
-        '0 items left',
-        '0 items pending',
-        '7 items pending',
-        '0 items left'
-      ])
+      if (project === 'field-notes') {
+        assert.equal(report.project, project)
+        assert.deepEqual(report.counts, ['0', 'Edited 2', 'Edited 7', '0'])
+        assert.deepEqual(report.taps, ['1', '2', 'Edited 7', '1'])
+      } else {
+        assert.deepEqual(report.counts, [
+          '0 items left',
+          '0 items pending',
+          '7 items pending',
+          '0 items left'
+        ])
+      }
       assert(
         report.pid > 0 && report.retained === true && report.shutdown === true
       )
       const file = join(
         dir,
-        kit.run + '-' + family + '-' + Date.now() + '.json'
+        (project === 'todos' ? '' : project + '-') +
+          kit.run +
+          '-' +
+          family +
+          '-' +
+          Date.now() +
+          '.json'
       )
       writeFileSync(
         file,

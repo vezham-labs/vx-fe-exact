@@ -1,66 +1,58 @@
 import assert from 'node:assert/strict'
-import {
-  copyFileSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  realpathSync,
-  rmSync,
-  writeFileSync
-} from 'node:fs'
-import { tmpdir } from 'node:os'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { hash, products } from '../previews.mjs'
+import { hash } from '../previews.mjs'
+import { changes, describe, inputs, workspace } from '../sync.mjs'
 
-const rules = '../../packages/vx/products/todos/src/index.ts'
-const view = 'app.contract'
+const suites = {
+  todos: [
+    ['} left', '} pending'],
+    ['items.reduce', '7 + items.reduce']
+  ],
+  'field-notes': [
+    ['`${total.value}`', '`Edited ${total.value}`'],
+    ['value + 1', 'value + 7']
+  ]
+}
 
-export const fixture = () => {
-  const temp = mkdtempSync(join(realpathSync(tmpdir()), 'vx-sim-'))
-  const source = join(temp, 'apps/todos-native')
-  const close = () => rmSync(temp, { recursive: true, force: true })
+export const fixture = (project = 'todos') => {
+  assert(Object.hasOwn(suites, project))
+  const { contract, rules } = inputs(project)
+  assert(rules, 'Verification requires shared product rules')
+  const copy = workspace(describe(project))
+  const { source, close } = copy
   try {
-    mkdirSync(source, { recursive: true })
-    mkdirSync(join(temp, 'packages/vx/products/todos/src'), { recursive: true })
-    for (const file of ['app.json', 'tsconfig.json', view, 'app.ts', rules])
-      copyFileSync(join(products.todos, file), join(source, file))
-    const originals = [view, rules].map(f =>
-      readFileSync(join(source, f), 'utf8')
-    )
-    let phase = 0
+    copy.apply({ ...changes(project), revision: 1 })
+    const files = [contract, rules].map(file => join(source, file))
+    const originals = files.map(f => readFileSync(f, 'utf8'))
+    const replacements = suites[project].map(([before, after], i) => {
+      assert.equal(
+        originals[i].split(before).length,
+        2,
+        'Expected the unmodified ' + project + ' starter'
+      )
+      return originals[i].replace(before, after)
+    })
     const versions = []
-    const record = () => {
+    const record = () =>
       versions.push({
-        contract: hash(readFileSync(join(source, view))),
-        shared: hash(readFileSync(join(source, rules)))
+        contract: hash(readFileSync(files[0])),
+        shared: hash(readFileSync(files[1]))
       })
-    }
     record()
     return {
       source,
       close,
       versions,
       advance(n) {
-        assert.equal(n, phase + 1)
-        const changes = [
-          [0, '} left', '} pending'],
-          [1, 'items.reduce', '7 + items.reduce']
-        ]
-        if (n === 3) {
-          writeFileSync(join(source, view), originals[0])
-          writeFileSync(join(source, rules), originals[1])
-        } else {
-          assert(n === 1 || n === 2)
-          const [i, before, after] = changes[n - 1]
-          assert.equal(originals[i].split(before).length, 2)
-          writeFileSync(
-            join(source, [view, rules][i]),
-            originals[i].replace(before, after)
-          )
-        }
-        phase = n
+        assert.equal(n, versions.length)
+        assert(n >= 1 && n <= 3)
+        if (n === 3)
+          files.forEach((path, i) => writeFileSync(path, originals[i]))
+        else writeFileSync(files[n - 1], replacements[n - 1])
         record()
+        if (n === 3) assert.deepEqual(versions[3], versions[0])
       }
     }
   } catch (e) {

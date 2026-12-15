@@ -36,6 +36,11 @@ test('a standby runner only accepts an approved family, binary digest, project a
     id: 'c'.repeat(32)
   }
   assert.deepEqual(validateJob(job, file), job)
+  const generated = { ...job, mode: 'verify', project: 'field-notes' }
+  assert.deepEqual(validateJob(generated, file), generated)
+  assert.throws(() =>
+    validateJob({ ...generated, project: 'field-notes-copy' }, file)
+  )
   for (const override of [
     { command: 'test' },
     { family: 'phone' },

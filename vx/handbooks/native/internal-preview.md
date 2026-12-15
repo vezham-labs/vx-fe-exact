@@ -297,11 +297,38 @@ The mini needs Node 24, Xcode, `adb` and `emulator` on its Rex path.
 
 Return to [daily previews](#daily-previews-on-vezham-lab-mini) to connect.
 
+## Verify a generated app in the lab
+
+After [linking the CLI](#connect-the-unpublished-cli), update the
+[mini's runner files](./live-simulators.md#install-the-lab-runner) and
+[start standby](#daily-previews-on-vezham-lab-mini). Use the same paired
+developer shell to run the following from the repository root.
+
+```sh
+VX_GENERATOR_LAB=all pnpm nx run native-go:test-generator --skip-nx-cache --output-style=stream
+```
+
+With no variable, the check stays on the developer Mac. Set
+`VX_GENERATOR_LAB` to `iphone`, `ipad` or `android` to select a single
+mobile check. The `all` option reuses one generated workspace and runs
+each mobile target in that order. Keep standby running across the jobs.
+
+The check generates a nested Field Notes counter in a temporary workspace.
+It runs the registered Nx preview targets and changes only disposable
+copies of the inputs. Two taps must reach 2. A Contract edit must show
+`Edited 2` without losing the count. A shared TypeScript edit must make
+one tap add seven. Restoring the original files must restore the original
+behavior and both source hashes.
+
+Check the `field-notes-*.json` reports under `apps-internals/native-go/dist/lab`.
+Compare each with its corresponding `checked.json` on the mini. Confirm
+the family, kit run, installed digest, job ID, four revisions and shutdown.
+Keep the mobile evidence separate from the macOS launch and loopback tests.
+
 ## Repeat the Todos acceptance check
 
-With standby running, use verification mode on the developer Mac. It accepts
-only Todos. Repeat for `ipad` and `android` in order, waiting for shutdown
-between runs.
+With standby running, use verification mode on the developer Mac.
+Repeat for `ipad` and `android` in order, waiting for shutdown between runs.
 
 ```sh
 VX_LAB_VERIFY=1 pnpm nx run todos-native:preview:iphone

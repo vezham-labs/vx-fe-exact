@@ -103,6 +103,37 @@ try {
     run('run', project + ':preview:macos', '--output-style=static'),
     /Live field-notes 1/
   )
+  // vx-bot/NOTE: Exercise the generated fixture only when a maintainer selects a prepared lab.
+  const selection = process.env.VX_GENERATOR_LAB
+  if (selection) {
+    const families = ['iphone', 'ipad', 'android']
+    assert(selection === 'all' || families.includes(selection))
+    for (const name of [
+      'VX_LAB_ADDRESS',
+      'VX_LAB_PORT',
+      'VX_LAB_TLS',
+      'VX_LAB_KITS',
+      'VX_LAB_BAKER'
+    ]) {
+      if (process.env[name]) env[name] = process.env[name]
+    }
+    const reports = join(home, 'dist/lab')
+    mkdirSync(reports, { recursive: true })
+    symlinkSync(reports, join(shell, 'dist/lab'))
+    for (const family of selection === 'all' ? families : [selection]) {
+      const args = [
+        'run',
+        project + ':preview:' + family,
+        '--output-style=stream'
+      ]
+      execFileSync(process.execPath, [nx, ...args], {
+        env: { ...env, VX_LAB_VERIFY: '1' },
+        cwd: sandbox,
+        stdio: 'inherit',
+        timeout: 960000
+      })
+    }
+  }
   console.log(
     'Verified dry run, nested app, shared rules, registration, all four targets and live macOS launch.'
   )

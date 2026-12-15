@@ -32,9 +32,12 @@ export const probe = async ({
     stream.write(JSON.stringify(op) + '\n')
     return read()
   }
-  const state = async () => {
+  const settle = async () => {
     const clock = await ask({ op: 'clock', data: true })
     assert(clock.settled)
+  }
+  const state = async () => {
+    await settle()
     return (await ask({ op: 'state' })).resources.listData
   }
   const node = async testId =>
@@ -42,6 +45,11 @@ export const probe = async ({
       n => !n.inactive && n.props.testId === testId
     )
   await linked()
+  if (!verify) return monitor({ build, signal, check, stream, control })
+  if (build.project === 'field-notes') {
+    const result = await checkCounter({ node, ask, settle, check, control })
+    return { ...result, pid, project: build.project }
+  }
   const counts = []
   const wait = async (revision, text) => {
     const end = Date.now() + (revision === 1 ? 115000 : 30000)
@@ -68,7 +76,6 @@ export const probe = async ({
         (seen ?? 'unavailable')
     )
   }
-  if (!verify) return monitor({ build, signal, check, stream, control })
   const baseline = await wait(1, '0 items left')
   assert.deepEqual(baseline.items, [])
   const id = (await node('new-todo')).id
@@ -90,6 +97,63 @@ export const probe = async ({
   assert.deepEqual(await wait(4, '0 items left'), baseline)
   check()
   return { pid, counts, retained: true }
+}
+
+// vx-bot/NOTE: The Contract revision retains the live counter. A new data module starts fresh.
+export const checkCounter = async ({ node, ask, settle, check, control }) => {
+  const counts = [],
+    taps = []
+  const value = async () => {
+    await settle()
+    return (await node('value'))?.props.text
+  }
+  const tap = async expected => {
+    const button = await node('add')
+    assert(button, 'Missing generated Add button')
+    await ask({ op: 'tap', id: button.id })
+    const text = await value()
+    assert.equal(text, expected)
+    taps.push(text)
+  }
+  const wait = async (revision, expected) => {
+    const end = Date.now() + (revision === 1 ? 115000 : 30000)
+    let seen
+    while (Date.now() < end) {
+      check()
+      const { paired, confirmed } = await control('/status')
+      if (paired && confirmed === revision) {
+        seen = await value()
+        if (seen === expected) return
+      }
+      await delay(250)
+    }
+    throw new Error(
+      'Missing counter revision ' +
+        revision +
+        ' expected ' +
+        expected +
+        ' saw ' +
+        seen
+    )
+  }
+  const advance = next => control('/advance', { next })
+  await wait(1, '0')
+  counts.push('0')
+  await tap('1')
+  await tap('2')
+  await advance(1)
+  await wait(2, 'Edited 2')
+  counts.push('Edited 2')
+  await advance(2)
+  await wait(3, 'Edited 0')
+  await tap('Edited 7')
+  counts.push(taps.at(-1))
+  await advance(3)
+  await wait(4, '0')
+  counts.push('0')
+  await tap('1')
+  check()
+  return { counts, taps, retained: true }
 }
 
 export const monitor = async ({

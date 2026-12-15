@@ -5,8 +5,9 @@ import { createServer } from 'node:https'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 
+import { showSimulator } from './lab/apple.mjs'
 import { connection, credentials, forward } from './lab/link.mjs'
-import { monitor } from './lab/probe.mjs'
+import { checkCounter, monitor } from './lab/probe.mjs'
 import { pollWithRecovery } from './lab/reader.mjs'
 import { fixture } from './lab/source.mjs'
 import { products } from './previews.mjs'
@@ -145,4 +146,74 @@ test('Apple Home keeps the lab active after the live project disconnects', async
     }
   })
   assert.equal(reachedHome, true)
+})
+
+test('generated counter verification observes both live edits, state retention and restored behavior', async () => {
+  const run = async badIncrement => {
+    let revision = 1,
+      value = 0
+    const text = () =>
+      (revision === 2 || revision === 3 ? 'Edited ' : '') + value
+    return checkCounter({
+      settle: async () => assert(Number.isInteger(value)),
+      check: () => assert(revision >= 1 && revision <= 4),
+      node: async id =>
+        id === 'value' ? { props: { text: text() } } : { id: 7 },
+      ask: async op => {
+        assert.deepEqual(op, { op: 'tap', id: 7 })
+        value += revision === 3 && !badIncrement ? 7 : 1
+      },
+      control: async (path, body) => {
+        if (path === '/status') return { paired: true, confirmed: revision }
+        assert.equal(path, '/advance')
+        assert.equal(body.next, revision)
+        revision++
+        if (revision !== 2) value = 0
+      }
+    })
+  }
+  assert.deepEqual(await run(false), {
+    counts: ['0', 'Edited 2', 'Edited 7', '0'],
+    taps: ['1', '2', 'Edited 7', '1'],
+    retained: true
+  })
+  await assert.rejects(run(true), { code: 'ERR_ASSERTION' })
+})
+
+test('automated checks run headless and interactive previews open the selected simulator', () => {
+  const calls = []
+  const cli = (...args) => calls.push(args)
+  const opts = { cli, mode: 'verify', udid: 'selected-device', automatic: true }
+  showSimulator(opts)
+  assert.deepEqual(calls, [])
+  showSimulator({ ...opts, automatic: false })
+  assert.deepEqual(calls[0], [
+    'open',
+    '-a',
+    'Simulator',
+    '--args',
+    '-CurrentDeviceUDID',
+    opts.udid
+  ])
+  const deviceHub = (...args) => {
+    cli(...args)
+    if (args[1] === '-a') throw new Error('Simulator unavailable')
+  }
+  showSimulator({ ...opts, mode: 'dev', cli: deviceHub })
+  assert.deepEqual(calls[1], calls[0])
+  assert.deepEqual(calls[2], [
+    'open',
+    'devices://device/open?id=selected-device'
+  ])
+  assert.throws(
+    () =>
+      showSimulator({
+        ...opts,
+        mode: 'dev',
+        cli: () => {
+          throw new Error('no GUI')
+        }
+      }),
+    /no GUI/
+  )
 })

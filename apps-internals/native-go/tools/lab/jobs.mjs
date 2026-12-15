@@ -34,13 +34,15 @@ export const pinnedKit = (family, file) => {
   return { family, run: kit.run, digest: kit.digest }
 }
 
+export const canVerify = project =>
+  project === 'todos' || project === 'field-notes'
 export const validateJob = (job, file) => {
   const { family, project, id, mode } = job
   assert.match(id, /^[0-9a-f]{32}$/)
   assert.match(project, /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/)
   assert(
     project.length <= 63 &&
-      (mode === 'dev' || (mode === 'verify' && project === 'todos'))
+      (mode === 'dev' || (mode === 'verify' && canVerify(project)))
   )
   const kit = pinnedKit(family, file)
   assert.deepEqual(
