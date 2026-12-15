@@ -14,8 +14,35 @@ export const isProduct = key =>
   !reserved.has(key)
 export const isProject = key => key === 'inventory' || isProduct(key)
 
-export const previewTarget = () => {
-  const command = 'node ../../apps-internals/native-go/tools/preview.mjs '
+export const folders = {
+  app: 'apps',
+  showcase: 'apps-showcases',
+  suite: 'apps-suites',
+  platform: 'apps-platforms',
+  widget: 'apps-widgets',
+  pod: 'apps-pods',
+  internal: 'apps-internals',
+  vezham: 'apps-vezham'
+}
+const group = segment =>
+  /^[a-z0-9][a-z0-9.-]*$/.test(segment) && !segment.endsWith('.')
+
+export const location = (key, category = 'app', directory = '') => {
+  assert(
+    isProduct(key) && Object.hasOwn(folders, category),
+    'Invalid native product or category'
+  )
+  const parts = directory ? directory.split('/') : []
+  assert(parts.every(group), 'Invalid native project group')
+  return {
+    path: [folders[category], ...parts, key + '-native'].join('/'),
+    offset: '../'.repeat(parts.length + 2)
+  }
+}
+
+export const previewTarget = (offset = '../../') => {
+  const command =
+    'node ' + offset + 'apps-internals/native-go/tools/preview.mjs '
   return {
     executor: 'nx:run-commands',
     cache: false,
@@ -31,7 +58,8 @@ export const previewTarget = () => {
   }
 }
 
-export const register = (pkg, key) => {
+export const register = (pkg, key, category = 'app', directory = '') => {
+  const { offset } = location(key, category, directory)
   assert(
     isProduct(key) && pkg.name === key + '-native' && pkg.private === true,
     'Use a private <product>-native Nx project'
@@ -40,12 +68,12 @@ export const register = (pkg, key) => {
   const nx = (next.nx ??= {})
   const targets = (nx.targets ??= {})
   const scripts = (next.scripts ??= {})
-  const dev = 'node ../../apps-internals/native-go/tools/dev.mjs'
+  const dev = 'node ' + offset + 'apps-internals/native-go/tools/dev.mjs'
   assert(
     !scripts.preview && (!scripts.dev || scripts.dev === dev),
     'Existing project commands conflict with Native Go'
   )
-  const preview = previewTarget()
+  const preview = previewTarget(offset)
   assert(
     !targets.preview || isDeepStrictEqual(targets.preview, preview),
     'Refusing to replace preview target'
@@ -64,13 +92,13 @@ export const register = (pkg, key) => {
 }
 
 // vx-bot/NOTE: Only a project's own Contract, data module and optional @vx/<product> rules are exposed.
-export const fields = (key, source) => {
+export const fields = (key, source, offset = '../../') => {
   assert(isProject(key), 'Invalid preview identifier')
   const app = read(join(source, 'app.json'))
   const paths = read(join(source, 'tsconfig.json')).compilerOptions.paths ?? {}
   const inputs = { contract: 'app.contract', data: 'app.ts' }
   if (!app.typescript?.sources && !Object.keys(paths).length) return inputs
-  const dir = '../../packages/vx/products/' + key + '/src'
+  const dir = offset + 'packages/vx/products/' + key + '/src'
   assert.deepEqual(
     app.typescript?.sources,
     { core: dir },
@@ -84,32 +112,65 @@ export const fields = (key, source) => {
   return { ...inputs, rules: dir + '/index.ts' }
 }
 
+const checkPin = (dir, pin) => {
+  const file = join(dir, 'exact.mjs')
+  assert(
+    realpathSync(file) === file &&
+      readFileSync(file, 'utf8').includes('const commit = "' + pin + '";'),
+    'Exact revision mismatch for ' + dir
+  )
+}
+
+export const registration = (root, pin, key, category, directory) => {
+  const { path, offset } = location(key, category, directory)
+  const dir = resolve(root, path)
+  for (const name of ['package.json', 'app.json', 'tsconfig.json']) {
+    const file = join(dir, name)
+    assert(
+      realpathSync(file) === file,
+      'Linked project files are not supported'
+    )
+  }
+  checkPin(dir, pin)
+  for (const relative of Object.values(fields(key, dir, offset))) {
+    const file = resolve(dir, relative)
+    assert(realpathSync(file) === file, 'Linked inputs are not supported')
+  }
+  return register(read(join(dir, 'package.json')), key, category, directory)
+}
+
 export const discover = (root, pin) => {
-  const apps = resolve(root, 'apps')
-  const entries = []
-  for (const entry of readdirSync(apps, { withFileTypes: true })) {
-    if (!entry.isDirectory() || !entry.name.endsWith('-native')) continue
-    const dir = join(apps, entry.name),
-      file = join(dir, 'package.json')
-    if (!existsSync(file)) continue
-    const pkg = read(file)
-    if (!pkg.nx?.tags?.includes(tag)) continue
-    const key = entry.name.slice(0, -7)
-    assert(
-      realpathSync(file) === file &&
-        isProduct(key) &&
-        pkg.name === entry.name &&
-        pkg.private === true,
-      'Unsafe Native Go project registration'
-    )
-    assert(
-      readFileSync(join(dir, 'exact.mjs'), 'utf8').includes(
-        'const commit = "' + pin + '";'
-      ),
-      'Exact revision mismatch for ' + key
-    )
-    fields(key, dir)
-    entries.push([key, dir])
+  const entries = new Map()
+  const scan = (parent, depth) => {
+    for (const entry of readdirSync(parent, { withFileTypes: true })) {
+      if (!entry.isDirectory() || !group(entry.name)) continue
+      const dir = join(parent, entry.name)
+      const file = join(dir, 'package.json')
+      if (!existsSync(file)) {
+        if (!existsSync(join(dir, 'project.json'))) scan(dir, depth + 1)
+        continue
+      }
+      if (!entry.name.endsWith('-native')) continue
+      assert(realpathSync(file) === file, 'Linked project manifest')
+      const pkg = read(file)
+      if (!pkg.nx?.tags?.includes(tag)) continue
+      const key = entry.name.slice(0, -7)
+      assert(
+        isProduct(key) && pkg.name === entry.name && pkg.private === true,
+        'Unsafe Native Go project registration'
+      )
+      assert(!entries.has(key), 'Duplicate Native Go project ' + key)
+      checkPin(dir, pin)
+      fields(key, dir, '../'.repeat(depth))
+      entries.set(key, dir)
+    }
+  }
+  for (const folder of Object.values(folders)) {
+    const dir = resolve(root, folder)
+    if (existsSync(dir)) {
+      assert(realpathSync(dir) === dir, 'Linked category root')
+      scan(dir, 2)
+    }
   }
   return Object.fromEntries(entries)
 }

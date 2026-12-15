@@ -12,15 +12,21 @@ import {
   writeFileSync
 } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join, resolve } from 'node:path'
+import { dirname, join, relative, resolve, sep } from 'node:path'
 
 import { fields } from './catalog.mjs'
-import { hash, pin, products } from './previews.mjs'
+import { hash, home, pin, products } from './previews.mjs'
 
 const maxInput = 512 * 1024
-const names = project => {
+const productPath = project =>
+  relative(resolve(home, '../..'), products[project])
+export const inputs = project => {
   assert(Object.hasOwn(products, project), 'Unsupported preview project')
-  return fields(project, products[project])
+  return fields(
+    project,
+    products[project],
+    '../'.repeat(productPath(project).split(sep).length)
+  )
 }
 const readInput = (source, path) => {
   const file = resolve(source, path)
@@ -62,14 +68,14 @@ export const watchWorkspace = (input, stop) => {
 }
 
 export const describe = (project, source = products[project]) => {
-  names(project)
+  inputs(project)
   const config = configFiles.map(path => hash(readInput(source, path)))
   return { protocol: 3, project, exact: pin, config }
 }
 
 // vx-bot/NOTE: Only send changed source contents. The trusted worker supplies every path and both config files.
 export const changes = (project, source = products[project], previous = {}) => {
-  const entries = Object.entries(names(project))
+  const entries = Object.entries(inputs(project))
   const files = {},
     digests = {}
   for (const [key, path] of entries) {
@@ -87,9 +93,9 @@ export const workspace = description => {
     description,
     'Native configuration mismatch. Use a matching worker and client.'
   )
-  const allowed = names(project)
+  const allowed = inputs(project)
   const dir = mkdtempSync(join(realpathSync(tmpdir()), 'vx-preview-src-'))
-  const source = join(dir, 'apps', project)
+  const source = join(dir, productPath(project))
   const close = () => rmSync(dir, { recursive: true, force: true })
   try {
     mkdirSync(source, { recursive: true, mode: 0o700 })

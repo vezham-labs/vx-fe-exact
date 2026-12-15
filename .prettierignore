@@ -173,12 +173,12 @@ apps-internals/native-go/app.contract.d.ts
 apps-internals/native-go/exact.mjs
 apps-internals/native-go/AGENTS.md
 apps-internals/native-go/.vscode/tasks.json
-apps*/*-native/.exact/
-apps*/*-native/target/
-apps*/*-native/app.contract.d.ts
-apps*/*-native/exact.mjs
-apps*/*-native/AGENTS.md
-apps*/*-native/.vscode/tasks.json
+apps*/**/*-native/.exact/
+apps*/**/*-native/target/
+apps*/**/*-native/app.contract.d.ts
+apps*/**/*-native/exact.mjs
+apps*/**/*-native/AGENTS.md
+apps*/**/*-native/.vscode/tasks.json
 
 **/routeTree.gen.ts
 **/src/generated/**

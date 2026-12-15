@@ -14,7 +14,6 @@ import { homedir, tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { promisify } from 'node:util'
 
-import { fields } from './catalog.mjs'
 import { listen } from './pairing.mjs'
 import {
   checkReceipt,
@@ -27,6 +26,7 @@ import {
   products,
   stage
 } from './previews.mjs'
+import { inputs } from './sync.mjs'
 import { transport } from './transport.mjs'
 
 const exec = promisify(execFile)
@@ -99,11 +99,7 @@ export const resolveCompiler = () => {
 
 const fingerprint = (project, source) => {
   assert(Object.hasOwn(products, project), 'Unknown preview')
-  const files = [
-    ...Object.values(fields(project, source)),
-    'app.json',
-    'tsconfig.json'
-  ]
+  const files = [...Object.values(inputs(project)), 'app.json', 'tsconfig.json']
   return hash(
     JSON.stringify(
       files.map(name => {

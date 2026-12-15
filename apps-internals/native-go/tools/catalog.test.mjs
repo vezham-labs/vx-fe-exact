@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import {
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   realpathSync,
   rmSync,
   writeFileSync
@@ -10,7 +11,14 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
-import { discover, fields, isProduct, register } from './catalog.mjs'
+import {
+  discover,
+  fields,
+  isProduct,
+  location,
+  register,
+  registration
+} from './catalog.mjs'
 import { bundled, pin, products } from './previews.mjs'
 
 test('a private Nx app can register once without changing the binary or granting arbitrary source access', t => {
@@ -80,4 +88,54 @@ test('a private Nx app can register once without changing the binary or granting
       'crm'
     )
   )
+})
+
+test('nested products use their own rules and cannot shadow another category', t => {
+  const root = mkdtempSync(join(realpathSync(tmpdir()), 'vx-groups-'))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const key = 'field-notes'
+  for (const bad of ['../escape', '/outside', 'a//b', 'ops/..', 'ops;echo']) {
+    assert.throws(() => location(key, 'app', bad))
+  }
+  const options = [key, 'internal', 'ops/mobile']
+  const { path, offset } = location(...options)
+  const dir = join(root, path)
+  assert.equal(path, 'apps-internals/ops/mobile/field-notes-native')
+  const shared = offset + 'packages/vx/products/field-notes/src'
+  const rules = join(dir, shared)
+  mkdirSync(dir, { recursive: true })
+  mkdirSync(rules, { recursive: true })
+  writeFileSync(join(rules, 'index.ts'), '')
+  for (const name of ['app.contract', 'app.ts'])
+    writeFileSync(join(dir, name), '')
+  writeFileSync(join(dir, 'exact.mjs'), 'const commit = "' + pin + '";')
+  writeFileSync(
+    join(dir, 'app.json'),
+    JSON.stringify({ typescript: { sources: { core: shared } } })
+  )
+  const types = {
+    compilerOptions: { paths: { '@vx/field-notes': [shared + '/index.ts'] } }
+  }
+  writeFileSync(join(dir, 'tsconfig.json'), JSON.stringify(types))
+  const file = join(dir, 'package.json')
+  writeFileSync(file, JSON.stringify({ name: key + '-native', private: true }))
+  const next = registration(root, pin, ...options)
+  assert.equal(
+    next.scripts.dev,
+    'node ../../../../apps-internals/native-go/tools/dev.mjs'
+  )
+  assert.equal(
+    next.nx.targets.preview.configurations.ipad.command,
+    'node ../../../../apps-internals/native-go/tools/preview.mjs ipad'
+  )
+  writeFileSync(file, JSON.stringify(next))
+  assert.deepEqual(discover(root, pin), { [key]: dir })
+  assert.throws(() => registration(root, 'bad', ...options), /revision/)
+  const duplicate = join(root, 'apps', key + '-native')
+  mkdirSync(duplicate, { recursive: true })
+  for (const f of ['package.json', 'exact.mjs', 'app.ts', 'app.contract'])
+    writeFileSync(join(duplicate, f), readFileSync(join(dir, f)))
+  writeFileSync(join(duplicate, 'app.json'), '{}')
+  writeFileSync(join(duplicate, 'tsconfig.json'), '{"compilerOptions":{}}')
+  assert.throws(() => discover(root, pin), /Duplicate/)
 })

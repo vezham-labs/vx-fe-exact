@@ -5,6 +5,7 @@ packages:
   - '!packages/vx/styles'
   - 'apps/*'
   - 'apps-*/*'
+  - 'apps*/**/*-native'
 
 catalog:
   '@internationalized/date': 3.12.4
