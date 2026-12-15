@@ -1,0 +1,117 @@
+# Connected Todos reference
+
+Use this design for the [connected milestone](./rollout.md#5-add-a-connected-todo-variant).
+Use the [in-memory Todos app](./exact/README.md#how-todos-works-today) for
+fast checks of edits, remaining counts and Native Go switching. Keep it
+runnable without a server. The connected variant adds durable writes and
+cross-client sync in a dedicated product build.
+
+## What to reuse
+
+| Reference revision                                           | Keep                                                                                                                   | Change for Vezham Native                                                                                                                                                                                       |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `27-vx-fe` at `6a4d578`, `packages/todo-sync/src/index.ts`   | Overlay queued edits on confirmed rows, hide deleted rows, merge only newer versions and resume from a cursor.         | Move the pure rules into [`@vx/todos`](../../../packages/vx/products/todos/src/index.ts). The original module opens IndexedDB and a BroadcastChannel at import time. Keep browser dependencies in the web app. |
+| `27-vx-fe`, `apps/todo` and `apps/todo-e2e`                  | IndexedDB transactions, cross-tab notifications, a single sync writer, offline shell and Playwright failure scenarios. | Use `@vezham/react` and local CSS. Adapt the generated service worker configuration to cache the versioned app shell and exclude API responses. Exercise the production PWA offline.                           |
+| `27-vx-be` at `693463e`, `apps/todo-api`                     | Go mutation handler, atomic record and change feed writes, replay detection, pagination and race tests.                | Keep the Go service in the backend repo. Use SQLite as the local test fixture. Add a versioned API, authentication and workspace boundaries before sharing a service.                                          |
+| `vx-ark` at `2eebd886`, `apps/todo-apple` and `preview/todo` | SwiftUI layout, toolbars, editor continuity, atomic local saves and Swift smoke scenarios.                             | Use Swift as the Apple behavior reference. Express product UI in Contract and share the TypeScript rules with React. Keep native storage and platform controls behind adapters.                                |
+
+The Apple checkout was named `27-vx-apple`. The source, tests, 15 preview
+images and license are recoverable from the pinned Ark revision even after
+the app leaves its default branch. Keep a separate archive before pruning
+history. The Swift app uses test bundle IDs, a loopback URL and its own OS
+minimums. Keep the [Vezham product manifest](../../../apps/todos-native/app.json)
+authoritative for Exact builds.
+
+The Go example listens on loopback and serves one unauthenticated workspace.
+Keep it on disposable test data. Its local origin check cannot establish
+membership. Test the shared service with two workspaces before onboarding
+a second team.
+
+## Separate product rules from runtime access
+
+- **Product team** — Keep title validation, completion, remaining counts,
+  draft versions, optimistic changes and conflict decisions in `@vx/todos`.
+  Inject IDs, timestamps and I/O. Keep numeric fixture IDs local to the
+  in-memory example. Connected records use permanent UUIDs.
+- **Web team** — Open IndexedDB on the client, scope it per account and
+  workspace, coordinate tabs with Web Locks and notify them after commit.
+  Trigger sync on a save, reconnect or foreground transition. Keep manual
+  refresh and show local storage errors separately from a failed upload.
+- **Native team** — Let `app.ts` connect the Contract view to the same rules.
+  Prove the storage adapter can atomically commit confirmed rows, pending
+  edits, conflicts and cursor across restart. Use a platform store if the
+  available Exact storage cannot guarantee this. Resume sync on foreground.
+- **Platform team** — Keep Native Go on synthetic data. Its
+  [catalog](../../../apps-internals/native-go/tools/catalog.mjs) transfers
+  the Contract, `app.ts` and one optional product entry. Its
+  [receipt check](../../../apps-internals/native-go/tools/previews.mjs)
+  requires empty grants. Use a dedicated build for networking, persistence
+  and account tests. Verify a reachable test service from each host. On
+  the mini, loopback points back to the mini itself.
+- **Service team** — Generate client types and methods from the Go service's
+  [OpenAPI contract](./README.md#client-and-service-contracts). Keep platform
+  transport separate. Enforce membership and permissions on every read,
+  write and replay. Scope records, operation receipts and feed cursors to
+  their workspace. Prevent a pending upload from crossing an account switch.
+
+## Sync protocol
+
+1. Persist the edit before reporting a local save. Assign a stable
+   `resource_id` to the task and a new `operation_id` to each intentional
+   change. Keep the original payload and operation ID for retries. Serialize
+   dependent writes per task and allow unrelated tasks to progress.
+2. Send `POST /api/mutations` with `base_version` zero on creation. For
+   updates, check the revision captured when editing began. Preserve queued
+   predecessors when several offline edits depend on one another.
+3. In one server transaction, validate the revision, store the updated row
+   or deletion marker, append the change and record the operation digest
+   and response. Return the original response for an identical replay.
+   The reference returns `422` when the same operation ID carries different
+   data and `409` with the current row for a stale write or deleted task.
+4. On acknowledgement, remove only the acknowledged operation and merge
+   newer versions. Pause a conflicting task and keep the draft available.
+   Offer the server version or an explicit reviewed edit with a fresh
+   operation ID. Create a new resource for a replacement task.
+5. Fetch `GET /api/changes?after=<cursor>` until `more` is false. Commit each
+   page and its cursor together. Retain deletion markers so an offline client
+   cannot restore removed tasks. Bound retries for transport failures and
+   surface permanent validation failures without blocking the whole queue.
+
+### Regression to fix before reuse
+
+Open a title at revision 1. While the editor stays open, receive revision 2
+from another client. Saving the old draft must preserve both versions for
+review. The web reference reads the latest local version in `edit` and the
+Swift store does the same in `save`. Both can label a stale edit as current,
+so the server's revision check alone cannot protect the newer title.
+
+Capture the editor's initial revision and pending operation identity. Compare
+them with current state in the local write transaction. If the underlying task changed,
+retain the draft and surface the conflict before enqueueing. An acknowledgement
+of the same pending edit alone should preserve the draft. Repeat with a
+remote deletion and with a second local tab. Send a still-valid base version
+to the server to cover changes that have yet to arrive locally.
+
+## What the reference checks establish
+
+A Chromium check of the original TypeScript sync module with simulated HTTP
+responses retained the queued edit through reload and retried the identical
+payload after a dropped response. It also reproduced the stale edit. The
+draft opened at revision 1, the client received revision 2, and the queued
+write used base 2 with no conflict. This check isolated the client. The
+Go service and native editor require the integration tests below.
+
+## Acceptance evidence
+
+| Test                   | Passing result                                                                                                                                                                                                                                                                              |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Shared TypeScript      | Web and native agree on blank titles, the 200 Unicode scalar limit, emoji, completion, deletion, pending edits and remaining counts. Cover the different length units used by HTML and Go.                                                                                                  |
+| Go service             | Run `pnpm nx run todo-api:test` in `27-vx-be` with Go 1.25, CGO and a C compiler. Concurrent retries and replay after restart produce one change. Reused IDs with altered data fail. A 101-row feed returns 100 rows then one.                                                              |
+| Production PWA         | Adapt `apps/todo-e2e/src/app.test.ts`. Add offline, reload, restore connectivity, lose the first acknowledgement and retry. Verify one record and one creation event.                                                                                                                       |
+| Cross-client           | Adapt `cross-client.test.ts` and `Tests/Smoke.swift`. Create on web, complete in a running Exact app, observe completion on web, delete there and verify removal after native restart. Require the native step in CI. The original browser test skips it when `TODO_SWIFT_SMOKE` is absent. |
+| Conflict and isolation | Run the stale-editor cases above, interrupt a page commit and retry after restart. A user in another workspace cannot read, change or replay the first workspace's data. Sign-out clears scoped state and prevents queued writes leaking into the next session.                             |
+| Apple continuity       | Open an unsaved editor, resize, rotate and change text size. On Duo cycle Closed → Partially Open → Open → Closed. Keep the same draft and reachable Save action. Save once and confirm the same resource advances once on the second client.                                               |
+
+Record the client and API revisions, target, runtime, test data scope and
+observed result. The Swift verification record covers its own Duo and browser
+checks. Exact needs a separate run on each target.

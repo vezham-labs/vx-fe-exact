@@ -22,6 +22,25 @@ Hardware testing and TestFlight are outside the launch checks.
 | [Ad Hoc delivery](./adhoc.md)                                                                        | The release store passed a read-only check. Host tests used fixtures for package transfer, HTTPS installation and report validation.                                 | Optional after launch for hardware investigations.                         |
 | [Stock Android fixture](./android.md#trusted-switching-fixture)                                      | The Mac adapter and the [v0.1 Android 16 emulator build](./live-simulators.md#native-go-v01-verification) each passed 47 steps and 19 assertions.                    | Repeat all four live Todos revisions after client changes.                 |
 
+## Delivery order after v0.1
+
+The versions below are proposed milestones. The numbered phases group work
+by owner and dependency. The [connected Todos reference](./connected-todos.md)
+maps the web, Go and Swift implementations to this workspace.
+
+| Milestone | Deliverable                                     | Evidence needed to advance                                                                                                |
+| --------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| v0.2      | Align the generators and verify a fresh product | Generate Field Notes in a nested category. Verify its actual Nx previews on Mac, iPhone, iPad and Android, one at a time. |
+| v0.3      | Match the SwiftUI editor in Contract            | Resizing, large text, keyboard input and toolbar changes preserve the draft and accessible actions.                       |
+| v0.4      | Extend the simulator lab to Duo                 | Run the three poses and return to Closed with an open editor. Keep the v0.1 simulator checks green.                       |
+| v0.5      | Deliver connected Todos                         | Web and a dedicated native build pass the [sync acceptance tests](./connected-todos.md#acceptance-evidence) against Go.   |
+| v0.6      | Extract reusable controls and tokens            | A clean consumer renders the catalog and retains platform accessibility.                                                  |
+| v0.7      | Pilot a second SaaS workflow                    | A product team can generate, test and release independently. Confirm which sync and UI patterns recur.                    |
+| v1.0      | Start cohort rollout                            | Publish the compatibility matrix, measure the pilot and rehearse rollback before expanding.                               |
+
+Run the Compose comparison when the Android baseline and representative
+screens are available. Keep stock Exact available throughout the pilot.
+
 ## Implementation phases
 
 The platform team owns the client, CLI and workers. Product teams own
@@ -94,11 +113,49 @@ Confirm expired and reused codes fail, revoked access closes a session and
 simultaneous developers receive only their own edits.
 Verify a required native rebuild runs centrally and leaves web and Mac work usable.
 
-### 4. Extract the shared UI and token packages
+#### First checkpoint for generated apps
 
-The design system team extracts patterns that appear in Todos and the pilot
-product. Start with a form row, primary action, empty state and count. Keep the
-Todo title, count wording and reducer in the product. Add a catalog showing light
+Keep `@vx-cli/apple:app` for standalone SwiftUI apps and `@vx-cli/native:app`
+for Exact. Compare their category and directory handling, app identity,
+deployment settings and generated Nx targets. Keep product data and test
+endpoints out of both generators. Review which SwiftUI adaptations belong
+in the Apple template and test the corresponding behavior in Contract.
+
+Follow the [generator guide](./internal-preview.md#create-a-native-product).
+Use a disposable workspace and run `pnpm nx run native-go:test-generator`.
+Field Notes, Orders and Customers each passed seven steps and three
+assertions on macOS. Field Notes paired, applied one revision and closed
+on loopback for each mobile configuration. The next check is to drive
+the generated counter on each simulator or emulator through
+[the mini](./internal-preview.md#daily-previews-on-vezham-lab-mini). Check
+two increments, a Contract edit and a shared TypeScript edit. Record the
+installed digest and accepted revisions. Reuse the centrally built client.
+
+### 4. Match Apple behavior and extract shared UI
+
+#### Adaptive editor and Duo
+
+Use the [Swift reference](./connected-todos.md#what-to-reuse) to add an
+editor to the local Todos example. Keep editor state above the changing
+layout. Start with the Swift screen's 620-point breakpoint for active and
+completed groups. Stack them in narrow windows and at accessibility text
+sizes. Tune the threshold per screen. Test platform toolbar placement,
+focus, keyboard shortcuts, scrolling and reachable actions.
+
+The [current Apple runner](../../../apps-internals/native-go/tools/lab/apple.mjs)
+selects an iPhone 17 Pro or iPad Pro 11-inch (M5) on runtime 26.3. Add an
+explicit Duo configuration on a compatible runtime, including kit checks,
+Nx configuration and reporting. Verify Closed → Partially Open → Open →
+Closed in Device Hub. Capture the draft and Save action after each change.
+Record any manual transition separately. Repeat with a second client once
+sync is available. Keep minimum OS testing separate from the Swift sample.
+
+#### Shared components after connected Todos
+
+The design system team starts with a form row, primary action, empty state
+and count from the reference screens. Confirm reuse in the pilot before
+publishing a stable component API. Keep the Todo title, count wording and
+reducer in the product. Add a catalog showing light
 and dark mode, large text, loading, errors, disabled controls and keyboard focus.
 Migrate the web OSS aliases independently of native renderer changes.
 
@@ -108,9 +165,20 @@ survive composition. Rehearse switching the web aliases back as a pair.
 
 ### 5. Add a connected Todo variant
 
-The service and product teams implement [the client and service contract](./README.md#client-and-service-contracts).
-Keep the local example for fast tests. Add a connected variant that exercises
-workspace membership, durable IDs, offline changes, deletion and conflict handling.
+Keep the existing in-memory smoke tests. Implement the
+[connected variant](./connected-todos.md) in three steps.
+
+1. **Service team** — Specify the Go API in OpenAPI, generate TypeScript
+   bindings and prove retries, pagination and workspace isolation with test data.
+2. **Product team** — Move queue and merge rules to `@vx/todos`.
+   Fix the [stale editor case](./connected-todos.md#regression-to-fix-before-reuse)
+   before wiring the web and native storage adapters.
+3. **Platform team** — Run the production PWA and a dedicated native build
+   against the same test workspace. Keep Native Go previews on synthetic
+   data. Verify offline restart, lost acknowledgements and cross-client edits.
+
+Keep the first implementation product-local. Extract common sync machinery
+into `packages/vx/core/` only after a second product exercises the same rules.
 
 **Exit when** a change made on web appears on a second device, a retry cannot
 create a duplicate, a stale update cannot silently overwrite another edit,
@@ -138,13 +206,8 @@ Run the platform checks with a release build on representative hardware.
 
 Use [`@vx-cli/native:app`](./internal-preview.md#create-a-native-product)
 for the pilot. Run `pnpm nx run native-go:test-generator` after CLI changes.
-The local generator checks covered a nested Field Notes app, a standard
-Orders app and a Customers app with existing rules. All three ran the
-counter Contract in Native Go on macOS, each passing seven steps and three
-assertions. The generated Field Notes targets paired, applied a revision and
-closed over authenticated loopback for iPhone, iPad and Android. The new
-products still need simulator smoke tests. A real second product also needs
-a dedicated release build.
+The [generated app checks](#first-checkpoint-for-generated-apps) establish
+the starting point. The pilot also needs its own dedicated release build.
 
 **Exit when** another team can generate, test and release a clean project without
 copying Todo fixtures, maintaining a renderer or duplicating business rules.

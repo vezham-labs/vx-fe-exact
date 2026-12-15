@@ -27,6 +27,7 @@ UI packages and Go backend are planned.
 | [Remote iPhone installation](./adhoc.md)                                    | Sign an Ad Hoc IPA and issue a private invitation             |
 | [Stock Android](./android.md)                                               | Build centrally and verify the downloaded APK                 |
 | [Centralized mobile builds](./mobile-builds.md)                             | What stays local, what needs a new binary and how to sign it  |
+| [Connected Todos](./connected-todos.md)                                     | Offline sync rules, service protocol and acceptance tests     |
 | [Rollout](./rollout.md)                                                     | Implementation phases, exit criteria and release checks       |
 
 ## Desktop platform policy
@@ -245,7 +246,9 @@ TypeScript remains the default across React and Exact. Keep product rules portab
 between the browser and Hermes. Inject network and storage adapters at the app
 boundary. Keep service credentials and privileged decisions on the server.
 
-For the proposed connected version of Todos, use this workflow.
+For the proposed connected version of Todos, follow the
+[web, Go and Swift reuse plan](./connected-todos.md) and the
+[delivery milestones](./rollout.md#delivery-order-after-v01).
 
 1. The Go service publishes one versioned OpenAPI document. Generate TypeScript
    request and response types and client methods from it. Keep generated files
