@@ -1,0 +1,111 @@
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import {
+  copyFileSync,
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync
+} from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { stripVTControlCharacters } from 'node:util'
+
+import { checkout, home, json } from './previews.mjs'
+import { toolEnvironment } from './worker.mjs'
+
+const repo = resolve(home, '../..')
+const modules = join(repo, 'node_modules')
+const nx = join(modules, 'nx', json(join(modules, 'nx/package.json')).bin.nx)
+const sandbox = mkdtempSync(join(realpathSync(tmpdir()), 'vx-generator-'))
+try {
+  const shell = join(sandbox, 'apps-internals/native-go')
+  const read = file => readFileSync(file, 'utf8')
+  mkdirSync(join(shell, 'dist'), { recursive: true })
+  for (const file of ['exact.mjs', 'app.json'])
+    copyFileSync(join(home, file), join(shell, file))
+  cpSync(join(home, 'tools'), join(shell, 'tools'), { recursive: true })
+  symlinkSync(join(home, 'dist/macos'), join(shell, 'dist/macos'))
+  symlinkSync(modules, join(sandbox, 'node_modules'))
+  copyFileSync(
+    join(repo, 'tsconfig.base.json'),
+    join(sandbox, 'tsconfig.base.json')
+  )
+  writeFileSync(
+    join(sandbox, 'package.json'),
+    '{"name":"native-test","private":true}'
+  )
+  writeFileSync(join(sandbox, 'nx.json'), '{"analytics":false}')
+  writeFileSync(join(sandbox, 'tsconfig.json'), '{"files":[],"references":[]}')
+  // vx-bot/NOTE: Exercise the real workspace globs with installed tools. The disposable workspace has no dependencies to install.
+  const globs = read(join(repo, 'pnpm-workspace.yaml')).split('\ncatalog:')[0]
+  writeFileSync(
+    join(sandbox, 'pnpm-workspace.yaml'),
+    globs + '\nverifyDepsBeforeRun: false\n'
+  )
+  const env = {
+    ...toolEnvironment(),
+    EXACT: checkout(),
+    EXACT_FEEDBACK: '0',
+    VX_GO_CHECK: '1',
+    NX_DAEMON: 'false',
+    NX_NO_CLOUD: 'true',
+    NX_ISOLATE_PLUGINS: 'false'
+  }
+  const run = (...args) =>
+    stripVTControlCharacters(
+      execFileSync(process.execPath, [nx, ...args], {
+        env,
+        cwd: sandbox,
+        encoding: 'utf8',
+        timeout: 120000
+      })
+    )
+  const project = 'field-notes-native'
+  const args = [
+    project,
+    '--category=internal',
+    '--directory=ops/mobile',
+    '--no-interactive'
+  ]
+  const app = join(sandbox, 'apps-internals/ops/mobile', project)
+  const shared = join(sandbox, 'packages/vx/products/field-notes')
+  run('g', '@vx-cli/native:app', ...args, '--dry-run')
+  assert(!existsSync(app) && !existsSync(shared))
+  run('g', '@vx-cli/native:app', ...args)
+  const file = join(app, 'package.json')
+  const expected = json(file)
+  assert.equal(json(join(app, 'app.json')).app.id, 'app.vezham.field-notes')
+  assert.equal(json(join(shared, 'package.json')).name, '@vx/field-notes')
+  const nxProject = JSON.parse(run('show', 'project', project, '--json'))
+  assert.deepEqual(
+    Object.keys(nxProject.targets.preview.configurations).sort(),
+    ['android', 'ipad', 'iphone', 'macos']
+  )
+  const unregistered = json(file)
+  delete unregistered.scripts.dev
+  delete unregistered.nx.targets.dev
+  delete unregistered.nx.targets.preview
+  unregistered.nx.tags = ['category:internal']
+  writeFileSync(file, JSON.stringify(unregistered))
+  run('g', '@vx-cli/native:register', ...args)
+  assert.deepEqual(json(file), expected)
+  const registered = read(file)
+  run('g', '@vx-cli/native:register', ...args)
+  assert.equal(read(file), registered)
+  run('run', project + ':check-native', '--output-style=static')
+  assert.match(
+    run('run', project + ':preview:macos', '--output-style=static'),
+    /Live field-notes 1/
+  )
+  console.log(
+    'Verified dry run, nested app, shared rules, registration, all four targets and live macOS launch.'
+  )
+} finally {
+  rmSync(sandbox, { recursive: true, force: true })
+}

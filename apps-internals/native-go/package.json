@@ -15,6 +15,7 @@
     "dev": "node tools/dev.mjs",
     "fetch-adhoc": "node tools/release.mjs fetch",
     "lab": "node tools/lab/server.mjs",
+    "link-cli": "node tools/link-cli.mjs",
     "mac": "node tools/run.mjs",
     "register": "node tools/register.mjs",
     "serve-adhoc": "node tools/serve-adhoc.mjs",
@@ -23,6 +24,7 @@
     "test-android": "node ../../vx/tools/native/android.mjs test native-go",
     "test-cli": "node tools/verify-cli.mjs",
     "test-device": "node tools/verify-device.mjs",
+    "test-generator": "node tools/verify-generator.mjs",
     "test-host": "node --test tools/*.test.mjs",
     "test-ios-artifact": "node dist/ios/verify.mjs",
     "test-launchers": "node tools/verify-launchers.mjs",
@@ -156,6 +158,12 @@
         "cache": false
       },
       "test-link": {
+        "cache": false
+      },
+      "link-cli": {
+        "cache": false
+      },
+      "test-generator": {
         "cache": false
       }
     }
