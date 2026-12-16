@@ -16,5 +16,15 @@
     }
   },
   "main": "./src/index.ts",
-  "types": "./src/index.ts"
+  "types": "./src/index.ts",
+  "scripts": {
+    "test-connected-go": "node tools/check-connected-go.mjs"
+  },
+  "nx": {
+    "targets": {
+      "test-connected-go": {
+        "cache": false
+      }
+    }
+  }
 }

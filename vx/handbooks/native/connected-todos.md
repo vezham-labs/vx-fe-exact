@@ -92,6 +92,31 @@ of the same pending edit alone should preserve the draft. Repeat with a
 remote deletion and with a second local tab. Send a still-valid base version
 to the server to cover changes that have yet to arrive locally.
 
+## Repeat the TypeScript and Go check
+
+The in-memory smoke app remains independent. The connected queue lives in
+[`@vx/todos/connected`](../../../packages/vx/products/todos/src/connected.ts).
+With Node 24, the sibling Go checkout at `693463e`, Go 1.25 and SQLite's
+C compiler dependencies available, run these commands from this repository.
+
+```sh
+scratch=$(mktemp -d)
+(cd ../27-vx-be/apps/todo-api && go test -mod=readonly -count=1 -race ./... && go build -mod=readonly -o "$scratch/todo-api" .)
+TODO_API_BIN="$scratch/todo-api" pnpm nx run @vx/todos:test-connected-go --skip-nx-cache
+```
+
+Only supply a trusted local executable. The test starts the service on
+loopback and removes its disposable SQLite database when it exits. It
+serializes the two Node clients' snapshots and restarts the Go server
+to exercise replay. The API does not authenticate these clients.
+
+On 16 December 2026 (IST), the Go race tests and two consecutive client
+runs passed. They verified a single insert after a lost response, rejection
+of modified replays, stale draft recovery, conflict review, deletion and
+convergence after two pages of 100 and 1 entries. IndexedDB, native storage,
+real web and native sessions and server-side isolation still require the
+[acceptance checks](#acceptance-evidence).
+
 ## What the reference checks establish
 
 A Chromium check of the original TypeScript sync module with simulated HTTP
