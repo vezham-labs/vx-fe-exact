@@ -1,0 +1,121 @@
+import type { Answer, Sources, Storage } from './app.contract.d.ts'
+import {
+  type Snapshot,
+  type Transport,
+  checkScope,
+  discardConflict,
+  displayList,
+  localList,
+  queueChange,
+  snapshotKey,
+  syncList
+} from './workspace'
+
+const origin = 'LAB_ORIGIN'
+const database = 'app:/data/shared-reminders.db'
+export const appId = 'app.vezham.reminders.lab'
+export const grants = 'sqlite.open ' + database + '\nnet.fetch ' + origin
+const send: Transport = (path, body) =>
+  fetch(
+    origin + path,
+    body
+      ? {
+          method: 'POST',
+          body: JSON.stringify(body),
+          headers: { 'content-type': 'application/json' }
+        }
+      : {}
+  )
+let tail: Promise<unknown> = Promise.resolve()
+const use = (
+  storage: Storage,
+  list: string,
+  work?: (s: Snapshot) => Snapshot | Promise<Snapshot>
+) => {
+  const scope = { account: 'alice', workspace: 'north', list }
+  const task = tail.then(async () => {
+    const db = await storage.sqlite.open(database)
+    try {
+      const key = snapshotKey(scope)
+      await db.execute(
+        'CREATE TABLE IF NOT EXISTS snapshots (id TEXT PRIMARY KEY, body TEXT NOT NULL)'
+      )
+      const rows = (
+        await db.query('SELECT body FROM snapshots WHERE id=?', [key])
+      ).rows
+      const current = rows.length
+        ? checkScope(scope, JSON.parse(String(rows[0][0])))
+        : localList(scope)
+      const next = work ? await work(current) : current
+      if (next !== current)
+        await db.execute(
+          'INSERT OR REPLACE INTO snapshots(id,body) VALUES(?,?)',
+          [key, JSON.stringify(next)]
+        )
+      return next
+    } finally {
+      await db.close()
+    }
+  })
+  tail = task.catch(() => undefined)
+  return task
+}
+const result = (s: Snapshot) => ({ saved: !!s.pending })
+const sources: Sources = {
+  localList: async ([list], _, storage) => {
+    const current = await use(storage, list)
+    const visible = displayList(current)
+    return {
+      ...visible,
+      sharedWith: current.board.members?.bob ?? 'private',
+      items: visible.items.map(({ id, version, note, day, done, title }) => ({
+        id,
+        version,
+        note,
+        day,
+        done,
+        title
+      }))
+    }
+  },
+  syncList: ([list], _, storage) =>
+    use(storage, list, async s => {
+      try {
+        return await syncList(s.scope, s, send)
+      } catch {
+        return {
+          ...s,
+          message: 'Sync unavailable. Changes remain on this Mac.'
+        }
+      }
+    }).then(result),
+  discardChange: ([list], _, storage) =>
+    use(storage, list, discardConflict).then(result),
+  shareList: ([list, role], _, storage) =>
+    use(storage, list, s => {
+      if (role !== 'viewer' && role !== 'editor' && role !== 'removed')
+        throw Error('Invalid role')
+      return queueChange(
+        s,
+        { type: 'share', member: 'bob', role },
+        crypto.randomUUID()
+      )
+    }).then(result),
+  markDone: ([list, id, version, done], _, storage) =>
+    use(storage, list, s =>
+      queueChange(s, { type: 'done', id, version, done }, crypto.randomUUID())
+    ).then(result),
+  saveNote: ([list, id, version, note], _, storage) =>
+    use(storage, list, s => {
+      const item = s.board.items.find(x => x.id === id)
+      if (!item) return { ...s, message: 'Reminder unavailable.' }
+      const { title, day, time, daily } = item
+      return queueChange(
+        s,
+        { type: 'edit', edit: { id, version, title, note, day, time, daily } },
+        crypto.randomUUID()
+      )
+    }).then(result)
+}
+export const answer: Answer = (name, args, store, storage, native) =>
+  sources[name](args, store, storage, native)

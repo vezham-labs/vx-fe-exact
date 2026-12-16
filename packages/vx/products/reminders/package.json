@@ -8,6 +8,11 @@
       "types": "./src/index.ts",
       "import": "./src/index.ts",
       "default": "./src/index.ts"
+    },
+    "./workspace": {
+      "types": "./src/workspace.ts",
+      "import": "./src/workspace.ts",
+      "default": "./src/workspace.ts"
     }
   },
   "main": "./src/index.ts",

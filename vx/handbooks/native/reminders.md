@@ -1,6 +1,6 @@
 # Shared reminders pilot
 
-The first generated product lives in [apps/reminders-native](../../../apps/reminders-native/).
+The generated pilot lives in [apps/reminders-native](../../../apps/reminders-native/).
 The app ID is `app.vezham.reminders`. The pilot uses local test data and the
 private [Contract controls](../../../packages/vx/native/index.contract). Its
 TypeScript module imports the rules from [@vx/reminders](../../../packages/vx/products/reminders/src/index.ts).
@@ -64,7 +64,8 @@ VX_LAB_VERIFY=1 pnpm nx run reminders-native:preview:duo
 ## Evidence and limits
 
 On 16 December 2026, the Mac Contract suite passed 51 steps and 20
-assertions. Eleven product tests covered date validation, leap days,
+assertions. Sixteen product tests covered scope changes, queued edits,
+date validation, leap days,
 two offsets at the year boundary, overdue semantics, repeat retries,
 stale edits and permission rules. The host suite passed 51 tests.
 TypeScript checks and lint passed. The live preview grants no access
@@ -95,9 +96,70 @@ open (867) and closed (382). The partially open reading was 133.78°
 for a 130° request. After the Contract edit the saved note appeared
 on the list. The dedicated Duo shut down and the other Duo stayed booted.
 
-A preview runs as an owner. Viewer and removal behavior currently have
-unit coverage only. Restarting the preview clears its list. Connected
-workspace sharing, persisted edits, server-side recurrence, deep links,
-notification delivery and a standalone release build need separate
-evidence before rollout. The [connected Todos proof](./connected-todos.md)
-does not establish those results for this product.
+## Connected Mac pilot
+
+Run this separately from the previews above. The [dedicated Mac app](../../../apps/reminders-native/connected/)
+uses the same TypeScript list rules through [@vx/reminders/workspace](../../../packages/vx/products/reminders/src/workspace.ts).
+The [shared test driver](../../../vx/tools/native/connected-mac.mjs) builds
+`app.vezham.reminders.lab` with a separate crate and reuses the existing
+Todos Cargo cache. It verifies the signature, opens an isolated SQLite
+database and grants access to a single short-lived loopback origin.
+
+Use the local `codex/feat-todos-workspaces` branch of `27-vx-be` at
+`436aef2`. Start from the root of `vx-fe-exact` with the same pinned
+Exact checkout as the other Mac checks, Node 24, Go 1.25 and CGO enabled.
+
+```sh
+scratch=$(mktemp -d)
+(cd ../27-vx-be/apps/todo-api && go test -race ./... && go vet ./... && go build -o "$scratch/todo-api" .)
+TODO_API_BIN="$scratch/todo-api" pnpm nx run reminders-native:test-sharing-mac --skip-nx-cache
+```
+
+The harness starts a local service with two disposable identities.
+It creates one list per person and grants an editor access to the team
+list. A local relay sends requests as Alice to the two test lists. It can
+simulate an offline response and hide an acknowledgement after the server
+commits. Bob acts through an independent HTTP client. The app never
+receives the test tokens. The harness closes the service and deletes
+its temporary files after the run.
+
+The test app has the ID `app.vezham.reminders.lab`. Its module manifest
+on 16 December 2026 listed only `app:/data/shared-reminders.db` and the
+test relay on loopback. The bytecode digest matched the module manifest.
+Treat the bundle as a local test artifact. The relay exists only during
+the test.
+
+The pilot uses a whole-list revision and allows one pending change per
+account, workspace and list. A transport outage keeps the pending operation
+in SQLite. A 409 displays both the unsent note and the current list.
+While access remains valid, an explicit discard removes the conflicting draft. A 401 or 403
+clears the active list's local snapshot, including any pending change,
+at the next sync. This is a deliberate test policy. Decide how to
+handle expired sessions and recover unsent changes before production.
+
+### Verification on 16 December 2026
+
+- Go race tests and vet passed. Eight simultaneous retries and a server
+  restart produced one successor on leap day. Separate workspaces could
+  use the same list ID. Access checks ran before replaying a receipt.
+- The owner shared the personal list with an editor, changed access to
+  viewer and stopped sharing. The other client confirmed each change.
+- Opening item `1` from the shared list and from `/lists/team/1` selected
+  the same reminder. A different list also had item `1`. An unknown
+  list and a revoked list showed no item. A navigation request during
+  editing left the pending note intact.
+- An offline note survived relaunch. After the second client changed the
+  item, the conflict and both versions survived another relaunch. The
+  tester could discard the local version explicitly.
+- A lost response followed by a cold retry created a single 29 February
+  2028 reminder. Viewer controls prevented editing. Revocation stopped
+  a queued change and the list stayed empty after a restart.
+
+### Remaining work
+
+The Native Go preview runs as an owner and clears its list on restart.
+The connected Mac test uses fixed synthetic members and manual sync.
+It exercises an in-app route. OS link association, real sign-in,
+background sync, notifications, release bundles and connected mobile
+verification require separate checks. No Apple Reminders data is used.
+The pilot does not establish production readiness for a portfolio rollout.

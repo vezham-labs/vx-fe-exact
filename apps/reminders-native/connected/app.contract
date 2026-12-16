@@ -1,0 +1,155 @@
+shape Item
+  id: string
+  title: string
+  note: string
+  day: string
+  done: bool
+  version: number
+
+shape Snapshot
+  items: Item[]
+  editable: bool
+  role: string
+  revision: number
+  remaining: number
+  message: string
+  pending: bool
+  conflict: bool
+  draft: string
+  sharedWith: string
+
+shape Result
+  saved: bool
+
+routes nav
+  home "/"
+  detail "/lists/:list/:item"
+  notfound
+
+component SharedReminders
+  state selected = "personal"
+  derive current = top(nav)
+  derive isDetail = current.name == "detail" and (current.params.list == "personal" or current.params.list == "team")
+  derive listId = isDetail ? current.params.list : selected
+  state editing = ""
+  state revision = 0
+  state note = ""
+  resource data = localList(listId) as shape Snapshot
+  mutation changed as shape Result queue refreshes data
+  mutation saved as shape Result refreshes data then afterSave
+  derive busy = pending(changed) or pending(saved)
+  derive locked = editing != "" or busy
+  action choose(id: string)
+    if not locked
+      selected = id
+  action openItem(id: string)
+    if not locked
+      nav = open(nav, path("detail", listId, id))
+  action follow(url: string)
+    if not locked
+      nav = open(nav, url)
+  action closeItem
+    if isDetail
+      selected = listId
+    nav = open(nav, "/")
+  action sync
+    if not locked
+      send changed = syncList(listId)
+  action share(role: string)
+    if not locked and data.role == "owner"
+      send changed = shareList(listId, role)
+  action discard
+    if data.conflict and not locked
+      send changed = discardChange(listId)
+  action edit(item: Item)
+    editing = item.id
+    revision = item.version
+    note = item.note
+  action inputNote(value: string)
+    note = value
+  action cancel
+    editing = ""
+    note = ""
+  action save
+    if editing != "" and not busy
+      send saved = saveNote(listId, editing, revision, note)
+  action afterSave
+    if match saved { case some(r) => r.saved, case none => false }
+      editing = ""
+      note = ""
+  action complete(id: string, version: number, done: bool)
+    if not locked and data.editable
+      send changed = markDone(listId, id, version, done)
+  view
+    main width="100%" height="100%" testId="navigation" navigate=follow navigationKey=`${current.id}`
+      for e in stack(nav) key=e.id
+        column navigationKey=`${e.id}` position="absolute" inset=0
+          if e.name == "home"
+            column gap=14 padding=20 height="100%"
+              row align-items="center" gap=8 flex-wrap="wrap"
+                text "Reminders" font="-exact-title2" role="heading" aria-level=1 flex=1
+                button press=choose("personal") disabled=locked testId="personal"
+                  text "Personal"
+                button press=choose("team") disabled=locked testId="team"
+                  text "Shared with me"
+                button press=sync disabled=locked testId="sync" buttonStyle="filled"
+                  text "Sync now"
+              row align-items="center" gap=10
+                text (listId == "personal" ? "Personal" : "Shared with me") font="-exact-headline"
+                text data.role testId="role"
+                text `${data.remaining} left` testId="remaining"
+              if data.role == "owner"
+                row gap=8 align-items="center" flex-wrap="wrap"
+                  text `Bob · ${data.sharedWith}` testId="member"
+                  button press=share("editor") disabled=(locked or data.pending) testId="share"
+                    text "Allow edits"
+                  button press=share("viewer") disabled=(locked or data.pending) testId="viewer"
+                    text "View only"
+                  button press=share("removed") disabled=(locked or data.pending) testId="unshare"
+                    text "Stop sharing"
+              text data.message testId="status" aria-live="polite"
+              if data.conflict
+                column gap=6
+                  text "Your unsent change" font="-exact-headline"
+                  text data.draft testId="conflict"
+                  button press=discard disabled=locked destructive=true testId="discard"
+                    text "Discard my change"
+              if editing != ""
+                column gap=10
+                  textarea input=inputNote value=note rows=4 aria-label="Notes" testId="note"
+                  row gap=10
+                    button press=cancel disabled=busy testId="cancel"
+                      text "Cancel"
+                    button press=save disabled=busy buttonStyle="filled" testId="save"
+                      text "Save on Mac"
+              list flex=1 min-height=0
+                for r in data.items key=r.id
+                  row gap=10 align-items="center"
+                    input type="checkbox" checked=r.done disabled=(locked or not data.editable) change=complete(r.id, r.version) aria-label=r.title testId=`toggle-${r.id}`
+                    column flex=1 gap=4
+                      button press=openItem(r.id) disabled=locked appearance="none" testId=`open-${r.id}`
+                        text r.title testId=`title-${r.id}`
+                      if r.note != ""
+                        text r.note testId=`note-${r.id}` font="-exact-footnote"
+                      if r.day != ""
+                        text r.day
+                    if data.editable
+                      button press=edit(r) disabled=locked testId=`edit-${r.id}`
+                        text "Edit note"
+          else
+            column gap=12 padding=20 overflow-y="auto"
+              row align-items="center" gap=8
+                button press=closeItem testId="close"
+                  text "Back to list"
+                text "Details" font="-exact-headline" flex=1
+                if isDetail
+                  button press=sync disabled=busy testId="sync-detail"
+                    text "Sync now"
+              if isDetail and data.items.filter(item => item.id == e.params.item).length > 0
+                for item in data.items key=item.id
+                  if item.id == e.params.item
+                    text item.title font="-exact-title2" testId="detail-title"
+                    text item.note testId="detail-note"
+                    text item.day
+              else
+                text "Reminder unavailable." testId="missing"

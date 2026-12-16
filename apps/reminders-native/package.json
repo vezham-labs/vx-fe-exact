@@ -9,7 +9,8 @@
     "mac": "./exact.mjs mac --run",
     "test-live-mac": "node ../../apps-internals/native-go/tools/verify-reminders-live.mjs",
     "test-mac": "./exact.mjs test macos",
-    "test-preview-mac": "node ../../apps-internals/native-go/tools/verify-reminders.mjs"
+    "test-preview-mac": "node ../../apps-internals/native-go/tools/verify-reminders.mjs",
+    "test-sharing-mac": "node connected/verify.mjs"
   },
   "dependencies": {
     "@vx/native": "workspace:*"
@@ -58,6 +59,9 @@
         "cache": false
       },
       "test-live-mac": {
+        "cache": false
+      },
+      "test-sharing-mac": {
         "cache": false
       }
     }
