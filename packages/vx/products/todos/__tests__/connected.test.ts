@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   type TodoDraft,
   type TodoRow,
+  type TodoService,
   type TodoSnapshot,
   applyChanges,
   discardRejected,
@@ -12,6 +13,7 @@ import {
   pendingWrites,
   saveDraft,
   settleWrite,
+  syncTodos,
   visibleTodos
 } from '../src/connected'
 
@@ -227,5 +229,141 @@ describe('connected Todo sync', () => {
     ).toThrow(/cursor/)
     expect(() => feed(empty, row, { ...row, version: 0 })).toThrow(/version/)
     expect(empty.rows).toEqual({})
+  })
+})
+
+describe('Todo sync across restarts', () => {
+  const storage = (initial: TodoSnapshot) => {
+    let saved = initial
+    return {
+      read: async () => saved,
+      update: async (transform: (latest: TodoSnapshot) => TodoSnapshot) => {
+        saved = restart(transform(saved))
+      }
+    }
+  }
+  const active = () => true
+  const changes = async (_: typeof scope, after: number) => ({
+    cursor: after,
+    items: [],
+    more: false
+  })
+  it('retains later local edits when the server acknowledges an in-flight creation', async () => {
+    const store = storage(queued(empty, draft))
+    const result = await syncTodos(
+      store,
+      {
+        mutate: async request => {
+          if (request.body.version === 1) {
+            await store.update(latest =>
+              queued(latest, { ...open(latest), done: true }, 11)
+            )
+          }
+          return {
+            status: 200,
+            row: {
+              ...row,
+              version: request.body.version,
+              done: request.body.done
+            }
+          }
+        },
+        changes
+      },
+      scope,
+      active
+    )
+    expect(result).toEqual({ writes: 2, pages: 1, more: false })
+    const state = await store.read()
+    expect(state.queue).toHaveLength(0)
+    expect(visibleTodos(state, scope).remaining).toBe(0)
+  })
+
+  it('rejects a late receipt after sign-out and retries the identical operation on restart', async () => {
+    const initial = queued(empty, draft)
+    const store = storage(initial)
+    let valid = true
+    await expect(
+      syncTodos(
+        store,
+        {
+          mutate: async () => {
+            valid = false
+            return { status: 200, row }
+          },
+          changes
+        },
+        scope,
+        () => valid
+      )
+    ).rejects.toThrow('session')
+    expect(await store.read()).toEqual(initial)
+    const resumed = storage(restart(await store.read()))
+    await syncTodos(
+      resumed,
+      {
+        mutate: async request => {
+          expect(request).toEqual(first(initial))
+          return { status: 200, row }
+        },
+        changes
+      },
+      scope,
+      active
+    )
+    expect((await resumed.read()).queue).toHaveLength(0)
+  })
+
+  it('does not advance the cursor when a page transaction fails', async () => {
+    const store = storage(empty)
+    const service: TodoService = {
+      mutate: async () => {
+        throw Error('unexpected write')
+      },
+      changes: async () => ({ cursor: 1, items: [row], more: true })
+    }
+    await expect(
+      syncTodos(
+        {
+          read: store.read,
+          update: async transform => {
+            transform(await store.read())
+            throw Error('out of space')
+          }
+        },
+        service,
+        scope,
+        active
+      )
+    ).rejects.toThrow('out of space')
+    expect(await store.read()).toEqual(empty)
+    await expect(syncTodos(store, service, scope, active, 1)).resolves.toEqual({
+      writes: 0,
+      pages: 1,
+      more: true
+    })
+    expect((await store.read()).cursor).toEqual(1)
+  })
+
+  it('allows other tasks to sync after a permanent validation failure', async () => {
+    const other = { ...draft, resourceId: uuid(2) }
+    const store = storage(queued(queued(empty, draft), other, 11))
+    const result = await syncTodos(
+      store,
+      {
+        mutate: async request =>
+          request.body.resource_id === id
+            ? { status: 422 }
+            : { status: 200, row: { ...row, resource_id: other.resourceId } },
+        changes
+      },
+      scope,
+      active
+    )
+    expect(result.writes).toBe(2)
+    const state = await store.read()
+    expect(state.blocked[id]).toBe(422)
+    expect(state.queue.map(op => op.resource_id)).toEqual([id])
+    expect(pendingWrites(state, scope)).toEqual([])
   })
 })

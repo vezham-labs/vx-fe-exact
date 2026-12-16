@@ -113,7 +113,22 @@ to exercise replay. The API does not authenticate these clients.
 On 16 December 2026 (IST), the Go race tests and two consecutive client
 runs passed. They verified a single insert after a lost response, rejection
 of modified replays, stale draft recovery, conflict review, deletion and
-convergence after two pages of 100 and 1 entries. IndexedDB, native storage,
+convergence after two pages of 100 and 1 entries.
+
+The shared `syncTodos` loop also passed against the Go reference. It read
+the two pages, lost a creation receipt and retried the same operation
+after a client and server restart. The clients converged at cursor 107.
+All 21 product tests passed, including edits arriving during upload, a
+late receipt after sign-out and a failed page commit.
+
+Run one loop per account and workspace under a single writer lock. Supply
+a session check that becomes false permanently when that session ends.
+Each store update must read the latest state and commit the transform in
+one transaction. The default cycle allows 32 writes and 32 pages. Schedule
+a follow-up when the result has `more` set. A network failure leaves
+unacknowledged entries available for retry with their original IDs.
+
+IndexedDB, native storage,
 real web and native sessions and server-side isolation still require the
 [acceptance checks](#acceptance-evidence).
 

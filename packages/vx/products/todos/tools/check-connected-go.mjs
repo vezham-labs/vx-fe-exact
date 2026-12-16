@@ -16,6 +16,7 @@ import {
   pendingWrites,
   saveDraft,
   settleWrite,
+  syncTodos,
   visibleTodos
 } from '../src/connected.ts'
 
@@ -203,6 +204,53 @@ try {
   assert.deepEqual(visibleTodos(a, scope), visibleTodos(b, scope))
   console.log(
     'PASS 100 + 1 feed across client restart and convergence at cursor 106'
+  )
+
+  let client = emptySnapshot(scope)
+  const store = {
+    read: async () => client,
+    update: async transform => {
+      client = JSON.parse(JSON.stringify(transform(client)))
+    }
+  }
+  let lose = true
+  const service = {
+    changes: async (who, cursor) => {
+      assert.deepEqual(who, scope)
+      return get('changes?after=' + cursor)
+    },
+    mutate: async write => {
+      assert.deepEqual(write.scope, scope)
+      const response = await post(write.body)
+      assert.equal(response.status, 200)
+      if (lose) {
+        lose = false
+        await response.body.cancel()
+        throw Error('Lost acknowledgement')
+      }
+      return { status: 200, row: await response.json() }
+    }
+  }
+  const run = () => syncTodos(store, service, scope, () => true)
+  assert.deepEqual(await run(), { writes: 0, pages: 2, more: false })
+  assert.deepEqual(visibleTodos(client, scope), visibleTodos(a, scope))
+  client = local(
+    client,
+    { ...newDraft(scope, uuid(4000), time), title: 'Resumed task' },
+    4001
+  )
+  const persisted = JSON.stringify(client)
+  await assert.rejects(run(), /Lost acknowledgement/)
+  assert.equal(JSON.stringify(client), persisted)
+  await stop()
+  client = JSON.parse(persisted)
+  await start()
+  assert.deepEqual(await run(), { writes: 1, pages: 1, more: false })
+  assert.equal(client.cursor, 107)
+  a = await pull(a)
+  assert.deepEqual(visibleTodos(a, scope), visibleTodos(client, scope))
+  console.log(
+    'PASS shared sync loop, two pages, lost receipt and retry after restart at cursor 107'
   )
 } finally {
   await stop()

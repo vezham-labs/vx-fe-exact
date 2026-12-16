@@ -309,3 +309,56 @@ export const applyChanges = (
   for (const row of page.items) merge(rows, row)
   return { ...state, rows, cursor: page.cursor }
 }
+
+// vx-bot/NOTE: Store implementations commit each transform atomically against the latest local state.
+export interface TodoStore {
+  read(): Promise<TodoSnapshot>
+  update(transform: (latest: TodoSnapshot) => TodoSnapshot): Promise<void>
+}
+
+export interface TodoService {
+  mutate(request: TodoWrite): Promise<TodoReply>
+  changes(scope: TodoScope, after: number): Promise<ChangePage>
+}
+
+export const syncTodos = async (
+  store: TodoStore,
+  service: TodoService,
+  scope: TodoScope,
+  active: () => boolean,
+  budget = 32
+) => {
+  if (!Number.isSafeInteger(budget) || budget < 1 || budget > 256)
+    throw new Error('Invalid Todo sync budget')
+  const guard = (snapshot: TodoSnapshot) => {
+    if (!active()) throw new Error('Todo session has ended')
+    checkScope(snapshot, scope)
+    return snapshot
+  }
+  let writes = 0
+  let pages = 0
+  for (; writes < budget; writes++) {
+    const current = guard(await store.read())
+    const [write] = pendingWrites(current, scope)
+    if (!write) break
+    const reply = await service.mutate(write)
+    guard(current)
+    await store.update(latest => settleWrite(guard(latest), write, reply))
+  }
+
+  while (pages < budget) {
+    const current = guard(await store.read())
+    const { cursor } = current
+    const page = await service.changes(scope, cursor)
+    guard(current)
+    await store.update(latest =>
+      applyChanges(guard(latest), scope, cursor, page)
+    )
+    pages++
+    if (!page.more) {
+      const final = guard(await store.read())
+      return { writes, pages, more: pendingWrites(final, scope).length > 0 }
+    }
+  }
+  return { writes, pages, more: true }
+}
