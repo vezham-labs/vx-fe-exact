@@ -23,6 +23,30 @@ The lists live in separate sessions. A page refresh or a fresh app launch clears
 Sequential IDs are sufficient for this demo. A synchronized product needs durable IDs,
 storage, retry handling and a policy for conflicting edits.
 
+### Editing and live state
+
+Selecting a task on Apple opens a native rename prompt. It uses a Contract
+`dialog role="alertdialog"` with a single field, Cancel and Save. This
+form works in the original Native Go simulator kit. A multi-field iOS
+sheet needs the ExactDialogs module in the host. Keep the title and task
+identity above the changing list layout. A blank title cannot be saved.
+Renaming a completed task keeps it completed.
+
+On Android the editor replaces the composer until Save or Cancel. The
+stock client did not present the Apple prompt. Other row actions are
+disabled during editing. The existing composer draft returns afterwards.
+
+At 620 points and above, active and completed tasks appear side by side
+when both groups have entries. Accessibility text sizes stack the groups.
+The New todo action focuses the composer and advertises Mod+N.
+
+A live Contract edit can retain the visible resource while recreating the
+TypeScript module. Its first write seeds the list from that snapshot,
+including the next unused ID. Subsequent writes use the current list so
+an older queued snapshot cannot overwrite newer edits. This behavior is
+limited to the demo session. See [connected Todos](../connected-todos.md)
+for durable operations and conflict handling.
+
 ### Verification baseline
 
 The reference run passed the product and React tests, the production web build,

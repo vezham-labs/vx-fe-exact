@@ -18,11 +18,18 @@ const screen = (source, id) => {
   assert(main.startsWith('    main testId="' + id + '" navigationKey='))
   assert.equal(stack, '      for e in stack(nav) key=e.id')
   assert(pane.startsWith('        column navigationKey='))
+  // vx-bot/NOTE: A dialog outside the navigation stack belongs to the component.
+  const start = lines.findIndex(line => /^ {6}[^ ]/.test(line))
+  const dialogs = start < 0 ? [] : lines.splice(start)
   assert(lines.every(line => !line || line.startsWith('          ')))
+  assert(dialogs.every(line => !line || line.startsWith('      ')))
   return (
     declarations +
     '  view\n    column height="100%" width="100%"\n' +
-    lines.map(line => line.slice(4)).join('\n') +
+    lines
+      .map(line => line.slice(4))
+      .concat(dialogs)
+      .join('\n') +
     '\n'
   )
 }

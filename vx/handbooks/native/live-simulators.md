@@ -14,6 +14,28 @@ Use this sequence for the [Native Go launch checks](./rollout.md#native-go-launc
 Collect physical device feedback from beta or public users after launch.
 TestFlight remains deferred.
 
+## Adaptive Todos editor for v0.3
+
+On 16 December 2026 (IST), each simulator accepted four live revisions
+using the central v0.1 binaries. With one completed and one active task,
+the runner checked blank title rejection, renamed the completed task,
+cancelled another edit and removed the active task. Apple returned native
+confirmation events. Android showed both inline actions within the viewport.
+
+| Simulator                        | GitHub run  | Width in points and layout        | Mini report SHA-256                                                |
+| -------------------------------- | ----------- | --------------------------------- | ------------------------------------------------------------------ |
+| iPhone 17 Pro, iOS 26.3          | 49374985877 | 402 stacked                       | `30e01d9ccad964159840942d5837b208d946becfc24d2a8f71c001b68bdf4591` |
+| iPad Pro 11-inch M5, iPadOS 26.3 | 49374985877 | 834 split, 834 stacked, 834 split | `02184a7185496171dab9c60817fd90fcfafd7c92cbc62fb36c9ffc30c5e9a732` |
+| Android 16, API 36               | 49371831262 | 411.43 stacked                    | `fccc5073ef89e115c19cd9c20573ee7b3577dcdab4fab7244740eaaa6e5826aa` |
+
+The iPad kept its draft through accessibility large and restoration of its
+original text size. On macOS, Command-N focused the composer. Save stayed
+on screen with the same unsaved title at widths 390, 619, 620, 880 and 390. Three consecutive runs of the Todos Contract suite each passed
+68 steps and 30 assertions on a disposable macOS client. A separate
+stock preview check passed 47 steps and 19 assertions. The first new task after a live Contract change kept the original
+task and allocated a new ID. These are automated agent checks. Review
+VoiceOver, TalkBack, pointer and toolbar placement separately.
+
 ## Generated product verification for v0.2
 
 On 16 December 2026 (IST), the [generated app check](./internal-preview.md#verify-a-generated-app-in-the-lab)

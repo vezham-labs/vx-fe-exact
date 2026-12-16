@@ -5,30 +5,66 @@ shape Todo
 
 shape TodoList
   items: Todo[]
+  nextId: number
   remaining: number
 
 shape Change
   count: number
+
+shape Page
+  platform: string
+
+shape Viewport
+  width: number
+  accessibilityTextSize: bool
 
 routes nav
   home "/"
 
 component Todos
   state draft = ""
+  state editingId = ""
+  state editingTitle = ""
   resource listData = todos() as shape TodoList
+  resource page = exactPage() as shape Page
+  resource viewport = exactViewport() as shape Viewport
   mutation changed as shape Change queue refreshes listData
+  derive inlineEdit = page.platform == "android" and editingId != ""
   derive left = listData.remaining
+  derive wide = viewport.width >= 620 and not viewport.accessibilityTextSize
+  derive active = listData.items.filter(t => not t.done)
+  derive completed = listData.items.filter(t => t.done)
+  derive split = wide and active.length > 0 and completed.length > 0
 
   action edit(value: string)
     draft = value
   action add
     if draft.trim() != ""
-      send changed = addTodo(draft)
+      send changed = addTodo(listData, draft)
       draft = ""
   action toggle(id: string, done: bool)
-    send changed = setDone(id, done)
+    send changed = setDone(listData, id, done)
   action remove(id: string)
-    send changed = removeTodo(id)
+    if not inlineEdit
+      send changed = removeTodo(listData, id)
+  action newTodo
+    focus("composer")
+  action openEditor(id: string, title: string)
+    editingId = id
+    editingTitle = title
+    if page.platform == "android"
+      focus("rename")
+    else
+      showModal("editor")
+  action cancelEdit
+    editingId = ""
+    editingTitle = ""
+  action updateTitle(value: string)
+    editingTitle = value
+  action save
+    if editingTitle.trim() != ""
+      send changed = renameTodo(listData, editingId, editingTitle)
+      editingId = ""
   action follow(url: string)
     nav = go(nav, url)
 
@@ -37,22 +73,46 @@ component Todos
       for e in stack(nav) key=e.id
         column navigationKey=`${e.id}` navigationScroll="content" position="absolute" inset=0
           header display="flex" align-items="center" padding="8px 16px"
+            button disabled=inlineEdit press=newTodo aria-keyshortcuts="Mod+N" aria-label="New todo" testId="compose"
+              image "symbol:add"
             text "Todos" role="heading" aria-level=1 flex=1
-          list id="content" appearance="auto" listStyle="inset-grouped" flex=1 min-height=0
-            section
-              row gap=8 align-items="center"
-                input value=draft input=edit submit=add placeholder="What needs doing?" aria-label="New todo" testId="new-todo" flex=1 min-width=0
-                button press=add disabled=(draft.trim() == "") buttonStyle="filled" testId="add"
-                  text "Add"
-              footer
-                text `${left} ${left == 1 ? "item" : "items"} left` font-variant-numeric="tabular-nums" role="status" testId="count"
-            section
-              if listData.items.length == 0
-                row
-                  text "Your list is clear. Add a task to get started." color="-exact-secondary-label" testId="empty"
-              for t in listData.items key=t.id
-                row delete=remove(t.id) gap=12 align-items="center" testId=`todo-${t.id}`
-                  input type="checkbox" checked=t.done change=toggle(t.id) aria-label=t.title testId=`toggle-${t.id}`
-                  text t.title flex=1 min-width=0 text-decoration=(t.done ? "line-through" : "none") color=(t.done ? "-exact-secondary-label" : "-exact-label") testId=`title-${t.id}`
-                  button press=remove(t.id) destructive=true aria-label=`Delete ${t.title}` testId=`remove-${t.id}`
-                    text "Delete"
+            text `${left} ${left == 1 ? "item" : "items"} left` font-variant-numeric="tabular-nums" aria-live="polite" testId="count"
+          if inlineEdit
+            column padding="8px 16px" gap=8 testId="editor"
+              input id="rename" value=editingTitle input=updateTitle submit=save aria-label="Edit todo title" placeholder="Title" testId="edit-title"
+              row gap=8 justify-content="flex-end" flex-wrap="wrap"
+                button press=cancelEdit testId="cancel-edit"
+                  text "Cancel"
+                button press=save disabled=(editingTitle.trim() == "") buttonStyle="filled" testId="save-edit"
+                  text "Save"
+          else
+            row gap=8 padding="8px 16px" align-items="center" flex-wrap="wrap"
+              input id="composer" value=draft input=edit submit=add placeholder="What needs doing?" aria-label="New todo" testId="new-todo" flex="1 1 12rem" min-width=0
+              button press=add disabled=(draft.trim() == "") buttonStyle="filled" testId="add"
+                text "Add"
+          row flex=1 min-height=0 align-items="stretch"
+            for pane in (split ? ["content", "finished"] : ["content"]) key=pane
+              list id=pane appearance="auto" listStyle="inset-grouped" flex=1 min-width=0 min-height=0
+                if listData.items.length == 0
+                  section
+                    row
+                      text "Your list is clear. Add a task to get started." color="-exact-secondary-label" testId="empty"
+                for done in [false, true] key=(done ? "complete" : "active")
+                  if (not split or done == (pane == "finished")) and (done ? completed : active).length > 0
+                    section
+                      header
+                        text (done ? "Completed" : "To do") role="heading" aria-level=2 testId=(done ? "completed" : "active")
+                      for t in (done ? completed : active) key=t.id
+                        row delete=remove(t.id) gap=12 align-items="center" testId=`todo-${t.id}`
+                          input type="checkbox" disabled=inlineEdit checked=t.done change=toggle(t.id) aria-label=t.title testId=`toggle-${t.id}`
+                          button disabled=inlineEdit press=openEditor(t.id, t.title) appearance="none" aria-label=`Edit ${t.title}` testId=`edit-${t.id}` flex=1 min-width=0 min-height=44 display="flex" align-items="center" text-align="left"
+                            text t.title flex=1 min-width=0 text-decoration=(t.done ? "line-through" : "none") color=(t.done ? "-exact-secondary-label" : "-exact-label") testId=`title-${t.id}`
+                          button disabled=inlineEdit press=remove(t.id) destructive=true aria-label=`Delete ${t.title}` testId=`remove-${t.id}`
+                            text "Delete"
+      if page.platform != "android"
+        dialog id="editor" testId="editor" role="alertdialog" aria-label="Edit todo"
+          input value=editingTitle input=updateTitle placeholder="Title" aria-label="Title" testId="edit-title"
+          button commandfor="editor" command="close" testId="cancel-edit"
+            text "Cancel"
+          button press=save disabled=(editingTitle.trim() == "") buttonStyle="filled" commandfor="editor" command="close" testId="save-edit"
+            text "Save"

@@ -13,6 +13,23 @@ describe('todo list', () => {
     expect(createList()).toEqual(empty)
   })
 
+  it('renames only the selected task and preserves its completion and identity', () => {
+    const add = { type: 'add', title: 'Read' } as const
+    const pair = updateList(updateList(createList(), add), add)
+    const checked = updateList(pair, { type: 'check', id: '1', done: true })
+    const rename = { type: 'rename', id: '1' } as const
+    expect(updateList(checked, { ...rename, title: '   ' })).toBe(checked)
+
+    const renamed = updateList(checked, { ...rename, title: '  Read more  ' })
+    expect(renamed.items).toEqual([
+      { id: '1', title: 'Read more', done: true },
+      { id: '2', title: 'Read', done: false }
+    ])
+    expect(remaining(renamed)).toBe(1)
+    expect(renamed.nextId).toBe(checked.nextId)
+    expect(checked.items[0].title).toBe('Read')
+  })
+
   it('tracks repeated titles independently and never recycles a deleted ID', () => {
     const add = { type: 'add', title: 'Read' } as const
     const pair = updateList(updateList(createList(), add), add)

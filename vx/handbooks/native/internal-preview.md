@@ -327,6 +327,13 @@ Keep the mobile evidence separate from the macOS launch and loopback tests.
 
 ## Repeat the Todos acceptance check
 
+For the iPad text-size check, set `VX_LAB_TEXT_SIZE=1` on the mini before
+starting standby. While editing a task the probe selects accessibility
+large, confirms the stacked layout and checks the draft. It restores the
+previous simulator setting and verifies the original layout before saving.
+Use a dedicated simulator. If the Mac loses power during the run, check
+`xcrun simctl ui "$UDID" content_size` before reusing that simulator.
+
 With standby running, use verification mode on the developer Mac.
 Repeat for `ipad` and `android` in order, waiting for shutdown between runs.
 
@@ -346,7 +353,7 @@ for the dropped-reply case.
 | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
 | `test-generator`                     | Linked CLI, dry run, nested product, registration, fresh type check and live Mac launch in a temporary workspace |
 | `test-host` and `test-cli`           | Catalog discovery, pairing, session boundaries, credentials and concurrent CLI workers                           |
-| `test-mac` and `test-live`           | Signed Mac client, 96 switching steps and 44 assertions, live edits, failure recovery and reconnection           |
+| `test-mac` and `test-live`           | Bundled Mac switching suite for that binary, live edits, resizing, recovery and reconnection                     |
 | `test-shell` and `test-registration` | Full-window preview, Home, Recents, developer controls and a third unbundled project on the same binary          |
 | `test-stock-mac`                     | Android example Contract on macOS, 47 steps and 19 assertions                                                    |
 | `test-launchers` and `test-link`     | Mobile Nx configurations, job validation and authenticated transfers on loopback                                 |

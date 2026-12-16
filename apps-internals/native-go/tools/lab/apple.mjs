@@ -162,6 +162,15 @@ export const apple = async ({
       control: bridge.control,
       pid,
       android: false,
+      withLargeText:
+        family === 'ipad' && process.env.VX_LAB_TEXT_SIZE === '1'
+          ? task =>
+              checkTextSize(
+                size =>
+                  sim('ui', udid, 'content_size', ...(size ? [size] : [])),
+                task
+              )
+          : undefined,
       check: () => signal?.throwIfAborted(),
       signal,
       verify: mode === 'verify'
@@ -186,4 +195,19 @@ export const apple = async ({
   }
   assert.equal(devices().find(x => x.udid === udid)?.state, 'Shutdown')
   return result
+}
+
+export const checkTextSize = async (size, task) => {
+  const previous = size()
+  assert.match(
+    previous,
+    /^(?:accessibility-)?(?:extra-small|small|medium|(?:extra-){0,3}large)$/
+  )
+  try {
+    size('accessibility-large')
+    await task()
+  } finally {
+    size(previous)
+    assert.equal(size(), previous, 'Failed to restore simulator text size')
+  }
 }

@@ -124,23 +124,21 @@ in the Apple template and test the corresponding behavior in Contract.
 Follow the [generator guide](./internal-preview.md#create-a-native-product).
 Use a disposable workspace and run `pnpm nx run native-go:test-generator`.
 Field Notes, Orders and Customers each passed seven steps and three
-assertions on macOS. Field Notes paired, applied one revision and closed
-on loopback for each mobile configuration. The next check is to drive
-the generated counter on each simulator or emulator through
-[the mini](./internal-preview.md#daily-previews-on-vezham-lab-mini). Check
-two increments, a Contract edit and a shared TypeScript edit. Record the
-installed digest and accepted revisions. Reuse the centrally built client.
+assertions on macOS. On 16 December the generated Field Notes target
+also [passed on the mini](./live-simulators.md#generated-product-verification-for-v02).
+All three mobile targets confirmed two increments, a Contract change,
+a shared TypeScript change and a reset using the central clients.
 
 ### 4. Match Apple behavior and extract shared UI
 
 #### Adaptive editor and Duo
 
-Use the [Swift reference](./connected-todos.md#what-to-reuse) to add an
-editor to the local Todos example. Keep editor state above the changing
-layout. Start with the Swift screen's 620-point breakpoint for active and
-completed groups. Stack them in narrow windows and at accessibility text
-sizes. Tune the threshold per screen. Test platform toolbar placement,
-focus, keyboard shortcuts, scrolling and reachable actions.
+The [adaptive Todos editor](./exact/README.md#editing-and-live-state)
+follows the [Swift reference](./connected-todos.md#what-to-reuse). Review
+the [v0.3 checks](./live-simulators.md#adaptive-todos-editor-for-v03)
+before changing the 620-point threshold. Keep the draft outside the
+changing list layout. Check platform toolbar placement, focus, keyboard
+shortcuts, scrolling and reachable actions.
 
 The [current Apple runner](../../../apps-internals/native-go/tools/lab/apple.mjs)
 selects an iPhone 17 Pro or iPad Pro 11-inch (M5) on runtime 26.3. Add an

@@ -4,6 +4,7 @@ export type TodoList = { items: Todo[]; nextId: number }
 
 export type TodoAction =
   | { type: 'add'; title: string }
+  | { type: 'rename'; id: string; title: string }
   | { type: 'check'; id: string; done: boolean }
   | { type: 'delete'; id: string }
 
@@ -22,6 +23,16 @@ export const updateList = (list: TodoList, action: TodoAction): TodoList => {
 
       const todo = { id: String(nextId), title, done: false }
       return { items: [...items, todo], nextId: nextId + 1 }
+    }
+    case 'rename': {
+      const title = action.title.trim()
+      if (!title) return list
+      return {
+        ...list,
+        items: items.map(todo =>
+          todo.id === action.id ? { ...todo, title } : todo
+        )
+      }
     }
     case 'check':
       return {

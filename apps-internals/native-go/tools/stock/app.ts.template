@@ -24,6 +24,7 @@ const sources: Sources = {
   todos: (...args) => todos.todos(...args),
   addTodo: (...args) => todos.addTodo(...args),
   removeTodo: (...args) => todos.removeTodo(...args),
+  renameTodo: (...args) => todos.renameTodo(...args),
   setDone: (...args) => todos.setDone(...args),
   inventory: (...args) => stock.inventory(...args),
   adjust: (...args) => stock.adjust(...args)

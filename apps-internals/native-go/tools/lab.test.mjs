@@ -5,9 +5,9 @@ import { createServer } from 'node:https'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 
-import { showSimulator } from './lab/apple.mjs'
+import { checkTextSize, showSimulator } from './lab/apple.mjs'
 import { connection, credentials, forward } from './lab/link.mjs'
-import { checkCounter, monitor } from './lab/probe.mjs'
+import { checkAndroidAction, checkCounter, monitor } from './lab/probe.mjs'
 import { pollWithRecovery } from './lab/reader.mjs'
 import { fixture } from './lab/source.mjs'
 import { products } from './previews.mjs'
@@ -216,4 +216,42 @@ test('automated checks run headless and interactive previews open the selected s
       }),
     /no GUI/
   )
+})
+
+test('the iPad check restores text size on failure and rejects unrecognized settings', async () => {
+  let value = 'extra-extra-large'
+  const size = setting => {
+    if (setting) value = setting
+    return value
+  }
+  await assert.rejects(
+    checkTextSize(size, () => {
+      assert.equal(value, 'accessibility-large')
+      throw new Error('interrupted')
+    }),
+    /interrupted/
+  )
+  assert.equal(value, 'extra-extra-large')
+  value = 'unsupported'
+  await assert.rejects(
+    checkTextSize(size, () => assert.fail('unexpected preview'))
+  )
+  assert.equal(value, 'unsupported')
+})
+
+test('Android inline actions must be visible and within the viewport', () => {
+  const viewport = { w: 400, h: 850 }
+  const action = { id: 17, x: 300, y: 426, w: 92, h: 48 }
+  const check = row => checkAndroidAction({ nodes: [row], viewport }, 17)
+  check(action)
+  for (const invalid of [
+    { id: 19 },
+    { enabled: false },
+    { visible: false },
+    { x: 318 },
+    { h: 0 },
+    { y: 837 }
+  ]) {
+    assert.throws(() => check({ ...action, ...invalid }))
+  }
 })

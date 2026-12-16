@@ -10,6 +10,7 @@ export const probe = async ({
   control,
   pid,
   android,
+  withLargeText,
   check,
   verify
 }) => {
@@ -89,6 +90,15 @@ export const probe = async ({
   await control('/advance', { next: 1 })
   assert.deepEqual(await wait(2, '0 items pending'), done)
   assert.equal((await node('title-1')).props.text, title)
+  const editor = await checkEditor({
+    node,
+    ask,
+    settle,
+    state,
+    done,
+    android,
+    withLargeText
+  })
   await ask({ op: 'tap', id: (await node('remove-1')).id })
   assert.deepEqual((await state()).items, [])
   await control('/advance', { next: 2 })
@@ -96,7 +106,7 @@ export const probe = async ({
   await control('/advance', { next: 3 })
   assert.deepEqual(await wait(4, '0 items left'), baseline)
   check()
-  return { pid, counts, retained: true }
+  return { pid, counts, retained: true, editor }
 }
 
 // vx-bot/NOTE: The Contract revision retains the live counter. A new data module starts fresh.
@@ -217,4 +227,99 @@ export const monitor = async ({
       process.off(signal, stop)
   }
   return
+}
+
+const checkEditor = async ({
+  node,
+  ask,
+  settle,
+  state,
+  done,
+  android,
+  withLargeText
+}) => {
+  const active = async testId => {
+    const item = await node(testId)
+    assert(item, 'Missing active ' + testId)
+    return item
+  }
+  const tap = async testId => {
+    const id = (await active(testId)).id
+    const reply = await ask({ op: 'tap', id })
+    if (!android && (testId === 'save-edit' || testId === 'cancel-edit')) {
+      assert.equal(reply.tapped, id)
+      assert.equal(reply.delivery, 'host-activation')
+      assert.equal(reply.native, 'confirmation')
+    }
+    await ask({ op: 'clock', settle: true })
+  }
+  const type = async (testId, data) =>
+    ask({ op: 'type', id: (await active(testId)).id, ...data })
+  const draft = 'Review after resizing'
+  await type('new-todo', { text: 'Keep active' })
+  await type('new-todo', { key: 'Enter' })
+  assert.equal((await state()).remaining, 1)
+  await tap('edit-1')
+  await type('edit-title', { text: '   ' })
+  await type('edit-title', { key: 'Enter' })
+  assert.equal((await active('save-edit')).props.disabled, true)
+  await type('edit-title', { text: draft })
+  const sample = async expected => {
+    for (let i = 0; i < 40; i++) {
+      await settle()
+      const { resources, derives } = await ask({ op: 'state' })
+      const { width, accessibilityTextSize } = resources.viewport
+      assert(width > 0 && typeof accessibilityTextSize === 'boolean')
+      if (expected !== undefined && expected !== accessibilityTextSize) {
+        await delay(150)
+        continue
+      }
+      assert.equal(derives.split, width >= 620 && !accessibilityTextSize)
+      assert.equal((await active('edit-title')).props.value, draft)
+      const save = await active('save-edit')
+      assert(!save.props.disabled)
+      // vx-bot/NOTE: UIKit owns alert actions outside the app layout. Check the native activation reply instead.
+      if (android) {
+        const layout = await ask({ op: 'layout' })
+        checkAndroidAction(layout, save.id)
+        checkAndroidAction(layout, (await active('cancel-edit')).id)
+      }
+      return { width, accessibilityTextSize, split: derives.split }
+    }
+    throw new Error('Text size did not change in the preview')
+  }
+  const layouts = [await sample()]
+  if (withLargeText) {
+    await withLargeText(async () => layouts.push(await sample(true)))
+    layouts.push(await sample(layouts[0].accessibilityTextSize))
+  }
+  await tap('save-edit')
+  const saved = await state()
+  assert.deepEqual(saved.items[0], { ...done.items[0], title: draft })
+  assert.equal(saved.remaining, 1)
+  await tap('edit-2')
+  await type('edit-title', { text: 'Discard this' })
+  await tap('cancel-edit')
+  assert.deepEqual(await state(), saved)
+  await tap('remove-2')
+  assert.equal((await state()).remaining, 0)
+  return {
+    action: android ? 'layout' : 'native-confirmation',
+    blankRejected: true,
+    saved: true,
+    cancelled: true,
+    layouts
+  }
+}
+
+export const checkAndroidAction = ({ nodes, viewport }, id) => {
+  const row = nodes.find(item => item.id === id)
+  assert(
+    row && row.visible !== false && row.enabled !== false,
+    'Missing active inline action ' + id
+  )
+  const { x, y, w, h } = row
+  assert(w > 0 && h > 0)
+  assert(x >= 0 && x + w <= viewport.w, 'Inline action exceeds width')
+  assert(y >= 0 && y + h <= viewport.h, 'Inline action exceeds height')
 }

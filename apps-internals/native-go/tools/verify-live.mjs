@@ -171,12 +171,16 @@ try {
     const { id } = await activeNode('new-todo')
     await ask({ op: 'type', id, text: title })
     await ask({ op: 'type', id, key: 'Enter' })
-    assert.equal((await state()).resources.listData.items[0].title, title)
+    assert.equal((await state()).resources.listData.items.at(-1).title, title)
   }
   assert.equal((await next()).pid, child.pid)
   await pair('todos')
   await wait('todos', 'Live 1')
   assert.equal(await count(), '0 items left')
+  const composer = (await activeNode('new-todo')).id
+  const toolbar = (await activeNode('compose')).id
+  await ask({ op: 'type', id: toolbar, key: 'Meta+n' })
+  assert.equal((await state()).focus.editor, composer)
   await add('Keep through save')
   await ask({ op: 'tap', id: (await activeNode('toggle-1')).id })
   const checked = (await state()).resources.listData
@@ -195,7 +199,54 @@ try {
   change('app.contract', '} left', '} remaining')
   await wait('todos', 'Live 3')
   await checkRetained('0 items remaining')
-  await ask({ op: 'tap', id: (await activeNode('remove-1')).id })
+  // vx-bot/NOTE: The editor must outlive the list layout that opened it.
+  await add('Still active')
+  assert.deepEqual((await state()).resources.listData.items, [
+    ...checked.items,
+    { id: '2', title: 'Still active', done: false }
+  ])
+  const tap = async testId =>
+    ask({ op: 'tap', id: (await activeNode(testId)).id })
+  await tap('edit-1')
+  const draft = 'Save after resizing'
+  await ask({
+    op: 'type',
+    id: (await activeNode('edit-title')).id,
+    text: draft
+  })
+  const resizes = []
+  for (const width of [390, 619, 620, 880, 390]) {
+    await ask({ op: 'tap', resize: [width, 660] })
+    const current = await state()
+    assert.equal(current.resources.viewport.width, width)
+    const split = width >= 620
+    assert.equal(current.derives.split, split)
+    assert.equal((await activeNode('edit-title')).props.value, draft)
+    const { nodes } = await ask({ op: 'tree' })
+    const layout = await ask({ op: 'layout' })
+    const box = testId => {
+      const id = nodes.find(n => n.props.testId === testId)?.id
+      const frame = layout.nodes.find(n => n.id === id)
+      assert(frame && frame.w > 0 && frame.h > 0, 'No frame for ' + testId)
+      return frame
+    }
+    const active = box('todo-2')
+    const done = box('todo-1')
+    if (split) assert(active.x + active.w <= done.x)
+    else assert(active.y + active.h <= done.y)
+    const save = box('save-edit')
+    assert(save.x >= 0 && save.x + save.w <= layout.viewport.w)
+    assert(save.y >= 0 && save.y + save.h <= layout.viewport.h)
+    resizes.push({ width, split })
+  }
+  await tap('save-edit')
+  const saved = (await state()).resources.listData
+  assert.deepEqual(saved.items[0], { ...checked.items[0], title: draft })
+  assert.equal(saved.items[1].title, 'Still active')
+  assert.equal(saved.remaining, 1)
+  await tap('remove-2')
+  await state()
+  await tap('remove-1')
   assert.equal((await state()).resources.listData.items.length, 0)
   offline = true
   await wait('todos', 'Reconnecting')
@@ -318,6 +369,7 @@ try {
     binarySHA256: digest,
     pid: child.pid,
     events: log,
+    resizes,
     transfers,
     reconnects,
     passedAt: new Date().toISOString()

@@ -223,6 +223,25 @@ const route = async (req, res) => {
         assert.deepEqual(report.counts, ['0', 'Edited 2', 'Edited 7', '0'])
         assert.deepEqual(report.taps, ['1', '2', 'Edited 7', '1'])
       } else {
+        assert(
+          report.editor?.saved === true &&
+            report.editor.cancelled === true &&
+            report.editor.blankRejected === true
+        )
+        assert.equal(
+          report.editor.action,
+          android ? 'layout' : 'native-confirmation'
+        )
+        assert(report.editor.layouts.length > 0)
+        for (const { width, accessibilityTextSize, split } of report.editor
+          .layouts) {
+          assert(
+            Number.isFinite(width) &&
+              width > 0 &&
+              typeof accessibilityTextSize === 'boolean'
+          )
+          assert.equal(split, width >= 620 && !accessibilityTextSize)
+        }
         assert.deepEqual(report.counts, [
           '0 items left',
           '0 items pending',
