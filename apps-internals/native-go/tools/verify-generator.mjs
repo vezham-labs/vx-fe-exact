@@ -134,8 +134,33 @@ try {
       })
     }
   }
+  // vx-bot/NOTE: Simulate edits made after scaffolding in the disposable workspace.
+  const view = join(app, 'app.contract')
+  const rules = join(shared, 'src/index.ts')
+  writeFileSync(view, read(view) + '\n// Product-owned view\n')
+  writeFileSync(rules, read(rules) + '\nexport const teamLabel = "Research"\n')
+  const owned = [
+    file,
+    view,
+    rules,
+    join(app, 'app.ts'),
+    join(app, 'app.json'),
+    join(shared, 'package.json')
+  ]
+  const snapshot = () => owned.map(read)
+  const state = snapshot()
+  assert.throws(
+    () => run('g', '@vx-cli/native:app', ...args),
+    error =>
+      stripVTControlCharacters(
+        String(error.stdout) + String(error.stderr)
+      ).includes('Native app already exists')
+  )
+  assert.deepEqual(snapshot(), state)
+  run('g', '@vx-cli/native:register', ...args)
+  assert.deepEqual(snapshot(), state)
   console.log(
-    'Verified dry run, nested app, shared rules, registration, all five targets and live macOS launch.'
+    'Verified dry run, nested app, shared rules, registration, all five targets, live macOS launch and preservation of product-owned edits.'
   )
 } finally {
   rmSync(sandbox, { recursive: true, force: true })

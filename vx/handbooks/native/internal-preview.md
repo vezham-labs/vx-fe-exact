@@ -399,6 +399,12 @@ copies of the inputs. Two taps must reach 2. A Contract edit must show
 one tap add seven. Restoring the original files must restore the original
 behavior and both source hashes.
 
+The final local check edits the generated Contract and shared TypeScript
+in the disposable project. A second `@vx-cli/native:app` must refuse to
+overwrite that project. Running `@vx-cli/native:register` again must preserve
+the view, adapter, product rules, app ID and both package manifests
+byte for byte. This check passed on 16 December 2026.
+
 Check the `field-notes-*.json` reports under `apps-internals/native-go/dist/lab`.
 Compare each with its corresponding `checked.json` on the mini. Confirm
 the family, kit run, installed digest, job ID, four revisions and shutdown.
