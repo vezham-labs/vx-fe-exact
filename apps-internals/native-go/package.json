@@ -145,6 +145,9 @@
           },
           "android": {
             "command": "node ../../apps-internals/native-go/tools/preview.mjs android"
+          },
+          "duo": {
+            "command": "node ../../apps-internals/native-go/tools/preview.mjs duo"
           }
         }
       },

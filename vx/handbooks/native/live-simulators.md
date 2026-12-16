@@ -14,6 +14,36 @@ Use this sequence for the [Native Go launch checks](./rollout.md#native-go-launc
 Collect physical device feedback from beta or public users after launch.
 TestFlight remains deferred.
 
+## Duo continuity for v0.4
+
+On 16 December 2026 (IST), the dedicated iPhone Duo simulator on iOS
+27.3 used Apple kit `49374985877` without a new mobile build. The
+[opt-in test](./internal-preview.md#optional-duo-preview) kept a single
+unsaved rename open throughout the sequence. Each reading came from the
+app's ready scene. The driver requested 130° for the partially open pose.
+
+| Display | Measured angle | Posture    | Segments | Width  | Layout  |
+| ------- | -------------- | ---------- | -------- | ------ | ------- |
+| Cover   | 0°             | Continuous | 1        | 382 pt | Stacked |
+| Inner   | 133.79°        | Folded     | 2        | 867 pt | Split   |
+| Inner   | 180°           | Continuous | 1        | 867 pt | Split   |
+| Cover   | 0°             | Continuous | 1        | 382 pt | Stacked |
+
+The title stayed intact and Save was enabled at every step. The final
+native confirmation renamed the completed task. Cancel preserved a second
+task. All four live revisions passed, the installed digest stayed pinned
+and the simulator shut down. The mini's report SHA-256 was
+`be19ab73849af2ea55fa35dd8c556c0bf877bea02941b210cc434946301fd558`.
+This verifies the local editor. The connected workflow will also need to
+check that one save produces exactly one change on the second client.
+
+The separate Field Notes check generated a fresh nested app and verified
+idempotent registration, all five Nx targets and live macOS launch. On
+Duo it kept the value 2 across the Contract edit, counted by seven after
+the TypeScript change and restored the original increment. All four
+revisions passed. The mini's report SHA-256 was
+`7b1e7ff68546cda0d1e998b25c5e71ccfa3f0c62b6313f7618b7c06b60cd0a60`.
+
 ## Adaptive Todos editor for v0.3
 
 On 16 December 2026 (IST), each simulator accepted four live revisions

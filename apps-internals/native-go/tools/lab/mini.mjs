@@ -14,12 +14,13 @@ import { join } from 'node:path'
 
 import { android } from './android.mjs'
 import { apple } from './apple.mjs'
-import { validateJob } from './jobs.mjs'
+import { isFamily, validateJob } from './jobs.mjs'
 import { connection } from './link.mjs'
 
 process.umask(0o077)
 const [family, run, digest, address, port, id, project] = process.argv.slice(2)
-assert(['iphone', 'ipad', 'android'].includes(family))
+assert(isFamily(family))
+assert(family !== 'duo' || id, 'Duo requires a pinned Nx preview job')
 assert.match(run, /^[0-9]+$/)
 assert.match(digest, /^[0-9a-f]{64}$/)
 assert(isIPv4(address) && Number(port) > 1023 && Number(port) <= 65535)

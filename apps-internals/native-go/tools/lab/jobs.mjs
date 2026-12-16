@@ -2,7 +2,27 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { isIPv4 } from 'node:net'
 
-export const isFamily = value => ['iphone', 'ipad', 'android'].includes(value)
+const standardFamilies = Object.freeze(['iphone', 'ipad', 'android'])
+export const labFamilies = Object.freeze([...standardFamilies, 'duo'])
+export const isFamily = value => labFamilies.includes(value)
+export const generatorFamilies = selection => {
+  if (selection === 'all') return standardFamilies
+  assert(isFamily(selection), 'Choose iphone, ipad, android, duo or all')
+  return [selection]
+}
+
+export const duo = Object.freeze({
+  model: 'iPhone Duo',
+  runtime: 'com.apple.CoreSimulator.SimRuntime.iOS-27-3',
+  deviceType: 'com.apple.CoreSimulator.SimDeviceType.iPhone-Duo'
+})
+export const checkDuoReport = ({ model, runtime, deviceType }) =>
+  assert.deepEqual(
+    { model, runtime, deviceType },
+    duo,
+    'Unexpected Duo simulator'
+  )
+
 export const labEndpoint = (address, rawPort = '48781') => {
   assert(
     isIPv4(address) &&

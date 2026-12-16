@@ -8,7 +8,7 @@ import { join, resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 
 import { identity, trust } from './lab/identity.mjs'
-import { validateJob } from './lab/jobs.mjs'
+import { labFamilies, validateJob } from './lab/jobs.mjs'
 import { connection } from './lab/link.mjs'
 import { reader } from './lab/reader.mjs'
 import { home, host, pin } from './previews.mjs'
@@ -24,7 +24,7 @@ try {
   const miniCert = identity(mini)
   trust(tls, miniCert)
   trust(mini, serverCert)
-  for (const family of ['iphone', 'ipad', 'android']) {
+  for (const family of labFamilies) {
     const project = family === 'ipad' ? 'inventory' : 'todos'
     const kit = { run: '91', digest: 'a'.repeat(64) }
     writeFileSync(kits, JSON.stringify({ [family]: kit }))

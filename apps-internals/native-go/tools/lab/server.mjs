@@ -14,7 +14,14 @@ import { join } from 'node:path'
 import { checkout, home, host, pin, products } from '../previews.mjs'
 import { privateAddress } from '../transport.mjs'
 import { startWorker, toolEnvironment } from '../worker.mjs'
-import { canVerify, labEndpoint, pinnedKit } from './jobs.mjs'
+import { checkFolds } from './duo.mjs'
+import {
+  canVerify,
+  checkDuoReport,
+  isFamily,
+  labEndpoint,
+  pinnedKit
+} from './jobs.mjs'
 import { credentials, forward, ops, readBody } from './link.mjs'
 import { fixture } from './source.mjs'
 
@@ -26,7 +33,8 @@ const [
   run = process.env.VX_LAB_RUN,
   digest = process.env.VX_LAB_DIGEST
 ] = process.argv.slice(2)
-assert(['iphone', 'ipad', 'android'].includes(family))
+assert(isFamily(family))
+assert(family !== 'duo' || automatic, 'Duo requires a pinned Nx preview job')
 const kit = automatic
   ? pinnedKit(family, process.env.VX_LAB_KITS)
   : { family, run, digest }
@@ -216,6 +224,7 @@ const route = async (req, res) => {
       )
       const report = JSON.parse(raw)
       assert.equal(report.family, family)
+      if (family === 'duo') checkDuoReport(report)
       assert.equal(report.installedSHA256, kit.digest)
       assert.equal(report.run, kit.run)
       if (project === 'field-notes') {
@@ -232,6 +241,7 @@ const route = async (req, res) => {
           report.editor.action,
           android ? 'layout' : 'native-confirmation'
         )
+        if (family === 'duo') checkFolds(report.editor.poses)
         assert(report.editor.layouts.length > 0)
         for (const { width, accessibilityTextSize, split } of report.editor
           .layouts) {

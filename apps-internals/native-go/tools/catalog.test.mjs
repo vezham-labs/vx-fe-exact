@@ -38,7 +38,8 @@ test('a private Nx app can register once without changing the binary or granting
       'macos',
       'iphone',
       'ipad',
-      'android'
+      'android',
+      'duo'
     ])
     assert.equal(next.nx.targets.preview.cache, false)
     writeFileSync(

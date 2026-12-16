@@ -4,11 +4,12 @@ import { once } from 'node:events'
 import { realpathSync } from 'node:fs'
 import { join } from 'node:path'
 
+import { isFamily } from './lab/jobs.mjs'
 import { home, products } from './previews.mjs'
 import { clientFor, startWorker, toolEnvironment } from './worker.mjs'
 
 const [family] = process.argv.slice(2)
-assert(['macos', 'iphone', 'ipad', 'android'].includes(family))
+assert(family === 'macos' || isFamily(family))
 const project = Object.keys(products).find(
   key => realpathSync(products[key]) === realpathSync(process.cwd())
 )

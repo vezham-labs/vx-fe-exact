@@ -7,6 +7,7 @@ import { connect } from 'node:net'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 
+import { duo } from './jobs.mjs'
 import { forward, ops } from './link.mjs'
 import { probe } from './probe.mjs'
 import { stageTicket } from './ticket.mjs'
@@ -51,6 +52,36 @@ export const showSimulator = ({ cli, mode, udid, automatic }) => {
   }
 }
 
+const profiles = {
+  iphone: {
+    model: 'iPhone 17 Pro',
+    runtime: 'com.apple.CoreSimulator.SimRuntime.iOS-26-3'
+  },
+  ipad: {
+    model: 'iPad Pro 11-inch (M5)',
+    runtime: 'com.apple.CoreSimulator.SimRuntime.iOS-26-3'
+  },
+  duo
+}
+
+export const selectAppleDevice = (family, list) => {
+  assert(Object.hasOwn(profiles, family), 'Unknown Apple simulator target')
+  const { model, runtime, deviceType } = profiles[family]
+  const matches = list.filter(
+    x =>
+      x.isAvailable &&
+      x.name === model &&
+      x.r === runtime &&
+      (!deviceType || x.deviceTypeIdentifier === deviceType)
+  )
+  assert.equal(
+    matches.length,
+    1,
+    'Expected one available ' + model + ' on ' + runtime
+  )
+  return matches[0]
+}
+
 export const apple = async ({
   build,
   mode,
@@ -61,18 +92,18 @@ export const apple = async ({
   bundle
 }) => {
   const { family, digest } = build
-  const model = family === 'iphone' ? 'iPhone 17 Pro' : 'iPad Pro 11-inch (M5)'
   const sim = (...args) => cli('xcrun', 'simctl', ...args)
   const devices = () =>
     Object.entries(
       JSON.parse(sim('list', 'devices', 'available', '--json')).devices
     ).flatMap(([r, items]) => items.map(x => ({ ...x, r })))
   const list = devices()
-  const matches = list.filter(
-    x => x.name === model && x.r.endsWith('.iOS-26-3') && x.isAvailable
-  )
-  assert.equal(matches.length, 1)
-  const [{ udid, r: runtime }] = matches
+  const {
+    udid,
+    name: model,
+    r: runtime,
+    deviceTypeIdentifier: deviceType
+  } = selectAppleDevice(family, list)
   assert(!list.some(x => x.state !== 'Shutdown'))
   const scratch = mkdtempSync('/tmp/vx-live-')
   const socket = join(scratch, 'agent.sock')
@@ -162,6 +193,19 @@ export const apple = async ({
       control: bridge.control,
       pid,
       android: false,
+      withFolds:
+        family === 'duo' && mode === 'verify' && build.project === 'todos'
+          ? async ({ ask, sample }) => {
+              const { hinge, verifyFolds } = await import('./duo.mjs')
+              const fold = hinge({ cli, sim, hash, scratch, udid })
+              return verifyFolds({
+                fold,
+                ask,
+                sample,
+                check: () => signal?.throwIfAborted()
+              })
+            }
+          : undefined,
       withLargeText:
         family === 'ipad' && process.env.VX_LAB_TEXT_SIZE === '1'
           ? task =>
@@ -180,7 +224,7 @@ export const apple = async ({
       hash(join(sim('get_app_container', udid, bundle, 'app'), 'NativeGo')),
       digest
     )
-    result = { ...outcome, model, runtime }
+    result = { ...outcome, model, runtime, deviceType }
   } finally {
     ticket?.clear()
     stream?.destroy()

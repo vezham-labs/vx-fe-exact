@@ -3,6 +3,8 @@ import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 
+import { labFamilies } from './lab/jobs.mjs'
+
 const read = file => JSON.parse(readFileSync(file, 'utf8'))
 const tag = 'native-go:preview'
 const name = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/
@@ -50,7 +52,7 @@ export const previewTarget = (offset = '../../') => {
     defaultConfiguration: 'macos',
     options: { cwd: '{projectRoot}', forwardAllArgs: false },
     configurations: Object.fromEntries(
-      ['macos', 'iphone', 'ipad', 'android'].map(family => [
+      ['macos', ...labFamilies].map(family => [
         family,
         { command: command + family }
       ])
@@ -74,10 +76,16 @@ export const register = (pkg, key, category = 'app', directory = '') => {
     'Existing project commands conflict with Native Go'
   )
   const preview = previewTarget(offset)
-  assert(
-    !targets.preview || isDeepStrictEqual(targets.preview, preview),
-    'Refusing to replace preview target'
-  )
+  if (targets.preview && !isDeepStrictEqual(targets.preview, preview)) {
+    // vx-bot/NOTE: Only migrate the exact configuration generated before Duo support.
+    const previous = structuredClone(preview)
+    delete previous.configurations.duo
+    assert.deepEqual(
+      targets.preview,
+      previous,
+      'Refusing to replace preview target'
+    )
+  }
   const options = { cache: false, continuous: true }
   assert(
     !targets.dev || isDeepStrictEqual(targets.dev, options),

@@ -297,6 +297,37 @@ The mini needs Node 24, Xcode, `adb` and `emulator` on its Rex path.
 
 Return to [daily previews](#daily-previews-on-vezham-lab-mini) to connect.
 
+## Optional Duo preview
+
+The default acceptance run uses iPhone, iPad and Android. Duo is opt-in.
+Use an Apple silicon simulator Mac with exactly one available iPhone Duo
+on the iOS 27.3 runtime. Verify the simulator kit and install it on the
+dedicated simulator. Add an explicit `duo` entry with the verified run and
+installed executable digest to both kit files. The same Apple artifact can
+serve all three Apple targets after checking each installation.
+
+For the automated editor check, copy `duo.mjs` from the lab tools and
+`scripts/duo/hinge_helper.m` from the pinned Exact checkout into the mini's
+runner directory. Retain the license in that source. Verify its SHA-256
+against the constant in `duo.mjs`. The lab compiles the temporary simulator
+driver with Xcode and gives it an ad hoc signature. The app binary still
+comes from GitHub Actions. Keep this helper out of every app bundle.
+
+With standby running in Rex, choose one command at a time on the developer Mac.
+
+```sh
+pnpm nx run todos-native:preview:duo
+VX_LAB_VERIFY=1 pnpm nx run todos-native:preview:duo
+VX_GENERATOR_LAB=duo pnpm nx run native-go:test-generator --skip-nx-cache
+```
+
+The first command is interactive. The second checks an unsaved title and
+the Save action through Closed → Partially Open → Open → Closed. It
+compares the observed scene, active display, angle, posture, viewport
+segments and layout against the expected transition, then saves the edit.
+The last command checks the generated Field Notes counter independently.
+`VX_GENERATOR_LAB=all` continues to use the three standard families.
+
 ## Verify a generated app in the lab
 
 After [linking the CLI](#connect-the-unpublished-cli), update the

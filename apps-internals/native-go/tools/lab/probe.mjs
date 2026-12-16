@@ -10,6 +10,7 @@ export const probe = async ({
   control,
   pid,
   android,
+  withFolds,
   withLargeText,
   check,
   verify
@@ -97,6 +98,7 @@ export const probe = async ({
     state,
     done,
     android,
+    withFolds,
     withLargeText
   })
   await ask({ op: 'tap', id: (await node('remove-1')).id })
@@ -236,6 +238,7 @@ const checkEditor = async ({
   state,
   done,
   android,
+  withFolds,
   withLargeText
 }) => {
   const active = async testId => {
@@ -289,6 +292,7 @@ const checkEditor = async ({
     throw new Error('Text size did not change in the preview')
   }
   const layouts = [await sample()]
+  const poses = await withFolds?.({ ask, sample })
   if (withLargeText) {
     await withLargeText(async () => layouts.push(await sample(true)))
     layouts.push(await sample(layouts[0].accessibilityTextSize))
@@ -308,6 +312,7 @@ const checkEditor = async ({
     blankRejected: true,
     saved: true,
     cancelled: true,
+    ...(poses ? { poses } : {}),
     layouts
   }
 }

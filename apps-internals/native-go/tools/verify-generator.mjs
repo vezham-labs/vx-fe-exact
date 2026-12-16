@@ -16,6 +16,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { stripVTControlCharacters } from 'node:util'
 
+import { generatorFamilies } from './lab/jobs.mjs'
 import { checkout, home, json } from './previews.mjs'
 import { toolEnvironment } from './worker.mjs'
 
@@ -85,7 +86,7 @@ try {
   const nxProject = JSON.parse(run('show', 'project', project, '--json'))
   assert.deepEqual(
     Object.keys(nxProject.targets.preview.configurations).sort(),
-    ['android', 'ipad', 'iphone', 'macos']
+    ['android', 'duo', 'ipad', 'iphone', 'macos']
   )
   const unregistered = json(file)
   delete unregistered.scripts.dev
@@ -106,8 +107,7 @@ try {
   // vx-bot/NOTE: Exercise the generated fixture only when a maintainer selects a prepared lab.
   const selection = process.env.VX_GENERATOR_LAB
   if (selection) {
-    const families = ['iphone', 'ipad', 'android']
-    assert(selection === 'all' || families.includes(selection))
+    const families = generatorFamilies(selection)
     for (const name of [
       'VX_LAB_ADDRESS',
       'VX_LAB_PORT',
@@ -120,7 +120,7 @@ try {
     const reports = join(home, 'dist/lab')
     mkdirSync(reports, { recursive: true })
     symlinkSync(reports, join(shell, 'dist/lab'))
-    for (const family of selection === 'all' ? families : [selection]) {
+    for (const family of families) {
       const args = [
         'run',
         project + ':preview:' + family,
@@ -135,7 +135,7 @@ try {
     }
   }
   console.log(
-    'Verified dry run, nested app, shared rules, registration, all four targets and live macOS launch.'
+    'Verified dry run, nested app, shared rules, registration, all five targets and live macOS launch.'
   )
 } finally {
   rmSync(sandbox, { recursive: true, force: true })
