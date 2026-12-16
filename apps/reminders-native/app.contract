@@ -1,0 +1,171 @@
+use FormRow, LiveCount, EmptyState, PrimaryAction from "@vx/native"
+
+shape Reminder
+  id: string
+  title: string
+  note: string
+  day: string
+  time: string
+  daily: bool
+  done: bool
+  version: number
+  next: string
+  late: bool
+
+shape Board
+  items: Reminder[]
+  nextId: number
+  remaining: number
+  late: number
+  editable: bool
+
+shape Clock
+  epochAtZero: number
+  utcOffset: number
+
+shape Viewport
+  width: number
+  accessibilityTextSize: bool
+
+shape Change
+  message: string
+  saved: bool
+
+routes nav
+  home "/"
+
+component Reminders
+  state draft = ""
+  state query = ""
+  state hideDone = false
+  state editing = ""
+  state revision = 0
+  state title = ""
+  state note = ""
+  state day = ""
+  state time = ""
+  state daily = false
+  state status = ""
+  state elapsed = 0
+  resource instant = exactTime() as shape Clock
+  task refreshTime mount
+    every(60000, tick)
+  action tick
+    elapsed = performanceNow()
+  resource board = reminders(elapsed, instant.utcOffset) with instant.epochAtZero as shape Board
+  resource viewport = exactViewport() as shape Viewport
+  mutation added as shape Change refreshes board then afterAdd
+  mutation changed as shape Change queue refreshes board then afterChange
+  mutation saved as shape Change refreshes board then afterSave
+  derive wide = viewport.width >= 620 and not viewport.accessibilityTextSize
+  derive listVisible = editing == "" or wide
+  derive locked = editing != "" or not board.editable
+  derive matches = board.items.filter(r => (not hideDone or not r.done) and (r.title.toLowerCase().includes(query.toLowerCase()) or r.note.toLowerCase().includes(query.toLowerCase())))
+  action follow(url: string)
+    nav = go(nav, url)
+  action editDraft(value: string)
+    draft = value
+  action search(value: string)
+    query = value
+  action filterDone
+    hideDone = not hideDone
+  action create
+    if not locked and not pending(added) and draft.trim() != ""
+      send added = addReminder(board, draft)
+  action afterAdd
+    status = match added { case some(r) => r.message, case none => "" }
+    if match added { case some(r) => r.saved, case none => false }
+      draft = ""
+  action toggle(id: string, version: number, done: bool)
+    send changed = completeReminder(board, id, version, done)
+  action remove(id: string, version: number)
+    if not locked
+      send changed = removeReminder(board, id, version)
+  action afterChange
+    status = match changed { case some(r) => r.message, case none => "" }
+  action openEditor(item: Reminder)
+    editing = item.id
+    revision = item.version
+    title = item.title
+    note = item.note
+    day = item.day
+    time = item.time
+    daily = item.daily
+    status = ""
+  action rename(value: string)
+    title = value
+  action writeNote(value: string)
+    note = value
+  action setDay(value: string)
+    day = value
+  action setTime(value: string)
+    time = value
+  action repeat(value: bool)
+    daily = value
+  action clearDate
+    day = ""
+    time = ""
+    daily = false
+  action save
+    if title.trim() != "" and not pending(saved)
+      send saved = editReminder(board, editing, revision, title, note, day, time, daily)
+  action afterSave
+    status = match saved { case some(r) => r.message, case none => "" }
+    if match saved { case some(r) => r.saved, case none => false }
+      editing = ""
+  action cancel
+    editing = ""
+    status = ""
+  view
+    main width="100%" height="100%" testId="reminders" navigationKey=`${top(nav).id}` navigate=follow
+      for e in stack(nav) key=e.id
+        column navigationKey=`${e.id}` position="absolute" inset=0
+          header display="flex" align-items="center" padding="8px 16px" gap=8 flex-wrap="wrap"
+            text "Reminders" role="heading" aria-level=1 flex=1
+          row flex=1 min-height=0
+            if listVisible
+              column flex=1 min-width=0 gap=12 padding="8px 16px"
+                FormRow(fieldId="composer", identifier="new-reminder", label="New reminder", value=draft, update=editDraft, submit=create, buttonId="add", buttonLabel="Add", disabled=(locked or pending(added) or draft.trim() == ""))
+                row align-items="center" gap=8 flex-wrap="wrap"
+                  input type="search" input=search value=query aria-label="Search reminders" placeholder="Search titles and notes" testId="search" flex=1 min-width=0
+                  button press=filterDone testId="filter" min-height=44
+                    text (hideDone ? "Show completed" : "Hide completed")
+                list flex=1 min-height=0
+                  row gap=12 padding="4px 16px" align-items="center"
+                    LiveCount(label=`${board.remaining} left`, identifier="count")
+                    if board.late > 0
+                      text `${board.late} overdue` color="-exact-system-red" testId="overdue"
+                  if matches.length == 0
+                    EmptyState(identifier="empty", message=(board.items.length == 0 ? "Add your first reminder." : "No reminders match."))
+                  for r in matches key=r.id
+                    row delete=remove(r.id, r.version) align-items="center" gap=10
+                      input type="checkbox" checked=r.done change=toggle(r.id, r.version) disabled=locked aria-label=r.title testId=`toggle-${r.id}`
+                      button press=openEditor(r) disabled=locked appearance="none" aria-label=`Edit ${r.title}` min-height=44 flex=1 min-width=0 testId=`edit-${r.id}`
+                        column min-width=0 flex=1 gap=4
+                          text r.title text-decoration=(r.done ? "line-through" : "none") testId=`title-${r.id}`
+                          if r.note != ""
+                            text r.note font="-exact-footnote" color="-exact-secondary-label" testId=`note-${r.id}`
+                          if r.day != ""
+                            text `${r.day} ${r.time}${r.daily ? " · Daily" : ""}` color=(r.late ? "-exact-system-red" : "-exact-secondary-label") font="-exact-footnote"
+                      button press=remove(r.id, r.version) disabled=locked destructive=true aria-label=`Delete ${r.title}` testId=`delete-${r.id}` min-height=44
+                        text "Delete"
+            if editing != ""
+              column flex=1 gap=12 padding=16 overflow-y="auto" min-width=0 testId="detail"
+                row gap=8 align-items="center"
+                  button press=cancel testId="cancel" disabled=pending(saved)
+                    text "Cancel"
+                  text "Details" role="heading" aria-level=2 flex=1
+                  PrimaryAction(identifier="save", label="Save", disabled=(pending(saved) or title.trim() == ""), perform=save)
+                input value=title input=rename submit=save aria-label="Title" placeholder="Title" testId="edit-title"
+                textarea value=note input=writeNote rows=4 aria-label="Notes" placeholder="Notes" testId="notes"
+                text "Due date" font="-exact-headline"
+                row align-items="center" flex-wrap="wrap" gap=8
+                  input type="date" value=day change=setDay aria-label="Date" testId="day"
+                  input type="time" value=time change=setTime aria-label="Time" testId="time"
+                row align-items="center" gap=8
+                  input type="checkbox" checked=daily change=repeat aria-label="Repeat daily" testId="daily"
+                  text "Repeat daily" flex=1
+                  button press=clearDate testId="clear-date"
+                    text "Clear date"
+          if status != ""
+            text status aria-live="polite" padding="8px 16px" testId="status" font="-exact-footnote"

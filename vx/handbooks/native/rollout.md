@@ -208,7 +208,7 @@ extensions. Record the result before committing the portfolio to a renderer fork
 
 ### 7. Pilot a second SaaS product and automate project creation
 
-Use **shared reminders** as the proposed pilot. Use Apple Reminders as
+Use the [shared reminders pilot](./reminders.md). Use Apple Reminders as
 a behavioral reference for lists, quick entry, notes, dates and keyboard
 interaction. Keep the product's own visual identity and native controls.
 

@@ -63,6 +63,35 @@ export const checkReceipt = (receipt, plan, module) => {
   assert.equal(receipt.plan.sha256, hash(plan))
 }
 
+const controlRoot = resolve(home, '../../packages/vx/native')
+export const controlFiles = source => {
+  const path = join(source, 'app.contract')
+  assert.equal(realpathSync(path), path, 'Linked Contract file')
+  return /^use [^\n]+ from "@vx\/native"$/m.test(readFileSync(path, 'utf8'))
+    ? ['package.json', 'index.contract'].map(name => join(controlRoot, name))
+    : []
+}
+// vx-bot/NOTE: Only the worker's private Contract package is available. Transfers never supply dependency paths or package manifests.
+export const stageControls = source => {
+  for (const name of ['package.json', 'index.contract']) {
+    const path = join(controlRoot, name)
+    assert.equal(
+      realpathSync(path),
+      path,
+      'Linked control files are unsupported'
+    )
+  }
+  const manifest = json(join(controlRoot, 'package.json'))
+  assert.equal(manifest.name, '@vx/native')
+  assert.equal(manifest.private, true)
+  assert.deepEqual(manifest.files, ['index.contract'])
+  assert.equal(manifest.exports['.'], './index.contract')
+  const installed = join(source, 'node_modules/@vx/native')
+  mkdirSync(installed, { recursive: true })
+  for (const name of ['package.json', ...manifest.files])
+    copyFileSync(join(controlRoot, name), join(installed, name))
+}
+
 // vx-bot/NOTE: Bake the original product sources under the host identity. Never edit a generated receipt.
 export const stage = (source, dir) => {
   const manifest = json(join(source, 'app.json'))
@@ -80,6 +109,7 @@ export const stage = (source, dir) => {
     paths[name] = files.map(rebase)
   delete tsconfig.references
   mkdirSync(dir)
+  if (controlFiles(source).length) stageControls(dir)
   for (const file of ['app.ts', 'app.contract'])
     copyFileSync(join(source, file), join(dir, file))
   writeFileSync(join(dir, 'app.json'), JSON.stringify(app))

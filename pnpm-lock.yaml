@@ -654,6 +654,12 @@ importers:
 
   apps-internals/native-go: {}
 
+  apps/reminders-native:
+    dependencies:
+      '@vx/native':
+        specifier: workspace:*
+        version: link:../../packages/vx/native
+
   apps/todos:
     dependencies:
       '@vx/todos':
@@ -665,6 +671,8 @@ importers:
   apps/todos-native: {}
 
   packages/vx/native: {}
+
+  packages/vx/products/reminders: {}
 
   packages/vx/products/todos: {}
 

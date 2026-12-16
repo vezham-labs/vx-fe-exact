@@ -1,0 +1,61 @@
+{
+  "name": "reminders-native",
+  "version": "27.0.0",
+  "private": true,
+  "scripts": {
+    "build-mac": "./exact.mjs mac",
+    "check-native": "./exact.mjs contract types app.contract -o app.contract.d.ts && tsc -b tsconfig.json",
+    "dev": "node ../../apps-internals/native-go/tools/dev.mjs",
+    "mac": "./exact.mjs mac --run",
+    "test-mac": "./exact.mjs test macos",
+    "test-preview-mac": "node ../../apps-internals/native-go/tools/verify-reminders.mjs"
+  },
+  "dependencies": {
+    "@vx/native": "workspace:*"
+  },
+  "nx": {
+    "tags": [
+      "category:app",
+      "native-go:preview"
+    ],
+    "implicitDependencies": [
+      "@vx/reminders"
+    ],
+    "targets": {
+      "dev": {
+        "cache": false,
+        "continuous": true
+      },
+      "preview": {
+        "executor": "nx:run-commands",
+        "cache": false,
+        "continuous": true,
+        "defaultConfiguration": "macos",
+        "options": {
+          "cwd": "{projectRoot}",
+          "forwardAllArgs": false
+        },
+        "configurations": {
+          "macos": {
+            "command": "node ../../apps-internals/native-go/tools/preview.mjs macos"
+          },
+          "iphone": {
+            "command": "node ../../apps-internals/native-go/tools/preview.mjs iphone"
+          },
+          "ipad": {
+            "command": "node ../../apps-internals/native-go/tools/preview.mjs ipad"
+          },
+          "android": {
+            "command": "node ../../apps-internals/native-go/tools/preview.mjs android"
+          },
+          "duo": {
+            "command": "node ../../apps-internals/native-go/tools/preview.mjs duo"
+          }
+        }
+      },
+      "test-preview-mac": {
+        "cache": false
+      }
+    }
+  }
+}

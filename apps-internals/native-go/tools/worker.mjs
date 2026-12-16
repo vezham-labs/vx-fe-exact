@@ -18,6 +18,7 @@ import { listen } from './pairing.mjs'
 import {
   checkReceipt,
   checkout,
+  controlFiles,
   hash,
   home,
   host,
@@ -99,7 +100,12 @@ export const resolveCompiler = () => {
 
 const fingerprint = (project, source) => {
   assert(Object.hasOwn(products, project), 'Unknown preview')
-  const files = [...Object.values(inputs(project)), 'app.json', 'tsconfig.json']
+  const files = [
+    ...Object.values(inputs(project)),
+    'app.json',
+    'tsconfig.json',
+    ...controlFiles(source)
+  ]
   return hash(
     JSON.stringify(
       files.map(name => {

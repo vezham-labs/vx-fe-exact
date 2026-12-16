@@ -1,0 +1,20 @@
+{
+  "compilerOptions": {
+    "target": "es2022",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "types": [],
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "paths": {
+      "@vx/reminders": ["../../packages/vx/products/reminders/src/index.ts"]
+    }
+  },
+  "files": ["app.ts"],
+  "references": [
+    {
+      "path": "../../packages/vx/products/reminders"
+    }
+  ]
+}

@@ -16,6 +16,9 @@
     },
     {
       "path": "./apps/todos"
+    },
+    {
+      "path": "./packages/vx/products/reminders"
     }
   ],
   "compilerOptions": {
