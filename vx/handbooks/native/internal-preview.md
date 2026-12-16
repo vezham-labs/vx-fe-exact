@@ -319,11 +319,40 @@ Return to [daily previews](#daily-previews-on-vezham-lab-mini) to connect.
 ## Optional Duo preview
 
 The default acceptance run uses iPhone, iPad and Android. Duo is opt-in.
-Use an Apple silicon simulator Mac with exactly one available iPhone Duo
-on the iOS 27.3 runtime. Verify the simulator kit and install it on the
+Use an Apple silicon simulator Mac with iOS 27.3. A single-user runner
+selects a device named `iPhone Duo` by default. On the shared mini use
+the dedicated simulator below. Verify the simulator kit and install it on the
 dedicated simulator. Add an explicit `duo` entry with the verified run and
 installed executable digest to both kit files. The same Apple artifact can
 serve all three Apple targets after checking each installation.
+
+#### Dedicated Duo on a shared mini
+
+In Rex, use `xcrun simctl list devices available` to locate
+`Vezham Native Go Duo`. If it already exists, reuse its identifier.
+Only create it once on a new simulator Mac.
+
+```sh
+xcrun simctl create 'Vezham Native Go Duo' com.apple.CoreSimulator.SimDeviceType.iPhone-Duo com.apple.CoreSimulator.SimRuntime.iOS-27-3
+```
+
+Set the identifier locally in the mini's shell before starting standby.
+Install the reviewed simulator app on this device and return it to
+Shutdown before the first preview. Confirm the app digest matches the
+`duo` entry. A failed first boot needs a clean boot check before testing.
+
+```sh
+export VX_LAB_DUO_UDID='<identifier for Vezham Native Go Duo>'
+export VX_LAB_SHARED=1
+```
+
+The runner checks the identifier, device name, model and runtime. It
+rejects a missing or stale pin in shared mode and leaves the default
+Duo alone. Keep the identifier off the network and out of the repository.
+The [shared memory and lease checks](#working-alongside-another-apple-simulator)
+still apply.
+
+#### Run the fold test
 
 For the automated editor check, copy `duo.mjs` from the lab tools and
 `scripts/duo/hinge_helper.m` from the pinned Exact checkout into the mini's

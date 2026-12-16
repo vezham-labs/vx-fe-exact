@@ -79,6 +79,48 @@ test('Duo is selected and reported only for the dedicated simulator profile', ()
     assert.throws(() => checkDuoReport({ ...report, [field]: 'other' }))
 })
 
+test('a shared mini only boots the locally pinned Native Go Duo', () => {
+  const pin = '01234567-89AB-4CDE-9012-3456789ABCDF'
+  const target = {
+    name: 'Vezham Native Go Duo',
+    r: 'com.apple.CoreSimulator.SimRuntime.iOS-27-3',
+    deviceTypeIdentifier: 'com.apple.CoreSimulator.SimDeviceType.iPhone-Duo',
+    isAvailable: true,
+    udid: pin
+  }
+  const other = {
+    ...target,
+    name: 'iPhone Duo',
+    udid: '11111111-1111-1111-1111-111111111111'
+  }
+  const list = [other, target]
+  assert.equal(selectAppleDevice('duo', list, { shared: true, pin }), target)
+  assert.equal(selectAppleDevice('duo', list, { pin }), target)
+  assert.equal(selectAppleDevice('duo', list), other)
+  for (const wrong of [undefined, '', 'bad', other.udid])
+    assert.throws(() =>
+      selectAppleDevice('duo', list, { shared: true, pin: wrong })
+    )
+  for (const changed of [
+    { isAvailable: false },
+    { r: 'old' },
+    { deviceTypeIdentifier: 'other' },
+    { name: other.name }
+  ])
+    assert.throws(() =>
+      selectAppleDevice('duo', [other, { ...target, ...changed }], { pin })
+    )
+  const phone = {
+    name: 'iPhone 17 Pro',
+    r: 'com.apple.CoreSimulator.SimRuntime.iOS-26-3',
+    isAvailable: true
+  }
+  assert.equal(
+    selectAppleDevice('iphone', [...list, phone], { shared: true, pin }),
+    phone
+  )
+})
+
 test('the new configuration preserves existing targets and rejects custom commands', () => {
   for (const path of [
     '../package.json',

@@ -66,7 +66,7 @@ VX_LAB_VERIFY=1 pnpm nx run reminders-native:preview:duo
 On 16 December 2026, the Mac Contract suite passed 51 steps and 20
 assertions. Eleven product tests covered date validation, leap days,
 two offsets at the year boundary, overdue semantics, repeat retries,
-stale edits and permission rules. The host suite passed 50 tests.
+stale edits and permission rules. The host suite passed 51 tests.
 TypeScript checks and lint passed. The live preview grants no access
 to personal reminders, storage, notifications or accounts.
 
@@ -84,7 +84,16 @@ Android 16 also passed all four revisions on the mini using
 [run 49371831262](https://github.com/vezham-labs/vx-fe-exact/actions/runs/49371831262).
 The emulator used a read-only session and one pane at 411.43 points.
 The source hashes matched the Mac run. The editor saved the retained note
-and the emulator shut down. The separate Duo check for this product is pending.
+and the emulator shut down.
+
+The dedicated [Vezham Native Go Duo](./internal-preview.md#dedicated-duo-on-a-shared-mini)
+passed on iOS 27.3 with the same Apple build and the same four source
+revisions. The first simulator initialization reported a migration
+failure. A second boot succeeded. The editor retained the note and an
+enabled Save action through closed (382 points), partially open (867),
+open (867) and closed (382). The partially open reading was 133.78°
+for a 130° request. After the Contract edit the saved note appeared
+on the list. The dedicated Duo shut down and the other Duo stayed booted.
 
 A preview runs as an owner. Viewer and removal behavior currently have
 unit coverage only. Restarting the preview clears its list. Connected

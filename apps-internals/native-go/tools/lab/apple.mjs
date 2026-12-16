@@ -64,20 +64,33 @@ const profiles = {
   duo
 }
 
-export const selectAppleDevice = (family, list) => {
+export const selectAppleDevice = (
+  family,
+  list,
+  { shared = false, pin } = {}
+) => {
   assert(Object.hasOwn(profiles, family), 'Unknown Apple simulator target')
   const { model, runtime, deviceType } = profiles[family]
+  const dedicated = family === 'duo' && (shared || pin !== undefined)
+  if (dedicated)
+    assert.match(
+      pin ?? '',
+      /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i,
+      'Set VX_LAB_DUO_UDID on the mini for its dedicated Vezham Native Go Duo'
+    )
+  const name = dedicated ? 'Vezham Native Go Duo' : model
   const matches = list.filter(
     x =>
       x.isAvailable &&
-      x.name === model &&
+      x.name === name &&
+      (!dedicated || x.udid === pin) &&
       x.r === runtime &&
       (!deviceType || x.deviceTypeIdentifier === deviceType)
   )
   assert.equal(
     matches.length,
     1,
-    'Expected one available ' + model + ' on ' + runtime
+    'Expected one available ' + name + ' on ' + runtime
   )
   return matches[0]
 }
@@ -101,10 +114,14 @@ export const apple = async ({
   const list = devices()
   const {
     udid,
-    name: model,
+    name: simulatorName,
     r: runtime,
     deviceTypeIdentifier: deviceType
-  } = selectAppleDevice(family, list)
+  } = selectAppleDevice(family, list, {
+    shared,
+    pin: process.env.VX_LAB_DUO_UDID
+  })
+  const { model } = profiles[family]
   checkCapacity(list, udid, shared, () => cli('memory_pressure', '-Q'))
   let owned = false
   const scratch = mkdtempSync('/tmp/vx-live-')
@@ -117,7 +134,7 @@ export const apple = async ({
     code = undefined
   }
   try {
-    console.log('Starting', model)
+    console.log('Starting', simulatorName)
     sim('boot', udid)
     owned = true
     sim('bootstatus', udid)
@@ -230,7 +247,7 @@ export const apple = async ({
       hash(join(sim('get_app_container', udid, bundle, 'app'), 'NativeGo')),
       digest
     )
-    result = { ...outcome, model, runtime, deviceType }
+    result = { ...outcome, model, simulatorName, runtime, deviceType }
   } finally {
     ticket?.clear()
     stream?.destroy()
