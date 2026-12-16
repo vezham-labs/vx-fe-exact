@@ -3,7 +3,9 @@
 [React web](src/pages/home/index.tsx) and [Exact Contract](../todos-native/app.contract)
 share the [`@vx/todos` reducer](../../packages/vx/products/todos/src/index.ts). Add a task with Add
 or Enter, check or reopen it, or delete it. Each session has its own in-memory list.
-Reloading the page or restarting the native app starts a fresh list.
+Reloading the main page or restarting the native demo starts a fresh list.
+The [connected preview](../../vx/handbooks/native/connected-todos.md#run-the-connected-web-preview)
+uses a separate local route and durable browser storage for synthetic test data.
 
 ## Web
 

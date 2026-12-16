@@ -128,8 +128,38 @@ one transaction. The default cycle allows 32 writes and 32 pages. Schedule
 a follow-up when the result has `more` set. A network failure leaves
 unacknowledged entries available for retry with their original IDs.
 
-IndexedDB, native storage,
-real web and native sessions and server-side isolation still require the
+## Run the connected web preview
+
+Set `TODO_API_BIN` to the absolute path of the trusted Go binary from the
+previous section. With Chromium installed for Playwright, run the checks
+or open a local workspace.
+
+```sh
+export TODO_API_BIN="$scratch/todo-api"
+pnpm nx run todos-e2e:test-connected --skip-nx-cache
+pnpm nx run todos-e2e:serve-connected
+```
+
+The second command prints a loopback URL ending in `/connected`. Stop it
+with Control-C. Both commands use the production web build and a fresh
+disposable Go database. Use synthetic data in a private browser window.
+The server removes its database on shutdown. Close the private window to
+discard local storage. The regular session-only example remains at `/`.
+
+The browser stores one snapshot per account and workspace in IndexedDB.
+A Web Lock serializes sync cycles, and BroadcastChannel tells other tabs
+to reload committed state. Only the public shell and hashed assets are
+cached by the scoped service worker. The test server supplies the asset
+list. An offline edit that fails with HTTP 409 remains visible for review
+after reload. The user can discard the local chain. An open draft made
+stale by a refresh can instead be saved as a new task.
+
+On 16 December 2026 (IST), Chromium passed all six scenarios against the
+Go reference. These covered offline creation and reload, a lost response
+and retry, a remote completion during editing, deletion after restart,
+conflict review after reload, and a second tab at 360 pixels. The two
+browser contexts had separate storage. They used a single unauthenticated
+workspace. Dedicated native storage and server-side isolation still need
 [acceptance checks](#acceptance-evidence).
 
 ## What the reference checks establish

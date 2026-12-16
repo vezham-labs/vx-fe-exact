@@ -1,0 +1,272 @@
+import { chromium, expect } from '@playwright/test'
+import assert from 'node:assert/strict'
+import { spawn } from 'node:child_process'
+import { once } from 'node:events'
+import {
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  rmSync
+} from 'node:fs'
+import { createServer } from 'node:http'
+import { tmpdir } from 'node:os'
+import { extname, join, resolve } from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
+
+assert(
+  process.env.TODO_API_BIN,
+  'Set TODO_API_BIN to the compiled Go reference'
+)
+const binary = realpathSync(process.env.TODO_API_BIN)
+const root = resolve(import.meta.dirname, '../../todos/.output/public')
+const assets = readdirSync(join(root, 'assets'))
+  .filter(name => /^[\w.-]+\.(?:js|css|woff2|ttf)$/.test(name))
+  .map(name => '/assets/' + name)
+const shell = readFileSync(join(root, '_shell.html'))
+const folder = mkdtempSync(join(tmpdir(), 'vx-todos-web-'))
+const bind = async server => {
+  server.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  return 'http://127.0.0.1:' + server.address().port
+}
+const type = {
+  '.js': 'application/javascript',
+  '.css': 'text/css',
+  '.ttf': 'font/ttf',
+  '.woff2': 'font/woff2'
+}
+let processGo,
+  browser,
+  site,
+  origin,
+  api,
+  drop = false,
+  lost = 0
+const operations = []
+const serve = async (req, res) => {
+  const url = new URL(req.url, origin)
+  const path = url.pathname
+  res.setHeader('Cache-Control', 'no-store')
+  if (req.headers.host !== new URL(origin).host || url.origin !== origin) {
+    res.writeHead(403)
+    return res.end()
+  }
+  if (req.method === 'GET') {
+    if (path === '/connected' || path === '/connected/' || path === '/') {
+      res.setHeader('Content-Type', 'text/html; charset=utf-8')
+      return res.end(shell)
+    }
+    if (path === '/connected-assets.json') {
+      res.setHeader('Content-Type', 'application/json')
+      return res.end(JSON.stringify(assets))
+    }
+    if (path === '/todos-offline.js' || assets.includes(path)) {
+      res.setHeader('Content-Type', type[extname(path)])
+      return res.end(readFileSync(join(root, path)))
+    }
+  }
+  const mutation = req.method === 'POST' && path === '/api/mutations'
+  if (!mutation && !(req.method === 'GET' && path === '/api/changes')) {
+    res.writeHead(404)
+    return res.end()
+  }
+  let body
+  if (mutation) {
+    if (
+      req.headers.origin !== origin ||
+      req.headers['content-type'] !== 'application/json'
+    ) {
+      res.writeHead(403)
+      return res.end()
+    }
+    const parts = []
+    for await (const chunk of req) parts.push(chunk)
+    body = Buffer.concat(parts).toString()
+    operations.push(JSON.parse(body).operation_id)
+  }
+  const response = await fetch(api + path + url.search, {
+    method: req.method,
+    body,
+    headers: { 'content-type': 'application/json' },
+    redirect: 'error',
+    signal: AbortSignal.timeout(5000)
+  })
+  const data = await response.text()
+  if (drop && mutation && response.ok) {
+    drop = false
+    lost++
+    return res.destroy()
+  }
+  res.writeHead(response.status, {
+    'content-type': response.headers.get('content-type')
+  })
+  res.end(data)
+}
+const pageFor = async context => {
+  const page = await context.newPage()
+  page.setDefaultTimeout(16000)
+  page.on('pageerror', error =>
+    console.error('Browser error', error.message.slice(0, 160))
+  )
+  await page.goto(origin + '/connected', { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('.connected__sync [role=status]')).toHaveAttribute(
+    'data-offline-ready',
+    'true',
+    { timeout: 25000 }
+  )
+  return page
+}
+const status = page => page.locator('.connected__sync [role=status]')
+const synced = page =>
+  expect(status(page)).toHaveText('Up to date', { timeout: 16000 })
+const button = (page, name) => page.getByRole('button', { name, exact: true })
+const checked = (page, name) =>
+  page.getByRole('checkbox', { name, exact: true })
+const feed = async () => (await fetch(api + '/api/changes?after=0')).json()
+const refresh = async page => {
+  const response = page.waitForResponse(r =>
+    r.url().startsWith(origin + '/api/changes')
+  )
+  await button(page, 'Sync now').click()
+  await response
+  await synced(page)
+}
+try {
+  const temp = createServer()
+  api = await bind(temp)
+  await new Promise(resolve => temp.close(resolve))
+  processGo = spawn(binary, [], {
+    cwd: folder,
+    env: { TODO_DB: join(folder, 'test.db'), TODO_PORT: new URL(api).port },
+    stdio: ['ignore', 'pipe', 'inherit']
+  })
+  await once(processGo, 'spawn')
+  for (let n = 0; n < 100; n++) {
+    try {
+      assert.equal((await feed()).cursor, 0)
+      break
+    } catch (error) {
+      if (n === 99 || error.cause?.code !== 'ECONNREFUSED') throw error
+      await delay(50)
+    }
+  }
+  site = createServer((req, res) =>
+    serve(req, res).catch(error => {
+      console.error(error.message)
+      res.destroy()
+    })
+  )
+  origin = await bind(site)
+  if (process.argv.includes('--serve')) {
+    console.log('Disposable Todos workspace', origin + '/connected')
+    await Promise.race([once(process, 'SIGINT'), once(process, 'SIGTERM')])
+  } else {
+    browser = await chromium.launch()
+    const first = await browser.newContext({
+      viewport: { width: 360, height: 760 }
+    })
+    const second = await browser.newContext()
+    const one = await pageFor(first)
+    await synced(one)
+    await first.setOffline(true)
+    await one.getByRole('textbox', { name: 'New todo' }).fill('  Bring tea  ')
+    await button(one, 'Add').click()
+    await expect(checked(one, 'Bring tea')).toBeVisible()
+    await one.reload({ waitUntil: 'domcontentloaded' })
+    await expect(checked(one, 'Bring tea')).toBeVisible()
+    assert.equal((await feed()).cursor, 0)
+    console.log('PASS IndexedDB, offline creation and cold PWA reload')
+    drop = true
+    await first.setOffline(false)
+    await expect.poll(() => lost).toBe(1)
+    await synced(one)
+    assert.equal(operations.length, 2)
+    assert.equal(operations[0], operations[1])
+    assert.equal((await feed()).cursor, 1)
+    console.log(
+      'PASS lost HTTP acknowledgement, same operation ID and one insert'
+    )
+    const two = await pageFor(second)
+    await expect(checked(two, 'Bring tea')).toBeVisible()
+    await button(one, 'Edit Bring tea').click()
+    await one
+      .getByRole('textbox', { name: 'Edit title' })
+      .fill('Keep this draft')
+    await two.getByText('Bring tea', { exact: true }).click()
+    await expect.poll(async () => (await feed()).cursor).toBe(2)
+    await refresh(one)
+    await expect(one.getByRole('textbox', { name: 'Edit title' })).toHaveValue(
+      'Keep this draft'
+    )
+    await expect(button(one, 'Save a copy')).toBeVisible()
+    await button(one, 'Cancel').click()
+    await expect(checked(one, 'Bring tea')).toBeChecked()
+    assert.equal((await feed()).cursor, 2)
+    console.log(
+      'PASS independent browser completion and stale draft protection'
+    )
+    await button(one, 'Delete Bring tea').click()
+    await expect.poll(async () => (await feed()).cursor).toBe(3)
+    await refresh(two)
+    await expect(checked(two, 'Bring tea')).toHaveCount(0)
+    await two.reload({ waitUntil: 'domcontentloaded' })
+    await synced(two)
+    await expect(checked(two, 'Bring tea')).toHaveCount(0)
+    console.log('PASS deletion after reload in the second browser')
+
+    await one.getByRole('textbox', { name: 'New todo' }).fill('Review plan')
+    await button(one, 'Add').click()
+    await expect.poll(async () => (await feed()).cursor).toBe(4)
+    await refresh(two)
+    await first.setOffline(true)
+    await button(one, 'Edit Review plan').click()
+    await one
+      .getByRole('textbox', { name: 'Edit title' })
+      .fill('Local revision')
+    await button(one, 'Save').click()
+    await expect(checked(one, 'Local revision')).toBeVisible()
+    await button(two, 'Edit Review plan').click()
+    await two
+      .getByRole('textbox', { name: 'Edit title' })
+      .fill('Shared revision')
+    await button(two, 'Save').click()
+    await expect.poll(async () => (await feed()).cursor).toBe(5)
+    await first.setOffline(false)
+    const review = one.getByRole('region', { name: 'Conflicting edit' })
+    await expect(review).toContainText('Local revision')
+    await expect(review).toContainText('Shared revision')
+    await one.reload({ waitUntil: 'domcontentloaded' })
+    await expect(review).toContainText('Local revision')
+    await button(one, 'Discard local changes').click()
+    await expect(checked(one, 'Shared revision')).toBeVisible()
+    await synced(one)
+    assert.equal((await feed()).cursor, 5)
+    console.log(
+      'PASS offline edit, conflict review after reload and explicit discard'
+    )
+    const sibling = await pageFor(first)
+    await synced(sibling)
+    await one.getByText('Shared revision', { exact: true }).click()
+    await expect(checked(sibling, 'Shared revision')).toBeChecked()
+    await expect.poll(async () => (await feed()).cursor).toBe(6)
+    await expect(sibling.getByRole('listitem')).toHaveCount(1)
+    const overflow = await sibling.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth
+    )
+    assert.equal(overflow, false)
+    console.log('PASS same-origin tab refresh and narrow viewport')
+  }
+} finally {
+  await browser?.close()
+  if (site?.listening) {
+    site.close()
+    site.closeAllConnections()
+  }
+  if (processGo?.pid && processGo.exitCode === null) {
+    const exit = once(processGo, 'exit')
+    processGo.kill('SIGTERM')
+    await exit
+  }
+  rmSync(folder, { recursive: true, force: true })
+}

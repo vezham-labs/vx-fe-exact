@@ -1,0 +1,42 @@
+@layer components {
+  .connected__sync,
+  .connected__actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .connected__sync {
+    justify-content: space-between;
+    color: var(--muted);
+    font-size: 0.875rem;
+  }
+
+  .connected__actions {
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+
+  .connected__editor,
+  .connected__review {
+    display: grid;
+    gap: 0.75rem;
+    padding: 1rem;
+    margin-bottom: 1rem;
+    overflow-wrap: anywhere;
+    background-color: var(--surface);
+    border-radius: 1rem;
+  }
+
+  .connected h2 {
+    font-weight: 600;
+  }
+
+  .connected .todos__row {
+    flex-wrap: wrap;
+  }
+
+  .connected .todos__checkbox {
+    flex: 1 1 11rem;
+  }
+}

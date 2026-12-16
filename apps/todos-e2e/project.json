@@ -5,5 +5,17 @@
   "sourceRoot": "apps/todos-e2e/src",
   "tags": ["category:app", "e2e"],
   "implicitDependencies": ["todos"],
-  "targets": {}
+  "targets": {
+    "test-connected": {
+      "cache": false,
+      "dependsOn": ["^build"],
+      "command": "node apps/todos-e2e/tools/connected.mjs"
+    },
+    "serve-connected": {
+      "cache": false,
+      "dependsOn": ["^build"],
+      "command": "node apps/todos-e2e/tools/connected.mjs --serve",
+      "continuous": true
+    }
+  }
 }
