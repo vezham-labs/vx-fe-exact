@@ -31,7 +31,7 @@ in these shells. Each side needs its own `VX_LAB_TLS`. Reuse the pair for
 this session. Renew it after a handoff, an address change or one day.
 
 **In Rex**, check that no simulator is booted and no `emulator-` device is
-listed. If another team is using the mini, arrange a handoff with them.
+listed. For a shared lab, see the optional procedure below.
 
 ```sh
 xcrun simctl list devices booted
@@ -44,6 +44,25 @@ Once idle, start standby in Rex and leave it running across previews.
 cd ~/VezhamSim
 caffeinate -i node go-live/standby.mjs
 ```
+
+#### Working alongside another Apple simulator
+
+The default runner expects an idle mini. When the other simulator belongs
+to a different session and the target is free, use this opt-in command
+in the Rex shell instead of the default standby command.
+
+```sh
+VX_LAB_SHARED=1 caffeinate -i node go-live/standby.mjs
+```
+
+The shared runner accepts one booted Apple simulator alongside one pinned
+Nx job. It rejects a busy target, a second emulator, a simulator changing
+state or an unavailable memory reading. When another Apple simulator is
+active, it requires at least 30% free memory as reported by
+`memory_pressure -Q`. This is a conservative lab setting for the 8 GB mini.
+The runner boots a specific device and only shuts it down after its own
+boot command succeeds. Never shut down another session to start a preview.
+Wait for the lease to clear between jobs.
 
 ### 2. Choose a project and target
 

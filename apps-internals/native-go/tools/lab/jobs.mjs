@@ -55,7 +55,7 @@ export const pinnedKit = (family, file) => {
 }
 
 export const canVerify = project =>
-  project === 'todos' || project === 'field-notes'
+  project === 'todos' || project === 'field-notes' || project === 'reminders'
 export const validateJob = (job, file) => {
   const { family, project, id, mode } = job
   assert.match(id, /^[0-9a-f]{32}$/)
@@ -71,4 +71,26 @@ export const validateJob = (job, file) => {
     'Job does not match the pinned simulator kit'
   )
   return job
+}
+
+// vx-bot/NOTE: Share an idle target with one unrelated Apple session only when the lab operator opts in.
+export const checkCapacity = (list, target, shared, pressure) => {
+  const active = list.filter(x => x.state !== 'Shutdown')
+  if (target)
+    assert(
+      list.some(x => x.udid === target && x.state === 'Shutdown'),
+      'The requested simulator is already in use'
+    )
+  if (!active.length) return
+  assert(
+    shared && active.length === 1 && active[0].state === 'Booted',
+    'Another simulator is running or changing state'
+  )
+  const free = Number(
+    pressure().match(/System-wide memory free percentage:\s*(\d+)%/)?.[1]
+  )
+  assert(
+    Number.isFinite(free) && free >= 30 && free <= 100,
+    'Wait for more free memory on the simulator Mac'
+  )
 }

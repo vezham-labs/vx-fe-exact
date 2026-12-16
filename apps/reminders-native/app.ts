@@ -4,6 +4,7 @@ import {
   changeList,
   emptyList,
   localClock,
+  overdue,
   summarize
 } from '@vx/reminders'
 
@@ -23,12 +24,13 @@ export const createReminders = (): Sources => {
     return { saved: result.ok, message: result.message }
   }
   return {
-    reminders: ([elapsed, offset, epoch]) =>
-      summarize(
-        current ?? emptyList(),
-        'owner',
-        localClock(epoch + elapsed, offset)
-      ),
+    reminders: () => summarize(current ?? emptyList(), 'owner'),
+    dueReminders: ([list, elapsed, offset, epoch]) => {
+      const now = localClock(epoch + elapsed, offset)
+      return {
+        ids: list.items.filter(item => overdue(item, now)).map(item => item.id)
+      }
+    },
     addReminder: ([list, title]) => apply(list, { type: 'add', title }),
     completeReminder: ([list, id, version, done]) =>
       apply(list, { type: 'done', id, version, done }),

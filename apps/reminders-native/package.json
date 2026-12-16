@@ -7,6 +7,7 @@
     "check-native": "./exact.mjs contract types app.contract -o app.contract.d.ts && tsc -b tsconfig.json",
     "dev": "node ../../apps-internals/native-go/tools/dev.mjs",
     "mac": "./exact.mjs mac --run",
+    "test-live-mac": "node ../../apps-internals/native-go/tools/verify-reminders-live.mjs",
     "test-mac": "./exact.mjs test macos",
     "test-preview-mac": "node ../../apps-internals/native-go/tools/verify-reminders.mjs"
   },
@@ -54,6 +55,9 @@
         }
       },
       "test-preview-mac": {
+        "cache": false
+      },
+      "test-live-mac": {
         "cache": false
       }
     }

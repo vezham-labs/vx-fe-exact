@@ -14,7 +14,7 @@ import { join } from 'node:path'
 
 import { android } from './android.mjs'
 import { apple } from './apple.mjs'
-import { isFamily, validateJob } from './jobs.mjs'
+import { checkCapacity, isFamily, validateJob } from './jobs.mjs'
 import { connection } from './link.mjs'
 
 process.umask(0o077)
@@ -45,8 +45,12 @@ for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'])
   process.on(signal, () => controller.abort())
 mkdirSync(lease)
 try {
-  assert(
-    !cli('xcrun', 'simctl', 'list', 'devices', 'booted').includes('(Booted)')
+  const shared = Boolean(id) && process.env.VX_LAB_SHARED === '1'
+  const devices = JSON.parse(
+    cli('xcrun', 'simctl', 'list', 'devices', '--json')
+  ).devices
+  checkCapacity(Object.values(devices).flat(), null, shared, () =>
+    cli('memory_pressure', '-Q')
   )
   assert(
     !/^emulator-/m.test(cli('adb', 'devices')),
@@ -56,6 +60,7 @@ try {
   const target = family === 'android' ? android : apple
   const result = await target({
     base,
+    shared,
     build,
     mode,
     bridge,

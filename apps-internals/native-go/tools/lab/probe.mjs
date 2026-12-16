@@ -48,6 +48,19 @@ export const probe = async ({
     )
   await linked()
   if (!verify) return monitor({ build, signal, check, stream, control })
+  if (build.project === 'reminders') {
+    const result = await checkReminders({
+      node,
+      ask,
+      settle,
+      control,
+      check,
+      withFolds,
+      withLargeText,
+      android
+    })
+    return { ...result, pid, project: build.project }
+  }
   if (build.project === 'field-notes') {
     const result = await checkCounter({ node, ask, settle, check, control })
     return { ...result, pid, project: build.project }
@@ -327,4 +340,125 @@ export const checkAndroidAction = ({ nodes, viewport }, id) => {
   assert(w > 0 && h > 0)
   assert(x >= 0 && x + w <= viewport.w, 'Inline action exceeds width')
   assert(y >= 0 && y + h <= viewport.h, 'Inline action exceeds height')
+}
+
+// vx-bot/NOTE: This drive runs against synthetic state in one process. A Mac resize is recorded separately from simulator fold poses.
+export const checkReminders = async ({
+  node,
+  ask,
+  settle,
+  control,
+  check,
+  withFolds,
+  withLargeText,
+  resize,
+  android
+}) => {
+  const counts = []
+  const board = async () => {
+    await settle()
+    return (await ask({ op: 'state' })).resources.board
+  }
+  const active = async name => {
+    const result = await node(name)
+    assert(result, 'Missing Reminders element ' + name)
+    return result
+  }
+  const tap = async name => {
+    const id = (await active(name)).id
+    await ask({ op: 'tap', id })
+    await settle()
+  }
+  const type = async (name, text) => {
+    await ask({ op: 'type', id: (await active(name)).id, text })
+  }
+  const wait = async (revision, label) => {
+    const until = Date.now() + (revision === 1 ? 115000 : 30000)
+    let seen
+    while (Date.now() < until) {
+      check()
+      if ((await control('/status')).confirmed === revision) {
+        const data = await board()
+        if (
+          label === null &&
+          (await node('notes'))?.props.value === 'Review the invoice'
+        )
+          return
+        seen = (await node('count'))?.props.text
+        if (label !== null && seen === label) {
+          assert.equal(data.remaining, parseInt(label, 10))
+          counts.push(label)
+          return
+        }
+      }
+      await delay(200)
+    }
+    throw Error(
+      'Missing Reminders revision ' + revision + ' saw ' + String(seen)
+    )
+  }
+  await wait(1, '0 left')
+  await type('new-reminder', 'Renew subscription')
+  await tap('add')
+  assert.equal((await board()).items[0].title, 'Renew subscription')
+  await tap('edit-1')
+  await type('notes', 'Review the invoice')
+  const sample = async expected => {
+    for (let i = 0; i < 50; i++) {
+      await settle()
+      const { resources, derives } = await ask({ op: 'state' })
+      const { width, accessibilityTextSize } = resources.viewport
+      if (expected !== undefined && expected !== accessibilityTextSize) {
+        await delay(140)
+        continue
+      }
+      assert(width > 0)
+      const split = width >= 620 && !accessibilityTextSize
+      assert.equal(derives.wide, split)
+      assert.equal(!!(await node('new-reminder')), split)
+      assert.equal((await active('notes')).props.value, 'Review the invoice')
+      const save = await active('save')
+      assert(!save.props.disabled)
+      if (android || resize)
+        checkAndroidAction(await ask({ op: 'layout' }), save.id)
+      return { width, accessibilityTextSize, split }
+    }
+    throw Error('The Reminders layout did not settle')
+  }
+  const layouts = [await sample()]
+  const poses = await withFolds?.({ ask, sample })
+  if (withLargeText) {
+    await withLargeText(async () => layouts.push(await sample(true)))
+    layouts.push(await sample(layouts[0].accessibilityTextSize))
+  }
+  if (resize)
+    for (const width of [390, 619, 620, 880, 390]) {
+      await resize(width)
+      const layout = await sample()
+      assert.equal(layout.width, width)
+      layouts.push(layout)
+    }
+  await control('/advance', { next: 1 })
+  await wait(2, null)
+  await tap('save')
+  assert.equal((await board()).items[0].note, 'Review the invoice')
+  await wait(2, '1 open')
+  await type('search', 'INVOICE')
+  await active('title-1')
+  await type('search', '')
+  await tap('toggle-1')
+  assert.equal((await board()).remaining, 0)
+  await tap('delete-1')
+  assert.equal((await board()).items.length, 0)
+  await control('/advance', { next: 2 })
+  await wait(3, '7 open')
+  await control('/advance', { next: 3 })
+  await wait(4, '0 left')
+  assert.deepEqual((await board()).items, [])
+  check()
+  return {
+    counts,
+    retained: true,
+    editor: { saved: true, layouts, ...(poses ? { poses } : {}) }
+  }
 }

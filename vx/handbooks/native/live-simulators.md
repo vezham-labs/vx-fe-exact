@@ -115,7 +115,7 @@ The iPad worker rejected a request after saving the passing report. The mini
 and worker agreed on all four revisions. Android system dialogs obscured the
 first capture. A second run with the same APK confirmed the preview in the
 foreground. The lab used a temporary runner for screenshots and to accommodate
-unrelated QA simulators. The standard runner requires an idle mini.
+unrelated QA simulators. The standard runner expects an idle mini. See [shared lab mode](./internal-preview.md#working-alongside-another-apple-simulator) for one additional Apple session.
 
 These checks cover simulators and the trusted Android fixture. Physical
 devices, TestFlight and Android account and storage isolation remain untested.

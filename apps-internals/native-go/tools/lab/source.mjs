@@ -6,6 +6,10 @@ import { hash } from '../previews.mjs'
 import { changes, describe, inputs, workspace } from '../sync.mjs'
 
 const suites = {
+  reminders: [
+    ['} left', '} open'],
+    ['remaining: items.filter', 'remaining: 7 + items.filter']
+  ],
   todos: [
     ['} left', '} pending'],
     ['items.reduce', '7 + items.reduce']

@@ -142,20 +142,12 @@ export const changeList = (list: List, role: Role, action: Change): Result => {
     nextId
   )
 }
-export const summarize = (
-  list: List,
-  role: Role,
-  now: { day: string; time: string }
-) => {
-  const items =
-    role === 'removed'
-      ? []
-      : list.items.map(item => ({ ...item, late: overdue(item, now) }))
+export const summarize = (list: List, role: Role) => {
+  const items = role === 'removed' ? [] : list.items
   return {
     items,
     nextId: list.nextId,
     editable: changesAllowed(role),
-    remaining: items.filter(row => !row.done).length,
-    late: items.filter(row => row.late).length
+    remaining: items.filter(row => !row.done).length
   }
 }

@@ -227,7 +227,26 @@ const route = async (req, res) => {
       if (family === 'duo') checkDuoReport(report)
       assert.equal(report.installedSHA256, kit.digest)
       assert.equal(report.run, kit.run)
-      if (project === 'field-notes') {
+      if (project === 'reminders') {
+        assert.equal(report.project, project)
+        assert.deepEqual(report.counts, [
+          '0 left',
+          '1 open',
+          '7 open',
+          '0 left'
+        ])
+        assert(report.editor?.saved && report.editor.layouts.length > 0)
+        for (const { width, accessibilityTextSize, split } of report.editor
+          .layouts) {
+          assert(
+            Number.isFinite(width) &&
+              width > 0 &&
+              typeof accessibilityTextSize === 'boolean'
+          )
+          assert.equal(split, width >= 620 && !accessibilityTextSize)
+        }
+        if (family === 'duo') checkFolds(report.editor.poses)
+      } else if (project === 'field-notes') {
         assert.equal(report.project, project)
         assert.deepEqual(report.counts, ['0', 'Edited 2', 'Edited 7', '0'])
         assert.deepEqual(report.taps, ['1', '2', 'Edited 7', '1'])

@@ -102,9 +102,7 @@ describe('Reminder calendar and roles', () => {
     })
     expect(replay.list.items).toHaveLength(2)
     expect(finish(finish(done, false)).items).toHaveLength(2)
-    expect(
-      summarize(done, 'editor', { day: next, time: '08:00' }).remaining
-    ).toBe(1)
+    expect(summarize(done, 'editor').remaining).toBe(1)
   })
   it('refuses a stale edit, stale check and stale delete', () => {
     const original = create()
@@ -122,10 +120,9 @@ describe('Reminder calendar and roles', () => {
     expect(newer.items[0].title).toBe('New title')
   })
   it('keeps viewer data read-only and hides it when access is removed', () => {
-    const list = create(),
-      now = { day: '2026-12-16', time: '08:00' }
+    const list = create()
     for (const role of ['viewer', 'removed'] as const) {
-      expect(summarize(list, role, now).editable).toBe(false)
+      expect(summarize(list, role).editable).toBe(false)
       expect(changeList(list, role, { type: 'add', title: 'New' }).ok).toBe(
         false
       )
@@ -133,7 +130,7 @@ describe('Reminder calendar and roles', () => {
         changeList(list, role, { type: 'remove', id: '1', version: 1 }).list
       ).toBe(list)
     }
-    expect(summarize(list, 'viewer', now).items).toHaveLength(1)
-    expect(summarize(list, 'removed', now).items).toHaveLength(0)
+    expect(summarize(list, 'viewer').items).toHaveLength(1)
+    expect(summarize(list, 'removed').items).toHaveLength(0)
   })
 })

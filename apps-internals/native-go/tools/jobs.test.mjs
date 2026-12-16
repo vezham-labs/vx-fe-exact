@@ -16,7 +16,7 @@ import { test } from 'node:test'
 import { setTimeout as delay } from 'node:timers/promises'
 
 import { controls } from './lab/android.mjs'
-import { labEndpoint, validateJob } from './lab/jobs.mjs'
+import { checkCapacity, labEndpoint, validateJob } from './lab/jobs.mjs'
 import { reader } from './lab/reader.mjs'
 import { stageTicket } from './lab/ticket.mjs'
 import { listen } from './pairing.mjs'
@@ -36,6 +36,7 @@ test('a standby runner only accepts an approved family, binary digest, project a
     id: 'c'.repeat(32)
   }
   assert.deepEqual(validateJob(job, file), job)
+  validateJob({ ...job, mode: 'verify', project: 'reminders' }, file)
   const generated = { ...job, mode: 'verify', project: 'field-notes' }
   assert.deepEqual(validateJob(generated, file), generated)
   assert.throws(() =>
@@ -180,4 +181,26 @@ test('Android developer controls keep the last valid payload until resume and re
   assert.deepEqual(actions, ['home', 'reload'])
   assert(log.some(text => text.includes('Refresh paused')))
   assert.equal(await command('q'), 'quit')
+})
+
+test('concurrent lab use protects the busy device, the target and memory headroom', () => {
+  const phone = { udid: 'phone', state: 'Shutdown' }
+  const duo = { udid: 'duo', state: 'Booted' }
+  const memory = () => 'System-wide memory free percentage: 38%'
+  checkCapacity([phone], 'phone', false, memory)
+  checkCapacity([phone, duo], 'phone', true, memory)
+  assert.throws(
+    () => checkCapacity([phone, duo], 'duo', true, memory),
+    /already in use/
+  )
+  assert.throws(() => checkCapacity([phone, duo], 'phone', false, memory))
+  assert.throws(() => checkCapacity([phone, duo, duo], null, true, memory))
+  assert.throws(() =>
+    checkCapacity([phone, { ...duo, state: 'Booting' }], 'phone', true, memory)
+  )
+  for (const value of ['', 'System-wide memory free percentage: 25%'])
+    assert.throws(
+      () => checkCapacity([phone, duo], 'phone', true, () => value),
+      /memory/
+    )
 })

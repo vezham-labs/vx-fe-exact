@@ -179,14 +179,15 @@ a fresh named agent session and reopens the same storage for two restarts.
 The bundled address expires with the test server. Keep this client local.
 
 On 16 December 2026 the target passed all six browser scenarios and the
-cross-client check against Go revision `693463e`. The web app created a task
+cross-client check against Go revisions `693463e` and `c517f88` in demo mode.
+The web app created a task
 at cursor 7. The standalone Mac client queued a completion in SQLite and
 restarted before uploading it. The server remained at 7 until Sync advanced
 it to 8. Chromium observed completion and deleted the task. After relaunch
 the Mac reached cursor 9 and the task disappeared.
 
-This run used disposable data with the single-workspace demo. Run
-[isolation checks](#acceptance-evidence) separately. Connected mobile
+Both runs used disposable data. The [isolation checks](#workspace-isolation-proof)
+use separate identities and the versioned API. Connected mobile
 builds and the connected Duo fold sequence remain open.
 
 ## Workspace isolation proof

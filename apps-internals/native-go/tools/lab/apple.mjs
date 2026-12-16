@@ -7,7 +7,7 @@ import { connect } from 'node:net'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 
-import { duo } from './jobs.mjs'
+import { checkCapacity, duo } from './jobs.mjs'
 import { forward, ops } from './link.mjs'
 import { probe } from './probe.mjs'
 import { stageTicket } from './ticket.mjs'
@@ -83,6 +83,7 @@ export const selectAppleDevice = (family, list) => {
 }
 
 export const apple = async ({
+  shared = false,
   build,
   mode,
   bridge,
@@ -104,7 +105,8 @@ export const apple = async ({
     r: runtime,
     deviceTypeIdentifier: deviceType
   } = selectAppleDevice(family, list)
-  assert(!list.some(x => x.state !== 'Shutdown'))
+  checkCapacity(list, udid, shared, () => cli('memory_pressure', '-Q'))
+  let owned = false
   const scratch = mkdtempSync('/tmp/vx-live-')
   const socket = join(scratch, 'agent.sock')
   let stream, stopProxy, result, code, ticket
@@ -116,7 +118,9 @@ export const apple = async ({
   }
   try {
     console.log('Starting', model)
-    sim('bootstatus', udid, '-b')
+    sim('boot', udid)
+    owned = true
+    sim('bootstatus', udid)
     signal?.throwIfAborted()
     const app = sim('get_app_container', udid, bundle, 'app')
     cli('codesign', '--verify', '--strict', app)
@@ -194,7 +198,9 @@ export const apple = async ({
       pid,
       android: false,
       withFolds:
-        family === 'duo' && mode === 'verify' && build.project === 'todos'
+        family === 'duo' &&
+        mode === 'verify' &&
+        ['todos', 'reminders'].includes(build.project)
           ? async ({ ask, sample }) => {
               const { hinge, verifyFolds } = await import('./duo.mjs')
               const fold = hinge({ cli, sim, hash, scratch, udid })
@@ -233,7 +239,7 @@ export const apple = async ({
       clearCode()
     } finally {
       rmSync(scratch, { recursive: true, force: true })
-      if (devices().find(x => x.udid === udid)?.state === 'Booted')
+      if (owned && devices().find(x => x.udid === udid)?.state === 'Booted')
         sim('shutdown', udid)
     }
   }

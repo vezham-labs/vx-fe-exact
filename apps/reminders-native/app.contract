@@ -10,14 +10,15 @@ shape Reminder
   done: bool
   version: number
   next: string
-  late: bool
 
 shape Board
   items: Reminder[]
   nextId: number
   remaining: number
-  late: number
   editable: bool
+
+shape Deadlines
+  ids: string[]
 
 shape Clock
   epochAtZero: number
@@ -52,7 +53,8 @@ component Reminders
     every(60000, tick)
   action tick
     elapsed = performanceNow()
-  resource board = reminders(elapsed, instant.utcOffset) with instant.epochAtZero as shape Board
+  resource board = reminders() as shape Board
+  resource deadlines = dueReminders(board, elapsed, instant.utcOffset) with instant.epochAtZero as shape Deadlines
   resource viewport = exactViewport() as shape Viewport
   mutation added as shape Change refreshes board then afterAdd
   mutation changed as shape Change queue refreshes board then afterChange
@@ -133,8 +135,8 @@ component Reminders
                 list flex=1 min-height=0
                   row gap=12 padding="4px 16px" align-items="center"
                     LiveCount(label=`${board.remaining} left`, identifier="count")
-                    if board.late > 0
-                      text `${board.late} overdue` color="-exact-system-red" testId="overdue"
+                    if deadlines.ids.length > 0
+                      text `${deadlines.ids.length} overdue` color="-exact-system-red" testId="overdue"
                   if matches.length == 0
                     EmptyState(identifier="empty", message=(board.items.length == 0 ? "Add your first reminder." : "No reminders match."))
                   for r in matches key=r.id
@@ -146,7 +148,7 @@ component Reminders
                           if r.note != ""
                             text r.note font="-exact-footnote" color="-exact-secondary-label" testId=`note-${r.id}`
                           if r.day != ""
-                            text `${r.day} ${r.time}${r.daily ? " · Daily" : ""}` color=(r.late ? "-exact-system-red" : "-exact-secondary-label") font="-exact-footnote"
+                            text `${r.day} ${r.time}${r.daily ? " · Daily" : ""}` color=(deadlines.ids.includes(r.id) ? "-exact-system-red" : "-exact-secondary-label") font="-exact-footnote"
                       button press=remove(r.id, r.version) disabled=locked destructive=true aria-label=`Delete ${r.title}` testId=`delete-${r.id}` min-height=44
                         text "Delete"
             if editing != ""
