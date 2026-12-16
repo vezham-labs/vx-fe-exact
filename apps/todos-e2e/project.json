@@ -16,6 +16,11 @@
       "dependsOn": ["^build"],
       "command": "node apps/todos-e2e/tools/connected.mjs --serve",
       "continuous": true
+    },
+    "test-connected-mac": {
+      "cache": false,
+      "dependsOn": ["^build"],
+      "command": "node apps/todos-e2e/tools/connected.mjs --mac"
     }
   }
 }

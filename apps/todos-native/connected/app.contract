@@ -1,0 +1,59 @@
+shape Task
+  id: string
+  title: string
+  done: bool
+  version: number
+  operation: string
+  blocked: bool
+
+shape Snapshot
+  items: Task[]
+  remaining: number
+  pending: number
+  conflicts: number
+  cursor: number
+  message: string
+
+shape Change
+  message: string
+
+component ConnectedTodos
+  state draft = ""
+  resource data = localTasks() as shape Snapshot
+  mutation changed as shape Change queue refreshes data
+  action sync
+    send changed = syncTasks()
+  action edit(value: string)
+    draft = value
+  action submit
+    if draft.trim() != ""
+      send changed = addTask(draft)
+      draft = ""
+  action toggle(id: string, version: number, operation: string, done: bool)
+    send changed = updateTask(id, version, operation, done, false)
+  action remove(id: string, version: number, operation: string)
+    send changed = updateTask(id, version, operation, false, true)
+  view
+    main width="100%" height="100%"
+      column gap=12 padding=24 height="100%"
+        row align-items="center" gap=12
+          text "My tasks" flex=1 role="heading" aria-level=1
+          text `${data.remaining} left` testId="count" aria-live="polite"
+          button press=sync testId="sync"
+            text "Sync now"
+        row gap=8 align-items="center"
+          input value=draft input=edit submit=submit aria-label="New todo" testId="new-todo" flex=1 placeholder="What needs doing?"
+          button press=submit testId="add" disabled=(draft.trim() == "") buttonStyle="filled"
+            text "Add"
+        text data.message aria-live="polite" testId="message"
+        if data.conflicts > 0
+          text "Conflicting changes need review." testId="conflicts"
+        if data.items.length == 0
+          text "Your list is clear." testId="empty"
+        list flex=1 min-height=0
+          for item in data.items key=item.id
+            row delete=remove(item.id, item.version, item.operation) gap=12 align-items="center"
+              input type="checkbox" checked=item.done disabled=item.blocked change=toggle(item.id, item.version, item.operation) aria-label=item.title testId=`toggle-${item.id}`
+              text item.title flex=1 text-decoration=(item.done ? "line-through" : "none") testId=`title-${item.id}`
+              button press=remove(item.id, item.version, item.operation) disabled=item.blocked destructive=true aria-label=`Delete ${item.title}` testId=`remove-${item.id}`
+                text "Delete"

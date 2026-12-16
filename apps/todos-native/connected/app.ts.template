@@ -1,0 +1,159 @@
+import type { Answer, Sources, Storage } from './app.contract.d.ts'
+import {
+  type TodoDraft,
+  type TodoSnapshot,
+  type TodoStore,
+  emptySnapshot,
+  newDraft,
+  openDraft,
+  referenceService,
+  saveDraft,
+  referenceScope as scope,
+  syncTodos,
+  visibleTodos
+} from './connected'
+
+const origin = 'LAB_ORIGIN'
+const database = 'app:/data/connected.db'
+export const appId = 'app.vezham.todos.lab'
+export const grants = 'sqlite.open ' + database + '\nnet.fetch ' + origin
+const service = referenceService((path, body) =>
+  fetch(
+    origin + path,
+    body
+      ? {
+          method: 'POST',
+          body: JSON.stringify(body),
+          headers: { 'content-type': 'application/json' }
+        }
+      : {}
+  )
+)
+let tail: Promise<unknown> = Promise.resolve()
+let message = 'Sync to get shared tasks.'
+const run = <T,>(storage: Storage, work: (store: TodoStore) => Promise<T>) => {
+  const task = tail.then(async () => {
+    const db = await storage.sqlite.open(database)
+    try {
+      await db.execute(
+        'CREATE TABLE IF NOT EXISTS snapshots (id TEXT PRIMARY KEY, body TEXT NOT NULL)'
+      )
+      const key = JSON.stringify([scope.accountId, scope.workspaceId])
+      const read = async (): Promise<TodoSnapshot> => {
+        const result = await db.query('SELECT body FROM snapshots WHERE id=?', [
+          key
+        ])
+        return result.rows.length
+          ? JSON.parse(String(result.rows[0][0]))
+          : emptySnapshot(scope)
+      }
+      return await work({
+        read,
+        update: async transform => {
+          const current = await read()
+          const next = transform(current)
+          if (next !== current)
+            await db.execute(
+              'INSERT OR REPLACE INTO snapshots(id,body) VALUES(?,?)',
+              [key, JSON.stringify(next)]
+            )
+        }
+      })
+    } finally {
+      await db.close()
+    }
+  })
+  tail = task.catch(() => undefined)
+  return task
+}
+const save = async (
+  store: TodoStore,
+  edit: (state: TodoSnapshot) => TodoDraft | undefined
+) => {
+  await store.update(state => {
+    const draft = edit(state)
+    if (!draft) {
+      message = 'Task changed. Sync and review it before editing.'
+      return state
+    }
+    const result = saveDraft(state, draft, crypto.randomUUID())
+    if (result.status !== 'queued') {
+      message = 'Review this task and try again.'
+      return state
+    }
+    message = 'Saved on this device. Sync to share.'
+    return result.state
+  })
+  return { message }
+}
+const sources: Sources = {
+  localTasks: async (_, __, storage) => {
+    try {
+      return await run(storage, async store => {
+        const snapshot = await store.read()
+        const { items, remaining } = visibleTodos(snapshot, scope)
+        return {
+          remaining,
+          pending: snapshot.queue.length,
+          conflicts: Object.keys(snapshot.blocked).length,
+          cursor: snapshot.cursor,
+          message,
+          items: items.map(row => {
+            const draft = openDraft(snapshot, scope, row.resource_id)
+            return {
+              id: row.resource_id,
+              done: row.done,
+              title: row.title,
+              version: row.version,
+              operation: draft?.operationId ?? '',
+              blocked: !draft
+            }
+          })
+        }
+      })
+    } catch {
+      return {
+        remaining: 0,
+        pending: 0,
+        conflicts: 0,
+        cursor: 0,
+        message: 'Local storage unavailable.',
+        items: []
+      }
+    }
+  },
+  addTask: ([title], _, storage) =>
+    run(storage, store =>
+      save(store, () => ({
+        ...newDraft(scope, crypto.randomUUID(), new Date().toISOString()),
+        title
+      }))
+    ),
+  updateTask: ([id, version, operation, done, deleted], _, storage) =>
+    run(storage, store =>
+      save(store, state => {
+        const draft = openDraft(state, scope, id)
+        if (
+          !draft ||
+          draft.version !== version ||
+          (draft.operationId ?? '') !== operation
+        )
+          return
+        return { ...draft, done: deleted ? draft.done : done, deleted }
+      })
+    ),
+  syncTasks: (_, __, storage) =>
+    run(storage, async store => {
+      try {
+        const state = await syncTodos(store, service, scope, () => true)
+        message = state.more
+          ? 'More changes available. Sync again.'
+          : 'Up to date'
+      } catch {
+        message = 'Sync unavailable. Changes remain on this Mac.'
+      }
+      return { message }
+    })
+}
+export const answer: Answer = (name, args, store, storage, native) =>
+  sources[name](args, store, storage, native)

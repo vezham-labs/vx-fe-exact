@@ -11,6 +11,8 @@ import {
   newDraft,
   openDraft,
   pendingWrites,
+  referenceScope,
+  referenceService,
   saveDraft,
   settleWrite,
   syncTodos,
@@ -365,5 +367,44 @@ describe('Todo sync across restarts', () => {
     expect(state.blocked[id]).toBe(422)
     expect(state.queue.map(op => op.resource_id)).toEqual([id])
     expect(pendingWrites(state, scope)).toEqual([])
+  })
+})
+
+describe('Loopback transport', () => {
+  it('never dispatches outside the synthetic workspace', async () => {
+    let calls = 0
+    const service = referenceService(async () => {
+      calls++
+      throw Error('unexpected dispatch')
+    })
+    await expect(service.changes(scope, 0)).rejects.toThrow('disposable')
+    await expect(service.mutate(first(queued(empty, draft)))).rejects.toThrow(
+      'disposable'
+    )
+    expect(calls).toBe(0)
+  })
+  it('refuses malformed rows, unbounded pages and incomplete conflicts', async () => {
+    const transport = (status: number, data: unknown) =>
+      referenceService(async () => ({ status, json: async () => data }))
+    for (const items of [
+      [{ ...row, done: 'yes' }],
+      [{ ...row, resource_id: 'invalid' }],
+      Array(101).fill(row)
+    ]) {
+      await expect(
+        transport(200, { cursor: items.length, more: false, items }).changes(
+          referenceScope,
+          0
+        )
+      ).rejects.toThrow()
+    }
+    const write = { ...first(queued(empty, draft)), scope: referenceScope }
+    await expect(transport(409, {}).mutate(write)).rejects.toThrow('conflict')
+    await expect(transport(503, {}).mutate(write)).rejects.toThrow(
+      'unavailable'
+    )
+    await expect(transport(422, {}).mutate(write)).resolves.toEqual({
+      status: 422
+    })
   })
 })

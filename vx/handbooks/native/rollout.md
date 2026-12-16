@@ -28,15 +28,15 @@ The versions below are proposed milestones. The numbered phases group work
 by owner and dependency. The [connected Todos reference](./connected-todos.md)
 maps the web, Go and Swift implementations to this workspace.
 
-| Milestone | Deliverable                                     | Evidence needed to advance                                                                                                                            |
-| --------- | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| v0.2      | Align the generators and verify a fresh product | [Passed on Mac, iPhone, iPad and Android](./live-simulators.md#generated-product-verification-for-v02) with a nested CLI project.                     |
-| v0.3      | Match the SwiftUI editor in Contract            | [Draft, resizing, large text and keyboard checks passed](./live-simulators.md#adaptive-todos-editor-for-v03). Review assistive technology separately. |
-| v0.4      | Extend the simulator lab to Duo                 | [Duo preserved the draft and Save action across four poses](./live-simulators.md#duo-continuity-for-v04). Repeat during connected testing.            |
-| v0.5      | Deliver connected Todos                         | Web and a dedicated native build pass the [sync acceptance tests](./connected-todos.md#acceptance-evidence) against Go.                               |
-| v0.6      | Extract reusable controls and tokens            | A clean consumer renders the catalog and retains platform accessibility.                                                                              |
-| v0.7      | Pilot a second SaaS workflow                    | A product team can generate, test and release independently. Confirm which sync and UI patterns recur.                                                |
-| v1.0      | Start cohort rollout                            | Publish the compatibility matrix, measure the pilot and rehearse rollback before expanding.                                                           |
+| Milestone | Deliverable                                     | Evidence needed to advance                                                                                                                              |
+| --------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| v0.2      | Align the generators and verify a fresh product | [Passed on Mac, iPhone, iPad and Android](./live-simulators.md#generated-product-verification-for-v02) with a nested CLI project.                       |
+| v0.3      | Match the SwiftUI editor in Contract            | [Draft, resizing, large text and keyboard checks passed](./live-simulators.md#adaptive-todos-editor-for-v03). Review assistive technology separately.   |
+| v0.4      | Extend the simulator lab to Duo                 | [Duo preserved the draft and Save action across four poses](./live-simulators.md#duo-continuity-for-v04). Repeat during connected testing.              |
+| v0.5      | Deliver connected Todos                         | [Web and standalone Mac passed against Go](./connected-todos.md#cross-client-mac-check). Workspace isolation and mobile continuity are separate checks. |
+| v0.6      | Extract reusable controls and tokens            | A clean consumer renders the catalog and retains platform accessibility.                                                                                |
+| v0.7      | Pilot a second SaaS workflow                    | A product team can generate, test and release independently. Confirm which sync and UI patterns recur.                                                  |
+| v1.0      | Start cohort rollout                            | Publish the compatibility matrix, measure the pilot and rehearse rollback before expanding.                                                             |
 
 Run the Compose comparison when the Android baseline and representative
 screens are available. Keep stock Exact available throughout the pilot.

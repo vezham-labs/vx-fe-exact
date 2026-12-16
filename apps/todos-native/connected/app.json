@@ -1,0 +1,13 @@
+{
+  "name": "Connected Todos",
+  "short_name": "Todos Lab",
+  "id": "app.vezham.todos.lab",
+  "start_url": "/",
+  "display": "standalone",
+  "app": { "id": "app.vezham.todos.lab", "name": "Connected Todos" },
+  "typescript": { "placement": "worker" },
+  "host": {
+    "macos": { "minimumOS": "14.0", "window": { "width": 720, "height": 600 } }
+  },
+  "deploy": { "store": { "macos": "0" } }
+}

@@ -362,3 +362,79 @@ export const syncTodos = async (
   }
   return { writes, pages, more: true }
 }
+
+type TodoHttp = (
+  path: string,
+  body?: TodoMutation
+) => Promise<{ status: number; json(): Promise<unknown> }>
+
+// vx-bot/NOTE: The loopback Go example serves one disposable workspace. Never attach tenant credentials to this transport.
+export const referenceScope: TodoScope = {
+  accountId: 'tester',
+  workspaceId: 'disposable'
+}
+
+const wireRow = (value: unknown): TodoRow => {
+  if (!value || typeof value !== 'object') throw new Error('Missing Todo')
+  const item = value as TodoRow
+  if (
+    typeof item.resource_id !== 'string' ||
+    typeof item.title !== 'string' ||
+    !item.title.trim() ||
+    [...item.title].length > 200 ||
+    typeof item.done !== 'boolean' ||
+    typeof item.deleted !== 'boolean' ||
+    typeof item.client_created_at !== 'string' ||
+    !Number.isFinite(Date.parse(item.client_created_at)) ||
+    !Number.isSafeInteger(item.version) ||
+    item.version < 1
+  )
+    throw new Error('Invalid Todo response')
+  checkId(item.resource_id)
+  return item
+}
+
+export const referenceService = (request: TodoHttp): TodoService => {
+  const check = (scope: TodoScope) => {
+    if (
+      scope.accountId !== referenceScope.accountId ||
+      scope.workspaceId !== referenceScope.workspaceId
+    )
+      throw new Error(
+        'This reference is restricted to the disposable workspace'
+      )
+  }
+  return {
+    async mutate(write) {
+      check(write.scope)
+      const response = await request('/api/mutations', write.body)
+      const { status } = response
+      if (status === 400 || status === 422) return { status }
+      if (status === 409) {
+        const body = await response.json()
+        if (!body || typeof body !== 'object' || !('current' in body))
+          throw new Error('Invalid Todo conflict')
+        return { status, current: wireRow(body.current) }
+      }
+      if (status !== 200) throw new Error('Sync unavailable')
+      return { status, row: wireRow(await response.json()) }
+    },
+    async changes(scope, after) {
+      check(scope)
+      if (!Number.isSafeInteger(after) || after < 0)
+        throw new Error('Invalid Todo cursor')
+      const response = await request('/api/changes?after=' + after)
+      if (response.status !== 200) throw new Error('Sync unavailable')
+      const page = (await response.json()) as ChangePage
+      if (
+        !page ||
+        !Array.isArray(page.items) ||
+        typeof page.more !== 'boolean' ||
+        page.items.length > 100 ||
+        !Number.isSafeInteger(page.cursor)
+      )
+        throw new Error('Invalid Todo page')
+      return { ...page, items: page.items.map(wireRow) }
+    }
+  }
+}

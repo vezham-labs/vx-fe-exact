@@ -118,7 +118,7 @@ convergence after two pages of 100 and 1 entries.
 The shared `syncTodos` loop also passed against the Go reference. It read
 the two pages, lost a creation receipt and retried the same operation
 after a client and server restart. The clients converged at cursor 107.
-All 21 product tests passed, including edits arriving during upload, a
+All 23 product tests passed, including edits arriving during upload, a
 late receipt after sign-out and a failed page commit.
 
 Run one loop per account and workspace under a single writer lock. Supply
@@ -140,7 +140,7 @@ pnpm nx run todos-e2e:test-connected --skip-nx-cache
 pnpm nx run todos-e2e:serve-connected
 ```
 
-The second command prints a loopback URL ending in `/connected`. Stop it
+The `serve-connected` target prints a loopback URL ending in `/connected`. Stop it
 with Control-C. Both commands use the production web build and a fresh
 disposable Go database. Use synthetic data in a private browser window.
 The server removes its database on shutdown. Close the private window to
@@ -159,8 +159,35 @@ Go reference. These covered offline creation and reload, a lost response
 and retry, a remote completion during editing, deletion after restart,
 conflict review after reload, and a second tab at 360 pixels. The two
 browser contexts had separate storage. They used a single unauthenticated
-workspace. Dedicated native storage and server-side isolation still need
-[acceptance checks](#acceptance-evidence).
+workspace.
+
+## Cross-client Mac check
+
+With the same `TODO_API_BIN`, set `EXACT` to the absolute path of the pinned
+Exact checkout. Use a Mac with the Exact build prerequisites and Chromium.
+Run the following target from the repository root.
+
+```sh
+pnpm nx run todos-e2e:test-connected-mac --skip-nx-cache
+```
+
+The target builds a [dedicated client](../../../apps/todos-native/connected/)
+with its own ID, `app.vezham.todos.lab`. It grants SQLite access to one app
+database and fetch access to the temporary loopback port. The build shares
+the Todos compilation cache. It has a distinct crate name. Each run starts
+a fresh named agent session and reopens the same storage for two restarts.
+The bundled address expires with the test server. Keep this client local.
+
+On 16 December 2026 the target passed all six browser scenarios and the
+cross-client check against Go revision `693463e`. The web app created a task
+at cursor 7. The standalone Mac client queued a completion in SQLite and
+restarted before uploading it. The server remained at 7 until Sync advanced
+it to 8. Chromium observed completion and deleted the task. After relaunch
+the Mac reached cursor 9 and the task disappeared.
+
+This run used disposable data with the single-workspace demo. Run
+[isolation checks](#acceptance-evidence) separately. Connected mobile
+builds and the connected Duo fold sequence remain open.
 
 ## What the reference checks establish
 

@@ -162,6 +162,10 @@ try {
     console.log('Disposable Todos workspace', origin + '/connected')
     await Promise.race([once(process, 'SIGINT'), once(process, 'SIGTERM')])
   } else {
+    const mac = process.argv.includes('--mac')
+      ? await import('./mac-cross.mjs')
+      : null
+    const app = mac?.buildMac({ api, folder })
     browser = await chromium.launch()
     const first = await browser.newContext({
       viewport: { width: 360, height: 760 }
@@ -256,6 +260,18 @@ try {
     )
     assert.equal(overflow, false)
     console.log('PASS same-origin tab refresh and narrow viewport')
+    if (mac)
+      await mac.crossClient({
+        app,
+        folder,
+        one,
+        synced,
+        refresh,
+        button,
+        checked,
+        feed,
+        expect
+      })
   }
 } finally {
   await browser?.close()
