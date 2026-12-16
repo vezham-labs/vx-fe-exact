@@ -1,0 +1,39 @@
+component PrimaryAction
+  props
+    identifier: string
+    label: string
+    disabled: bool
+    perform: action
+  view
+    button press=perform disabled=disabled testId=identifier buttonStyle="filled" aria-label=label min-height=44
+      text label
+
+component FormRow
+  props
+    fieldId: string
+    identifier: string
+    label: string
+    value: string
+    update: action
+    submit: action
+    buttonId: string
+    buttonLabel: string
+    disabled: bool
+  view
+    row gap=8 align-items="center" flex-wrap="wrap"
+      input id=fieldId testId=identifier aria-label=label placeholder=label value=value input=update submit=submit flex="1 1 12rem" min-width=0 min-height=44
+      PrimaryAction(identifier=buttonId, label=buttonLabel, disabled=disabled, perform=submit)
+
+component EmptyState
+  props
+    message: string
+    identifier: string
+  view
+    text message testId=identifier color="-exact-secondary-label" flex-shrink=1 min-width=0
+
+component LiveCount
+  props
+    label: string
+    identifier: string
+  view
+    text label testId=identifier aria-live="polite" font-variant-numeric="tabular-nums"

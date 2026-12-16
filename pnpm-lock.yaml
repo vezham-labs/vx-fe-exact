@@ -664,6 +664,8 @@ importers:
 
   apps/todos-native: {}
 
+  packages/vx/native: {}
+
   packages/vx/products/todos: {}
 
   packages/vx/react: {}

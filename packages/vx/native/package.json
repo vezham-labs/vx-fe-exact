@@ -1,0 +1,21 @@
+{
+  "name": "@vx/native",
+  "version": "27.0.0",
+  "private": true,
+  "exports": {
+    ".": "./index.contract"
+  },
+  "files": [
+    "index.contract"
+  ],
+  "scripts": {
+    "test-mac": "node ../../../apps-internals/native-go/tools/verify-controls.mjs"
+  },
+  "nx": {
+    "targets": {
+      "test-mac": {
+        "cache": false
+      }
+    }
+  }
+}

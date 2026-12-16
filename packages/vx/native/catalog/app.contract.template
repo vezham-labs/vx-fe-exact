@@ -1,0 +1,37 @@
+use FormRow, LiveCount, EmptyState, PrimaryAction from "@vx/native"
+
+component Catalog
+  state draft = ""
+  state count = 0
+  state status = "ready"
+  action edit(next: string)
+    draft = next
+  action submit
+    if draft.trim() != "" and status == "ready"
+      count = count + 1
+      draft = ""
+  action refresh
+    status = "loading"
+  action fail
+    status = "error"
+  action retry
+    status = "ready"
+    focus("entry")
+  view
+    main width="100%" height="100%"
+      column gap=16 padding=20 overflow-y="auto"
+        text "My reminders" role="heading" aria-level=1
+        LiveCount(label=`${count} ${count == 1 ? "reminder" : "reminders"}`, identifier="count")
+        FormRow(fieldId="entry", identifier="title", label="Reminder", value=draft, update=edit, submit=submit, buttonId="add", buttonLabel="Add", disabled=(draft.trim() == "" or status != "ready"))
+        if status == "loading"
+          text "Updating reminders…" testId="loading" role="status" aria-live="polite"
+          button press=fail testId="disconnect"
+            text "Simulate disconnection"
+        else if status == "error"
+          text "Couldn’t update reminders. Your draft is saved here." role="alert" testId="error"
+          PrimaryAction(identifier="retry", label="Try again", disabled=false, perform=retry)
+        else
+          if count == 0
+            EmptyState(identifier="empty", message="Your list is clear.")
+          button press=refresh testId="refresh"
+            text "Refresh"

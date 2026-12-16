@@ -1,82 +1,9 @@
-import assert from 'node:assert/strict'
-import { execFileSync, spawn } from 'node:child_process'
-import {
-  copyFileSync,
-  cpSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync
-} from 'node:fs'
-import { join } from 'node:path'
-
-import { drive } from '../../../vx/tools/native/simulator.mjs'
-import { checkReceipt, home, json } from './previews.mjs'
 import { stageUsingLauncher } from './stock.mjs'
-import { resolveCompiler } from './worker.mjs'
+import { verifyMacFixture } from './verify-mac-fixture.mjs'
 
-const output = join(home, 'dist/macos'),
-  temp = mkdtempSync(join(home, '.exact/stock-check-'))
-const report = join(output, 'stock-passed.json')
-rmSync(report, { force: true })
-let child
-try {
-  const source = join(temp, 'switcher'),
-    baked = join(temp, 'compiled')
-  const app = join(temp, 'NativeGo.app')
-  stageUsingLauncher(source)
-  const suite = JSON.parse(
-    execFileSync(
-      join(home, 'exact.mjs'),
-      ['contract', 'test', join(source, 'app.test.contract'), '--app', source],
-      { cwd: home }
-    )
-  )
-  const { baker, env } = resolveCompiler()
-  execFileSync(
-    baker,
-    [
-      source,
-      '--out',
-      baked,
-      '--platform',
-      'macos',
-      '--target',
-      'aarch64-apple-darwin'
-    ],
-    { env, stdio: ['ignore', 'ignore', 'inherit'] }
-  )
-  checkReceipt(
-    json(join(baked, 'app.module.json')),
-    readFileSync(join(baked, 'app.plan')),
-    readFileSync(join(baked, 'app.hbc'))
-  )
-  cpSync(join(output, 'NativeGo.app'), app, { recursive: true })
-  for (const file of ['app.hbc', 'app.module.json', 'app.plan'])
-    copyFileSync(
-      join(baked, file),
-      join(app, 'Contents/Resources/Previews/todos', file)
-    )
-  execFileSync('codesign', ['--force', '--sign', '-', '--timestamp=none', app])
-  execFileSync('codesign', ['--verify', '--strict', '--deep', app])
-  child = spawn(join(app, 'Contents/MacOS/NativeGo'), [], {
-    env: { ...process.env, EXACT_AGENT: '1' },
-    stdio: ['pipe', 'pipe', 'inherit'],
-    timeout: 45000
-  })
-  const result = await drive(suite, child.stdout, child.stdin)
-  assert.equal(result.steps, 47)
-  assert.equal(result.assertions, 19)
-  const proof = {
-    platform: 'macos',
-    fixture: 'android-stock',
-    pid: child.pid,
-    ...result,
-    passedAt: new Date().toISOString()
-  }
-  writeFileSync(report, JSON.stringify(proof, null, 2) + '\n')
-  console.log('Verified stock Contract on macOS', proof)
-} finally {
-  child?.stdin.end()
-  rmSync(temp, { recursive: true, force: true })
-}
+await verifyMacFixture({
+  fixture: 'stock',
+  stage: stageUsingLauncher,
+  steps: 47,
+  assertions: 19
+})

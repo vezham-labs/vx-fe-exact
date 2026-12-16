@@ -34,7 +34,7 @@ maps the web, Go and Swift implementations to this workspace.
 | v0.3      | Match the SwiftUI editor in Contract            | [Draft, resizing, large text and keyboard checks passed](./live-simulators.md#adaptive-todos-editor-for-v03). Review assistive technology separately.                                                            |
 | v0.4      | Extend the simulator lab to Duo                 | [Duo preserved the draft and Save action across four poses](./live-simulators.md#duo-continuity-for-v04). Repeat during connected testing.                                                                       |
 | v0.5      | Deliver connected Todos                         | [Web and standalone Mac passed against Go](./connected-todos.md#cross-client-mac-check). [Workspace checks passed separately](./connected-todos.md#workspace-isolation-proof). Connected mobile testing remains. |
-| v0.6      | Extract reusable controls and tokens            | A clean consumer renders the catalog and retains platform accessibility.                                                                                                                                         |
+| v0.6      | Extract reusable controls and tokens            | [Private catalog passed on Mac](#shared-components-after-connected-todos). Mobile, visual and accessibility review remain.                                                                                       |
 | v0.7      | Pilot a second SaaS workflow                    | A product team can generate, test and release independently. Confirm which sync and UI patterns recur.                                                                                                           |
 | v1.0      | Start cohort rollout                            | Publish the compatibility matrix, measure the pilot and rehearse rollback before expanding.                                                                                                                      |
 
@@ -146,6 +146,21 @@ The dedicated Duo uses 27.3. Repeat the fold sequence with a second client
 once sync is available. Keep minimum OS testing separate from the Swift sample.
 
 #### Shared components after connected Todos
+
+The private [`@vx/native` package](../../../packages/vx/native/index.contract)
+exports FormRow, PrimaryAction, EmptyState and LiveCount. Import them from
+`"@vx/native"` in Contract. Supply copy and actions from the product.
+Keep the package private until the second product has exercised the API.
+
+With the current Native Go Mac client available, run
+`pnpm nx run @vx/native:test-mac`. The target copies the export into a fresh
+consumer, checks the preview receipt, signs a temporary Mac host and runs the
+[catalog suite](../../../packages/vx/native/catalog/app.test.contract.template).
+On 16 December 2026, 21 steps and 11 assertions passed, including a blank
+submission, an in-progress refresh, a failed refresh with retry, a preserved
+draft and singular and plural counts. The stock switcher also passed 47
+steps and 19 assertions after extracting the common runner. The catalog
+simulates network states. Check real accessibility and appearance separately.
 
 The design system team starts with a form row, primary action, empty state
 and count from the reference screens. Confirm reuse in the pilot before
