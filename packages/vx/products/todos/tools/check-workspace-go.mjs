@@ -1,0 +1,171 @@
+import assert from 'node:assert/strict'
+import { spawn } from 'node:child_process'
+import { createHash, randomBytes, randomUUID } from 'node:crypto'
+import { once } from 'node:events'
+import {
+  mkdtempSync,
+  realpathSync,
+  renameSync,
+  rmSync,
+  writeFileSync
+} from 'node:fs'
+import { createServer } from 'node:net'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
+
+import {
+  emptySnapshot,
+  newDraft,
+  saveDraft,
+  syncTodos,
+  visibleTodos,
+  workspaceService
+} from '../src/connected.ts'
+import { todoWorkspaceClient } from '../src/generated/workspace.generated.ts'
+
+assert(process.env.TODO_API_BIN, 'Set TODO_API_BIN to the v1 Go reference')
+const binary = realpathSync(process.env.TODO_API_BIN)
+const folder = mkdtempSync(join(tmpdir(), 'vx-workspaces-'))
+const file = join(folder, 'test-access.json')
+const identity = (account, workspaces) => {
+  const token = randomBytes(32).toString('hex')
+  const sha256 = createHash('sha256').update(token).digest('hex')
+  return { token, grant: { account, sha256, workspaces } }
+}
+const alice = identity('alice', { north: 'editor' })
+const bob = identity('bob', { north: 'reader', south: 'editor' })
+const carol = identity('carol', { south: 'reader' })
+const authorize = (...members) => {
+  writeFileSync(
+    file + '.next',
+    JSON.stringify(members.map(member => member.grant)),
+    { mode: 0o600 }
+  )
+  renameSync(file + '.next', file)
+}
+let server
+try {
+  authorize(alice, bob, carol)
+  const probe = createServer()
+  probe.listen(0, '127.0.0.1')
+  await once(probe, 'listening')
+  const port = probe.address().port
+  await new Promise(resolve => probe.close(resolve))
+  server = spawn(binary, [], {
+    cwd: folder,
+    env: {
+      TODO_DB: join(folder, 'tasks'),
+      TODO_ACCESS_FILE: file,
+      TODO_PORT: String(port)
+    },
+    stdio: ['ignore', 'pipe', 'inherit']
+  })
+  await once(server, 'spawn')
+  const origin = 'http://127.0.0.1:' + port
+  const session = (who, workspaceId) => {
+    const scope = { accountId: who.grant.account, workspaceId }
+    const client = todoWorkspaceClient(workspaceId, async (path, body) =>
+      fetch(origin + path, {
+        method: body ? 'POST' : 'GET',
+        headers: {
+          authorization: 'Bearer ' + who.token,
+          ...(body ? { 'content-type': 'application/json' } : {})
+        },
+        body: body ? JSON.stringify(body) : undefined,
+        signal: AbortSignal.timeout(5000),
+        redirect: 'error'
+      })
+    )
+    const api = workspaceService(scope, client)
+    let current = emptySnapshot(scope)
+    const store = {
+      read: async () => current,
+      update: async fn => {
+        current = fn(current)
+      }
+    }
+    const sync = () => syncTodos(store, api, scope, () => true)
+    const save = (title, itemId, op) => {
+      const draft = {
+        ...newDraft(scope, itemId, new Date().toISOString()),
+        title
+      }
+      const result = saveDraft(current, draft, op)
+      assert.equal(result.status, 'queued')
+      current = result.state
+      return current.queue.at(-1)
+    }
+    return {
+      scope,
+      api,
+      client,
+      sync,
+      save,
+      read: () => current,
+      titles: () => visibleTodos(current, scope).items.map(r => r.title)
+    }
+  }
+  const north = session(alice, 'north'),
+    south = session(bob, 'south')
+  const viewer = session(bob, 'north'),
+    outside = session(carol, 'north')
+  for (let n = 0; n < 100; n++) {
+    assert.equal(server.exitCode, null, 'Local Go service failed to start')
+    try {
+      await north.sync()
+      break
+    } catch (err) {
+      if (n === 99 || err.cause?.code !== 'ECONNREFUSED') throw err
+      await delay(50)
+    }
+  }
+  const id = randomUUID(),
+    op = randomUUID()
+  assert.throws(
+    () => workspaceService(south.scope, north.client),
+    /Mismatched Todo client/
+  )
+  const original = north.save('North notes', id, op)
+  south.save('South notes', id, op)
+  await Promise.all([north.sync(), south.sync()])
+  await viewer.sync()
+  assert.deepEqual(viewer.titles(), ['North notes'])
+  assert.deepEqual(south.titles(), ['South notes'])
+  assert.equal((await outside.client.listChanges(0)).status, 403)
+  assert.equal((await outside.client.applyMutation(original)).status, 403)
+  assert.equal((await viewer.client.applyMutation(original)).status, 403)
+  await assert.rejects(north.api.changes(south.scope, 0), /Wrong Todo session/)
+  assert.equal((await north.client.applyMutation(original)).status, 200)
+  assert.equal((await (await north.client.listChanges(0)).json()).cursor, 1)
+  console.log(
+    'PASS independent workspaces, role checks, identical IDs, scoped replay and read denial'
+  )
+  north.save('Unsent change', randomUUID(), randomUUID())
+  authorize(bob, carol)
+  await assert.rejects(north.sync(), /Sync unavailable/)
+  assert.equal(north.read().queue.length, 1)
+  await assert.rejects(
+    viewer.api.mutate({ scope: north.scope, body: north.read().queue[0] }),
+    /Wrong Todo session/
+  )
+  assert.equal((await north.client.applyMutation(original)).status, 401)
+  assert.equal((await north.client.listChanges(0)).status, 401)
+  await viewer.sync()
+  assert.deepEqual(viewer.titles(), ['North notes'])
+  assert.deepEqual(south.titles(), ['South notes'])
+  assert.equal(
+    (await fetch(origin + '/api/changes', { redirect: 'error' })).status,
+    404
+  )
+  console.log(
+    'PASS revoked account cannot read, replay or drain a pending write, legacy API disabled'
+  )
+} finally {
+  if (server?.pid && server.exitCode === null && server.signalCode === null) {
+    const exit = once(server, 'exit')
+    server.kill('SIGTERM')
+    await exit
+  }
+  rmSync(folder, { recursive: true, force: true })
+}

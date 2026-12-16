@@ -189,6 +189,41 @@ This run used disposable data with the single-workspace demo. Run
 [isolation checks](#acceptance-evidence) separately. Connected mobile
 builds and the connected Duo fold sequence remain open.
 
+## Workspace isolation proof
+
+Use the local `codex/feat-todos-workspaces` branch of `27-vx-be` at
+`c517f88`. Its `apps/todo-api/openapi.v1.json` defines the two v1 routes.
+Build the binary into the same temporary location as above. Node 24 and
+the pinned openapi-typescript generator are required. Override the default
+sibling path with `TODO_OPENAPI` or supply the local generator binary via
+`TODO_OPENAPI_BIN` when testing offline.
+
+```sh
+pnpm nx run @vx/todos:check-workspace
+TODO_API_BIN="$scratch/todo-api" pnpm nx run @vx/todos:test-workspace-go
+```
+
+After a reviewed schema change, refresh the bindings with
+`pnpm nx run @vx/todos:generate-workspace` and inspect the diff.
+Import `todoWorkspaceClient` from `@vx/todos/workspace` with a workspace ID
+and a transport bound to the current user. Pass this client and the same
+account and workspace scope to `workspaceService` from `@vx/todos/connected`.
+Destroy the session when the account changes. Never put credentials in a
+queue entry, generated module or Native Go payload.
+
+On 16 December 2026 Go race tests, vet and the two Nx targets passed.
+Two workspaces independently stored the same task and operation IDs.
+A reader could see their workspace and could not edit it. A nonmember
+could neither read nor replay a write. Revocation prevented a queued
+upload and left the edit in the original account. The test also verified
+that a client for another account or workspace rejected the edit.
+The unversioned routes were disabled while the server used the access file.
+
+This is an isolated loopback proof with generated test identities.
+The browser and Mac scenario above still uses the disposable demo.
+Real sign-in, token expiration, data removal on sign-out and connected
+mobile clients need independent checks.
+
 ## What the reference checks establish
 
 A Chromium check of the original TypeScript sync module with simulated HTTP

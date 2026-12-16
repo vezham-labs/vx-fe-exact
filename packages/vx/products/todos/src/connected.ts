@@ -363,10 +363,13 @@ export const syncTodos = async (
   return { writes, pages, more: true }
 }
 
-type TodoHttp = (
-  path: string,
-  body?: TodoMutation
-) => Promise<{ status: number; json(): Promise<unknown> }>
+type TodoHttpReply = Promise<{ status: number; json(): Promise<unknown> }>
+type TodoHttp = (path: string, body?: TodoMutation) => TodoHttpReply
+type Client = {
+  readonly workspaceId: string
+  applyMutation(body: TodoMutation): TodoHttpReply
+  listChanges(after: number): TodoHttpReply
+}
 
 // vx-bot/NOTE: The loopback Go example serves one disposable workspace. Never attach tenant credentials to this transport.
 export const referenceScope: TodoScope = {
@@ -394,20 +397,28 @@ const wireRow = (value: unknown): TodoRow => {
   return item
 }
 
-export const referenceService = (request: TodoHttp): TodoService => {
+export const referenceService = (request: TodoHttp): TodoService =>
+  workspaceService(referenceScope, {
+    workspaceId: referenceScope.workspaceId,
+    applyMutation: body => request('/api/mutations', body),
+    listChanges: after => request('/api/changes?after=' + after)
+  })
+
+// vx-bot/NOTE: Bind a client once per authenticated session. Never select a tenant using the outgoing payload.
+export const workspaceService = (
+  { accountId, workspaceId }: TodoScope,
+  client: Client
+): TodoService => {
+  if (client.workspaceId !== workspaceId)
+    throw new Error('Mismatched Todo client')
   const check = (scope: TodoScope) => {
-    if (
-      scope.accountId !== referenceScope.accountId ||
-      scope.workspaceId !== referenceScope.workspaceId
-    )
-      throw new Error(
-        'This reference is restricted to the disposable workspace'
-      )
+    if (scope.accountId !== accountId || scope.workspaceId !== workspaceId)
+      throw new Error('Wrong Todo session for workspace ' + workspaceId)
   }
   return {
     async mutate(write) {
       check(write.scope)
-      const response = await request('/api/mutations', write.body)
+      const response = await client.applyMutation(write.body)
       const { status } = response
       if (status === 400 || status === 422) return { status }
       if (status === 409) {
@@ -423,7 +434,7 @@ export const referenceService = (request: TodoHttp): TodoService => {
       check(scope)
       if (!Number.isSafeInteger(after) || after < 0)
         throw new Error('Invalid Todo cursor')
-      const response = await request('/api/changes?after=' + after)
+      const response = await client.listChanges(after)
       if (response.status !== 200) throw new Error('Sync unavailable')
       const page = (await response.json()) as ChangePage
       if (
