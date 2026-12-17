@@ -3,6 +3,7 @@
   "version": "27.0.0",
   "private": true,
   "scripts": {
+    "build-connected-ci": "node ../../vx/tools/native/connected-mobile.mjs ci reminders",
     "build-mac": "./exact.mjs mac",
     "check-native": "./exact.mjs contract types app.contract -o app.contract.d.ts && tsc -b tsconfig.json",
     "dev": "node ../../apps-internals/native-go/tools/dev.mjs",
@@ -62,6 +63,9 @@
         "cache": false
       },
       "test-sharing-mac": {
+        "cache": false
+      },
+      "build-connected-ci": {
         "cache": false
       }
     }

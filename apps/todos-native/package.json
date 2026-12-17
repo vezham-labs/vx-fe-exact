@@ -4,6 +4,7 @@
   "scripts": {
     "android": "node ../../vx/tools/native/android.mjs open",
     "build-android-ci": "node ../../vx/tools/native/android.mjs ci",
+    "build-connected-ci": "node ../../vx/tools/native/connected-mobile.mjs ci todos",
     "build-ios": "./exact.mjs ios --no-install",
     "build-ios-ci": "node ../../vx/tools/native/ios.mjs simulator",
     "build-mac": "./exact.mjs mac",
@@ -79,6 +80,9 @@
             "command": "node ../../apps-internals/native-go/tools/preview.mjs duo"
           }
         }
+      },
+      "build-connected-ci": {
+        "cache": false
       }
     }
   }

@@ -1,0 +1,86 @@
+name: Connected mobile
+run-name: Connected ${{ inputs.product }} · ${{ github.sha }}
+on:
+  workflow_dispatch:
+    inputs:
+      product:
+        type: choice
+        required: true
+        options: [both, todos, reminders]
+        default: both
+      commit:
+        type: string
+        required: true
+        description: Published timeline SHA
+  workflow_call:
+    inputs:
+      product:
+        type: string
+        required: true
+      commit:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.repository == 'vezham-labs/vx-fe-exact' && github.ref == 'refs/heads/timeline' && github.sha == inputs.commit && (inputs.product == 'both' || inputs.product == 'todos' || inputs.product == 'reminders')
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [ios, android]
+        product: ${{ fromJSON(inputs.product == 'both' && '["todos","reminders"]' || inputs.product == 'todos' && '["todos"]' || '["reminders"]') }}
+    runs-on: ${{ matrix.platform == 'ios' && (vars.VX_IOS_RUNNER || 'xcode-27') || 'ubuntu-24.04' }}
+    timeout-minutes: 100
+    concurrency:
+      group: connected-${{ matrix.platform }}-${{ matrix.product }}
+      cancel-in-progress: false
+    env:
+      EXACT: ${{ github.workspace }}/.build/exact
+      EXACT_FEEDBACK: '0'
+      EXACT_UPDATE_TRUST: development
+      CARGO_INCREMENTAL: '0'
+      CARGO_BUILD_JOBS: '3'
+      PRODUCT: ${{ matrix.product }}
+      PLATFORM: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - id: source
+        run: |
+          node --test vx/tools/native/connected-mobile.test.mjs
+          node vx/tools/native/connected-mobile.mjs pin "$PRODUCT" "$PLATFORM" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: expo/exact
+          ref: ${{ steps.source.outputs.exact }}
+          path: .build/exact
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version: '1.4.2'
+      - if: matrix.platform == 'ios'
+        env:
+          EXACT_REF: ${{ steps.source.outputs.exact }}
+        run: |
+          export DEVELOPER_DIR=/Applications/Xcode_27.1.app/Contents/Developer
+          echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
+          bash vx/tools/native/prepare-ios.sh simulator
+      - if: matrix.platform == 'android'
+        run: bash vx/tools/native/prepare-android.sh
+      - name: Build and verify the standalone development client
+        run: node vx/tools/native/connected-mobile.mjs build "$PRODUCT" "$PLATFORM"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: connected-${{ matrix.product }}-${{ matrix.platform }}-${{ github.run_attempt }}-${{ github.sha }}
+          path: ${{ runner.temp }}/connected-kit/
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0
