@@ -66,6 +66,29 @@ export const checkBuild = (
   return build
 }
 
+const readArchive = (scratch, data, file) => {
+  const cwd = mkdtempSync(join(scratch, 'payload-'))
+  writeFileSync(join(cwd, 'build.zip'), data, { flag: 'wx' })
+  const names = execFileSync('/usr/bin/unzip', ['-Z1', 'build.zip'], {
+    cwd,
+    encoding: 'utf8',
+    maxBuffer: 4096
+  })
+    .trimEnd()
+    .split(/\r?\n/)
+    .sort()
+  assert.deepEqual(names, ['build.json', file].sort())
+  const extract = (item, maxBuffer) =>
+    execFileSync('/usr/bin/unzip', ['-p', 'build.zip', item], {
+      cwd,
+      maxBuffer
+    })
+  return {
+    build: JSON.parse(extract('build.json', 8192)),
+    payload: extract(file, 350 * 1024 * 1024)
+  }
+}
+
 // vx-bot/NOTE: Extract only these two regular files. The service and simulator drivers stay outside GitHub.
 export function collect({ run, commit, dir, binary, checkout }) {
   assert.match(run, /^[1-9]\d*$/)
@@ -80,8 +103,8 @@ export function collect({ run, commit, dir, binary, checkout }) {
     builds: [],
     service: hash(readFileSync(binary))
   }
-  const scratch = mkdtempSync(join(tmpdir(), 'vx-collect-'))
   mkdirSync(dir, { mode: 0o700 })
+  const scratch = mkdtempSync(join(tmpdir(), 'vx-collect-'))
   try {
     for (const platform of ['ios', 'android'])
       for (const product of ['todos', 'reminders']) {
@@ -91,22 +114,11 @@ export function collect({ run, commit, dir, binary, checkout }) {
         const [artifact] = found
         assert.equal(artifact.workflow_run.head_sha, commit)
         assert.equal(String(artifact.workflow_run.id), run)
+        assert(Number.isSafeInteger(artifact.id) && artifact.id > 0)
         const data = api('artifacts/' + artifact.id + '/zip')
         assert.equal('sha256:' + hash(data), artifact.digest)
-        const archive = join(scratch, name + '.zip')
-        writeFileSync(archive, data)
         const file = product + (platform === 'ios' ? '.zip' : '.apk')
-        const names = execFileSync('unzip', ['-Z1', archive], {
-          encoding: 'utf8'
-        })
-          .trim()
-          .split(/\r?\n/)
-          .sort()
-        assert.deepEqual(names, ['build.json', file].sort())
-        const extract = (entry, maxBuffer) =>
-          execFileSync('unzip', ['-p', archive, entry], { maxBuffer })
-        const build = JSON.parse(extract('build.json', 8192))
-        const payload = extract(file, 350 * 1024 * 1024)
+        const { build, payload } = readArchive(scratch, data, file)
         checkBuild({ product, platform, commit, run, attempt }, build, payload)
         mkdirSync(join(dir, platform), { recursive: true })
         writeFileSync(join(dir, platform, file), payload, { flag: 'wx' })

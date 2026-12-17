@@ -151,11 +151,16 @@ const apple = async ({ family, scratch, signal, execute }) => {
           launch: async ({ first, name }) => {
             const socket = join(scratch, randomUUID() + '.sock')
             const out = run('xcrun', ['simctl', 'launch', udid, bundle], {
-              ...process.env,
+              ...Object.fromEntries(
+                Object.entries(process.env).filter(
+                  ([key]) => !key.startsWith('SIMCTL_CHILD_')
+                )
+              ),
               SIMCTL_CHILD_EXACT_AGENT: '1',
               SIMCTL_CHILD_EXACT_AGENT_TIMING: 'agent',
               SIMCTL_CHILD_EXACT_AGENT_STORAGE: name,
-              SIMCTL_CHILD_EXACT_AGENT_STORAGE_FRESH: first ? '1' : '0',
+              // vx-bot/NOTE: Exact treats even a zero value as a request to erase the scratch store.
+              ...(first ? { SIMCTL_CHILD_EXACT_AGENT_STORAGE_FRESH: '1' } : {}),
               SIMCTL_CHILD_EXACT_AGENT_SOCKET: socket
             })
             const pid = Number(out.split(': ').at(-1))
@@ -283,9 +288,7 @@ const android = async ({ port, signal, execute }) => {
               '--es',
               'x_agent_storage',
               name,
-              '--es',
-              'x_agent_storage_fresh',
-              first ? '1' : '0'
+              ...(first ? ['--es', 'x_agent_storage_fresh', '1'] : [])
             )
             assert.match(out, /^Status: ok\s*$/m)
             const pid = Number(sh('pidof', bundle))
