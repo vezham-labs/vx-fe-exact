@@ -62,7 +62,7 @@ export const queueChange = (
   return {
     ...s,
     pending: { ...action, base: s.board.revision, operation },
-    message: 'Saved on this Mac. Sync to share.'
+    message: 'Saved on this device. Sync to share.'
   }
 }
 export const displayList = (s: Snapshot) => {

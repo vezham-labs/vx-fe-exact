@@ -17,17 +17,24 @@ shape Snapshot
 shape Change
   message: string
 
+shape Addition
+  saved: bool
+  title: string
+
 component ConnectedTodos
   state draft = ""
   resource data = localTasks() as shape Snapshot
   mutation changed as shape Change queue refreshes data
+  mutation added as shape Addition refreshes data then afterAdd
   action sync
     send changed = syncTasks()
   action edit(value: string)
     draft = value
   action submit
-    if draft.trim() != ""
-      send changed = addTask(draft)
+    if draft.trim() != "" and not pending(added)
+      send added = addTask(draft)
+  action afterAdd
+    if match added { case some(r) => r.saved and draft == r.title, case none => false }
       draft = ""
   action toggle(id: string, version: number, operation: string, done: bool)
     send changed = updateTask(id, version, operation, done, false)
@@ -43,7 +50,7 @@ component ConnectedTodos
             text "Sync now"
         row gap=8 align-items="center"
           input value=draft input=edit submit=submit aria-label="New todo" testId="new-todo" flex=1 placeholder="What needs doing?"
-          button press=submit testId="add" disabled=(draft.trim() == "") buttonStyle="filled"
+          button press=submit testId="add" disabled=(draft.trim() == "" or pending(added)) buttonStyle="filled"
             text "Add"
         text data.message aria-live="polite" testId="message"
         if data.conflicts > 0

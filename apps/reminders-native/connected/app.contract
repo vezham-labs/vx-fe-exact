@@ -121,7 +121,7 @@ component SharedReminders
                     button press=cancel disabled=busy testId="cancel"
                       text "Cancel"
                     button press=save disabled=busy buttonStyle="filled" testId="save"
-                      text "Save on Mac"
+                      text "Save note"
               list flex=1 min-height=0
                 for r in data.items key=r.id
                   row gap=10 align-items="center"

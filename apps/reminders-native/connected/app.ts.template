@@ -85,7 +85,7 @@ const sources: Sources = {
       } catch {
         return {
           ...s,
-          message: 'Sync unavailable. Changes remain on this Mac.'
+          message: 'Sync unavailable. Changes remain on this device.'
         }
       }
     }).then(result),
