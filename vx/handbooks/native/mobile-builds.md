@@ -7,6 +7,10 @@ runs iPhone Simulator, then iPad Simulator, then the stock Android emulator.
 Shut down each target before starting the next. Rex carries operator commands.
 The worker sends live preview payloads over mutual TLS.
 
+For products that need offline storage and sync, use the
+[connected simulator workflow](./connected-mobile.md). It exercises Todos
+and Reminders on iPhone, iPad, the dedicated Duo and Android.
+
 Collect physical device feedback from beta or public users after launch.
 A physical iPhone needs a separately signed device kit. [Ad Hoc installation](./adhoc.md)
 is optional for follow-up testing. Keep [TestFlight](./ios-builds.md) deferred.

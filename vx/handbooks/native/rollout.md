@@ -28,15 +28,15 @@ The table tracks local pilot evidence and remaining rollout checks. The numbered
 by owner and dependency. The [connected Todos reference](./connected-todos.md)
 maps the web, Go and Swift implementations to this workspace.
 
-| Milestone | Deliverable                                     | Evidence needed to advance                                                                                                                                                                                                      |
-| --------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| v0.2      | Align the generators and verify a fresh product | [Passed on Mac, iPhone, iPad and Android](./live-simulators.md#generated-product-verification-for-v02) with a nested CLI project.                                                                                               |
-| v0.3      | Match the SwiftUI editor in Contract            | [Draft, resizing, large text and keyboard checks passed](./live-simulators.md#adaptive-todos-editor-for-v03). Review assistive technology separately.                                                                           |
-| v0.4      | Extend the simulator lab to Duo                 | [Duo preserved the draft and Save action across four poses](./live-simulators.md#duo-continuity-for-v04). Repeat during connected testing.                                                                                      |
-| v0.5      | Deliver connected Todos                         | [Web and standalone Mac passed against Go](./connected-todos.md#cross-client-mac-check). [Workspace checks passed separately](./connected-todos.md#workspace-isolation-proof). Connected mobile testing remains.                |
-| v0.6      | Extract reusable controls and tokens            | [Private catalog passed on Mac](#shared-components-after-connected-todos). Reminders uses all four controls on Mac, iPhone, iPad, Duo and Android. Visual and assistive technology reviews remain.                              |
-| v0.7      | Pilot a second SaaS workflow                    | [Generated Reminders pilot](./reminders.md) passed live edits on Mac, iPhone, iPad, Duo and Android. [Mac sharing and offline recovery passed](./reminders.md#connected-mac-pilot). Connected mobile and release checks remain. |
-| v1.0      | Start cohort rollout                            | Publish the compatibility matrix, measure the pilot and rehearse rollback before expanding.                                                                                                                                     |
+| Milestone | Deliverable                                     | Evidence needed to advance                                                                                                                                                                                                                                                                           |
+| --------- | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| v0.2      | Align the generators and verify a fresh product | [Passed on Mac, iPhone, iPad and Android](./live-simulators.md#generated-product-verification-for-v02) with a nested CLI project.                                                                                                                                                                    |
+| v0.3      | Match the SwiftUI editor in Contract            | [Draft, resizing, large text and keyboard checks passed](./live-simulators.md#adaptive-todos-editor-for-v03). Review assistive technology separately.                                                                                                                                                |
+| v0.4      | Extend the simulator lab to Duo                 | [Duo preserved the draft and Save action across four poses](./live-simulators.md#duo-continuity-for-v04). [Both connected drafts survived the fold sequence](./connected-mobile.md#verification-on-17-december-2026).                                                                                |
+| v0.5      | Deliver connected Todos                         | [Web and standalone Mac passed against Go](./connected-todos.md#cross-client-mac-check). [Workspace checks passed separately](./connected-todos.md#workspace-isolation-proof). [Connected mobile checks passed](./connected-mobile.md#verification-on-17-december-2026).                             |
+| v0.6      | Extract reusable controls and tokens            | [Private catalog passed on Mac](#shared-components-after-connected-todos). Reminders uses all four controls on Mac, iPhone, iPad, Duo and Android. Visual and assistive technology reviews remain.                                                                                                   |
+| v0.7      | Pilot a second SaaS workflow                    | [Generated Reminders pilot](./reminders.md) passed live edits on Mac, iPhone, iPad, Duo and Android. [Mac sharing and offline recovery passed](./reminders.md#connected-mac-pilot). [Connected mobile checks passed](./connected-mobile.md#verification-on-17-december-2026). Release checks remain. |
+| v1.0      | Start cohort rollout                            | Publish the compatibility matrix, measure the pilot and rehearse rollback before expanding.                                                                                                                                                                                                          |
 
 Run the Compose comparison when the Android baseline and representative
 screens are available. Keep stock Exact available throughout the pilot.
@@ -209,11 +209,11 @@ extensions. Record the result before committing the portfolio to a renderer fork
 ### 7. Pilot a second SaaS product and automate project creation
 
 The [shared Reminders pilot](./reminders.md) now runs as a generated
-Native Go preview and a separate connected Mac test. The Mac check uses
-synthetic owner, editor and viewer access. It covers stale edits and cold
-retries against Go. The preview covers live layout changes without storage
-or network permissions. Combine those checks on dedicated mobile builds
-before relying on connected mobile behavior.
+Native Go preview and as standalone connected clients. The Mac, iPhone,
+iPad, Duo and Android checks use synthetic owner, editor and viewer access.
+They cover stale edits and cold retries against Go. The preview covers live
+layout changes without storage or network permissions. Use the
+[connected workflow](./connected-mobile.md) for the standalone builds.
 
 Use Apple Reminders as
 a behavioral reference for lists, quick entry, notes, dates and keyboard

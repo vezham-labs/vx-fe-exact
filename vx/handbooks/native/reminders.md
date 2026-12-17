@@ -158,8 +158,8 @@ handle expired sessions and recover unsent changes before production.
 ### Remaining work
 
 The Native Go preview runs as an owner and clears its list on restart.
-The connected Mac test uses fixed synthetic members and manual sync.
-It exercises an in-app route. OS link association, real sign-in,
-background sync, notifications, release bundles and connected mobile
-verification require separate checks. No Apple Reminders data is used.
+The connected Mac and [mobile checks](./connected-mobile.md#verification-on-17-december-2026)
+use synthetic members and manual sync. They exercise in-app navigation.
+OS link association, real sign-in, background sync, notifications and
+release bundles still require separate checks. No Apple Reminders data is used.
 The pilot does not establish production readiness for a portfolio rollout.

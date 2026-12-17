@@ -187,8 +187,8 @@ it to 8. Chromium observed completion and deleted the task. After relaunch
 the Mac reached cursor 9 and the task disappeared.
 
 Both runs used disposable data. The [isolation checks](#workspace-isolation-proof)
-use separate identities and the versioned API. Connected mobile
-builds and the connected Duo fold sequence remain open.
+use separate identities and the versioned API. The [connected mobile run](./connected-mobile.md#verification-on-17-december-2026)
+verified the standalone clients and draft retention on Duo.
 
 ## Workspace isolation proof
 
@@ -222,8 +222,8 @@ The unversioned routes were disabled while the server used the access file.
 
 This is an isolated loopback proof with generated test identities.
 The browser and Mac scenario above still uses the disposable demo.
-Real sign-in, token expiration, data removal on sign-out and connected
-mobile clients need independent checks.
+The simulator relay maps the Todo demo routes to a test workspace. Real
+sign-in, token expiration and data removal on sign-out still need checks.
 
 ## What the reference checks establish
 

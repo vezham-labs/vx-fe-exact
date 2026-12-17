@@ -11,8 +11,9 @@ The [central iPhone simulator build](./ios-builds.md) passed on Mac 2. The
 iPhone and iPad simulators and the stock Android emulator. The
 [simulator lab](./live-simulators.md) also verified live Contract and shared
 TypeScript edits on all three mobile targets. Use those targets for launch.
-Collect physical device feedback after launch. The shared preview service,
-UI packages and Go backend are planned.
+Collect physical device feedback after launch. The [connected simulator checks](./connected-mobile.md) passed
+on iPhone, iPad, Duo and Android against a disposable Go workspace. Shared
+production services and release verification are separate milestones.
 
 | Guide                                                                       | What to look up                                               |
 | --------------------------------------------------------------------------- | ------------------------------------------------------------- |
