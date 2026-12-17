@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import {
   copyFileSync,
+  existsSync,
   lstatSync,
   mkdirSync,
   mkdtempSync,
@@ -20,7 +21,7 @@ const repo = 'vezham-labs/vx-fe-exact'
 const api = route =>
   execFileSync('gh', ['api', 'repos/' + repo + '/actions/' + route], {
     maxBuffer: 350 * 1024 * 1024,
-    timeout: 240000
+    timeout: 900000
   })
 const json = route => JSON.parse(api(route))
 const hash = b => createHash('sha256').update(b).digest('hex')
@@ -89,8 +90,34 @@ const readArchive = (scratch, data, file) => {
   }
 }
 
+export const verifiedArchive = (
+  { id, digest, size_in_bytes: size },
+  cache,
+  download = api
+) => {
+  assert(Number.isSafeInteger(id) && id > 0)
+  assert(Number.isSafeInteger(size) && size > 0 && size <= 350 * 1024 * 1024)
+  assert.match(digest, /^sha256:[a-f0-9]{64}$/)
+  const file = cache && join(cache, id + '.zip')
+  const cached = file && existsSync(file)
+  if (cached) {
+    const stat = lstatSync(file)
+    assert(stat.isFile() && stat.size === size, 'Invalid cached archive')
+  }
+  const bytes = cached
+    ? readFileSync(file)
+    : download('artifacts/' + id + '/zip')
+  assert.equal(bytes.length, size, 'Incomplete archive')
+  assert.equal('sha256:' + hash(bytes), digest, 'Archive digest mismatch')
+  if (file && !cached) {
+    mkdirSync(cache, { recursive: true, mode: 0o700 })
+    writeFileSync(file, bytes, { flag: 'wx', mode: 0o600 })
+  }
+  return bytes
+}
+
 // vx-bot/NOTE: Extract only these two regular files. The service and simulator drivers stay outside GitHub.
-export function collect({ run, commit, dir, binary, checkout }) {
+export function collect({ run, commit, dir, binary, checkout, cache }) {
   assert.match(run, /^[1-9]\d*$/)
   const attempt = checkRun(json('runs/' + run), run, commit)
   const { artifacts } = json('runs/' + run + '/artifacts?per_page=100')
@@ -114,9 +141,7 @@ export function collect({ run, commit, dir, binary, checkout }) {
         const [artifact] = found
         assert.equal(artifact.workflow_run.head_sha, commit)
         assert.equal(String(artifact.workflow_run.id), run)
-        assert(Number.isSafeInteger(artifact.id) && artifact.id > 0)
-        const data = api('artifacts/' + artifact.id + '/zip')
-        assert.equal('sha256:' + hash(data), artifact.digest)
+        const data = verifiedArchive(artifact, cache)
         const file = product + (platform === 'ios' ? '.zip' : '.apk')
         const { build, payload } = readArchive(scratch, data, file)
         checkBuild({ product, platform, commit, run, attempt }, build, payload)
@@ -168,6 +193,7 @@ if (
     commit,
     dir,
     binary: process.env.TODO_API_BIN,
+    cache: process.env.VX_CONNECTED_ARCHIVES,
     checkout: process.env.EXACT
   })
 }

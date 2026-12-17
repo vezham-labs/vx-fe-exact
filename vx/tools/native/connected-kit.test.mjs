@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { test } from 'node:test'
 
-import { checkBuild, checkRun } from './connected-kit.mjs'
+import { checkBuild, checkRun, verifiedArchive } from './connected-kit.mjs'
 import { exact, inputs, port } from './connected-mobile.mjs'
 
 const commit = 'a'.repeat(40),
@@ -49,4 +52,27 @@ test('rejects changed build metadata, source, payload or product', () => {
   assert.throws(() =>
     checkBuild({ ...request, product: 'reminders' }, build, payload)
   )
+})
+
+test('rechecks cached bytes against GitHub and never saves a partial response', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'vx-archive-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const bytes = Buffer.from('archive')
+  const info = {
+    id: 11,
+    digest: 'sha256:' + createHash('sha256').update(bytes).digest('hex'),
+    size_in_bytes: bytes.length
+  }
+  assert.throws(
+    () => verifiedArchive(info, dir, () => bytes.subarray(1)),
+    /Incomplete archive/
+  )
+  assert.deepEqual(
+    verifiedArchive(info, dir, () => bytes),
+    bytes
+  )
+  const offline = () => assert.fail('Unexpected download')
+  assert.deepEqual(verifiedArchive(info, dir, offline), bytes)
+  writeFileSync(join(dir, '11.zip'), 'changed')
+  assert.throws(() => verifiedArchive(info, dir, offline), /digest mismatch/)
 })
