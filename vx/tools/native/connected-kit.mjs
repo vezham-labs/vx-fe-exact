@@ -1,0 +1,161 @@
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import {
+  copyFileSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync
+} from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+
+import { exact, inputs, port } from './connected-mobile.mjs'
+
+const repo = 'vezham-labs/vx-fe-exact'
+const api = route =>
+  execFileSync('gh', ['api', 'repos/' + repo + '/actions/' + route], {
+    maxBuffer: 350 * 1024 * 1024,
+    timeout: 240000
+  })
+const json = route => JSON.parse(api(route))
+const hash = b => createHash('sha256').update(b).digest('hex')
+const lab = 'apps-internals/native-go/tools/lab'
+const root = resolve(import.meta.dirname, '../../..')
+
+export const checkRun = (info, run, commit) => {
+  assert.match(run, /^[1-9]\d*$/)
+  assert.match(commit, /^[0-9a-f]{40}$/)
+  assert.equal(String(info.id), run)
+  assert.equal(info.repository.full_name, repo)
+  assert.equal(info.head_repository.full_name, repo)
+  assert.equal(info.path, '.github/workflows/native-connected.yml')
+  assert.equal(info.head_branch, 'timeline')
+  assert.equal(info.head_sha, commit)
+  assert(['workflow_dispatch', 'workflow_call'].includes(info.event))
+  assert.equal(info.conclusion, 'success')
+  assert(Number.isSafeInteger(info.run_attempt) && info.run_attempt > 0)
+  return String(info.run_attempt)
+}
+
+export const checkBuild = (
+  { product, platform, commit, run, attempt },
+  build,
+  payload
+) => {
+  const { bundle, sourceHash } = inputs(product, platform)
+  const file = product + (platform === 'ios' ? '.zip' : '.apk')
+  const sha256 = hash(payload)
+  assert.deepEqual(build, {
+    product,
+    platform,
+    commit,
+    exact,
+    run,
+    attempt,
+    bundle,
+    sourceHash,
+    sha256,
+    file,
+    port
+  })
+  return build
+}
+
+// vx-bot/NOTE: Extract only these two regular files. The service and simulator drivers stay outside GitHub.
+export function collect({ run, commit, dir, binary, checkout }) {
+  assert.match(run, /^[1-9]\d*$/)
+  const attempt = checkRun(json('runs/' + run), run, commit)
+  const { artifacts } = json('runs/' + run + '/artifacts?per_page=100')
+  const plan = {
+    run,
+    commit,
+    attempt,
+    exact,
+    port,
+    builds: [],
+    service: hash(readFileSync(binary))
+  }
+  const scratch = mkdtempSync(join(tmpdir(), 'vx-collect-'))
+  mkdirSync(dir, { mode: 0o700 })
+  try {
+    for (const platform of ['ios', 'android'])
+      for (const product of ['todos', 'reminders']) {
+        const name = ['connected', product, platform, attempt, commit].join('-')
+        const found = artifacts.filter(a => a.name === name && !a.expired)
+        assert.equal(found.length, 1, 'Missing or duplicate ' + name)
+        const [artifact] = found
+        assert.equal(artifact.workflow_run.head_sha, commit)
+        assert.equal(String(artifact.workflow_run.id), run)
+        const data = api('artifacts/' + artifact.id + '/zip')
+        assert.equal('sha256:' + hash(data), artifact.digest)
+        const archive = join(scratch, name + '.zip')
+        writeFileSync(archive, data)
+        const file = product + (platform === 'ios' ? '.zip' : '.apk')
+        const names = execFileSync('unzip', ['-Z1', archive], {
+          encoding: 'utf8'
+        })
+          .trim()
+          .split(/\r?\n/)
+          .sort()
+        assert.deepEqual(names, ['build.json', file].sort())
+        const extract = (entry, maxBuffer) =>
+          execFileSync('unzip', ['-p', archive, entry], { maxBuffer })
+        const build = JSON.parse(extract('build.json', 8192))
+        const payload = extract(file, 350 * 1024 * 1024)
+        checkBuild({ product, platform, commit, run, attempt }, build, payload)
+        mkdirSync(join(dir, platform), { recursive: true })
+        writeFileSync(join(dir, platform, file), payload, { flag: 'wx' })
+        plan.builds.push({
+          ...build,
+          artifact: artifact.id,
+          digest: artifact.digest
+        })
+        console.log('Verified', platform, product, build.sha256)
+      }
+    assert(lstatSync(binary).isFile())
+    copyFileSync(binary, join(dir, 'connected-go'))
+    assert.equal(hash(readFileSync(join(dir, 'connected-go'))), plan.service)
+    for (const folder of ['vx/tools/native', lab])
+      mkdirSync(join(dir, folder), { recursive: true })
+    for (const name of ['connected-check', 'connected-lab', 'connected-driver'])
+      copyFileSync(
+        join(import.meta.dirname, name + '.mjs'),
+        join(dir, 'vx/tools/native', name + '.mjs')
+      )
+    for (const name of ['apple', 'jobs', 'link', 'ticket', 'probe', 'duo'])
+      copyFileSync(
+        join(root, lab, name + '.mjs'),
+        join(dir, lab, name + '.mjs')
+      )
+    const source = join(checkout, 'scripts/duo/hinge_helper.m')
+    assert.equal(
+      execFileSync('git', ['-C', checkout, 'rev-parse', 'HEAD'], {
+        encoding: 'utf8'
+      }).trim(),
+      exact
+    )
+    copyFileSync(source, join(dir, lab, 'hinge_helper.m'))
+    writeFileSync(join(dir, 'plan.json'), JSON.stringify(plan, null, 2) + '\n')
+  } finally {
+    rmSync(scratch, { recursive: true, force: true })
+  }
+}
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(resolve(process.argv[1])).href
+) {
+  process.umask(0o077)
+  const [run, commit, dir] = process.argv.slice(2)
+  collect({
+    run,
+    commit,
+    dir,
+    binary: process.env.TODO_API_BIN,
+    checkout: process.env.EXACT
+  })
+}
