@@ -36,7 +36,7 @@ export const crossClient = async ({
     assert(task && !task.done)
     const queued = await native.act('toggle-' + task.id)
     assert.equal(queued.pending, 1)
-    assert(queued.items.find(item => item.id === task.id).done)
+    assert(queued.items.find(item => item.id === task.id)?.done)
     await native.close()
     native = await start(false)
     const before = await native.read()

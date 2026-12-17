@@ -92,12 +92,13 @@ const serve = async (req, res) => {
     redirect: 'error',
     signal: AbortSignal.timeout(5000)
   })
-  const data = await response.text()
   if (drop && mutation && response.ok) {
+    await response.body?.cancel()
     drop = false
     lost++
     return res.destroy()
   }
+  const data = await response.text()
   res.writeHead(response.status, {
     'content-type': response.headers.get('content-type')
   })
@@ -123,7 +124,17 @@ const synced = page =>
 const button = (page, name) => page.getByRole('button', { name, exact: true })
 const checked = (page, name) =>
   page.getByRole('checkbox', { name, exact: true })
-const feed = async () => (await fetch(api + '/api/changes?after=0')).json()
+const feed = async () => {
+  const response = await fetch(api + '/api/changes?after=0', {
+    redirect: 'error',
+    signal: AbortSignal.timeout(5000)
+  })
+  if (!response.ok)
+    throw new Error(
+      'Checking the Todo feed failed with HTTP ' + response.status
+    )
+  return response.json()
+}
 const refresh = async page => {
   const response = page.waitForResponse(r =>
     r.url().startsWith(origin + '/api/changes')
@@ -131,6 +142,110 @@ const refresh = async page => {
   await button(page, 'Sync now').click()
   await response
   await synced(page)
+}
+const verifyConnectedClients = async () => {
+  const mac = process.argv.includes('--mac')
+    ? await import('./mac-cross.mjs')
+    : null
+  const app = mac?.buildMac({ api, folder })
+  browser = await chromium.launch()
+  const first = await browser.newContext({
+    viewport: { width: 360, height: 760 }
+  })
+  const second = await browser.newContext()
+  const one = await pageFor(first)
+  await synced(one)
+  await first.setOffline(true)
+  await one.getByRole('textbox', { name: 'New todo' }).fill('  Bring tea  ')
+  await button(one, 'Add').click()
+  await expect(checked(one, 'Bring tea')).toBeVisible()
+  await one.reload({ waitUntil: 'domcontentloaded' })
+  await expect(checked(one, 'Bring tea')).toBeVisible()
+  assert.equal((await feed()).cursor, 0)
+  console.log('PASS IndexedDB, offline creation and cold PWA reload')
+  drop = true
+  await first.setOffline(false)
+  await expect.poll(() => lost).toBe(1)
+  await synced(one)
+  assert.equal(operations.length, 2)
+  assert.equal(operations[0], operations[1])
+  assert.equal((await feed()).cursor, 1)
+  console.log(
+    'PASS lost HTTP acknowledgement, same operation ID and one insert'
+  )
+  const two = await pageFor(second)
+  await expect(checked(two, 'Bring tea')).toBeVisible()
+  await button(one, 'Edit Bring tea').click()
+  await one.getByRole('textbox', { name: 'Edit title' }).fill('Keep this draft')
+  await two.getByText('Bring tea', { exact: true }).click()
+  await expect.poll(async () => (await feed()).cursor).toBe(2)
+  await refresh(one)
+  await expect(one.getByRole('textbox', { name: 'Edit title' })).toHaveValue(
+    'Keep this draft'
+  )
+  await expect(button(one, 'Save a copy')).toBeVisible()
+  await button(one, 'Cancel').click()
+  await expect(checked(one, 'Bring tea')).toBeChecked()
+  assert.equal((await feed()).cursor, 2)
+  console.log('PASS independent browser completion and stale draft protection')
+  await button(one, 'Delete Bring tea').click()
+  await expect.poll(async () => (await feed()).cursor).toBe(3)
+  await refresh(two)
+  await expect(checked(two, 'Bring tea')).toHaveCount(0)
+  await two.reload({ waitUntil: 'domcontentloaded' })
+  await synced(two)
+  await expect(checked(two, 'Bring tea')).toHaveCount(0)
+  console.log('PASS deletion after reload in the second browser')
+
+  await one.getByRole('textbox', { name: 'New todo' }).fill('Review plan')
+  await button(one, 'Add').click()
+  await expect.poll(async () => (await feed()).cursor).toBe(4)
+  await refresh(two)
+  await first.setOffline(true)
+  await button(one, 'Edit Review plan').click()
+  await one.getByRole('textbox', { name: 'Edit title' }).fill('Local revision')
+  await button(one, 'Save').click()
+  await expect(checked(one, 'Local revision')).toBeVisible()
+  await button(two, 'Edit Review plan').click()
+  await two.getByRole('textbox', { name: 'Edit title' }).fill('Shared revision')
+  await button(two, 'Save').click()
+  await expect.poll(async () => (await feed()).cursor).toBe(5)
+  await first.setOffline(false)
+  const review = one.getByRole('region', { name: 'Conflicting edit' })
+  await expect(review).toContainText('Local revision')
+  await expect(review).toContainText('Shared revision')
+  await one.reload({ waitUntil: 'domcontentloaded' })
+  await expect(review).toContainText('Local revision')
+  await button(one, 'Discard local changes').click()
+  await expect(checked(one, 'Shared revision')).toBeVisible()
+  await synced(one)
+  assert.equal((await feed()).cursor, 5)
+  console.log(
+    'PASS offline edit, conflict review after reload and explicit discard'
+  )
+  const sibling = await pageFor(first)
+  await synced(sibling)
+  await one.getByText('Shared revision', { exact: true }).click()
+  await expect(checked(sibling, 'Shared revision')).toBeChecked()
+  await expect.poll(async () => (await feed()).cursor).toBe(6)
+  await expect(sibling.getByRole('listitem')).toHaveCount(1)
+  const overflow = await sibling.evaluate(
+    () => document.documentElement.scrollWidth > window.innerWidth
+  )
+  assert.equal(overflow, false)
+  console.log('PASS same-origin tab refresh and narrow viewport')
+  if (mac)
+    await mac.crossClient({
+      app,
+      folder,
+      one,
+      synced,
+      refresh,
+      button,
+      checked,
+      feed,
+      expect
+    })
 }
 try {
   const temp = createServer()
@@ -162,116 +277,7 @@ try {
     console.log('Disposable Todos workspace', origin + '/connected')
     await Promise.race([once(process, 'SIGINT'), once(process, 'SIGTERM')])
   } else {
-    const mac = process.argv.includes('--mac')
-      ? await import('./mac-cross.mjs')
-      : null
-    const app = mac?.buildMac({ api, folder })
-    browser = await chromium.launch()
-    const first = await browser.newContext({
-      viewport: { width: 360, height: 760 }
-    })
-    const second = await browser.newContext()
-    const one = await pageFor(first)
-    await synced(one)
-    await first.setOffline(true)
-    await one.getByRole('textbox', { name: 'New todo' }).fill('  Bring tea  ')
-    await button(one, 'Add').click()
-    await expect(checked(one, 'Bring tea')).toBeVisible()
-    await one.reload({ waitUntil: 'domcontentloaded' })
-    await expect(checked(one, 'Bring tea')).toBeVisible()
-    assert.equal((await feed()).cursor, 0)
-    console.log('PASS IndexedDB, offline creation and cold PWA reload')
-    drop = true
-    await first.setOffline(false)
-    await expect.poll(() => lost).toBe(1)
-    await synced(one)
-    assert.equal(operations.length, 2)
-    assert.equal(operations[0], operations[1])
-    assert.equal((await feed()).cursor, 1)
-    console.log(
-      'PASS lost HTTP acknowledgement, same operation ID and one insert'
-    )
-    const two = await pageFor(second)
-    await expect(checked(two, 'Bring tea')).toBeVisible()
-    await button(one, 'Edit Bring tea').click()
-    await one
-      .getByRole('textbox', { name: 'Edit title' })
-      .fill('Keep this draft')
-    await two.getByText('Bring tea', { exact: true }).click()
-    await expect.poll(async () => (await feed()).cursor).toBe(2)
-    await refresh(one)
-    await expect(one.getByRole('textbox', { name: 'Edit title' })).toHaveValue(
-      'Keep this draft'
-    )
-    await expect(button(one, 'Save a copy')).toBeVisible()
-    await button(one, 'Cancel').click()
-    await expect(checked(one, 'Bring tea')).toBeChecked()
-    assert.equal((await feed()).cursor, 2)
-    console.log(
-      'PASS independent browser completion and stale draft protection'
-    )
-    await button(one, 'Delete Bring tea').click()
-    await expect.poll(async () => (await feed()).cursor).toBe(3)
-    await refresh(two)
-    await expect(checked(two, 'Bring tea')).toHaveCount(0)
-    await two.reload({ waitUntil: 'domcontentloaded' })
-    await synced(two)
-    await expect(checked(two, 'Bring tea')).toHaveCount(0)
-    console.log('PASS deletion after reload in the second browser')
-
-    await one.getByRole('textbox', { name: 'New todo' }).fill('Review plan')
-    await button(one, 'Add').click()
-    await expect.poll(async () => (await feed()).cursor).toBe(4)
-    await refresh(two)
-    await first.setOffline(true)
-    await button(one, 'Edit Review plan').click()
-    await one
-      .getByRole('textbox', { name: 'Edit title' })
-      .fill('Local revision')
-    await button(one, 'Save').click()
-    await expect(checked(one, 'Local revision')).toBeVisible()
-    await button(two, 'Edit Review plan').click()
-    await two
-      .getByRole('textbox', { name: 'Edit title' })
-      .fill('Shared revision')
-    await button(two, 'Save').click()
-    await expect.poll(async () => (await feed()).cursor).toBe(5)
-    await first.setOffline(false)
-    const review = one.getByRole('region', { name: 'Conflicting edit' })
-    await expect(review).toContainText('Local revision')
-    await expect(review).toContainText('Shared revision')
-    await one.reload({ waitUntil: 'domcontentloaded' })
-    await expect(review).toContainText('Local revision')
-    await button(one, 'Discard local changes').click()
-    await expect(checked(one, 'Shared revision')).toBeVisible()
-    await synced(one)
-    assert.equal((await feed()).cursor, 5)
-    console.log(
-      'PASS offline edit, conflict review after reload and explicit discard'
-    )
-    const sibling = await pageFor(first)
-    await synced(sibling)
-    await one.getByText('Shared revision', { exact: true }).click()
-    await expect(checked(sibling, 'Shared revision')).toBeChecked()
-    await expect.poll(async () => (await feed()).cursor).toBe(6)
-    await expect(sibling.getByRole('listitem')).toHaveCount(1)
-    const overflow = await sibling.evaluate(
-      () => document.documentElement.scrollWidth > window.innerWidth
-    )
-    assert.equal(overflow, false)
-    console.log('PASS same-origin tab refresh and narrow viewport')
-    if (mac)
-      await mac.crossClient({
-        app,
-        folder,
-        one,
-        synced,
-        refresh,
-        button,
-        checked,
-        feed,
-        expect
-      })
+    await verifyConnectedClients()
   }
 } finally {
   await browser?.close()
