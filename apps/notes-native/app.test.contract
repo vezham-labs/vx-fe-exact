@@ -1,0 +1,58 @@
+test "keep edits, search across folders, pin and recover from trash"
+  expect text "count" == "0 notes"
+  tap "new"
+  type "title" "   "
+  expect tree has "detail"
+  type "title" "  Ferry times  "
+  type "folder" "Trips"
+  type "body" "Meet at the pier"
+  tap "preview"
+  expect tree has "formatted"
+  tap "preview"
+  expect text "body" == "Meet at the pier"
+  tap "save"
+  clock data
+  expect text "count" == "1 note"
+  expect text "title-1" == "Ferry times"
+  expect text "body-1" == "Meet at the pier"
+  tap "edit-1"
+  type "body" "Lose this draft"
+  tap "cancel"
+  expect text "body-1" == "Meet at the pier"
+  tap "edit-1"
+  type "body" "Meet at the jetty"
+  tap "save"
+  clock data
+  expect text "body-1" == "Meet at the jetty"
+  tap "new"
+  type "title" "Shopping"
+  tap "save"
+  clock data
+  expect text "count" == "2 notes"
+  tap "folder-Trips"
+  clock data
+  expect tree missing "title-3"
+  expect tree has "title-1"
+  tap "all"
+  type "search" "JETTY"
+  clock data
+  expect text "count" == "1 note"
+  type "search" ""
+  clock data
+  tap "pin-1"
+  clock data
+  tap "pinned"
+  clock data
+  expect text "count" == "1 note"
+  tap "entry-1-delete"
+  clock data
+  expect tree has "empty"
+  tap "trash"
+  clock data
+  expect text "title-1" == "Ferry times"
+  tap "restore-1"
+  clock data
+  tap "all"
+  clock data
+  expect text "count" == "2 notes"
+  expect text "body-1" == "Meet at the jetty"

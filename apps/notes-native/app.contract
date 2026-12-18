@@ -1,0 +1,158 @@
+use LiveCount, EmptyState, PrimaryAction from "@vx/native"
+
+shape Note
+  id: number
+  version: number
+  title: string
+  body: string
+  folder: string
+  pinned: bool
+  trashed: bool
+
+shape Board
+  items: Note[]
+  folders: string[]
+  count: string
+
+shape Result
+  saved: bool
+  message: string
+
+shape Viewport
+  width: number
+  accessibilityTextSize: bool
+
+routes nav
+  home "/"
+
+component Notes
+  state query = ""
+  state group = "all"
+  state editing = false
+  state preview = false
+  state selected = 0
+  state version = 0
+  state title = ""
+  state folder = ""
+  state body = ""
+  state status = ""
+  resource viewport = exactViewport() as shape Viewport
+  resource library = readNotes(query, group) as shape Board
+  mutation saved as shape Result refreshes library then afterSave
+  mutation changed as shape Result queue refreshes library then afterChange
+  derive wide = viewport.width >= 620 and not viewport.accessibilityTextSize
+  derive locked = editing or pending(changed)
+  action search(value: string)
+    query = value
+  action choose(value: string)
+    group = value
+    query = ""
+    status = ""
+  action compose
+    selected = 0
+    version = 0
+    title = ""
+    folder = ""
+    body = ""
+    status = ""
+    preview = false
+    editing = true
+  action edit(item: Note)
+    selected = item.id
+    version = item.version
+    title = item.title
+    folder = item.folder
+    body = item.body
+    status = ""
+    preview = false
+    editing = true
+  action rename(value: string)
+    title = value
+  action move(value: string)
+    folder = value
+  action write(value: string)
+    body = value
+  action showPreview
+    preview = not preview
+  action cancel
+    editing = false
+    status = ""
+  action save
+    if not pending(saved) and title.trim() != ""
+      send saved = saveNote(selected, version, title, body, folder)
+  action afterSave
+    status = match saved { case some(r) => r.message, case none => "" }
+    if match saved { case some(r) => r.saved, case none => false }
+      editing = false
+      query = ""
+      group = "all"
+  action update(item: Note, kind: string)
+    if not locked
+      send changed = changeNote(item.id, item.version, kind)
+  action afterChange
+    status = match changed { case some(r) => r.message, case none => "" }
+  view
+    main width="100%" height="100%" testId="notes" navigationKey=`${top(nav).id}`
+      for e in stack(nav) key=e.id
+        column navigationKey=`${e.id}` position="absolute" inset=0
+          header display="flex" align-items="center" padding="8px 16px" gap=8 flex-wrap="wrap"
+            text "Vezham Notes" role="heading" aria-level=1 flex=1 testId="heading"
+            if not editing
+              PrimaryAction(identifier="new", label="New note", disabled=locked, perform=compose)
+          row flex=1 min-height=0
+            if not editing or wide
+              column flex=1 min-width=0 gap=8 padding="8px 16px" testId="library"
+                input type="search" input=search value=query aria-label="Search notes" placeholder="Search notes" testId="search"
+                row align-items="center" gap=8 flex-wrap="wrap"
+                  button press=choose("all") testId="all" disabled=(group == "all")
+                    text "All notes"
+                  button press=choose("pinned") testId="pinned" disabled=(group == "pinned")
+                    text "Pinned"
+                  button press=choose("trash") testId="trash" disabled=(group == "trash")
+                    text "Trash"
+                list flex=1 min-height=0
+                  row
+                    LiveCount(label=library.count, identifier="count")
+                  for f in library.folders key=f
+                    button press=choose(`folder/${f}`) disabled=(group == `folder/${f}`) testId=`folder-${f}`
+                      text f
+                  if library.items.length == 0
+                    EmptyState(identifier="empty", message=(query == "" ? "No notes here yet." : "No matching notes."))
+                  for n in library.items key=n.id
+                    if n.trashed
+                      row gap=12 align-items="center"
+                        text n.title font="-exact-headline" flex=1 testId=`title-${n.id}`
+                        button press=update(n, "restore") disabled=locked testId=`restore-${n.id}` min-height=44
+                          text "Restore"
+                    else
+                      row delete=update(n, "trash") disabled=locked testId=`entry-${n.id}`
+                        column flex=1 min-width=0 gap=6 padding="8px 0"
+                          button press=edit(n) disabled=locked appearance="none" min-height=44 testId=`edit-${n.id}` aria-label=`Edit ${n.title}`
+                            column flex=1 gap=4 min-width=0
+                              text n.title font="-exact-headline" testId=`title-${n.id}`
+                              if n.folder != ""
+                                text n.folder font="-exact-footnote" color="-exact-secondary-label"
+                              if n.body != ""
+                                text n.body markup="markdown" testId=`body-${n.id}`
+                          row gap=12 align-items="center"
+                            button press=update(n, "pin") disabled=locked testId=`pin-${n.id}` min-height=44
+                              text (n.pinned ? "Unpin" : "Pin")
+                            button press=update(n, "trash") disabled=locked destructive=true testId=`trash-${n.id}` min-height=44
+                              text "Move to Trash"
+            if editing
+              column flex=1 min-width=0 gap=12 padding=16 overflow-y="auto" testId="detail"
+                row gap=8 align-items="center"
+                  button press=cancel testId="cancel" disabled=pending(saved)
+                    text "Cancel"
+                  text (selected == 0 ? "New note" : "Edit note") role="heading" aria-level=2 flex=1
+                  PrimaryAction(identifier="save", label="Save", disabled=(pending(saved) or title.trim() == ""), perform=save)
+                input value=title input=rename aria-label="Title" placeholder="Title" testId="title"
+                input value=folder input=move aria-label="Folder" placeholder="Folder" testId="folder"
+                button press=showPreview testId="preview" min-height=44
+                  text (preview ? "Write" : "Preview")
+                if preview
+                  text body markup="markdown" testId="formatted"
+                else
+                  textarea value=body input=write rows=10 aria-label="Note" placeholder="Start writing…" testId="body"
+          if status != ""
+            text status role="status" testId="status" padding="8px 16px"

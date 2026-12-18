@@ -1,0 +1,39 @@
+{
+  "host": {
+    "ios": {
+      "minimumOS": "17.0",
+      "deviceFamily": ["iphone", "ipad"]
+    },
+    "macos": {
+      "minimumOS": "14.0",
+      "window": {
+        "width": 900,
+        "height": 700
+      }
+    },
+    "android": {
+      "minimumOS": "12"
+    }
+  },
+  "deploy": {
+    "store": {
+      "ios": "0",
+      "macos": "0"
+    }
+  },
+  "$schema": ".exact/checkout/scripts/app.schema.json",
+  "name": "Vezham Notes",
+  "short_name": "Vezham Notes",
+  "id": "app.vezham.notes",
+  "start_url": "/",
+  "display": "standalone",
+  "app": {
+    "id": "app.vezham.notes",
+    "name": "Vezham Notes"
+  },
+  "typescript": {
+    "sources": {
+      "core": "../../packages/vx/products/notes/src"
+    }
+  }
+}

@@ -5,22 +5,23 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createInterface } from 'node:readline'
 
-import { checkReminders } from './lab/probe.mjs'
+import { checkNotes, checkReminders } from './lab/probe.mjs'
 import { fixture } from './lab/source.mjs'
 import { hash, home } from './previews.mjs'
 import { clientFor, startWorker } from './worker.mjs'
 
-const project = 'reminders'
+const project = process.argv[2] ?? 'reminders'
+assert(['notes', 'reminders'].includes(project))
 const output = join(home, 'dist/macos')
 const app = join(output, 'NativeGo.app')
 const exe = join(app, 'Contents/MacOS/NativeGo')
-const report = join(output, 'reminders-live-passed.json')
+const report = join(output, project + '-live-passed.json')
 rmSync(report, { force: true })
 execFileSync('codesign', ['--verify', '--strict', '--deep', app])
 const client = clientFor(join(app, 'Contents/Resources/PreviewClient.json'))
 const digest = hash(readFileSync(exe))
 const copy = fixture(project)
-const temp = mkdtempSync(join(tmpdir(), 'vx-reminders-mac-'))
+const temp = mkdtempSync(join(tmpdir(), 'vx-' + project + '-mac-'))
 const file = join(temp, 'pair')
 let child, worker, invite
 let applied = 0
@@ -88,7 +89,8 @@ try {
     copy.advance(args.next)
     await worker.update()
   }
-  const result = await checkReminders({
+  const verify = project === 'notes' ? checkNotes : checkReminders
+  const result = await verify({
     ask,
     node,
     settle,
@@ -111,7 +113,7 @@ try {
   }
   writeFileSync(report, JSON.stringify(evidence, null, 2) + '\n')
   console.log(
-    'Verified live Reminders',
+    'Verified live ' + project,
     result.counts,
     result.editor.layouts.map(l => l.width)
   )

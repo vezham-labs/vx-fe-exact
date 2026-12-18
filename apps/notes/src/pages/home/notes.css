@@ -380,7 +380,7 @@
     padding: 1rem;
     gap: 1rem;
     border: 0;
-    grid-template-columns: minmax(0, auto) auto;
+    grid-template-columns: minmax(0, auto) max-content;
     grid-template-rows: auto auto;
   }
 

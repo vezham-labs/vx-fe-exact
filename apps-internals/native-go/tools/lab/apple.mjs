@@ -217,7 +217,7 @@ export const apple = async ({
       withFolds:
         family === 'duo' &&
         mode === 'verify' &&
-        ['todos', 'reminders'].includes(build.project)
+        ['todos', 'reminders', 'notes'].includes(build.project)
           ? async ({ ask, sample }) => {
               const { hinge, verifyFolds } = await import('./duo.mjs')
               const fold = hinge({ cli, sim, hash, scratch, udid })

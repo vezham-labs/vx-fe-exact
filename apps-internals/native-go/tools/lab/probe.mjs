@@ -48,8 +48,9 @@ export const probe = async ({
     )
   await linked()
   if (!verify) return monitor({ build, signal, check, stream, control })
-  if (build.project === 'reminders') {
-    const result = await checkReminders({
+  if (build.project === 'reminders' || build.project === 'notes') {
+    const run = build.project === 'notes' ? checkNotes : checkReminders
+    const result = await run({
       node,
       ask,
       settle,
@@ -403,41 +404,19 @@ export const checkReminders = async ({
   assert.equal((await board()).items[0].title, 'Renew subscription')
   await tap('edit-1')
   await type('notes', 'Review the invoice')
-  const sample = async expected => {
-    for (let i = 0; i < 50; i++) {
-      await settle()
-      const { resources, derives } = await ask({ op: 'state' })
-      const { width, accessibilityTextSize } = resources.viewport
-      if (expected !== undefined && expected !== accessibilityTextSize) {
-        await delay(140)
-        continue
-      }
-      assert(width > 0)
-      const split = width >= 620 && !accessibilityTextSize
-      assert.equal(derives.wide, split)
-      assert.equal(!!(await node('new-reminder')), split)
-      assert.equal((await active('notes')).props.value, 'Review the invoice')
-      const save = await active('save')
-      assert(!save.props.disabled)
-      if (android || resize)
-        checkAndroidAction(await ask({ op: 'layout' }), save.id)
-      return { width, accessibilityTextSize, split }
-    }
-    throw Error('The Reminders layout did not settle')
-  }
-  const layouts = [await sample()]
-  const poses = await withFolds?.({ ask, sample })
-  if (withLargeText) {
-    await withLargeText(async () => layouts.push(await sample(true)))
-    layouts.push(await sample(layouts[0].accessibilityTextSize))
-  }
-  if (resize)
-    for (const width of [390, 619, 620, 880, 390]) {
-      await resize(width)
-      const layout = await sample()
-      assert.equal(layout.width, width)
-      layouts.push(layout)
-    }
+  const { layouts, poses } = await sampleEditor({
+    ask,
+    settle,
+    node,
+    active,
+    android,
+    resize,
+    withFolds,
+    withLargeText,
+    listId: 'new-reminder',
+    bodyId: 'notes',
+    draft: 'Review the invoice'
+  })
   await control('/advance', { next: 1 })
   await wait(2, null)
   await tap('save')
@@ -456,6 +435,143 @@ export const checkReminders = async ({
   await wait(4, '0 left')
   assert.deepEqual((await board()).items, [])
   check()
+  return {
+    counts,
+    retained: true,
+    editor: { saved: true, layouts, ...(poses ? { poses } : {}) }
+  }
+}
+
+const sampleEditor = async ({
+  ask,
+  settle,
+  node,
+  active,
+  android,
+  resize,
+  withFolds,
+  withLargeText,
+  listId,
+  bodyId,
+  draft
+}) => {
+  const sample = async expected => {
+    for (let i = 0; i < 50; i++) {
+      await settle()
+      const { resources, derives } = await ask({ op: 'state' })
+      const { width, accessibilityTextSize } = resources.viewport
+      if (expected !== undefined && expected !== accessibilityTextSize) {
+        await delay(140)
+        continue
+      }
+      assert(width > 0)
+      const split = width >= 620 && !accessibilityTextSize
+      assert.equal(derives.wide, split)
+      assert.equal(!!(await node(listId)), split)
+      assert.equal((await active(bodyId)).props.value, draft)
+      const save = await active('save')
+      assert(!save.props.disabled)
+      if (android || resize)
+        checkAndroidAction(await ask({ op: 'layout' }), save.id)
+      return { width, accessibilityTextSize, split }
+    }
+    throw Error('The editor layout did not settle')
+  }
+  const layouts = [await sample()]
+  const poses = await withFolds?.({ ask, sample })
+  if (withLargeText) {
+    await withLargeText(async () => layouts.push(await sample(true)))
+    layouts.push(await sample(layouts[0].accessibilityTextSize))
+  }
+  if (resize)
+    for (const width of [390, 619, 620, 880, 390]) {
+      await resize(width)
+      const layout = await sample()
+      assert.equal(layout.width, width)
+      layouts.push(layout)
+    }
+
+  return { layouts, poses }
+}
+
+export const checkNotes = async ({
+  node,
+  ask,
+  settle,
+  control,
+  check,
+  ...layout
+}) => {
+  const active = async id => {
+    const field = await node(id)
+    assert(field, 'Missing Notes control ' + id)
+    return field
+  }
+  const tap = async name => {
+    await ask({ op: 'tap', id: (await active(name)).id })
+    await settle()
+  }
+  const type = async (name, text) => {
+    await ask({ op: 'type', id: (await active(name)).id, text })
+    await settle()
+  }
+  const counts = []
+  const wait = async (revision, expected) => {
+    const until = Date.now() + (revision === 1 ? 115000 : 30000)
+    while (Date.now() < until) {
+      check()
+      if ((await control('/status')).confirmed === revision) {
+        await settle()
+        if (
+          !expected &&
+          (await node('body'))?.props.value === 'Meet at the pier'
+        )
+          return
+        if (expected && (await node('count'))?.props.text === expected) {
+          counts.push(expected)
+          return
+        }
+      }
+      await delay(180)
+    }
+    throw Error('Missing Notes revision ' + revision)
+  }
+  await wait(1, '0 notes')
+  await tap('new')
+  await type('title', 'Ferry times')
+  await type('folder', 'Trips')
+  await type('body', 'Meet at the pier')
+  const { layouts, poses } = await sampleEditor({
+    ...layout,
+    ask,
+    settle,
+    node,
+    active,
+    listId: 'library',
+    bodyId: 'body',
+    draft: 'Meet at the pier'
+  })
+  await control('/advance', { next: 1 })
+  await wait(2, null)
+  await tap('save')
+  await wait(2, 'Live 1 note')
+  assert.equal((await active('body-1')).props.text, 'Meet at the pier')
+  await tap('folder-Trips')
+  await type('search', 'PIER')
+  await active('title-1')
+  await tap('pin-1')
+  await tap('pinned')
+  await tap('trash-1')
+  await active('empty')
+  await tap('trash')
+  await tap('restore-1')
+  await tap('all')
+  await active('title-1')
+  await control('/advance', { next: 2 })
+  await wait(3, 'Live 7 notes')
+  await control('/advance', { next: 3 })
+  await wait(4, '0 notes')
+  await active('empty')
   return {
     counts,
     retained: true,

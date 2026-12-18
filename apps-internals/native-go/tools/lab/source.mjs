@@ -6,6 +6,10 @@ import { hash } from '../previews.mjs'
 import { changes, describe, inputs, workspace } from '../sync.mjs'
 
 const suites = {
+  notes: [
+    ['label=library.count', 'label=`Live ${library.count}`'],
+    ['count: label(items.length)', 'count: label(items.length + 7)']
+  ],
   reminders: [
     ['} left', '} open'],
     ['remaining: items.filter', 'remaining: 7 + items.filter']

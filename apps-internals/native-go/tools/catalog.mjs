@@ -100,11 +100,15 @@ export const register = (pkg, key, category = 'app', directory = '') => {
 }
 
 // vx-bot/NOTE: Only a project's own Contract, data module and optional @vx/<product> rules are exposed.
+// vx-bot/NOTE: A standalone app may use storage that Native Go must never receive.
+export const previewData = dir =>
+  existsSync(join(dir, 'app.preview.ts')) ? 'app.preview.ts' : 'app.ts'
+
 export const fields = (key, source, offset = '../../') => {
   assert(isProject(key), 'Invalid preview identifier')
   const app = read(join(source, 'app.json'))
   const paths = read(join(source, 'tsconfig.json')).compilerOptions.paths ?? {}
-  const inputs = { contract: 'app.contract', data: 'app.ts' }
+  const inputs = { contract: 'app.contract', data: previewData(source) }
   if (!app.typescript?.sources && !Object.keys(paths).length) return inputs
   const dir = offset + 'packages/vx/products/' + key + '/src'
   assert.deepEqual(

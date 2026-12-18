@@ -227,14 +227,14 @@ const route = async (req, res) => {
       if (family === 'duo') checkDuoReport(report)
       assert.equal(report.installedSHA256, kit.digest)
       assert.equal(report.run, kit.run)
-      if (project === 'reminders') {
+      if (project === 'reminders' || project === 'notes') {
         assert.equal(report.project, project)
-        assert.deepEqual(report.counts, [
-          '0 left',
-          '1 open',
-          '7 open',
-          '0 left'
-        ])
+        assert.deepEqual(
+          report.counts,
+          project === 'notes'
+            ? ['0 notes', 'Live 1 note', 'Live 7 notes', '0 notes']
+            : ['0 left', '1 open', '7 open', '0 left']
+        )
         assert(report.editor?.saved && report.editor.layouts.length > 0)
         for (const { width, accessibilityTextSize, split } of report.editor
           .layouts) {

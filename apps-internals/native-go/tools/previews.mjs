@@ -13,7 +13,7 @@ import {
 import { join, relative, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { discover } from './catalog.mjs'
+import { discover, previewData } from './catalog.mjs'
 
 export const home = fileURLToPath(new URL('../', import.meta.url))
 export const json = path => JSON.parse(readFileSync(path, 'utf8'))
@@ -110,8 +110,14 @@ export const stage = (source, dir) => {
   delete tsconfig.references
   mkdirSync(dir)
   if (controlFiles(source).length) stageControls(dir)
-  for (const file of ['app.ts', 'app.contract'])
-    copyFileSync(join(source, file), join(dir, file))
+  const adapter = join(source, previewData(source))
+  assert.equal(
+    realpathSync(adapter),
+    adapter,
+    'Preview data must be a regular file'
+  )
+  copyFileSync(adapter, join(dir, 'app.ts'))
+  copyFileSync(join(source, 'app.contract'), join(dir, 'app.contract'))
   writeFileSync(join(dir, 'app.json'), JSON.stringify(app))
   writeFileSync(join(dir, 'tsconfig.json'), JSON.stringify(tsconfig))
 }

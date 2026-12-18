@@ -55,7 +55,7 @@ export const pinnedKit = (family, file) => {
 }
 
 export const canVerify = project =>
-  project === 'todos' || project === 'field-notes' || project === 'reminders'
+  ['todos', 'field-notes', 'reminders', 'notes'].includes(project)
 export const validateJob = (job, file) => {
   const { family, project, id, mode } = job
   assert.match(id, /^[0-9a-f]{32}$/)
