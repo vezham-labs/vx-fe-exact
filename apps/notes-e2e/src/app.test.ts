@@ -50,7 +50,16 @@ test('preserve narrow editor input and allow a stale tab to save a copy', async 
 }) => {
   await page.setViewportSize({ width: 390, height: 810 })
   await page.goto('/')
-  await page.getByRole('button', { name: 'New note' }).click()
+  const create = page.getByRole('button', { name: 'New note' })
+  const brand = page.getByRole('heading', { name: 'Vezham Notes' })
+  await expect(brand).toBeVisible()
+  await expect(create).toBeInViewport({ ratio: 1 })
+  const titleEnd = await brand.evaluate(el => el.getBoundingClientRect().right)
+  const buttonStart = await create.evaluate(
+    el => el.getBoundingClientRect().left
+  )
+  expect(titleEnd).toBeLessThan(buttonStart)
+  await create.click()
   const title = page.getByRole('textbox', { name: 'Title' })
   await title.fill('Minutes')
   await page.getByRole('button', { name: 'Save', exact: true }).click()

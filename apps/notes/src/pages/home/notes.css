@@ -84,6 +84,10 @@
   cursor: default;
 }
 
+.vx-notes .vn-create {
+  width: 100%;
+}
+
 .vx-notes .vn-accent {
   background: var(--honey);
   color: rgb(64, 44, 1);
@@ -376,16 +380,16 @@
   }
 
   .vx-notes .vn-sidebar {
-    display: grid;
+    flex-flow: row wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem 0.5rem;
     padding: 1rem;
-    gap: 1rem;
     border: 0;
-    grid-template-columns: minmax(0, auto) max-content;
-    grid-template-rows: auto auto;
   }
 
   .vx-notes nav {
-    grid-column: 1/-1;
+    flex-basis: 100%;
     flex-direction: row;
     overflow: auto;
     min-width: 0;
@@ -461,10 +465,6 @@
 
 .vx-notes .vn-paper pre {
   overflow: auto;
-}
-
-.vx-notes .vn-create {
-  width: 100%;
 }
 
 .vx-notes .vn-folder-field {
