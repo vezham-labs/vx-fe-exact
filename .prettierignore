@@ -162,7 +162,9 @@ tsconfig.tsbuildinfo
 
 CHANGELOG.md
 
-# Vx metadata generates these pages on each Todos build
+# Vx metadata generates these pages on each product build
+apps/notes/public/404.html
+apps/notes/public/offline.html
 apps/todos/public/404.html
 apps/todos/public/offline.html
 
