@@ -654,6 +654,23 @@ importers:
 
   apps-internals/native-go: {}
 
+  apps/notes:
+    dependencies:
+      '@vx/notes':
+        specifier: workspace:*
+        version: link:../../packages/vx/products/notes
+      '@vx/react':
+        specifier: workspace:*
+        version: link:../../packages/vx/react
+
+  apps/notes-e2e: {}
+
+  apps/notes-native:
+    dependencies:
+      '@vx/native':
+        specifier: workspace:*
+        version: link:../../packages/vx/native
+
   apps/reminders-native:
     dependencies:
       '@vx/native':
@@ -671,6 +688,8 @@ importers:
   apps/todos-native: {}
 
   packages/vx/native: {}
+
+  packages/vx/products/notes: {}
 
   packages/vx/products/reminders: {}
 

@@ -1,1 +1,1 @@
-export {}
+export { IconAction } from './icon-action'

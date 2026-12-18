@@ -1,0 +1,472 @@
+.vx-notes,
+.notes-loading {
+  --ink: rgb(40, 40, 38);
+  --dim: rgb(112, 109, 103);
+  --line: rgb(231, 228, 220);
+  --honey: rgb(255, 202, 76);
+  --active: rgb(255, 240, 196);
+  --paper: rgb(255, 255, 255);
+  --cream: rgb(247, 246, 242);
+
+  color: var(--ink);
+  background: var(--paper);
+  display: grid;
+  grid-template-columns: minmax(12.875rem, 17vw) minmax(17rem, 22vw) minmax(
+      0,
+      auto
+    );
+  width: 100%;
+  position: fixed;
+  inset: 0;
+  height: 100%;
+  font:
+    0.9375rem/1.5 system-ui,
+    sans-serif;
+  overflow: hidden;
+}
+
+.notes-loading {
+  grid-template-columns: auto;
+  place-content: center;
+  justify-items: center;
+  gap: 1rem;
+}
+
+.vx-notes :is(.vn-sidebar, .vn-shelf, .vn-page) {
+  overflow-y: auto;
+  min-width: 0;
+}
+
+.vx-notes .vn-sidebar,
+.vx-notes .vn-shelf {
+  border-right: 0.0625rem solid var(--line);
+  display: flex;
+  flex-direction: column;
+  padding: 1.625rem 1.125rem;
+  min-height: 0;
+}
+
+.vx-notes .vn-sidebar {
+  background: var(--cream);
+  gap: 1.75rem;
+}
+
+.vx-notes h1 {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  font-size: 1.0625rem;
+  font-weight: 680;
+  letter-spacing: -0.04rem;
+}
+
+.vx-notes .vn-mark {
+  display: grid;
+  place-items: center;
+  width: 2.0625rem;
+  height: 2.0625rem;
+  background: var(--honey);
+  border-radius: 0.625rem;
+  color: rgb(75, 48, 2);
+  flex-shrink: 0;
+}
+
+.vx-notes .button {
+  font-size: 0.875rem;
+  cursor: pointer;
+  box-shadow: none;
+  border-radius: 0.625rem;
+  font-weight: 540;
+}
+
+.vx-notes .button:disabled,
+.vx-notes [data-disabled] {
+  cursor: default;
+}
+
+.vx-notes .vn-accent {
+  background: var(--honey);
+  color: rgb(64, 44, 1);
+  font-weight: 640;
+}
+
+.vx-notes .vn-accent:hover {
+  background: rgb(255, 217, 120);
+}
+
+.vx-notes nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.vx-notes .vn-group {
+  display: flex;
+  justify-content: flex-start;
+  gap: 0.6875rem;
+  padding: 0.625rem 0.75rem;
+  min-width: 0;
+  width: 100%;
+  color: var(--ink);
+}
+
+.vx-notes .vn-group:nth-child(4) {
+  margin-top: 1.375rem;
+}
+
+.vx-notes .vn-badge {
+  margin-left: auto;
+  font-weight: 450;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.vx-notes :is(.vn-group, .vn-entry)[aria-pressed='true'] {
+  background: var(--active);
+  color: var(--ink);
+}
+
+.vx-notes .vn-device {
+  margin-top: auto;
+  font-size: 0.75rem;
+  color: var(--dim);
+  text-align: center;
+}
+
+.vx-notes .vn-shelf {
+  gap: 1.1875rem;
+  padding-inline: 1.25rem;
+}
+
+.vx-notes h2 {
+  font-size: 1.625rem;
+  line-height: 1.28;
+  font-weight: 680;
+  letter-spacing: -0.045rem;
+  overflow-wrap: anywhere;
+}
+
+.vx-notes .vn-search,
+.vx-notes .vn-folder-field {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--dim);
+}
+
+.vx-notes .vn-search {
+  padding-inline: 0.75rem;
+  background: var(--cream);
+  border: 0.0625rem solid var(--line);
+  border-radius: 0.6875rem;
+  min-height: 2.5rem;
+}
+
+.vx-notes .input,
+.vx-notes .vn-writing {
+  padding: 0;
+  background: transparent;
+  border: none;
+  color: var(--ink);
+  box-shadow: none;
+  border-radius: 0.1875rem;
+  min-width: 0;
+  width: 100%;
+  outline-offset: 0.1875rem;
+}
+
+.vx-notes .input::placeholder,
+.vx-notes .vn-writing::placeholder {
+  color: var(--dim);
+}
+
+.vx-notes .vn-hint {
+  color: var(--dim);
+  text-align: center;
+  margin-block: 2.75rem;
+  font-size: 0.875rem;
+}
+
+.vx-notes .vn-entries {
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1875rem;
+  padding: 0.1875rem;
+  margin-inline: -0.4375rem;
+}
+
+.vx-notes .vn-entry {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.25rem;
+  text-align: left;
+  padding: 0.9375rem;
+  height: auto;
+  flex-shrink: 0;
+  color: var(--ink);
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.vx-notes .vn-entry span,
+.vx-notes .vn-entry strong,
+.vx-notes .vn-group span:not(.vn-badge) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.vx-notes .vn-entry-heading,
+.vx-notes .vn-entry small {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.vx-notes .vn-entry strong {
+  font-size: 0.9375rem;
+  font-weight: 630;
+}
+
+.vx-notes .vn-entry span:nth-child(2),
+.vx-notes .vn-entry small {
+  font-weight: 420;
+  color: var(--dim);
+}
+
+.vx-notes .vn-actions,
+.vx-notes .vn-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.3125rem;
+}
+
+.vx-notes .vn-actions {
+  padding: 1rem 1.5rem;
+  border-bottom: 0.0625rem solid var(--line);
+  min-height: 4.5rem;
+}
+
+.vx-notes .vn-spacer {
+  flex: 1;
+}
+
+.vx-notes .vn-actions .vn-back {
+  display: none;
+}
+
+.vx-notes .vn-sheet {
+  max-width: 48.75rem;
+  padding: 4rem 3rem;
+  margin-inline: auto;
+}
+
+.vx-notes .vn-note-title,
+.vx-notes .vn-sheet h2 {
+  font:
+    680 clamp(1.625rem, 3vw, 2.25rem)/1.3 system-ui,
+    sans-serif;
+  letter-spacing: -0.042rem;
+  margin-block: 0.875rem 1.25rem;
+  height: auto;
+}
+
+.vx-notes .vn-kicker,
+.vx-notes .vn-folder-field .input {
+  font-size: 0.875rem;
+  color: var(--dim);
+}
+
+.vx-notes .vn-tools {
+  padding-block: 0.25rem;
+  margin-bottom: 1.25rem;
+  border-block: 0.0625rem solid var(--line);
+}
+
+.vx-notes .vn-writing,
+.vx-notes .vn-paper {
+  font-size: 1.0625rem;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  resize: vertical;
+}
+
+.vx-notes .vn-paper :is(h1, h2, h3) {
+  font-size: 1.25rem;
+  margin-block: 1rem 0.5rem;
+  font-weight: 650;
+  display: block;
+}
+
+.vx-notes .vn-paper p {
+  margin-block: 0 0.875rem;
+  white-space: pre-wrap;
+}
+
+.vx-notes .vn-paper ul {
+  list-style: disc inside;
+}
+
+.vx-notes .vn-paper ol {
+  list-style: decimal inside;
+}
+
+.vx-notes .vn-paper .task-list-item {
+  list-style: none;
+}
+
+.vx-notes .vn-welcome {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  gap: 0.875rem;
+  padding: 2rem;
+}
+
+.vx-notes .vn-welcome p {
+  color: var(--dim);
+  max-width: 16.875rem;
+  margin-bottom: 0.625rem;
+}
+
+.vx-notes .vn-notepaper {
+  display: grid;
+  place-items: center;
+  transform: rotate(-7deg);
+  color: rgb(130, 84, 0);
+  background: var(--honey);
+  width: 5.125rem;
+  height: 5.625rem;
+  border-radius: 1rem;
+  margin-bottom: 1rem;
+  box-shadow: 0.375rem 0.4375rem 0 var(--active);
+}
+
+.vx-notes [role='alert'] {
+  margin: 1.125rem;
+  padding: 0.875rem;
+  background: var(--active);
+  border-radius: 0.75rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  .vx-notes,
+  .notes-loading {
+    --paper: rgb(32, 32, 31);
+    --ink: rgb(246, 244, 238);
+    --line: rgb(62, 62, 58);
+    --cream: rgb(41, 41, 39);
+    --active: rgb(81, 64, 27);
+    --dim: rgb(190, 187, 177);
+  }
+}
+
+@media (width <= 57.5rem) {
+  .vx-notes {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .vx-notes .vn-sidebar {
+    display: grid;
+    padding: 1rem;
+    gap: 1rem;
+    border: 0;
+    grid-template-columns: minmax(0, auto) auto;
+    grid-template-rows: auto auto;
+  }
+
+  .vx-notes nav {
+    grid-column: 1/-1;
+    flex-direction: row;
+    overflow: auto;
+    min-width: 0;
+  }
+
+  .vx-notes .vn-group {
+    min-width: max-content;
+    width: auto;
+    gap: 0.4375rem;
+  }
+
+  .vx-notes .vn-group:nth-child(4) {
+    margin-top: 0;
+  }
+
+  .vx-notes .vn-device,
+  .vx-notes[data-reading='false'] .vn-page,
+  .vx-notes[data-reading='true'] :is(.vn-shelf, .vn-sidebar) {
+    display: none;
+  }
+
+  .vx-notes .vn-page {
+    flex: 1;
+  }
+
+  .vx-notes .vn-actions .vn-back {
+    display: flex;
+  }
+
+  .vx-notes .vn-sheet {
+    padding: 2rem 1.5rem;
+  }
+
+  .vx-notes .vn-actions {
+    padding-inline: 0.875rem;
+  }
+
+  .vx-notes .vn-shelf {
+    flex: 1;
+    border: 0;
+    gap: 0.875rem;
+    padding: 1.125rem 1.25rem;
+  }
+
+  .vx-notes .input {
+    font-size: 1rem;
+  }
+
+  .vx-notes .vn-note-title {
+    font-size: 1.625rem;
+  }
+
+  .vx-notes .button {
+    min-height: 2.75rem;
+  }
+
+  .vx-notes .vn-create {
+    width: auto;
+  }
+
+  .vx-notes h1 {
+    font-size: 1rem;
+  }
+}
+
+.vx-notes .vn-entry span {
+  max-width: 100%;
+}
+
+.vx-notes .vn-paper {
+  white-space: normal;
+}
+
+.vx-notes .vn-paper pre {
+  overflow: auto;
+}
+
+.vx-notes .vn-create {
+  width: 100%;
+}
+
+.vx-notes .vn-folder-field {
+  max-width: 15rem;
+}

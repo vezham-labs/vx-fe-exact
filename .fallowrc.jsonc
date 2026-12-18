@@ -23,8 +23,6 @@
     "**/content/**/(generated)/**",
     "**/routeTree.gen.ts",
     "apps*/**/*-mock/**",
-    // vx-bot/NOTE: Legacy implementations are outside this npm-consumer workspace.
-    "packages/vx/react/**",
     // vx-bot/NOTE: Shared styles are consumed by future generated apps.
     "packages/vx/styles/**"
   ],

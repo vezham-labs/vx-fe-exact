@@ -1,0 +1,21 @@
+{
+  "name": "notes",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "sourceRoot": "apps/notes/src",
+  "targets": {
+    "build": {
+      "dependsOn": ["metadata:generate", "deploy:generate", "^build"],
+      "outputs": ["{projectRoot}/.output"]
+    },
+    "dev": {
+      "dependsOn": ["metadata:watch"]
+    },
+    "hosts:setup": {},
+    "deploy:generate": {},
+    "metadata:generate": {},
+    "metadata:watch": {},
+    "routes:tanstack": {}
+  },
+  "tags": ["category:app"]
+}

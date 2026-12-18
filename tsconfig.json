@@ -19,6 +19,15 @@
     },
     {
       "path": "./packages/vx/products/reminders"
+    },
+    {
+      "path": "./apps/notes"
+    },
+    {
+      "path": "./apps/notes-e2e"
+    },
+    {
+      "path": "./packages/vx/products/notes"
     }
   ],
   "compilerOptions": {

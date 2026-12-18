@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../vx/schemas/vx.nav.json
+navigation:
+  - key: home
+    icon: vx:home
+    iconActive: vx:home-filled
+    href: /
+    title: Notes
