@@ -348,6 +348,28 @@ is preliminary evidence. Run the release check in two clean environments
 using the same reviewed revision, lockfile and toolchain, then compare
 native artifacts separately.
 
+### Local web release rehearsal
+
+On 19 December 2026 two separate archives of `9ce7d8b` on one Mac passed
+uncached typechecks and builds with Node 24.20.0, pnpm 12.14.0 and a frozen
+offline install. Use the project's approved install scripts so HeroUI Pro
+can prepare its CSS. Both installs produced matching workspace and installed
+dependency lockfiles. Only prerender timestamps differed in the public files.
+
+| App   | Files | Digest     | SHA-256                                                            |
+| ----- | ----: | ---------- | ------------------------------------------------------------------ |
+| Notes |    46 | First raw  | `632cd21c94c195cdfcd87acd93bd6ef6015c91ad2b848bbfcacdab7265b76c20` |
+| Notes |    46 | Second raw | `5515ffb9aad7226f7b192e765ad29b8839a63691b91aa2cfc7f3ac5a743ba18b` |
+| Notes |    46 | Normalized | `acbea00519eb74ac13c7a8e1656752afa5ecd124f748eafaab273408b98eb439` |
+| Todos |    50 | First raw  | `ea4e2452993a8b39ef6ddd8b896abf82aa85c31f15e23d934a0054057cbcd0a2` |
+| Todos |    50 | Second raw | `c24ab1a381ef19d7796eac94ae07eabe275d075a2c7e1ac5be559a8c207dd758` |
+| Todos |    50 | Normalized | `591e6ab8ad68b1f166bbabd4ce7222a69d6d00a8b71681add0dc45f4e55bfa16` |
+
+The [web rollback rehearsal](./connected-todos.md#rehearse-a-web-rollback)
+passed for both copies of Todos on the current storage schema. Independent
+build hosts, native artifact comparison, actual database migration and
+performance budgets remain open before cohort rollout.
+
 ## Optional hardware follow-up after launch
 
 Record the model, OS, app version and reproduction steps with each beta or

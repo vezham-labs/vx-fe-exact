@@ -14,16 +14,25 @@ import { tmpdir } from 'node:os'
 import { extname, join, resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 
+import { rollbackBuilds, verifyRollback } from './rollback.mjs'
+
 assert(
   process.env.TODO_API_BIN,
   'Set TODO_API_BIN to the compiled Go reference'
 )
 const binary = realpathSync(process.env.TODO_API_BIN)
-const root = resolve(import.meta.dirname, '../../todos/.output/public')
-const assets = readdirSync(join(root, 'assets'))
-  .filter(name => /^[\w.-]+\.(?:js|css|woff2|ttf)$/.test(name))
-  .map(name => '/assets/' + name)
-const shell = readFileSync(join(root, '_shell.html'))
+const releases = process.argv.includes('--rollback') ? rollbackBuilds() : null
+const load = root => ({
+  root,
+  assets: readdirSync(join(root, 'assets'))
+    .filter(name => /^[\w.-]+\.(?:js|css|woff2|ttf)$/.test(name))
+    .map(name => '/assets/' + name),
+  shell: readFileSync(join(root, '_shell.html'))
+})
+let bundle = load(
+  releases?.previous.root ??
+    resolve(import.meta.dirname, '../../todos/.output/public')
+)
 const folder = mkdtempSync(join(tmpdir(), 'vx-todos-web-'))
 const bind = async server => {
   server.listen(0, '127.0.0.1')
@@ -53,6 +62,7 @@ const serve = async (req, res) => {
     return res.end()
   }
   if (req.method === 'GET') {
+    const { root, assets, shell } = bundle
     if (path === '/connected' || path === '/connected/' || path === '/') {
       res.setHeader('Content-Type', 'text/html; charset=utf-8')
       return res.end(shell)
@@ -279,7 +289,26 @@ try {
     })
   )
   origin = await bind(site)
-  if (process.argv.includes('--serve')) {
+  if (releases) {
+    browser = await chromium.launch()
+    await verifyRollback({
+      releases,
+      context: await browser.newContext(),
+      activate: release => {
+        bundle = load(release.root)
+      },
+      loseReply: () => {
+        drop = true
+      },
+      lost: () => lost,
+      operations,
+      pageFor,
+      synced,
+      button,
+      checked,
+      feed
+    })
+  } else if (process.argv.includes('--serve')) {
     console.log('Disposable Todos workspace', origin + '/connected')
     await Promise.race([once(process, 'SIGINT'), once(process, 'SIGTERM')])
   } else {

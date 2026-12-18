@@ -11,6 +11,10 @@
       "dependsOn": ["^build"],
       "command": "node apps/todos-e2e/tools/connected.mjs"
     },
+    "test-rollback": {
+      "cache": false,
+      "command": "node apps/todos-e2e/tools/connected.mjs --rollback"
+    },
     "serve-connected": {
       "cache": false,
       "dependsOn": ["^build"],

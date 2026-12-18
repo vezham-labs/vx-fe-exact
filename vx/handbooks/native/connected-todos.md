@@ -161,6 +161,37 @@ conflict review after reload, and a second tab at 360 pixels. The two
 browser contexts had separate storage. They used a single unauthenticated
 workspace.
 
+## Rehearse a web rollback
+
+Build two reviewed revisions with different connected route bundles. Keep their
+public directories outside the workspace. Choose a trusted earlier release with
+the same API contract. Use the Go binary from the preview instructions.
+
+```sh
+export TODO_ROLLBACK_PUBLIC="$evidence/previous/todos"
+export TODO_CANDIDATE_PUBLIC="$evidence/candidate/todos"
+pnpm nx run todos-e2e:test-rollback --skipNxCache
+```
+
+Each path points directly to a copy of `apps/todos/.output/public`. The target
+uses these builds as supplied. It rejects identical connected modules, links
+and leaked compiler output. Run it on trusted code only. It starts a fresh
+loopback site, one disposable Chromium profile and a temporary Go database.
+
+1. Save a task with the older client, then switch the site to the candidate
+   on the same origin. Verify the loaded route and active service worker.
+2. Edit the task offline and reload. The stored queue must survive unchanged
+   and the server cursor must stay at one.
+3. Close the page, return to the older build and drop the first successful
+   mutation response. Verify the same operation ID on both attempts, one
+   server revision and an empty local queue after another restart.
+
+On 19 December 2026, both clean builds of `9ce7d8b` passed with `58172f6`
+as the restore target and Go reference `436aef2`. An identical-build negative
+control failed as expected. Both clients used IndexedDB version 1. Before a
+schema change ships, repeat with the actual migration and a compatible restore
+build. Never clear an affected profile to make a rollback pass.
+
 ## Cross-client Mac check
 
 With the same `TODO_API_BIN`, set `EXACT` to the absolute path of the pinned
