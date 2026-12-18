@@ -36,6 +36,8 @@ maps the web, Go and Swift implementations to this workspace.
 | v0.5      | Deliver connected Todos                         | [Web and standalone Mac passed against Go](./connected-todos.md#cross-client-mac-check). [Workspace checks passed separately](./connected-todos.md#workspace-isolation-proof). [Connected mobile checks passed](./connected-mobile.md#verification-on-17-december-2026).                             |
 | v0.6      | Extract reusable controls and tokens            | [Private catalog passed on Mac](#shared-components-after-connected-todos). Reminders uses all four controls on Mac, iPhone, iPad, Duo and Android. Visual and assistive technology reviews remain.                                                                                                   |
 | v0.7      | Pilot a second SaaS workflow                    | [Generated Reminders pilot](./reminders.md) passed live edits on Mac, iPhone, iPad, Duo and Android. [Mac sharing and offline recovery passed](./reminders.md#connected-mac-pilot). [Connected mobile checks passed](./connected-mobile.md#verification-on-17-december-2026). Release checks remain. |
+| v0.8      | Generate paired products and close QA gaps      | [Vezham Notes](./notes.md) shares product rules across React and Contract. Both audit scores must stay at or above 90. Record the four simulator results separately.                                                                                                                                 |
+| v0.9      | Prove identity and workspace isolation          | Connect the typed production API to a non-production tenant. Exercise account switching, token expiry, revocation and offline conflicts.                                                                                                                                                             |
 | v1.0      | Start cohort rollout                            | Publish the compatibility matrix, measure the pilot and rehearse rollback before expanding.                                                                                                                                                                                                          |
 
 Run the Compose comparison when the Android baseline and representative
@@ -240,7 +242,38 @@ copying Todo fixtures, maintaining a renderer or duplicating business rules.
 Rerun the generator and verify that product-owned files and identities survive.
 Check that each release artifact excludes Native Go and development credentials.
 
-### 8. Roll out to 50+ products in cohorts
+### 8. Verify a paired product
+
+[Notes](./notes.md) exercises a third product key with a paired generator,
+shared tests and independent device stores. The two clients share the edit
+rules. Product code owns the data and the host owns storage access. Native Go
+must keep its disposable adapter and issue no database or network grants.
+The [frontend QA baseline](https://github.com/vezham-labs/vx-fe-exact/actions/runs/50401898410)
+passed all seven jobs before the Notes integration. Check the run for the
+actual candidate as well. Track web, standalone macOS, Native Go macOS and
+each lab target independently.
+
+### 9. Verify signed-in workspaces
+
+Before v0.9 closes, generate clients from the Go API schema and use the
+real Vezham sign-in flow against a test tenant. Store tokens in the platform
+credential store. Scope the data store, cursors and pending operations to
+the signed-in account and workspace. Stop the old sync worker before
+switching accounts. Test expired credentials, revoked membership, retries
+after a lost response and a pending edit during a workspace switch.
+Require server-side authorization for every read and write. Record evidence
+for both clients with disposable data. Keep credentials out of Native Go.
+
+### 10. Release and roll back the first cohort
+
+For v1.0, build twice from the same reviewed commit and pinned toolchains.
+Compare normalized manifests, dependencies and unsigned payloads. Record
+cold start, large-list scrolling, editor input latency, peak memory and
+offline catch-up against agreed budgets on each supported platform.
+Rehearse a rollback to a known-good build with an upgraded local database
+and an unsent edit. Verify the edit survives and cannot sync twice.
+Hold the first cohort until the owner has accepted the evidence, the
+compatibility matrix and the restore procedure.
 
 Publish a compatibility matrix for Native Go, Vezham Native SDK, Exact,
 the CLI, renderer, UI packages and Apple and Android toolchains. Inventory

@@ -103,6 +103,9 @@ Link the product package to the web app with pnpm's `workspace:*` protocol.
 
 Use [Vx Native CLI](./native/internal-preview.md#create-a-native-product)
 to create and register the native app. Run `pnpm nx g @vx-cli/native:app <product>`.
+For a new paired product, add `--withWeb` to generate the React and Playwright
+siblings in the same Nx tree. Use `--displayName` for the native title.
+See [the Notes walkthrough](./native/notes.md).
 It delegates to the pinned `exact new`, applies `-native` once, and places
 the client beside its web project by default. The native manifest and local
 TypeScript paths point at the matching product package. A new package gets a
