@@ -246,14 +246,17 @@ export interface operations {
 
 type RequestBody = operations['applyMutation']['requestBody']['content']['application/json']
 type Send<T> = (path: string, body?: RequestBody) => Promise<T>
-export const todoWorkspaceClient = <T>(workspace: string, send: Send<T>) => {
+type Transport<T> = Readonly<{ accountId: string; send: Send<T> }>
+export const todoWorkspaceClient = <T>(workspace: string, { accountId, send }: Transport<T>) => {
+    if (typeof accountId !== 'string' || !accountId.trim()) throw new Error('Missing account')
     if (!/^[a-z][a-z0-9-]{0,62}$/.test(workspace)) throw new Error('Invalid workspace')
-    return {
+    return Object.freeze({
+        accountId,
         workspaceId: workspace,
         applyMutation: (body: RequestBody) => send("/api/v1/workspaces/{workspace}/mutations".replace('{workspace}', workspace), body),
         listChanges: (after: number) => {
             if (!Number.isSafeInteger(after) || after < 0) throw new Error('Invalid cursor')
             return send("/api/v1/workspaces/{workspace}/changes".replace('{workspace}', workspace) + '?after=' + after)
         }
-    }
+    })
 }

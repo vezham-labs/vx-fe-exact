@@ -368,8 +368,7 @@ export const syncTodos = async (
 
 type TodoHttpReply = Promise<{ status: number; json(): Promise<unknown> }>
 type TodoHttp = (path: string, body?: TodoMutation) => TodoHttpReply
-type Client = {
-  readonly workspaceId: string
+type Client = TodoScope & {
   applyMutation(body: TodoMutation): TodoHttpReply
   listChanges(after: number): TodoHttpReply
 }
@@ -402,17 +401,31 @@ const wireRow = (value: unknown): TodoRow => {
 
 export const referenceService = (request: TodoHttp): TodoService =>
   workspaceService(referenceScope, {
-    workspaceId: referenceScope.workspaceId,
+    ...referenceScope,
     applyMutation: body => request('/api/mutations', body),
     listChanges: after => request('/api/changes?after=' + after)
   })
+
+export class TodoAccessError extends Error {
+  readonly status: 401 | 403
+
+  constructor(status: 401 | 403) {
+    super(status === 401 ? 'Sign in again' : 'Workspace access denied')
+    this.name = 'TodoAccessError'
+    this.status = status
+  }
+}
+
+const checkAccess = (status: number) => {
+  if (status === 401 || status === 403) throw new TodoAccessError(status)
+}
 
 // vx-bot/NOTE: Bind a client once per authenticated session. Never select a tenant using the outgoing payload.
 export const workspaceService = (
   { accountId, workspaceId }: TodoScope,
   client: Client
 ): TodoService => {
-  if (client.workspaceId !== workspaceId)
+  if (client.accountId !== accountId || client.workspaceId !== workspaceId)
     throw new Error('Mismatched Todo client')
   const check = (scope: TodoScope) => {
     if (scope.accountId !== accountId || scope.workspaceId !== workspaceId)
@@ -423,6 +436,7 @@ export const workspaceService = (
       check(write.scope)
       const response = await client.applyMutation(write.body)
       const { status } = response
+      checkAccess(status)
       if (status === 400 || status === 422) return { status }
       if (status === 409) {
         const body = await response.json()
@@ -438,6 +452,7 @@ export const workspaceService = (
       if (!Number.isSafeInteger(after) || after < 0)
         throw new Error('Invalid Todo cursor')
       const response = await client.listChanges(after)
+      checkAccess(response.status)
       if (response.status !== 200) throw new Error('Sync unavailable')
       const page = (await response.json()) as ChangePage
       if (
@@ -449,6 +464,46 @@ export const workspaceService = (
       )
         throw new Error('Invalid Todo page')
       return { ...page, items: page.items.map(wireRow) }
+    }
+  }
+}
+
+// vx-bot/NOTE: A worker owns one store and one identity for its lifetime. Await close() before changing either.
+export const workspaceSync = (
+  store: TodoStore,
+  scope: TodoScope,
+  client: Client,
+  expiresAt: number
+) => {
+  if (!Number.isSafeInteger(expiresAt))
+    throw new Error('Invalid session expiry')
+  const bound = { accountId: scope.accountId, workspaceId: scope.workspaceId }
+  const service = workspaceService(bound, client)
+  let stopped: Error | undefined
+  let running: ReturnType<typeof syncTodos> | undefined
+  const active = () => {
+    if (Date.now() >= expiresAt) stopped ??= new TodoAccessError(401)
+    return !stopped
+  }
+  const run = async () => {
+    if (!active()) throw stopped
+    try {
+      return await syncTodos(store, service, bound, active)
+    } catch (error) {
+      if (error instanceof TodoAccessError) stopped ??= error
+      throw stopped ?? error
+    } finally {
+      running = undefined
+    }
+  }
+  return {
+    sync: () => {
+      if (!active()) return Promise.reject(stopped)
+      return (running ??= run())
+    },
+    close: async () => {
+      stopped ??= new Error('Todo session has ended')
+      await running?.catch(() => undefined)
     }
   }
 }

@@ -193,7 +193,7 @@ verified the standalone clients and draft retention on Duo.
 ## Workspace isolation proof
 
 Use the local `codex/feat-todos-workspaces` branch of `27-vx-be` at
-`c517f88`. Its `apps/todo-api/openapi.v1.json` defines the two v1 routes.
+`436aef2`. Its `apps/todo-api/openapi.v1.json` defines the two v1 routes.
 Build the binary into the same temporary location as above. Node 24 and
 the pinned openapi-typescript generator are required. Override the default
 sibling path with `TODO_OPENAPI` or supply the local generator binary via
@@ -206,11 +206,31 @@ TODO_API_BIN="$scratch/todo-api" pnpm nx run @vx/todos:test-workspace-go
 
 After a reviewed schema change, refresh the bindings with
 `pnpm nx run @vx/todos:generate-workspace` and inspect the diff.
-Import `todoWorkspaceClient` from `@vx/todos/workspace` with a workspace ID
-and a transport bound to the current user. Pass this client and the same
-account and workspace scope to `workspaceService` from `@vx/todos/connected`.
-Destroy the session when the account changes. Never put credentials in a
-queue entry, generated module or Native Go payload.
+The generated client takes the workspace ID and an account-bound transport.
+Create both from the same authenticated session. Capture the original identity
+in `send` and set a request timeout. Avoid a callback that looks up whichever
+account happens to be active when the request runs.
+
+```ts
+import { workspaceSync } from '@vx/todos/connected'
+import { todoWorkspaceClient } from '@vx/todos/workspace'
+
+const client = todoWorkspaceClient(scope.workspaceId, { accountId, send })
+const worker = workspaceSync(store, scope, client, expiresAt)
+await worker.sync()
+```
+
+Use a store for that account and workspace only. Pass the session expiry
+as Unix milliseconds. Concurrent calls share a sync pass. On a switch, stop
+scheduling work, await `worker.close()` and close the old store before opening
+another. If a write reached the service just before closing, the old store
+keeps the unacknowledged operation. Reopen that same scope and retry the
+same operation ID to recover its receipt.
+
+HTTP 401, HTTP 403 and local expiry stop the worker. Recheck identity and
+permissions before starting a new worker. Transient transport failures permit
+a retry. The host manages credentials and sign-out. Keep credentials out of
+queue entries, generated code and Native Go payloads.
 
 On 16 December 2026 Go race tests, vet and the two Nx targets passed.
 Two workspaces independently stored the same task and operation IDs.
@@ -220,10 +240,19 @@ upload and left the edit in the original account. The test also verified
 that a client for another account or workspace rejected the edit.
 The unversioned routes were disabled while the server used the access file.
 
-This is an isolated loopback proof with generated test identities.
-The browser and Mac scenario above still uses the disposable demo.
-The simulator relay maps the Todo demo routes to a test workspace. Real
-sign-in, token expiration and data removal on sign-out still need checks.
+On 19 December 2026 the regenerated client matched the Go schema at
+`436aef2`. The loopback integration rejected a client bound to a different
+account in the same workspace. Removing a credential returned 401. Removing
+only workspace membership returned 403. Restoring access did not reactivate
+either stopped worker. The server accepted a write before a simulated
+switch, and retrying in the original scope produced exactly one feed entry.
+Unit tests also exercised expiry before dispatch and during a write.
+
+This proof uses disposable identities. The connected browser and Mac demo
+still exercise the unversioned transport. The simulator relay maps those
+routes to a test workspace. Verify the real sign-in provider, server-side
+expiry, credential storage, sign-out cleanup and account switching on each
+client before closing v0.9.
 
 ## What the reference checks establish
 

@@ -18,9 +18,9 @@ import {
   emptySnapshot,
   newDraft,
   saveDraft,
-  syncTodos,
   visibleTodos,
-  workspaceService
+  workspaceService,
+  workspaceSync
 } from '../src/connected.ts'
 import { todoWorkspaceClient } from '../src/generated/workspace.generated.ts'
 
@@ -63,20 +63,25 @@ try {
   })
   await once(server, 'spawn')
   const origin = 'http://127.0.0.1:' + port
-  const session = (who, workspaceId) => {
+  const session = (who, workspaceId, afterWrite) => {
     const scope = { accountId: who.grant.account, workspaceId }
-    const client = todoWorkspaceClient(workspaceId, async (path, body) =>
-      fetch(origin + path, {
-        method: body ? 'POST' : 'GET',
-        headers: {
-          authorization: 'Bearer ' + who.token,
-          ...(body ? { 'content-type': 'application/json' } : {})
-        },
-        body: body ? JSON.stringify(body) : undefined,
-        signal: AbortSignal.timeout(5000),
-        redirect: 'error'
-      })
-    )
+    const client = todoWorkspaceClient(workspaceId, {
+      accountId: who.grant.account,
+      send: async (path, body) => {
+        const response = await fetch(origin + path, {
+          method: body ? 'POST' : 'GET',
+          headers: {
+            authorization: 'Bearer ' + who.token,
+            ...(body ? { 'content-type': 'application/json' } : {})
+          },
+          body: body ? JSON.stringify(body) : undefined,
+          signal: AbortSignal.timeout(5000),
+          redirect: 'error'
+        })
+        if (response.ok && body && afterWrite) await afterWrite()
+        return response
+      }
+    })
     const api = workspaceService(scope, client)
     let current = emptySnapshot(scope)
     const store = {
@@ -85,7 +90,8 @@ try {
         current = fn(current)
       }
     }
-    const sync = () => syncTodos(store, api, scope, () => true)
+    const start = () => workspaceSync(store, scope, client, Date.now() + 60000)
+    const worker = start()
     const save = (title, itemId, op) => {
       const draft = {
         ...newDraft(scope, itemId, new Date().toISOString()),
@@ -100,7 +106,9 @@ try {
       scope,
       api,
       client,
-      sync,
+      sync: worker.sync,
+      close: worker.close,
+      start,
       save,
       read: () => current,
       titles: () => visibleTodos(current, scope).items.map(r => r.title)
@@ -126,6 +134,10 @@ try {
     () => workspaceService(south.scope, north.client),
     /Mismatched Todo client/
   )
+  assert.throws(
+    () => workspaceService(viewer.scope, north.client),
+    /Mismatched Todo client/
+  )
   const original = north.save('North notes', id, op)
   south.save('South notes', id, op)
   await Promise.all([north.sync(), south.sync()])
@@ -143,7 +155,7 @@ try {
   )
   north.save('Unsent change', randomUUID(), randomUUID())
   authorize(bob, carol)
-  await assert.rejects(north.sync(), /Sync unavailable/)
+  await assert.rejects(north.sync(), { name: 'TodoAccessError', status: 401 })
   assert.equal(north.read().queue.length, 1)
   await assert.rejects(
     viewer.api.mutate({ scope: north.scope, body: north.read().queue[0] }),
@@ -160,6 +172,61 @@ try {
   )
   console.log(
     'PASS revoked account cannot read, replay or drain a pending write, legacy API disabled'
+  )
+  authorize(alice, bob, carol)
+  await assert.rejects(north.sync(), { status: 401 })
+  await assert.rejects(outside.sync(), { status: 403 })
+  const workspaceRevoked = session(alice, 'north')
+  await workspaceRevoked.sync()
+  workspaceRevoked.save('Keep in north', randomUUID(), randomUUID())
+  authorize(
+    { grant: { ...alice.grant, workspaces: { south: 'editor' } } },
+    bob,
+    carol
+  )
+  await assert.rejects(workspaceRevoked.sync(), { status: 403 })
+  assert.equal(workspaceRevoked.read().queue.length, 1)
+  authorize(alice, bob, carol)
+  await assert.rejects(workspaceRevoked.sync(), { status: 403 })
+  console.log(
+    'PASS server revocation halts the worker until an explicit new session'
+  )
+
+  let received, release
+  const accepted = new Promise(resolve => {
+    received = resolve
+  })
+  const response = new Promise(resolve => {
+    release = resolve
+  })
+  const first = session(alice, 'north', async () => {
+    received()
+    await response
+  })
+  const pending = first.save('Receipt interrupted', randomUUID(), randomUUID())
+  const flight = first.sync()
+  await Promise.race([accepted, flight])
+  const closed = first.close()
+  release()
+  await assert.rejects(flight, /session has ended/)
+  await closed
+  assert.deepEqual(first.read().queue, [pending])
+  assert.equal(first.read().cursor, 0)
+  await assert.rejects(first.sync(), /session has ended/)
+  await south.sync()
+  assert.deepEqual(south.titles(), ['South notes'])
+  const next = first.start()
+  await next.sync()
+  assert.equal(first.read().cursor, 2)
+  assert.equal(first.read().queue.length, 0)
+  assert.deepEqual(first.titles().sort(), [
+    'North notes',
+    'Receipt interrupted'
+  ])
+  assert.equal((await (await north.client.listChanges(0)).json()).cursor, 2)
+  await next.close()
+  console.log(
+    'PASS switch during an accepted write, isolated retry and exactly one server change'
   )
 } finally {
   if (server?.pid && server.exitCode === null && server.signalCode === null) {

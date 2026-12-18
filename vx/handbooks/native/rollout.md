@@ -249,11 +249,18 @@ shared tests and independent device stores. The two clients share the edit
 rules. Product code owns the data and the host owns storage access. Native Go
 must keep its disposable adapter and issue no database or network grants.
 The [frontend QA baseline](https://github.com/vezham-labs/vx-fe-exact/actions/runs/50401898410)
-passed all seven jobs before the Notes integration. Check the run for the
-actual candidate as well. Track web, standalone macOS, Native Go macOS and
-each lab target independently.
+passed all seven checks before the Notes integration.
+[Notes at `58172f6`](https://github.com/vezham-labs/vx-fe-exact/actions/runs/50409196831)
+also passed all seven checks, including both browser projects. Fallow reported
+91.7 for maintainability and React Doctor scored 100. See the
+[local verification record](./notes.md#verification-on-19-december-2026)
+for the separate browser, macOS and simulator results.
 
 ### 9. Verify signed-in workspaces
+
+The [Todo isolation tests](./connected-todos.md#workspace-isolation-proof)
+cover account binding, client expiry, revocation and interrupted writes
+against a local Go service. Production sign-in remains open.
 
 Before v0.9 closes, generate clients from the Go API schema and use the
 real Vezham sign-in flow against a test tenant. Store tokens in the platform
