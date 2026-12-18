@@ -8,6 +8,8 @@ import { defineConfig, getPrerenderPages } from '@vezham/config/presets/app'
 
 export default defineConfig({
   root: import.meta.dirname,
+  // vx-bot/NOTE: Keep Nitro away from stale compiler output in dist.
+  build: { outDir: '.nitro/vite/public' },
   plugins: [
     nitro({ rollupConfig: { external: [/^@sentry\//] } }),
     tanstackStart({

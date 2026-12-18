@@ -60,6 +60,9 @@ runtime dependency.
 - Pass generated `vxI18n` to the shared Control Center as `context={{ i18n: vxI18n }}`.
   `@vezham/react` owns language option labels and document-language behavior; do not
   copy option mapping or hardcoded language lists into app wrappers.
+- Put paired web declaration files and build metadata under `out-tsc/app`.
+  Keep Nitro's Vite assets separate from `dist`. Run type checks before the
+  release build and inspect the [web payload](./native/rollout.md#web-build-comparison).
 - Generated files are outputs, not templates to edit by hand. Generate them from
   the app config and source content in the created app.
 - No compatibility layer for earlier Vx app templates is required.

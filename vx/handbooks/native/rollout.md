@@ -307,6 +307,47 @@ promotion, restore the last compatible package and renderer set, and verify it
 against the current service. Keep previous API versions usable while installed
 clients migrate.
 
+### Web build comparison
+
+Type-check before packaging. The React preset can copy existing Vite
+output into the deployment directory. Keep declarations in `out-tsc/app`
+and Vite assets under `.nitro/vite/public`. The QA build runs
+`node vx/tools/release/web-payload.mjs` after Nx. This checks each tracked
+app that declares a `.output` build, rejects TypeScript declaration files,
+declaration maps, compiler metadata and links, and requires a nonempty
+prerendered shell. It prints a raw and a normalized SHA-256 manifest digest.
+
+For a local repeatability check, start at the frontend root with pinned
+tools and dependencies. Keep both copies outside the project tree.
+
+```sh
+set -eu
+evidence=$(mktemp -d)
+pnpm nx run-many -t typecheck -p notes,todos
+export NODE_ENV=production V_IS_DEBUG=false RAYON_NUM_THREADS=1
+for run in first second
+do
+  pnpm nx run-many -t build -p notes,todos --skipNxCache --parallel=1
+  mkdir "$evidence/$run"
+  for app in notes todos
+  do
+    cp -R "apps/$app/.output/public" "$evidence/$run/$app"
+  done
+done
+for app in notes todos
+do
+  node vx/tools/release/web-payload.mjs "$evidence/first/$app" "$evidence/second/$app"
+done
+```
+
+Only the millisecond update time in prerendered TanStack route matches
+is normalized in memory. Any changed script, filename or other HTML content
+fails the comparison. On a mismatch compare the files and investigate the
+build inputs before promotion. Retain the raw digests. A same-machine repeat
+is preliminary evidence. Run the release check in two clean environments
+using the same reviewed revision, lockfile and toolchain, then compare
+native artifacts separately.
+
 ## Optional hardware follow-up after launch
 
 Record the model, OS, app version and reproduction steps with each beta or

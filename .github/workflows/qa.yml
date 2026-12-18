@@ -68,6 +68,7 @@ jobs:
         shell: bash
         run: |
           pnpm nx run-many -t build || { echo "❌ Build failed"; exit 1; }
+          node vx/tools/release/web-payload.mjs
 
       - name: 🟠 · ⛭ NX • Post Ops
         if: always()

@@ -17,7 +17,8 @@ shared Vezham controls. Both pass edits to the same TypeScript rules.
 Use Node 24, the pinned pnpm, Bun and Exact versions and the
 [linked Vx Native CLI](./internal-preview.md#connect-the-unpublished-cli).
 The paired generator lives in `vx-fe-cli`. Use a checkout containing
-`256a39c` and `a99b8e7` until a reviewed package version is available.
+`a883d74` until a reviewed package version is available. This includes the
+paired generator and isolates type declarations from public web assets.
 The generated clients run without a globally installed CLI.
 
 From the frontend workspace, choose a new project key. Run a dry run first.
