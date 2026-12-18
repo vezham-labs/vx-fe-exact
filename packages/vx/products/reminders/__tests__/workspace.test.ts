@@ -45,7 +45,9 @@ describe('private list synchronization', () => {
       queueChange(before, { type: 'add', title: 'Second' }, 'second').pending
     ).toEqual(pending)
     await expect(syncList(scope, before, response(503))).rejects.toThrow()
-    const durable = JSON.parse(JSON.stringify(before))
+    const stored = JSON.stringify(before)
+    const durable: typeof before = JSON.parse(stored)
+    expect(durable.pending).toEqual(pending)
     const result = await syncList(scope, durable, async (path, request) => {
       expect(path).toBe('/api/v1/workspaces/north/reminders/team')
       expect(request).toEqual(pending)

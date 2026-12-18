@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { mkdtempSync, realpathSync, rmSync } from 'node:fs'
+import {
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync
+} from 'node:fs'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -30,12 +36,18 @@ const uuid = n => '00000000-0000-4000-8000-' + String(n).padStart(12, '0')
 const time = '2026-12-16T00:00:00Z'
 const directory = mkdtempSync(join(tmpdir(), 'vx-todo-api-'))
 const database = join(directory, 'todos.sqlite')
+const restartClient = state => {
+  const file = join(directory, 'snapshot.json')
+  writeFileSync(file, JSON.stringify(state), { mode: 0o600 })
+  return JSON.parse(readFileSync(file, 'utf8'))
+}
 let server, origin
 const get = async path => {
   const response = await fetch(origin + path, {
     signal: AbortSignal.timeout(5000),
     redirect: 'error'
   })
+  if (!response.ok) throw Error('Unexpected feed status ' + response.status)
   assert.equal(response.status, 200)
   return response.json()
 }
@@ -128,12 +140,14 @@ try {
   // vx-bot/NOTE: Drop the receipt after commit and restart both peers before retrying.
   await response.body.cancel()
   await stop()
-  a = JSON.parse(JSON.stringify(a))
+  a = restartClient(a)
   await start()
   assert.equal(JSON.stringify(next(a)), JSON.stringify(request))
   a = await push(a)
   assert.equal(a.queue.length, 0)
-  const reused = await post({ ...request.body, title: 'Changed' })
+  const altered = structuredClone(request.body)
+  altered.title = 'Changed'
+  const reused = await post(altered)
   assert.equal(reused.status, 422)
   await reused.text()
   b = await pull(b)
@@ -173,7 +187,7 @@ try {
   assert.equal(open(b).version, 4)
   const beforeDelete = open(a)
   b = await push(local(b, { ...open(b), deleted: true }, 16))
-  a = await pull(JSON.parse(JSON.stringify(a)))
+  a = await pull(restartClient(a))
   assert.deepEqual(visibleTodos(a, scope), { items: [], remaining: 0 })
   assert.equal(saveDraft(a, beforeDelete, uuid(17)).status, 'stale')
   assert.equal(a.cursor, 5)
@@ -194,7 +208,7 @@ try {
   assert.equal(first.items.length, 100)
   assert.equal(first.more, true)
   a = applyChanges(a, scope, a.cursor, first)
-  a = JSON.parse(JSON.stringify(a))
+  a = restartClient(a)
   const last = await get('changes?after=' + a.cursor)
   assert.equal(last.items.length, 1)
   assert.equal(last.more, false)
@@ -210,7 +224,7 @@ try {
   const store = {
     read: async () => client,
     update: async transform => {
-      client = JSON.parse(JSON.stringify(transform(client)))
+      client = restartClient(transform(client))
     }
   }
   let lose = true

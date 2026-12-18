@@ -12,6 +12,8 @@
       "**/coverage/**",
       "**/test-output/**",
       "**/out-tsc/**",
+      "apps/**/*-native/target/**",
+      "apps-internals/native-go/target/**",
       "**/*.d.ts",
       ".agents/**",
       ".codex/**",

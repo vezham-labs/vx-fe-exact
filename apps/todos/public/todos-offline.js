@@ -10,6 +10,7 @@ globalThis.addEventListener('install', event => {
       const response = await fetch('/connected-assets.json', {
         cache: 'no-store'
       })
+      if (!response.ok) throw Error('Failed to load the asset list')
       const assets = await response.json()
       if (
         !Array.isArray(assets) ||
@@ -28,10 +29,10 @@ globalThis.addEventListener('install', event => {
 globalThis.addEventListener('activate', event => {
   event.waitUntil(
     (async () => {
-      for (const name of await caches.keys()) {
-        if (name.startsWith(prefix) && name !== cacheName)
-          await caches.delete(name)
-      }
+      const stale = (await caches.keys()).filter(
+        name => name.startsWith(prefix) && name !== cacheName
+      )
+      await Promise.all(stale.map(name => caches.delete(name)))
       await globalThis.clients.claim()
     })()
   )

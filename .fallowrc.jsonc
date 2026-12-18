@@ -3,6 +3,8 @@
   "ignorePatterns": [
     "**/node_modules/**",
     "**/dist/**",
+    "apps/**/*-native/target/**",
+    "apps-internals/native-go/target/**",
     "**/.output/**",
     "**/.next/**",
     "**/.tanstack/**",
@@ -36,6 +38,15 @@
     // vx-bot/NOTE: For TanStack Docs app
     "**/content/**/*.mdx",
     // vx-bot/NOTE: Workspace CLI, release, and test files load outside the app import graph.
+    // vx-bot/NOTE: Exact, the Native Go lab, Actions and the browser load these entry points directly.
+    "apps/**/*-native/app.ts",
+    "apps-internals/native-go/app.ts",
+    "apps-internals/native-go/tools/{preview,workspace,dev,register,build,ci,run,release,link-cli,verify-*,check-adhoc,serve-adhoc,sign-device}.mjs",
+    "apps-internals/native-go/tools/lab/{mini,standby,server,check-link}.mjs",
+    "apps-internals/native-go/tools/**/*.test.mjs",
+    "apps/*-e2e/tools/connected.mjs",
+    "apps/todos/public/todos-offline.js",
+    "vx/tools/native/{connected-lab,connected-driver,connected-mobile,package-simulator,ios,android,*.test}.mjs",
     "vx/tools/audit/index.mjs",
     "vx/tools/audit/*.test.mjs",
     "vx/tools/eslint/tests/*.test.mjs",

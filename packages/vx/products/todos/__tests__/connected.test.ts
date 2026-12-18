@@ -53,8 +53,13 @@ const open = (state: TodoSnapshot) => {
   return edit
 }
 const first = (state: TodoSnapshot) => pendingWrites(state, scope)[0]
-const restart = (state: TodoSnapshot): TodoSnapshot =>
-  JSON.parse(JSON.stringify(state))
+const restart = (state: TodoSnapshot): TodoSnapshot => {
+  const stored = JSON.stringify(state)
+  const restored: TodoSnapshot = JSON.parse(stored)
+  expect(restored.scope).toEqual(state.scope)
+  expect(restored.cursor).toBe(state.cursor)
+  return restored
+}
 
 describe('connected Todo drafts', () => {
   it('trims input and counts Unicode scalars, including emoji', () => {

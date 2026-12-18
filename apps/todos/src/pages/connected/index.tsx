@@ -1,18 +1,14 @@
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useState } from 'react'
 
 import { Button, Checkbox, Input } from '@vezham/react-v3'
 
-import {
-  type TodoDraft,
-  type TodoSnapshot,
-  emptySnapshot,
-  newDraft,
-  openDraft,
-  visibleTodos
-} from '@vx/todos/connected'
+import { type TodoDraft, openDraft, visibleTodos } from '@vx/todos/connected'
 
-import { type SyncState, connect } from './session'
+import { ConflictReview } from './conflict-review'
+import { DraftEditor, fresh } from './draft-editor'
+import type { SyncState } from './session'
 import { scope } from './transport'
+import { useSession } from './use-session'
 
 const labels: Record<SyncState, string> = {
   offline: 'Offline · Changes stay on this device',
@@ -23,61 +19,11 @@ const labels: Record<SyncState, string> = {
 }
 
 const ConnectedTodos = () => {
-  const [snapshot, setSnapshot] = useState<TodoSnapshot>(() =>
-    emptySnapshot(scope)
-  )
-  const [session, setSession] = useState<Awaited<ReturnType<typeof connect>>>()
-  const [status, setStatus] = useState<SyncState>('syncing')
+  const { available, cached, session, snapshot, status } = useSession()
   const [message, setMessage] = useState('')
   const [entry, setEntry] = useState('')
   const [draft, setDraft] = useState<TodoDraft>()
   const [saving, setSaving] = useState(false)
-  const available = useSyncExternalStore(
-    () => () => undefined,
-    () => ['localhost', '127.0.0.1'].includes(window.location.hostname),
-    () => false
-  )
-  const [cached, setCached] = useState(false)
-  useEffect(() => {
-    if (!available) return
-    let active = true
-    let current: Awaited<ReturnType<typeof connect>> | undefined
-    void connect(
-      value => {
-        if (active) setSnapshot(value)
-      },
-      value => {
-        if (active) setStatus(value)
-      }
-    )
-      .then(result => {
-        if (!active) return result.close()
-        current = result
-        setSession(result)
-      })
-      .catch(() => {
-        if (active) setStatus('storage')
-      })
-    if ('serviceWorker' in navigator && import.meta.env.PROD) {
-      void navigator.serviceWorker
-        .register(
-          '/todos-offline.js?build=' + encodeURIComponent(import.meta.url),
-          { scope: '/connected' }
-        )
-        .then(async () => {
-          const registration = await navigator.serviceWorker.ready
-          if (active && new URL(registration.scope).pathname === '/connected')
-            setCached(true)
-        })
-        .catch(() => {
-          if (active) setCached(false)
-        })
-    }
-    return () => {
-      active = false
-      current?.close()
-    }
-  }, [available])
   if (available === false)
     return (
       <section className="todos">
@@ -106,14 +52,6 @@ const ConnectedTodos = () => {
       setSaving(false)
     }
   }
-  const fresh = () =>
-    newDraft(scope, crypto.randomUUID(), new Date().toISOString())
-  const latest = draft && openDraft(snapshot, scope, draft.resourceId)
-  const stale =
-    !!draft &&
-    (!latest ||
-      latest.version !== draft.version ||
-      latest.operationId !== draft.operationId)
   return (
     <section className="todos connected" aria-labelledby="list-name">
       <header className="todos__header">
@@ -159,99 +97,23 @@ const ConnectedTodos = () => {
         </Button>
       </form>
       {message && <p role="alert">{message}</p>}
-      {errors.map(id => {
-        const chain = snapshot.queue.filter(op => op.resource_id === id)
-        const remote = snapshot.rows[id]?.row
-        if (!chain.length) return null
-        const local = chain[chain.length - 1]
-        return (
-          <section
-            key={id}
-            className="connected__review"
-            aria-label="Conflicting edit">
-            <h2>Review this task</h2>
-            <p>
-              Your change — {local.deleted ? 'Delete ' : ''}
-              {local.title} ({local.done ? 'completed' : 'active'})
-            </p>
-            <p>
-              Server —{' '}
-              {remote && !remote.deleted
-                ? remote.title +
-                  ' (' +
-                  (remote.done ? 'completed' : 'active') +
-                  ')'
-                : 'No current task'}
-            </p>
-            <Button
-              variant="secondary"
-              onPress={() =>
-                void session
-                  ?.discard(id, chain[0].operation_id)
-                  .catch(() => setMessage('Could not discard changes.'))
-              }>
-              Discard local changes
-            </Button>
-          </section>
-        )
-      })}
+      <ConflictReview
+        snapshot={snapshot}
+        onDiscard={(id, operation) =>
+          void session
+            ?.discard(id, operation)
+            .catch(() => setMessage('Could not discard changes.'))
+        }
+      />
       {draft && (
-        <form
-          className="connected__editor"
-          onSubmit={event => {
-            event.preventDefault()
-            if (stale) return
-            void commit(draft, () => setDraft(undefined))
-          }}>
-          <h2>Edit task</h2>
-          <Input
-            aria-label="Edit title"
-            className="todos__input"
-            value={draft.title}
-            disabled={saving}
-            onChange={event =>
-              setDraft({ ...draft, title: event.target.value })
-            }
-          />
-          {stale && (
-            <p role="alert">
-              {latest
-                ? 'Changed elsewhere — ' + latest.title
-                : 'The original is no longer editable.'}{' '}
-              Save your draft as a new task or cancel to keep the latest
-              version.
-            </p>
-          )}
-          <div className="connected__actions">
-            <Button
-              type="button"
-              variant="ghost"
-              isDisabled={saving}
-              onPress={() => {
-                setDraft(undefined)
-                setMessage('')
-              }}>
-              Cancel
-            </Button>
-            {stale ? (
-              <Button
-                type="button"
-                isDisabled={!draft.title.trim() || saving}
-                onPress={() =>
-                  void commit(
-                    { ...fresh(), title: draft.title, done: draft.done },
-                    () => setDraft(undefined)
-                  )
-                }>
-                Save a copy
-              </Button>
-            ) : (
-              <Button type="submit" isDisabled={!draft.title.trim() || saving}>
-                Save
-              </Button>
-            )}
-          </div>
-        </form>
+        <DraftEditor
+          draft={draft}
+          setDraft={setDraft}
+          clearMessage={() => setMessage('')}
+          snapshot={snapshot}
+          saving={saving}
+          commit={commit}
+        />
       )}
       {!list.items.length && session && !errors.length && (
         <p className="todos__empty">

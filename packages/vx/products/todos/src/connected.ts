@@ -335,16 +335,19 @@ export const syncTodos = async (
     checkScope(snapshot, scope)
     return snapshot
   }
-  let writes = 0
   let pages = 0
-  for (; writes < budget; writes++) {
+  // vx-bot/NOTE: The next queued write depends on the version acknowledged by the previous one.
+  const drain = async (count: number): Promise<number> => {
+    if (count === budget) return count
     const current = guard(await store.read())
     const [write] = pendingWrites(current, scope)
-    if (!write) break
+    if (!write) return count
     const reply = await service.mutate(write)
     guard(current)
     await store.update(latest => settleWrite(guard(latest), write, reply))
+    return drain(count + 1)
   }
+  const writes = await drain(0)
 
   while (pages < budget) {
     const current = guard(await store.read())

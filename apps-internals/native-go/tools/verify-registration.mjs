@@ -40,27 +40,23 @@ try {
     manifest,
     JSON.stringify({ name: 'orders-native', private: true })
   )
-  const exec = (name, args = []) =>
-    execFileSync(
-      process.execPath,
-      [join(shell, 'tools', name + '.mjs'), ...args],
-      {
-        cwd: app,
-        env: {
-          ...toolEnvironment(),
-          EXACT: checkout(),
-          VX_NATIVE_PRODUCT: 'orders',
-          VX_GO_CHECK: '1'
-        },
-        encoding: 'utf8',
-        timeout: 120000
-      }
-    )
-  exec('register')
+  const runTool = (script, args = []) =>
+    execFileSync(process.execPath, [join(shell, 'tools', script), ...args], {
+      cwd: app,
+      env: {
+        ...toolEnvironment(),
+        EXACT: checkout(),
+        VX_NATIVE_PRODUCT: 'orders',
+        VX_GO_CHECK: '1'
+      },
+      encoding: 'utf8',
+      timeout: 120000
+    })
+  runTool('register.mjs')
   const first = readFileSync(manifest, 'utf8')
-  exec('register')
+  runTool('register.mjs')
   assert.equal(first, readFileSync(manifest, 'utf8'))
-  const output = exec('preview', ['macos'])
+  const output = runTool('preview.mjs', ['macos'])
   assert.match(output, /Live orders 1/)
   console.log(
     'Verified a third unbundled project with the existing signed macOS binary'

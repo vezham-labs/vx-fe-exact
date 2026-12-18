@@ -92,7 +92,13 @@ const serve = async (req, res) => {
     redirect: 'error',
     signal: AbortSignal.timeout(5000)
   })
-  if (drop && mutation && response.ok) {
+  if (!response.ok) {
+    res.writeHead(response.status, {
+      'content-type': response.headers.get('content-type') ?? 'text/plain'
+    })
+    return res.end(await response.text())
+  }
+  if (drop && mutation) {
     await response.body?.cancel()
     drop = false
     lost++
@@ -149,10 +155,10 @@ const verifyConnectedClients = async () => {
     : null
   const app = mac?.buildMac({ api, folder })
   browser = await chromium.launch()
-  const first = await browser.newContext({
-    viewport: { width: 360, height: 760 }
-  })
-  const second = await browser.newContext()
+  const [first, second] = await Promise.all([
+    browser.newContext({ viewport: { width: 360, height: 760 } }),
+    browser.newContext()
+  ])
   const one = await pageFor(first)
   await synced(one)
   await first.setOffline(true)
