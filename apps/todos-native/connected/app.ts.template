@@ -35,9 +35,28 @@ const run = <T,>(storage: Storage, work: (store: TodoStore) => Promise<T>) => {
   const task = tail.then(async () => {
     const db = await storage.sqlite.open(database)
     try {
-      await db.execute(
-        'CREATE TABLE IF NOT EXISTS snapshots (id TEXT PRIMARY KEY, body TEXT NOT NULL)'
-      )
+      const schema = await db.query('PRAGMA user_version')
+      const version = Number(schema.rows[0]?.[0])
+      if (version === 0) {
+        // vx-bot/NOTE: Leave the original columns writable for a restore client with pending edits.
+        await db.transaction([
+          'CREATE TABLE IF NOT EXISTS snapshots (id TEXT PRIMARY KEY, body TEXT NOT NULL)',
+          `ALTER TABLE snapshots ADD COLUMN scope_key TEXT
+            GENERATED ALWAYS AS (json_array(
+              json_extract(body, '$.scope.accountId'),
+              json_extract(body, '$.scope.workspaceId')
+            )) VIRTUAL CHECK (
+              id IS scope_key AND
+              json_type(body, '$.scope.accountId') IS 'text' AND
+              json_type(body, '$.scope.workspaceId') IS 'text' AND
+              length(trim(json_extract(body, '$.scope.accountId'))) > 0 AND
+              length(trim(json_extract(body, '$.scope.workspaceId'))) > 0
+            )`,
+          'PRAGMA user_version = 1'
+        ].map(sql => ({ sql })))
+      } else if (version !== 1) {
+        throw new Error('Unsupported Todos database')
+      }
       const key = JSON.stringify([scope.accountId, scope.workspaceId])
       const read = async (): Promise<TodoSnapshot> => {
         const result = await db.query('SELECT body FROM snapshots WHERE id=?', [

@@ -15,6 +15,7 @@ export const verifyConnected = async ({
   prepare,
   launch,
   inspect,
+  onMutation,
   record = console.log
 }) => {
   assert(['todos', 'reminders'].includes(product))
@@ -140,6 +141,7 @@ export const verifyConnected = async ({
         }
         const update =
           req.method === 'POST' ? JSON.parse(Buffer.concat(chunks)) : undefined
+        if (product === 'todos' && update) onMutation?.(update.operation_id)
         const response = await call(alice, list, update)
         const payload = await response.text()
         if (update && lost && response.ok) {

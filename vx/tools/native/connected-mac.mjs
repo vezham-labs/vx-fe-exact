@@ -15,7 +15,7 @@ const apps = {
   todos: { title: 'Connected Todos', files: ['connected.ts'] },
   reminders: { title: 'Shared Reminders', files: ['workspace.ts', 'index.ts'] }
 }
-export const buildMac = ({ api, folder, product = 'todos' }) => {
+const prepareMac = ({ api, folder, product = 'todos' }) => {
   assert(Object.hasOwn(apps, product))
   const { title, files } = apps[product]
   const root = resolve(import.meta.dirname, '../../..')
@@ -47,6 +47,36 @@ export const buildMac = ({ api, folder, product = 'todos' }) => {
   const template = readFileSync(join(config, 'app.ts.template'), 'utf8')
   assert.equal(template.split('LAB_ORIGIN').length, 2)
   writeFileSync(join(dir, 'app.ts'), template.replace('LAB_ORIGIN', api))
+  return { dir, cache, exact, source, title, product }
+}
+
+const typecheck = (dir, source) =>
+  execFileSync(
+    resolve(source, '../../node_modules/.bin/tsc'),
+    [
+      '--ignoreConfig',
+      '--strict',
+      '--skipLibCheck',
+      '--lib',
+      'es2022,dom',
+      '--target',
+      'es2022',
+      '--module',
+      'esnext',
+      '--moduleResolution',
+      'bundler',
+      '--noEmit',
+      'app.ts'
+    ],
+    {
+      cwd: dir,
+      timeout: 90000,
+      stdio: 'inherit'
+    }
+  )
+
+export const buildMac = options => {
+  const { dir, cache, exact, source, title, product } = prepareMac(options)
   const env = {
     ...process.env,
     EXACT: exact,
@@ -70,21 +100,7 @@ export const buildMac = ({ api, folder, product = 'todos' }) => {
     '-o',
     'app.contract.d.ts'
   ])
-  exec(resolve(source, '../../node_modules/.bin/tsc'), [
-    '--ignoreConfig',
-    '--strict',
-    '--skipLibCheck',
-    '--lib',
-    'es2022,dom',
-    '--target',
-    'es2022',
-    '--module',
-    'esnext',
-    '--moduleResolution',
-    'bundler',
-    '--noEmit',
-    'app.ts'
-  ])
+  typecheck(dir, source)
   const output = exec('./exact.mjs', ['mac'])
   const found = output.match(/^local client: (.+\.app)$/m)
   assert(found, 'Missing connected macOS client')
@@ -97,8 +113,31 @@ export const buildMac = ({ api, folder, product = 'todos' }) => {
   return app
 }
 
+// vx-bot/NOTE: Bake only the data module and view for an existing development host.
+export const bakeMacPlan = ({ api, folder, baker }) => {
+  const { dir, source } = prepareMac({ api, folder })
+  const out = join(folder, 'candidate')
+  execFileSync(
+    baker,
+    [
+      dir,
+      '--out',
+      out,
+      '--platform',
+      'macos',
+      '--target',
+      'aarch64-apple-darwin'
+    ],
+    { cwd: dir, timeout: 90000, stdio: ['ignore', 'ignore', 'inherit'] }
+  )
+  copyFileSync(join(out, 'app.contract.d.ts'), join(dir, 'app.contract.d.ts'))
+  typecheck(dir, source)
+  return out
+}
+
 export const macSession = async ({
   app,
+  plan,
   folder,
   name,
   first,
@@ -112,6 +151,7 @@ export const macSession = async ({
       HOME: folder,
       TMPDIR: folder,
       EXACT_AGENT: '1',
+      ...(plan ? { EXACT_PLAN: plan } : {}),
       EXACT_AGENT_STORAGE: name,
       ...(first ? { EXACT_AGENT_STORAGE_FRESH: '1' } : {}),
       EXACT_FEEDBACK: '0'
