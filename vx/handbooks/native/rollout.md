@@ -375,9 +375,12 @@ dependency lockfiles. Only prerender timestamps differed in the public files.
 | Todos |    50 | Normalized | `591e6ab8ad68b1f166bbabd4ce7222a69d6d00a8b71681add0dc45f4e55bfa16` |
 
 The [web rollback rehearsal](./connected-todos.md#rehearse-a-web-rollback)
-passed for both copies of Todos on the current storage schema. Independent
-build hosts, native artifact comparison, actual database migration and
-performance budgets remain open before cohort rollout.
+passed for both copies of Todos on IndexedDB v1. On 20 December 2026,
+the connected Todos client at `ffe6dc8` also upgraded a v1 profile to v2.
+The restore client at `edfbce6` recovered the unsent edit on v2 and
+retried the lost response without duplicating the server change.
+Independent build hosts, native artifact comparison, native migration
+and rollback, signed-in recovery and performance budgets remain open.
 
 ## Optional hardware follow-up after launch
 

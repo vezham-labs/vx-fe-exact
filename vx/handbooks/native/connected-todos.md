@@ -163,9 +163,30 @@ workspace.
 
 ## Rehearse a web rollback
 
-Build two reviewed revisions with different connected route bundles. Keep their
-public directories outside the workspace. Choose a trusted earlier release with
-the same API contract. Use the Go binary from the preview instructions.
+Use the **restore client at `edfbce6`** and the **migration at `ffe6dc8`**.
+The connected web preview upgrades `vx.todos.lab` from IndexedDB 1 to 2.
+It adds a unique `byScope` index on the account and workspace without
+changing primary keys, cursors, rows or queued operations. The restore
+client creates version 1 on first use and can reopen version 2 after a
+rollback. Earlier clients that request version 1 cannot open version 2.
+
+Build the two trusted revisions separately with their frozen dependencies.
+Set `evidence` to the same absolute directory outside both checkouts.
+For each revision run the following from its checkout, setting `slot` to
+`previous` for the restore client and `candidate` for the migration.
+
+```sh
+mkdir -p "${evidence:?Set evidence}/${slot:?Set slot}"
+test ! -e "$evidence/$slot/todos" &&
+  NODE_ENV=production V_IS_DEBUG=false RAYON_NUM_THREADS=1 \
+    pnpm nx run todos:build --skipNxCache &&
+  cp -R apps/todos/.output/public "$evidence/$slot/todos"
+```
+
+Run the test from the **candidate** checkout with `TODO_API_BIN` set as
+above. It rejects identical connected modules, links and leaked compiler
+output. It serves the two public directories on one loopback origin and
+uses disposable Chromium profiles and a temporary Go database.
 
 ```sh
 export TODO_ROLLBACK_PUBLIC="$evidence/previous/todos"
@@ -173,24 +194,41 @@ export TODO_CANDIDATE_PUBLIC="$evidence/candidate/todos"
 pnpm nx run todos-e2e:test-rollback --skipNxCache
 ```
 
-Each path points directly to a copy of `apps/todos/.output/public`. The target
-uses these builds as supplied. It rejects identical connected modules, links
-and leaked compiler output. Run it on trusted code only. It starts a fresh
-loopback site, one disposable Chromium profile and a temporary Go database.
+1. Seed a task on version 1. Leave a draft open in that tab. Load the
+   candidate in a new tab, verify its route and worker, and check the
+   version 2 index and original snapshot. The old tab stops syncing and
+   displays its unsaved text for copying.
+2. Save an edit offline and reload. The complete queue must survive and
+   the server cursor must stay at one.
+3. Switch back to the restore client without clearing storage. Drop one
+   successful mutation response. Check that the client retries the same
+   operation ID, the server advances once and the empty queue and version
+   2 index survive another restart.
+4. With separate profiles, check that a blocking tab, a mismatched scope,
+   a missing index or a future database version leaves the queued edit
+   untouched and sends no API request.
 
-1. Save a task with the older client, then switch the site to the candidate
-   on the same origin. Verify the loaded route and active service worker.
-2. Edit the task offline and reload. The stored queue must survive unchanged
-   and the server cursor must stay at one.
-3. Close the page, return to the older build and drop the first successful
-   mutation response. Verify the same operation ID on both attempts, one
-   server revision and an empty local queue after another restart.
+### Web migration evidence
 
-On 19 December 2026, both clean builds of `9ce7d8b` passed with `58172f6`
-as the restore target and Go reference `436aef2`. An identical-build negative
-control failed as expected. Both clients used IndexedDB version 1. Before a
-schema change ships, repeat with the actual migration and a compatible restore
-build. Never clear an affected profile to make a rollback pass.
+On 20 December 2026 the migration and restore passed against Go
+`436aef2`. The six connected browser scenarios passed on a rebuilt candidate.
+Each public directory contained 50 files. The normalized SHA-256 values
+below ignore only [prerender times](./rollout.md#local-web-release-rehearsal).
+
+| Client              | Normalized SHA-256                                                 |
+| ------------------- | ------------------------------------------------------------------ |
+| Restore `edfbce6`   | `3b86b9280a8eb4f51b378399af753ff5a52de8667e0f9f27ebe08dae731a4632` |
+| Candidate `ffe6dc8` | `c659d80b11af94e68b0576f94414994e3dc6ffc72577891aa194a1340a75a19a` |
+
+The test rejected a different client at `9ce7d8b` that stayed on version 1.
+The earlier 19 December rehearsal from `9ce7d8b` to `58172f6` covered only
+version 1. Never use that restore target for upgraded profiles.
+
+If a legacy tab blocks the migration, copy unsaved text, close the earlier
+tabs and reload. For a schema or scope mismatch, stop promotion and preserve
+the profile for recovery. Never erase a profile to make the check pass.
+This proves the loopback web path. The signed-in API, native SQLite
+migration and the product owner's approval are still outstanding.
 
 ## Cross-client Mac check
 
