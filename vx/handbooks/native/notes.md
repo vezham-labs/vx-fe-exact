@@ -85,6 +85,54 @@ a warm browser and service workers disabled. The frame timings approximate
 rendering. Measure cold starts, full process memory and native clients
 separately before agreeing on release budgets.
 
+## Measure the macOS client
+
+On Apple silicon, use Node 24, a trusted development build of Vezham Notes
+and the matching Exact compiler from the pinned checkout. Set both inputs
+to absolute paths. The target verifies the host signature, bundle ID and
+SQLite grant, then compiles the current Contract and TypeScript into a
+temporary plan for that host. It leaves the installed binary unchanged.
+
+```sh
+export NOTES_MAC_APP="/path/to/Vezham Notes.app"
+export NOTES_MAC_BAKER="/path/to/host-dev/exact-js-bake"
+pnpm nx run notes-native:measure-mac --skipNxCache
+```
+
+Retain the first JSON line with the OS and SHA-256 digests of the executable,
+compiler, plan and data module. Each subsequent line represents a fresh
+process and a disposable SQLite notebook. The first run uses 100 notes
+to warm the system. Each of the next three uses 1,000. The driver checks
+the count, the mounted rows at both ends of the list, the edited text and
+the saved revision and body after the process exits.
+
+### Local results on 20 December 2026
+
+The view in `4f5307a` mounts rows near the viewport. The count and folder
+filters remain accessible above the list. The Exact suite passed 58 steps
+and 19 assertions, including delete and restore. Native Go on macOS passed
+four live revisions and six width checks. Both used existing development
+hosts and freshly compiled payloads. Two benchmark passes used the same
+host and payload digests. The second also checked the distance acknowledged
+by AppKit for every jump.
+
+| Measurement                    | Six 1,000-note runs |
+| ------------------------------ | ------------------- |
+| Process launch to settled data | 643–887 ms          |
+| Mounted rows at start and end  | 11 and 15           |
+| Wheel event round trip, p95    | 272–390 ms          |
+| Editor update round trip, p95  | 4–6 ms              |
+| Save through settled data      | 126–140 ms          |
+| Peak process RSS               | 172–183 MiB         |
+
+Darwin 27.2.0 ran the signed development host `cf9410ae0841`, compiler
+`5c712debe4e1`, plan `a9f10c1ccdcf` and module `0883625714aa` (digest prefixes).
+The driver sends 20 large AppKit wheel movements and one final movement to
+cover changes in estimated row heights. Each editor command replaces the
+field with the accumulated text. These timings include agent communication.
+Measure frame times, cold launch, keyboard-to-display latency and mobile
+memory separately before agreeing on release budgets.
+
 ## Check the simulator lab
 
 Use the [prepared lab workflow](./internal-preview.md#daily-previews-on-vezham-lab-mini).

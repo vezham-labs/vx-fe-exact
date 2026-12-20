@@ -254,7 +254,9 @@ passed all seven checks before the Notes integration.
 also passed all seven checks, including both browser projects. Fallow reported
 91.7 for maintainability and React Doctor scored 100. See the
 [local verification record](./notes.md#verification-on-19-december-2026)
-for the separate browser, macOS and simulator results.
+for the separate browser, macOS and simulator results. The
+[macOS benchmark](./notes.md#measure-the-macos-client) records six runs
+with 1,000 notes after the list began mounting only nearby rows.
 
 On 20 December 2026 the uncached local Nx audit passed on the changes
 in `8a67d9b`. Fallow scored 92.3 for average maintainability across 203 files.
