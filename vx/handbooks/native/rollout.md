@@ -319,10 +319,11 @@ clients migrate.
 
 Type-check before packaging. The React preset can copy existing Vite
 output into the deployment directory. Keep declarations in `out-tsc/app`
-and Vite assets under `.nitro/vite/public`. The QA build runs
-`node vx/tools/release/web-payload.mjs` after Nx. This checks each tracked
+and Vite assets under `.nitro/vite/public`. QA and the pre-version build
+use `pnpm nx run @vx:@vx-ci/build` to set production mode and run
+`node vx/tools/release/web-payload.mjs` after compilation. This checks each tracked
 app that declares a `.output` build, rejects TypeScript declaration files,
-declaration maps, compiler metadata and links, and requires a nonempty
+declaration maps, compiler metadata, development code and links, and requires a nonempty
 prerendered shell. It prints a raw and a normalized SHA-256 manifest digest.
 
 For a local repeatability check, start at the frontend root with pinned

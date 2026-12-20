@@ -66,9 +66,7 @@ jobs:
         # id: build
         # continue-on-error: false
         shell: bash
-        run: |
-          pnpm nx run-many -t build || { echo "❌ Build failed"; exit 1; }
-          node vx/tools/release/web-payload.mjs
+        run: pnpm nx run @vx:@vx-ci/build
 
       - name: 🟠 · ⛭ NX • Post Ops
         if: always()
@@ -177,9 +175,10 @@ jobs:
         with:
           HEROUI_AUTH_TOKEN: ${{ secrets.HEROUI_AUTH_TOKEN }}
 
-      - name: 🔵 · 🧪 Test • Vitest
+      - name: 🔵 · 🧪 Test • Vitest and release checks
         shell: bash
         run: |
+          pnpm nx run @vx:test:release
           pnpm nx run-many -t test --passWithNoTests --exclude=${{ env.VX_SKIP }}
 
       - name: 🟠 · ⛭ NX • Post Ops

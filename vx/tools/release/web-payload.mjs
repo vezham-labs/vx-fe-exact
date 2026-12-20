@@ -9,6 +9,21 @@ const hash = bytes => createHash('sha256').update(bytes).digest('hex')
 // vx-bot/NOTE: Only the prerendered TanStack match time may change. Never rewrite the files we deploy.
 const routeTime = /(\$R\[\d+\]=\{i:"[^"]+",u:)\d{13}(?=,s:"success",ssr:!0\})/gu
 
+// vx-bot/NOTE: A nested Nx build can inherit development mode. Check both split and bundled React.
+const debugChunk =
+  /^(?:react(?:-dom(?:-client)?|-jsx-dev-runtime)?\.development|(?:BaseTanStackRouter)?DevtoolsPanel(?:Component)?)(?:-[\w-]+)?\.m?js$/i
+const checkScript = (name, file, bytes) => {
+  if (!/\.m?js$/i.test(name)) return
+  const devReact =
+    bytes.includes('react-jsx-dev-runtime.development') ||
+    (bytes.includes('Download the React DevTools') &&
+      bytes.includes('React has detected a change in the order of Hooks'))
+  assert(
+    !debugChunk.test(name) && !devReact,
+    'Development runtime or developer tools in public build: ' + file
+  )
+}
+
 export const webPayload = root => {
   assert(lstatSync(root).isDirectory(), 'Expected a public directory')
   const files = []
@@ -26,6 +41,7 @@ export const webPayload = root => {
         'Compiler output in public build: ' + file
       )
       const bytes = readFileSync(path)
+      checkScript(entry.name, file, bytes)
       if (file === '_shell.html')
         assert(bytes.length, 'Empty prerendered web shell')
       const raw = hash(bytes)

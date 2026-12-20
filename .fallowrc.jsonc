@@ -54,7 +54,7 @@
     "vx/tools/eslint/tests/*.test.mjs",
     "vx/tools/release/index.ts",
     "vx/tools/release/web-payload.mjs",
-    "vx/tools/release/*.test.ts",
+    "vx/tools/release/*.test.{ts,mjs}",
     "vx/tools/release/version-actions.cjs"
   ],
   "framework": [

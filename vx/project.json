@@ -218,7 +218,21 @@
       }
     },
     "@vx-ci/build": {
-      "command": "nx run-many -t build --parallel=4"
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "commands": [
+          "nx run-many -t build --parallel=4 --skipNxCache",
+          "node vx/tools/release/web-payload.mjs"
+        ],
+        "env": {
+          "NODE_ENV": "production",
+          "V_IS_DEBUG": "false",
+          "RAYON_NUM_THREADS": "1"
+        },
+        "forwardAllArgs": false,
+        "parallel": false
+      }
     },
     "@vx-ci/nx:release": {
       "command": "nx release -d",
@@ -240,7 +254,7 @@
       }
     },
     "test:release": {
-      "command": "tsx --test vx/tools/release/run-release.test.ts",
+      "command": "tsx --test vx/tools/release/run-release.test.ts vx/tools/release/web-payload.test.mjs",
       "cache": false
     }
   }

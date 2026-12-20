@@ -128,7 +128,15 @@ a separate `ReleaseClient` containing only eligible public projects, with
 `ignoreNxJsonConfig: true` (the second constructor argument). Filtering the
 workspace's fixed group directly is rejected by Nx, even during a dry run.
 
-Release builds use `@vx:@vx-ci/build`, with up to four build tasks running at once.
+QA and the release runner both call `pnpm nx run @vx:@vx-ci/build`.
+This runs up to four uncached builds in parallel with `NODE_ENV=production`,
+`V_IS_DEBUG=false` and `RAYON_NUM_THREADS=1`. The target checks each public
+web bundle before returning success. It rejects development runtimes, known
+debug panels, compiler output and links. The check applies to dry runs too.
+Development servers keep their existing settings.
+
+Run `pnpm nx run @vx:test:release` for the release flow and web payload tests.
+Compare release candidates using the [web build procedure](./native/rollout.md#web-build-comparison).
 
 Use the workspace runner for complete releases, including metadata synchronization.
 Direct `pnpm nx release` commands use Nx's configured version action but bypass
