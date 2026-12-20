@@ -21,6 +21,12 @@ const labels: Record<SyncState, string> = {
     'Another tab requested a database change. Copy any draft below and reload.'
 }
 
+const syncLabel = (status: SyncState, conflicts: number, pending: number) => {
+  if (conflicts) return 'Review changes'
+  if (status === 'saved' && pending) return 'Waiting to sync'
+  return labels[status]
+}
+
 const ConnectedTodos = () => {
   const { available, cached, session, snapshot, status } = useSession()
   const [message, setMessage] = useState('')
@@ -76,11 +82,7 @@ const ConnectedTodos = () => {
       </header>
       <div className="connected__sync">
         <span role="status" data-offline-ready={cached}>
-          {errors.length
-            ? 'Review changes'
-            : status === 'saved' && snapshot.queue.length
-              ? 'Waiting to sync'
-              : labels[status]}
+          {syncLabel(status, errors.length, snapshot.queue.length)}
         </span>
         <Button
           variant="ghost"
