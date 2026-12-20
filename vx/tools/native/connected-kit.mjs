@@ -117,7 +117,7 @@ export const verifiedArchive = (
 }
 
 // vx-bot/NOTE: Extract only these two regular files. The service and simulator drivers stay outside GitHub.
-export function collect({ run, commit, dir, binary, checkout, cache }) {
+function collect({ run, commit, dir, binary, checkout, cache }) {
   assert.match(run, /^[1-9]\d*$/)
   const attempt = checkRun(json('runs/' + run), run, commit)
   const { artifacts } = json('runs/' + run + '/artifacts?per_page=100')

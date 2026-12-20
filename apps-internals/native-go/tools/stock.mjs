@@ -34,7 +34,7 @@ const screen = (source, id) => {
   )
 }
 
-export const stageStock = (dir, contract) => {
+const stageStock = (dir, contract) => {
   stage(products.todos, dir)
   const manifest = json(join(dir, 'app.json'))
   manifest.host.android = { minimumOS: '12' }

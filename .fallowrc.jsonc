@@ -38,6 +38,9 @@
     // vx-bot/NOTE: Workspace CLI, release, and test files load outside the app import graph.
     // vx-bot/NOTE: Exact, the Native Go lab, Actions and the browser load these entry points directly.
     "apps/**/*-native/app.ts",
+    "apps*/**/*-native/app.preview.ts",
+    // vx-bot/NOTE: The host invokes Bun for baking and loads the compiler from previews. The kit runs verify after staging.
+    "apps-internals/native-go/tools/{bake,previews,verify}.mjs",
     "apps-internals/native-go/app.ts",
     "apps-internals/native-go/tools/{preview,workspace,dev,register,build,ci,run,release,link-cli,verify-*,check-adhoc,serve-adhoc,sign-device}.mjs",
     "apps-internals/native-go/tools/lab/{mini,standby,server,check-link}.mjs",

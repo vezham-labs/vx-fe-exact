@@ -121,14 +121,7 @@ const fingerprint = (project, source) => {
   )
 }
 
-export const compile = async ({
-  project,
-  source,
-  client,
-  compiler,
-  dir,
-  signal
-}) => {
+const compile = async ({ project, source, client, compiler, dir, signal }) => {
   const tmp = mkdtempSync(join(dir, 'bake-'))
   try {
     const input = join(tmp, project),

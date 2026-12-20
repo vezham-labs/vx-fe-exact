@@ -69,6 +69,24 @@ usage first: an unused-dependency suggestion alone is not proof a package can
 be removed. Keep framework entry points and content collections registered in
 `.fallowrc.jsonc` so their imports remain reachable during analysis.
 
+## Review native findings
+
+Keep these cross-language and packaging references visible in the report.
+Verify them again when changing the affected apps or kit layout.
+
+- Notes and Reminders import `@vx/native` in `app.contract`. Fallow analyzes
+  the TypeScript entry points and can report the package as unused. Check
+  the Contract import, the app's workspace dependency and the resolved
+  `node_modules/@vx/native/index.contract` against
+  [the controls](../../packages/vx/native/index.contract).
+- [The switch runner](../../apps-internals/native-go/tools/verify.mjs)
+  imports `./simulator.mjs` from the assembled kit. [The host builder](../../apps-internals/native-go/tools/build.mjs)
+  copies [the simulator driver](../tools/native/simulator.mjs) beside it.
+  Run the packaged verifier on a dedicated target. A missing file in the
+  kit is a build failure.
+
+## Indirect dependencies
+
 The Fallow dependency exceptions cover these indirect uses:
 
 - `@fontsource/inter` and `@fontsource/jura`: OG font files loaded with

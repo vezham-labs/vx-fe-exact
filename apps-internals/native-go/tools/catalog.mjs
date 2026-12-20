@@ -14,9 +14,9 @@ export const isProduct = key =>
   key.length <= 63 &&
   name.test(key) &&
   !reserved.has(key)
-export const isProject = key => key === 'inventory' || isProduct(key)
+const isProject = key => key === 'inventory' || isProduct(key)
 
-export const folders = {
+const folders = {
   app: 'apps',
   showcase: 'apps-showcases',
   suite: 'apps-suites',

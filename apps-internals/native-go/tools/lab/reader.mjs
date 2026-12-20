@@ -13,7 +13,7 @@ const digest = body => createHash('sha256').update(body).digest('hex')
 const sign = (key, text) => createHmac('sha256', key).update(text).digest('hex')
 
 // vx-bot/NOTE: The mini pairs on behalf of the stock Android reader. Only a verified module pair reaches adb reverse.
-export const unpack = (generation, bundle) => {
+const unpack = (generation, bundle) => {
   const receipt = Buffer.from(generation.receipt, 'base64')
   const plan = Buffer.from(generation.plan, 'base64')
   const hbc = Buffer.from(generation.module, 'base64')
