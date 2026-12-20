@@ -110,22 +110,22 @@ component Notes
                     text "Pinned"
                   button press=choose("trash") testId="trash" disabled=(group == "trash")
                     text "Trash"
-                list flex=1 min-height=0
-                  row
-                    LiveCount(label=library.count, identifier="count")
-                  for f in library.folders key=f
-                    button press=choose(`folder/${f}`) disabled=(group == `folder/${f}`) testId=`folder-${f}`
-                      text f
-                  if library.items.length == 0
-                    EmptyState(identifier="empty", message=(query == "" ? "No notes here yet." : "No matching notes."))
+                LiveCount(label=library.count, identifier="count")
+                if library.folders.length > 0
+                  row gap=8 overflow-x="auto"
+                    for f in library.folders key=f
+                      button press=choose(`folder/${f}`) disabled=(group == `folder/${f}`) testId=`folder-${f}`
+                        text f
+                if library.items.length == 0
+                  EmptyState(identifier="empty", message=(query == "" ? "No notes here yet." : "No matching notes."))
+                list flex=1 min-height=0 virtualized=true estimated-item-height=180 testId="note-list"
                   for n in library.items key=n.id
-                    if n.trashed
-                      row gap=12 align-items="center"
+                    row gap=12 align-items="center" delete=update(n, "trash") disabled=(locked or n.trashed) testId=`entry-${n.id}`
+                      if n.trashed
                         text n.title font="-exact-headline" flex=1 testId=`title-${n.id}`
                         button press=update(n, "restore") disabled=locked testId=`restore-${n.id}` min-height=44
                           text "Restore"
-                    else
-                      row delete=update(n, "trash") disabled=locked testId=`entry-${n.id}`
+                      else
                         column flex=1 min-width=0 gap=6 padding="8px 0"
                           button press=edit(n) disabled=locked appearance="none" min-height=44 testId=`edit-${n.id}` aria-label=`Edit ${n.title}`
                             column flex=1 gap=4 min-width=0

@@ -1,5 +1,6 @@
 test "keep edits, search across folders, pin and recover from trash"
   expect text "count" == "0 notes"
+  expect tree has "note-list"
   tap "new"
   type "title" "   "
   expect tree has "detail"
