@@ -1,8 +1,15 @@
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync
+} from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { withFallowRoot } from './fallow-worktree.mjs'
 import { auditPassed } from './gate.mjs'
 
 const root = fileURLToPath(new URL('../../../', import.meta.url))
@@ -11,38 +18,42 @@ const minimumScore = 90
 mkdirSync(output, { recursive: true })
 
 const audits = [
-  {
-    name: 'fallow',
-    args: [
-      '--score',
-      '--format',
-      'json',
-      '--output-file',
-      path.join(output, 'fallow.json')
-    ]
-  },
+  { name: 'fallow', args: ['--score', '--format', 'json', '--output-file'] },
   {
     name: 'react-doctor',
-    args: [
-      '--yes',
-      '--no-supply-chain',
-      '--json',
-      '--json-out',
-      path.join(output, 'react-doctor.json')
-    ]
+    args: ['--yes', '--no-supply-chain', '--json', '--json-out']
   }
 ]
-const results = []
-for (const audit of audits) {
-  const report = path.join(output, `${audit.name}.json`)
-  // vx-bot/NOTE: Clear prior output so a failed run cannot publish a stale report.
-  writeFileSync(report, '')
-  const run = spawnSync('pnpm', ['exec', audit.name, ...audit.args], {
-    cwd: root,
+const runTool = (audit, cwd, report) => {
+  const file =
+    cwd === root
+      ? report
+      : path.join(cwd, 'test-output/audit', path.basename(report))
+  mkdirSync(path.dirname(file), { recursive: true })
+  const run = spawnSync('pnpm', ['exec', audit.name, ...audit.args, file], {
+    cwd,
     encoding: 'utf8',
     maxBuffer: 32 * 1024 * 1024,
     timeout: 8 * 60 * 1000
   })
+  if (file !== report && existsSync(file)) copyFileSync(file, report)
+  return run
+}
+
+const results = []
+for (const audit of audits) {
+  const report = path.join(output, audit.name + '.json')
+  // vx-bot/NOTE: Clear prior output so a failed run cannot publish a stale report.
+  writeFileSync(report, '')
+  let run
+  try {
+    run =
+      audit.name === 'fallow'
+        ? withFallowRoot(root, cwd => runTool(audit, cwd, report))
+        : runTool(audit, root, report)
+  } catch (error) {
+    run = { status: null, error }
+  }
   writeFileSync(
     path.join(output, `${audit.name}.log`),
     `${run.stdout ?? ''}\n${run.stderr ?? ''}\n${run.error?.message ?? ''}`

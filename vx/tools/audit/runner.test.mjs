@@ -14,15 +14,16 @@ import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 const directory = path.dirname(fileURLToPath(import.meta.url))
-const runAudit = (t, tools) => {
+const runAudit = (t, tools, invalidRepo = false) => {
   const root = mkdtempSync(path.join(tmpdir(), 'vx-audit-runner-'))
   t.after(() => rmSync(root, { recursive: true, force: true }))
   const scripts = path.join(root, 'vx/tools/audit')
+  if (invalidRepo) writeFileSync(path.join(root, '.git'), 'gitdir: missing\n')
   const bin = path.join(root, 'bin')
   mkdirSync(scripts, { recursive: true })
   mkdirSync(bin)
   mkdirSync(path.join(root, 'test-output/audit'), { recursive: true })
-  for (const file of ['index.mjs', 'gate.mjs'])
+  for (const file of ['index.mjs', 'gate.mjs', 'fallow-worktree.mjs'])
     copyFileSync(path.join(directory, file), path.join(scripts, file))
   writeFileSync(path.join(root, 'tools.json'), JSON.stringify(tools))
   writeFileSync(
@@ -63,7 +64,7 @@ const runAudit = (t, tools) => {
   assert.equal(result.error, undefined)
   assert.deepEqual(
     readFileSync(path.join(root, 'calls.txt'), 'utf8').trim().split('\n'),
-    ['fallow', 'react-doctor']
+    invalidRepo ? ['react-doctor'] : ['fallow', 'react-doctor']
   )
   return {
     result,
@@ -122,4 +123,16 @@ test('scores outside the valid range cannot pass the runner', t => {
   })
   assert.equal(result.status, 1)
   assert.equal(reports[0].passed, false)
+})
+
+test('a broken checkout fails Fallow but still runs React Doctor', t => {
+  const { result, reports } = runAudit(
+    t,
+    { 'react-doctor': { score: 100 } },
+    true
+  )
+  assert.equal(result.status, 1)
+  assert.equal(reports[0].completed, false)
+  assert.equal(reports[0].passed, false)
+  assert.equal(reports[1].passed, true)
 })

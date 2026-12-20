@@ -6,6 +6,16 @@ QA runs this in parallel with the other checks. Both tools must complete with
 the configured `minimumScore`; lower or unavailable scores fail the audit job.
 Both tools run even if one fails.
 
+When a native app has a linked `.exact/checkout`, Fallow follows that
+external checkout while expanding the recursive pnpm workspace pattern.
+This happens before Fallow applies its ignore patterns. The Nx audit runs
+Fallow in a temporary local Git copy in that case. It uses the working
+contents of tracked and nonignored untracked files, preserves deletions and
+history, and links the installed dependencies. The runner copies the report
+back and removes the temporary directory even on failure. A failed copy
+fails the audit. Other checkouts and React Doctor use the original working
+directory. Use the Nx command above for the same checks on both machines.
+
 The Fallow gate uses `averageMaintainability`, recorded explicitly as
 `scoreMetric` in `summary.json`. The separate overall `healthScore` is included
 in reports and logs for information; it is not the gated score. Overall health
