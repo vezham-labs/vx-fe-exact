@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { readFileSync, realpathSync } from 'node:fs'
+import { mkdtempSync, readFileSync, realpathSync } from 'node:fs'
 import { isAbsolute, join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 
@@ -162,7 +162,22 @@ await verifyConnected({
   onMutation: operation => uploads.push(operation),
   prepare: ({ api, folder }) => {
     assert.equal(api, origin)
-    const output = bakeMacPlan({ api, folder, baker })
+    const compile = () =>
+      bakeMacPlan({ api, folder: mkdtempSync(join(folder, 'build-')), baker })
+    const output = compile()
+    const repeat = compile()
+    for (const file of ['app.plan', 'app.hbc', 'app.js', 'app.module.json']) {
+      const expected = digest(join(output, file))
+      assert.equal(
+        digest(join(repeat, file)),
+        expected,
+        'Different native payloads for ' + file
+      )
+      console.log(file, expected)
+    }
+    console.log(
+      'PASS two clean output directories produced identical application payloads'
+    )
     const candidate = json(join(output, 'app.module.json'))
     assert.equal(candidate.appId, id)
     assert.equal(candidate.backendOrigin, origin)
@@ -170,11 +185,7 @@ await verifyConnected({
     plan = join(output, 'app.plan')
     assert.equal(digest(plan), candidate.plan.sha256)
     assert.equal(digest(join(output, 'app.hbc')), candidate.module.sha256)
-    console.log(
-      'Candidate plan and module',
-      candidate.plan.sha256,
-      candidate.module.sha256
-    )
+    assert.equal(digest(join(output, 'app.js')), candidate.web.sha256)
     return app
   },
   launch: async opts => {

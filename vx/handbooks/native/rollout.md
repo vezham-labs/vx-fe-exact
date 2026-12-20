@@ -379,8 +379,12 @@ passed for both copies of Todos on IndexedDB v1. On 20 December 2026,
 the connected Todos client at `ffe6dc8` also upgraded a v1 profile to v2.
 The restore client at `edfbce6` recovered the unsent edit on v2 and
 retried the lost response without duplicating the server change.
-Independent build hosts, native artifact comparison, native migration
-and rollback, signed-in recovery and performance budgets remain open.
+
+The [macOS recovery test](./connected-todos.md#rehearse-sqlite-recovery-on-macos)
+verified the Todos SQLite migration at `71abffe` and the previous embedded
+client on one development host. Four application payloads matched across
+two clean output directories. Independent native builds, full binary and
+mobile rollback, signed-in recovery and performance budgets remain open.
 
 ## Optional hardware follow-up after launch
 

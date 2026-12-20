@@ -227,8 +227,8 @@ version 1. Never use that restore target for upgraded profiles.
 If a legacy tab blocks the migration, copy unsaved text, close the earlier
 tabs and reload. For a schema or scope mismatch, stop promotion and preserve
 the profile for recovery. Never erase a profile to make the check pass.
-This proves the loopback web path. The signed-in API, native SQLite
-migration and the product owner's approval are still outstanding.
+This covers the loopback web path. See [macOS recovery](#rehearse-sqlite-recovery-on-macos)
+for the separate native test.
 
 ## Cross-client Mac check
 
@@ -258,6 +258,71 @@ the Mac reached cursor 9 and the task disappeared.
 Both runs used disposable data. The [isolation checks](#workspace-isolation-proof)
 use separate identities and the versioned API. The [connected mobile run](./connected-mobile.md#verification-on-17-december-2026)
 verified the standalone clients and draft retention on Duo.
+
+## Rehearse SQLite recovery on macOS
+
+The connected Todos client at `71abffe` upgrades SQLite from
+`user_version` 0 to 1 inside one transaction. The new `scope_key`
+column derives the account and workspace from each stored snapshot.
+A database constraint rejects a different row key. A rejected upgrade
+leaves the old schema and queued edits intact. The restore client can
+still read and write the original `id` and `body` columns.
+
+Use Node 24 on Apple silicon, the pinned Exact checkout, the Go test
+binary at `436aef2` from the [workspace test](#workspace-isolation-proof)
+and a trusted, signed **development** build of `Connected Todos.app`
+that still creates schema 0. Use a retained output of the
+[Mac cross-client check](#cross-client-mac-check) from `2f596f6` or
+an equivalent verified artifact. The restore app must grant only
+`app:/data/connected.db` and its exact loopback API origin. Its port
+must be free. Keep the native app and the matching `exact-js-bake`
+compiler available outside the test's scratch directory.
+
+From the candidate checkout, point the environment variables at those
+trusted local files. For example, a previous checkout can provide the
+cached compiler under `apps/todos-native/target/host-dev/exact-js-bake`.
+
+```sh
+export EXACT="/absolute/path/to/exact"
+export TODO_API_BIN="/absolute/path/to/todo-api"
+export TODO_RESTORE_MAC="/absolute/path/to/Connected Todos.app"
+export TODO_MAC_BAKER="/absolute/path/to/exact-js-bake"
+pnpm nx run todos-native:test-rollback-mac --skipNxCache
+```
+
+The [runner](../../../apps/todos-native/connected/rollback.mjs) verifies
+the app signature, target, development trust and grants. It compiles
+the candidate into two fresh directories, compares four files and
+boots the tested plan using Exact's `EXACT_PLAN` option. Removing that
+option on restart selects the original embedded client. The executable
+digest must remain unchanged. The relay uses two synthetic identities
+against the local Go workspace API. All SQLite inspections happen after
+the native process exits, using named scratch storage.
+
+On 20 December 2026, all eleven checks passed. A queued row from the
+old client survived upgrade and restore byte for byte. A separate offline
+edit from the new client reached the server once even though the relay
+withheld the first successful response and the original client retried
+the operation after another restart. Invalid scopes and future schemas
+retained their data. The second member's edit, completion, reopening,
+deletion and final empty state also passed.
+
+| Tested input       | SHA-256                                                            |
+| ------------------ | ------------------------------------------------------------------ |
+| Restore executable | `af4967b1cc470bcadd03438fc1c217d63f50db56dfb273d7b97748890014f54b` |
+| Exact compiler     | `5c712debe4e16794853a28a1377ddd94ca9f95cb0f60a2b82519909d53f08009` |
+| Go reference       | `cf71f4bf44961dc6a9b8487a4d2fc53f5c6c54234dd1e1dfb2e352fd6e62c5ac` |
+| app.plan           | `aa2dcff6802a2173e7fec8f5b0c2e9d14a5b0cac799aa3c7b5e335a7dafd2a64` |
+| app.hbc            | `88691426fe3596a2b5ee51e36cd09953a71151007b349d51f2f3824622167ffa` |
+| app.js             | `353dbedeb213f8f333402aca31d08aa7f1bb9fa4babc3627f9ca0e83ea934bdc` |
+| app.module.json    | `8b5628d5d8dddfe4e96fe8164d259030b597dd354b52a2909d3cbaa2a6ac7e66` |
+
+The two bakes used the same Mac, compiler and loopback origin. A different
+port can change the payload. This evidence covers a data module rollback
+within that host. Before rollout, repeat with independently built release
+binaries, real test-tenant sign-in and each supported mobile target.
+Preserve an incompatible database for recovery. Do not reset or downgrade
+its version to force a restore.
 
 ## Workspace isolation proof
 
