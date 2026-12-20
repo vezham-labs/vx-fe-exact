@@ -10,7 +10,7 @@ import { openTodoStore } from './store'
 import { scope, service } from './transport'
 
 export type SyncState =
-  'offline' | 'saved' | 'syncing' | 'retry' | 'storage' | 'upgrade'
+  'offline' | 'saved' | 'syncing' | 'retry' | 'storage' | 'upgrade' | 'blocked'
 
 export const connect = async (
   render: (value: TodoSnapshot) => void,

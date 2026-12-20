@@ -16,6 +16,7 @@ const labels: Record<SyncState, string> = {
   saved: 'Up to date',
   retry: 'Sync interrupted · Try again',
   storage: 'Local storage unavailable',
+  blocked: 'Close older Todos tabs and reload to finish updating.',
   upgrade:
     'Another tab requested a database change. Copy any draft below and reload.'
 }

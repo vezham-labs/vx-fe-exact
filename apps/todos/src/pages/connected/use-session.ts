@@ -34,8 +34,13 @@ export const useSession = () => {
         current = result
         setSession(result)
       })
-      .catch(() => {
-        if (active) setStatus('storage')
+      .catch(error => {
+        if (active)
+          setStatus(
+            error instanceof DOMException && error.name === 'BlockedError'
+              ? 'blocked'
+              : 'storage'
+          )
       })
     if ('serviceWorker' in navigator && import.meta.env.PROD) {
       void navigator.serviceWorker

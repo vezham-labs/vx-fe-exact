@@ -63,8 +63,8 @@ const controlledBy = async (page, route) => {
     .toBe(true)
 }
 
-const snapshot = async page => {
-  const rows = await page.evaluate(
+const inspect = page =>
+  page.evaluate(
     () =>
       new Promise((resolve, reject) => {
         const open = indexedDB.open('vx.todos.lab')
@@ -73,15 +73,91 @@ const snapshot = async page => {
         open.onsuccess = () => {
           const db = open.result
           const tx = db.transaction('snapshots')
-          const request = tx.objectStore('snapshots').getAll()
-          tx.oncomplete = () => resolve(request.result)
+          const table = tx.objectStore('snapshots')
+          const request = table.getAll()
+          const keys = table.getAllKeys()
+          const index =
+            table.indexNames.contains('byScope') && table.index('byScope')
+          const indexed = index && index.unique && index.getAllKeys()
+          tx.oncomplete = () =>
+            resolve({
+              rows: request.result,
+              version: db.version,
+              keys: keys.result,
+              indexedKeys: indexed ? indexed.result : null
+            })
           tx.onabort = () => reject(tx.error)
           db.close()
         }
       })
   )
+
+const snapshot = async (page, expectedVersion = 2) => {
+  const { rows, version, indexedKeys, keys } = await inspect(page)
+  assert.equal(version, expectedVersion, 'Unexpected Todos database version')
   assert.equal(rows.length, 1, 'Expected one disposable workspace')
+  const { accountId, workspaceId } = rows[0].scope
+  assert.deepEqual(keys, [JSON.stringify([accountId, workspaceId])])
+  assert.deepEqual(
+    indexedKeys,
+    version === 2 ? keys : null,
+    'Missing scope index or row'
+  )
   return rows[0]
+}
+
+// vx-bot/NOTE: Prove that an unsafe upgrade cannot clear a pending edit or send it to the API.
+const verifyRefusal = async ({ browser, origin, pageFor, pending, reason }) => {
+  const context = await browser.newContext()
+  const requests = []
+  context.on('request', request => {
+    if (new URL(request.url()).pathname.startsWith('/api/'))
+      requests.push(request.method())
+  })
+  try {
+    const seed = await context.newPage()
+    await seed.goto(origin)
+    const version = reason === 'future' ? 3 : reason === 'missing index' ? 2 : 1
+    const { accountId, workspaceId } = pending.scope
+    const key = JSON.stringify([
+      accountId,
+      reason === 'wrong scope' ? workspaceId + '-other' : workspaceId
+    ])
+    const held = await seed.evaluateHandle(
+      ({ version, key, pending }) =>
+        new Promise((resolve, reject) => {
+          const open = indexedDB.open('vx.todos.lab', version)
+          open.onupgradeneeded = () =>
+            open.result.createObjectStore('snapshots').put(pending, key)
+          open.onsuccess = () => resolve(open.result)
+          open.onerror = () => reject(open.error)
+        }),
+      { version, key, pending }
+    )
+    if (reason !== 'blocked') await held.evaluate(db => db.close())
+    const page = await pageFor(context)
+    await expect(page.locator('.connected__sync [role=status]')).toHaveText(
+      reason === 'blocked'
+        ? /Close older Todos tabs/
+        : 'Local storage unavailable'
+    )
+    if (reason === 'blocked') await held.evaluate(db => db.close())
+    const state = await inspect(page)
+    assert.deepEqual(state, {
+      rows: [pending],
+      version,
+      keys: [key],
+      indexedKeys: null
+    })
+    assert.deepEqual(
+      requests,
+      [],
+      'Unexpected API request while opening unsafe database'
+    )
+    console.log('PASS untouched local edit and no sync on ' + reason)
+  } finally {
+    await context.close()
+  }
 }
 
 export const verifyRollback = async ({
@@ -109,10 +185,10 @@ export const verifyRollback = async ({
   await button(old, 'Add').click()
   await expect.poll(async () => (await feed()).cursor).toBe(1)
   await synced(old)
-  const seed = await snapshot(old)
+  const seed = await snapshot(old, 1)
   assert.equal(seed.cursor, 1)
   assert.equal(seed.queue.length, 0)
-  await old.close()
+  await old.getByRole('textbox', { name: 'New todo' }).fill('Keep this draft')
   console.log(
     'PASS previous browser client seeded the workspace',
     previous.normalized
@@ -120,6 +196,18 @@ export const verifyRollback = async ({
 
   const next = await load(candidate)
   await expect(checked(next, 'Original')).toBeVisible()
+  assert.deepEqual(
+    await snapshot(next),
+    seed,
+    'Upgrade changed the stored snapshot'
+  )
+  await expect(old.getByRole('alert')).toContainText('database change')
+  await expect(old.getByText('Keep this draft', { exact: true })).toBeVisible()
+  await expect(button(old, 'Add')).toHaveCount(0)
+  await old.close()
+  console.log(
+    'PASS IndexedDB upgraded from 1 to 2 with an indexed scope and the old tab retained its draft'
+  )
   await context.setOffline(true)
   await button(next, 'Edit Original').click()
   await next
@@ -147,11 +235,15 @@ export const verifyRollback = async ({
   const restored = await load(previous)
   await expect(checked(restored, 'Pending revision')).toBeVisible()
   assert.equal(lost(), 1)
+  const committed = await snapshot(restored)
+  assert.equal(committed.cursor, 2)
+  assert.deepEqual(committed.queue, [])
+  assert.deepEqual(committed.scope, pending.scope)
   await restored.close()
   const reopened = await load(previous)
   await expect(checked(reopened, 'Pending revision')).toBeVisible()
   const saved = await snapshot(reopened)
-  assert.equal(saved.cursor, 2)
+  assert.deepEqual(saved, committed)
   assert.deepEqual(saved.queue, [])
   assert.deepEqual(saved.blocked, {})
   assert.deepEqual(operations.slice(1), [id, id])
@@ -162,4 +254,18 @@ export const verifyRollback = async ({
   console.log(
     'PASS previous build retried the same operation after a lost receipt and committed the edit once'
   )
+  const origin = new URL(reopened.url()).origin
+  await reopened.close()
+  activate(candidate)
+  for (const reason of ['blocked', 'wrong scope', 'missing index', 'future']) {
+    await verifyRefusal({
+      browser: context.browser(),
+      origin,
+      pageFor,
+      pending,
+      reason
+    })
+  }
+  assert.deepEqual(operations.slice(1), [id, id])
+  assert.deepEqual(await feed(), remote)
 }
