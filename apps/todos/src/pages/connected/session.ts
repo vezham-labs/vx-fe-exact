@@ -9,7 +9,8 @@ import {
 import { openTodoStore } from './store'
 import { scope, service } from './transport'
 
-export type SyncState = 'offline' | 'saved' | 'syncing' | 'retry' | 'storage'
+export type SyncState =
+  'offline' | 'saved' | 'syncing' | 'retry' | 'storage' | 'upgrade'
 
 export const connect = async (
   render: (value: TodoSnapshot) => void,
@@ -27,7 +28,15 @@ export const connect = async (
     const next = await store.read()
     if (active) render(next)
   }
-  const store = await openTodoStore(scope, () => void refresh().catch(failed))
+  const store = await openTodoStore(
+    scope,
+    () => void refresh().catch(failed),
+    () => {
+      if (!active) return
+      close()
+      status('upgrade')
+    }
+  )
 
   const sync = async () => {
     if (!active) return
@@ -72,6 +81,15 @@ export const connect = async (
     if (!document.hidden) void sync()
   }
   const offline = () => status('offline')
+  const close = () => {
+    if (!active) return
+    active = false
+    clearTimeout(timer)
+    document.removeEventListener('visibilitychange', resume)
+    window.removeEventListener('online', resume)
+    window.removeEventListener('offline', offline)
+    store.close()
+  }
   window.addEventListener('online', resume)
   window.addEventListener('offline', offline)
   document.addEventListener('visibilitychange', resume)
@@ -99,13 +117,6 @@ export const connect = async (
       await refresh()
       void sync()
     },
-    close: () => {
-      active = false
-      clearTimeout(timer)
-      document.removeEventListener('visibilitychange', resume)
-      window.removeEventListener('online', resume)
-      window.removeEventListener('offline', offline)
-      store.close()
-    }
+    close
   }
 }

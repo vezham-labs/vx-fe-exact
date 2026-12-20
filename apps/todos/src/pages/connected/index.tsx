@@ -15,7 +15,9 @@ const labels: Record<SyncState, string> = {
   syncing: 'Syncing…',
   saved: 'Up to date',
   retry: 'Sync interrupted · Try again',
-  storage: 'Local storage unavailable'
+  storage: 'Local storage unavailable',
+  upgrade:
+    'Another tab requested a database change. Copy any draft below and reload.'
 }
 
 const ConnectedTodos = () => {
@@ -29,6 +31,15 @@ const ConnectedTodos = () => {
       <section className="todos">
         <h1>Connected Todos</h1>
         <p>Open this preview from the local Todo server.</p>
+      </section>
+    )
+  if (status === 'upgrade')
+    return (
+      <section className="todos">
+        <h1>My tasks</h1>
+        <p role="alert">{labels.upgrade}</p>
+        {entry && <p>{entry}</p>}
+        {draft && <p>{draft.title}</p>}
       </section>
     )
   const list = visibleTodos(snapshot, scope)

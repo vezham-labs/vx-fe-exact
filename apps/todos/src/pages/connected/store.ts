@@ -5,16 +5,17 @@ import {
   emptySnapshot
 } from '@vx/todos/connected'
 
+import { openDatabase } from './database'
+
 // vx-bot/NOTE: Keep queue, rows, rejections and cursor in the same IndexedDB record.
-export const openTodoStore = async (scope: TodoScope, changed: () => void) => {
+export const openTodoStore = async (
+  scope: TodoScope,
+  changed: () => void,
+  retire: () => void
+) => {
   const key = JSON.stringify([scope.accountId, scope.workspaceId])
   let closed = false
-  const db = await new Promise<IDBDatabase>((resolve, reject) => {
-    const open = indexedDB.open('vx.todos.lab', 1)
-    open.onupgradeneeded = () => open.result.createObjectStore('snapshots')
-    open.onsuccess = () => resolve(open.result)
-    open.onerror = () => reject(open.error)
-  })
+  const db = await openDatabase(retire)
   const channel = new BroadcastChannel('todos:' + key)
   channel.onmessage = changed
   const transact = (transform?: (previous: TodoSnapshot) => TodoSnapshot) =>
@@ -42,6 +43,11 @@ export const openTodoStore = async (scope: TodoScope, changed: () => void) => {
             throw new Error('Wrong Todo scope')
           next = transform ? transform(current) : current
           if (next !== current) {
+            if (
+              next.scope.accountId !== scope.accountId ||
+              next.scope.workspaceId !== scope.workspaceId
+            )
+              throw new Error('Wrong Todo scope')
             table.put(next, key)
             written = true
           }
