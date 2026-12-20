@@ -54,6 +54,37 @@ across a Contract reload, a TypeScript update and a return to the original
 sources. It also checks narrow and wide layouts around the 620-point split.
 The standalone suite runs in Exact's disposable test storage.
 
+## Measure the web client
+
+Use a quiet developer Mac with Chromium installed for Playwright. This
+uncached Nx target runs against a local production build. It uses disposable
+browser contexts, synthetic IndexedDB data and an ephemeral loopback server.
+
+```sh
+NODE_ENV=production V_IS_DEBUG=false RAYON_NUM_THREADS=1 pnpm nx run notes-e2e:measure-web --skipNxCache
+```
+
+Record the printed build digest, Chromium version, platform and four rows.
+The first run uses 100 notes. The next three runs each use a fresh notebook
+with 1,000 notes. Each run verifies the number of rendered rows, reaches the
+end of the list in 60 scroll steps and checks that typed text survives.
+
+| Metric                | Interpretation                                                                      |
+| --------------------- | ----------------------------------------------------------------------------------- |
+| `listReadyMs`         | Navigation to two animation frames after the first note enters the page             |
+| `scrollFrameP95Ms`    | 95th percentile interval between animation frames during scrolling                  |
+| `inputP95Ms`          | 95th percentile time from each editor input event to the second animation frame     |
+| `maxSampledJsHeapMiB` | Largest JavaScript heap sample during rendering, scrolling and typing, if available |
+
+On 19 December 2026 the first three 1,000-note runs on arm64 macOS with
+Chromium 158.0.8127.18 measured 845–999 ms for list readiness, 17 ms for
+scroll frames, 30–35 ms for editor input and 51 MiB for the largest sampled
+heap. The [release rehearsal](./rollout.md#local-web-release-rehearsal)
+records the matching Notes build digest. These are local observations with
+a warm browser and service workers disabled. The frame timings approximate
+rendering. Measure cold starts, full process memory and native clients
+separately before agreeing on release budgets.
+
 ## Check the simulator lab
 
 Use the [prepared lab workflow](./internal-preview.md#daily-previews-on-vezham-lab-mini).

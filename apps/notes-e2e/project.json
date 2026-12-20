@@ -5,5 +5,11 @@
   "sourceRoot": "apps/notes-e2e/src",
   "tags": ["category:app", "e2e"],
   "implicitDependencies": ["notes"],
-  "targets": {}
+  "targets": {
+    "measure-web": {
+      "cache": false,
+      "dependsOn": ["^build"],
+      "command": "node apps/notes-e2e/tools/measure.mjs"
+    }
+  }
 }

@@ -43,6 +43,7 @@
     "apps-internals/native-go/tools/lab/{mini,standby,server,check-link}.mjs",
     "apps-internals/native-go/tools/**/*.test.mjs",
     "apps/*-e2e/tools/connected.mjs",
+    "apps/notes-e2e/tools/measure.mjs",
     "apps/todos/public/todos-offline.js",
     "vx/tools/native/{connected-lab,connected-driver,connected-mobile,package-simulator,ios,android,*.test}.mjs",
     "vx/tools/audit/index.mjs",
