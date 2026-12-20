@@ -4,6 +4,8 @@ Use [Todos](../../../apps/todos/README.md) as the reference for 50+ SaaS product
 in `vx-fe-exact`. Each product pairs a React website with a Vezham Native app
 and shares its TypeScript rules across both. Product teams release independently.
 The platform team maintains the runtime, CLI and build infrastructure.
+Check [pilot compatibility](./compatibility.md) for version pins, verified
+combinations and the remaining release checks.
 
 **Today** Todos runs in memory on web, macOS and Apple simulators.
 The [central iPhone simulator build](./ios-builds.md) passed on Mac 2. The

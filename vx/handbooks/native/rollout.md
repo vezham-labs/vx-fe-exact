@@ -256,6 +256,13 @@ also passed all seven checks, including both browser projects. Fallow reported
 [local verification record](./notes.md#verification-on-19-december-2026)
 for the separate browser, macOS and simulator results.
 
+On 20 December 2026 the uncached local Nx audit passed on the changes
+in `8a67d9b`. Fallow scored 92.3 for average maintainability across 203 files.
+Its separate overall health score was 80.4. React Doctor scored 100.
+The [three indirect references](../audits.md#review-native-findings) were
+verified against the Contract files and the staged macOS kit. These results
+are separate from the published GitHub QA run above.
+
 ### 9. Verify signed-in workspaces
 
 The [Todo isolation tests](./connected-todos.md#workspace-isolation-proof)
@@ -282,8 +289,9 @@ and an unsent edit. Verify the edit survives and cannot sync twice.
 Hold the first cohort until the owner has accepted the evidence, the
 compatibility matrix and the restore procedure.
 
-Publish a compatibility matrix for Native Go, Vezham Native SDK, Exact,
-the CLI, renderer, UI packages and Apple and Android toolchains. Inventory
+Keep the [pilot compatibility matrix](./compatibility.md) current for Native Go,
+Vezham Native SDK, Exact, the CLI, renderer, UI packages and Apple and Android
+toolchains. Publish it with the approved builds. Inventory
 each product's owner, app IDs, native capabilities, required runtime, preview
 method, last verified build and rollback version. Start with Todos and the pilot,
 then onboard groups with similar capabilities. Leave specialized products on
