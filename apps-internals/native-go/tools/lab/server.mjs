@@ -1,19 +1,14 @@
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
 import { once } from 'node:events'
-import {
-  lstatSync,
-  mkdirSync,
-  readdirSync,
-  realpathSync,
-  writeFileSync
-} from 'node:fs'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:https'
 import { join } from 'node:path'
 
-import { checkout, home, host, pin, products } from '../previews.mjs'
+import { home, host, pin, products } from '../previews.mjs'
 import { privateAddress } from '../transport.mjs'
-import { startWorker, toolEnvironment } from '../worker.mjs'
+import { startWorker } from '../worker.mjs'
+import { cachedCompiler } from './compiler.mjs'
 import { checkFolds } from './duo.mjs'
 import {
   canVerify,
@@ -54,26 +49,7 @@ assert(
 )
 let missed,
   recovered = false
-const exact = checkout()
-const cachedBaker = () => {
-  const dir = join(exact, 'target/host-dev/build/exact-js-bake-tool')
-  const versions = readdirSync(dir).filter(n => /^[0-9a-f]+$/.test(n))
-  assert.equal(versions.length, 1, 'Select one cached tool using VX_LAB_BAKER')
-  return join(dir, versions[0], 'out/build_script_build')
-}
-const baker = realpathSync(process.env.VX_LAB_BAKER || cachedBaker())
-assert(
-  baker.startsWith(join(exact, 'target') + '/') && lstatSync(baker).isFile()
-)
-const compiler = {
-  baker,
-  env: {
-    ...toolEnvironment(),
-    EXACT: exact,
-    EXACT_FEEDBACK: '0',
-    EXACT_UPDATE_TRUST: 'development'
-  }
-}
+const compiler = cachedCompiler()
 const dir = join(home, 'dist/lab')
 mkdirSync(dir, { recursive: true })
 let compiled = false,

@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createInterface } from 'node:readline'
 
+import { cachedCompiler } from './lab/compiler.mjs'
 import { checkNotes, checkReminders } from './lab/probe.mjs'
 import { fixture } from './lab/source.mjs'
 import { hash, home } from './previews.mjs'
@@ -29,6 +30,7 @@ try {
   worker = await startWorker({
     project,
     client,
+    compiler: process.env.VX_LAB_BAKER ? cachedCompiler() : undefined,
     source: copy.source,
     interval: 0,
     onApplied: revision => {

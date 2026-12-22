@@ -9,7 +9,8 @@
     "mac": "./exact.mjs mac --run",
     "measure-mac": "node tools/measure.mjs",
     "test-live-mac": "node ../../apps-internals/native-go/tools/verify-reminders-live.mjs notes",
-    "test-mac": "./exact.mjs test macos"
+    "test-mac": "./exact.mjs test macos",
+    "test-rollback-mac": "node tools/rollback.mjs"
   },
   "dependencies": {
     "@vx/native": "workspace:*"
@@ -28,6 +29,9 @@
         "continuous": true
       },
       "measure-mac": {
+        "cache": false
+      },
+      "test-rollback-mac": {
         "cache": false
       },
       "preview": {
