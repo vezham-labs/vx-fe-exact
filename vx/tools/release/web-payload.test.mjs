@@ -33,6 +33,22 @@ for (const [name, script] of [
   })
 }
 
+test('requires one matching app identity when inspecting a pilot bundle', t => {
+  const root = fixture(t)
+  const inspect = () => webPayload(root, 'vezham-notes')
+  assert.throws(inspect, /app identity/)
+  const file = join(root, 'app.js')
+  writeFileSync(file, 'const env={V_APP_ID:`notes-e2e`}')
+  assert.throws(inspect, /app identity/)
+  writeFileSync(file, 'const env={V_APP_ID:`vezham-notes`}')
+  assert.equal(inspect().files.length, 2)
+  writeFileSync(
+    join(root, 'extra.js'),
+    'const other={"V_APP_ID": "vezham-todos"}'
+  )
+  assert.throws(inspect, /app identity/)
+})
+
 test('allows ordinary code and compares scripts without normalizing them', t => {
   const root = fixture(t)
   const file = join(root, 'index.js')

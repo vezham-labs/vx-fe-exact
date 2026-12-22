@@ -8,6 +8,7 @@ import {
   realpathSync,
   rmSync
 } from 'node:fs'
+import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
@@ -128,11 +129,18 @@ export const sample = platform => {
   }
   const products = {}
   if (platform === 'web') {
+    // vx-bot/NOTE: Native comparison jobs run without the frontend node_modules.
+    const { parse } = createRequire(import.meta.url)('yaml')
     dependencies.installed = digest(join(root, 'node_modules/.pnpm/lock.yaml'))
     for (const name of names) {
+      const config = join(root, 'apps', name, 'vx.app.yaml')
+      const expected = parse(readFileSync(config, 'utf8')).core.id
+      assert.equal(expected, 'vezham-' + name)
       const { raw, normalized, files } = webPayload(
-        join(root, 'apps', name, '.output/public')
+        join(root, 'apps', name, '.output/public'),
+        expected
       )
+      dependencies[name + 'Config'] = digest(config)
       products[name] = { raw, normalized, files: files.length }
       dependencies[name + 'Manifest'] = digest(
         join(root, 'apps', name, 'package.json')

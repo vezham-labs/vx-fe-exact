@@ -265,6 +265,13 @@ The [three indirect references](../audits.md#review-native-findings) were
 verified against the Contract files and the staged macOS kit. These results
 are separate from the published GitHub QA run above.
 
+On 23 December 2026 the uncached local audit including the new web
+identity check passed. Fallow averaged 92.2 for maintainability and
+React Doctor scored 100. Overall health was 81.4 (informational).
+The same three indirect references remained. The
+[product inventory](./compatibility.md#check-the-product-inventory)
+and all 55 Native Go host tests passed in sequence.
+
 ### 9. Verify signed-in workspaces
 
 The [Todo isolation tests](./connected-todos.md#workspace-isolation-proof)
@@ -363,6 +370,20 @@ use `pnpm nx run @vx:@vx-ci/build` to set production mode and run
 app that declares a `.output` build, rejects TypeScript declaration files,
 declaration maps, compiler metadata, development code and links, and requires a nonempty
 prerendered shell. It prints a raw and a normalized SHA-256 manifest digest.
+
+Use `node vx/tools/release/pilot-sample.mjs web` after building both pilot
+products. It additionally checks the ID in each compiled JavaScript bundle
+against `core.id` in `vx.app.yaml`. Keep `V_APP_ID` out of the Playwright
+project's `.env`. A nested preview inherits it and would package the test
+project ID. The validator rejects a missing, mismatched or mixed ID. If the
+bundler changes the format of this field, inspect its new representation
+before updating the check.
+
+On 23 December 2026 the check rejected an actual `notes-e2e` bundle.
+After the fix, 14 Notes and 20 Todos browser cases passed. Both previews
+matched the independent production-mode builds after normalizing route
+times. The digests began with `8ef3d0313139` for Notes (46 files) and
+`87c059033d23` for Todos (50 files). All 33 release tests passed.
 
 For a local repeatability check, start at the frontend root with pinned
 tools and dependencies. Keep both copies outside the project tree.

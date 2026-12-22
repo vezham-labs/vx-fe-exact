@@ -137,6 +137,9 @@ try {
       json(join(web + '-e2e', 'project.json')).name,
       'field-notes-e2e'
     )
+    const testSettings = read(join(web + '-e2e', '.env'))
+    assert.doesNotMatch(testSettings, /^V_APP_ID=/m)
+    assert.match(testSettings, /^PRE_PORT=\d+/m)
     const refs = json(join(sandbox, 'tsconfig.json')).references.map(ref =>
       resolve(sandbox, ref.path)
     )

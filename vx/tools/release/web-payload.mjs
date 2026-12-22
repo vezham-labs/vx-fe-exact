@@ -24,7 +24,11 @@ const checkScript = (name, file, bytes) => {
   )
 }
 
-export const webPayload = root => {
+// vx-bot/NOTE: The pilot's Vite output includes its public app identity in the JS environment object.
+const appIdPattern =
+  /(?:^|[,{])\s*["']?V_APP_ID["']?\s*:\s*([`"'])([a-zA-Z0-9._-]+)\1/g
+export const webPayload = (root, expectedId) => {
+  const ids = new Set()
   assert(lstatSync(root).isDirectory(), 'Expected a public directory')
   const files = []
   const visit = dir => {
@@ -42,6 +46,14 @@ export const webPayload = root => {
       )
       const bytes = readFileSync(path)
       checkScript(entry.name, file, bytes)
+      if (
+        expectedId &&
+        /\.m?js$/i.test(entry.name) &&
+        bytes.includes('V_APP_ID')
+      ) {
+        for (const match of bytes.toString('utf8').matchAll(appIdPattern))
+          ids.add(match[2])
+      }
       if (file === '_shell.html')
         assert(bytes.length, 'Empty prerendered web shell')
       const raw = hash(bytes)
@@ -61,6 +73,11 @@ export const webPayload = root => {
     }
   }
   visit(root)
+  if (expectedId)
+    assert(
+      ids.size === 1 && ids.has(expectedId),
+      'Expected only the production app identity ' + expectedId + ' in ' + root
+    )
   files.sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : 0))
   assert(
     files.some(({ file }) => file === '_shell.html'),
