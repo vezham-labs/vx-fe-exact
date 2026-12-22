@@ -56,7 +56,8 @@ const verifyLease = async (origin, lab) => {
   }
   const issue = async () => {
     const response = await fetch(endpoint, request)
-    assert.equal(response.status, 200)
+    if (!response.ok || response.status !== 200)
+      throw new Error('Could not issue test session, HTTP ' + response.status)
     const { ticket } = await response.json()
     const authorization = 'Bearer ' + ticket
     return { ...headers, authorization }

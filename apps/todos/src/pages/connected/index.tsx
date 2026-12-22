@@ -11,8 +11,8 @@ const subscribe = (notify: () => void) => {
   return () => window.removeEventListener('hashchange', notify)
 }
 const labMode = () =>
-  ['127.0.0.1', 'localhost'].includes(location.hostname) &&
-  location.hash === '#workspaces'
+  ['127.0.0.1', 'localhost'].includes(window.location.hostname) &&
+  window.location.hash === '#workspaces'
 
 const WorkspaceLab = () => {
   const [user, setUser] = useState<LabSession>()
