@@ -38,6 +38,17 @@ Omit `--withWeb` when the web app already exists. Existing product rules stay
 intact. Choose unused preview ports and replace the sample screens and tests.
 For Notes we set the web preview port to 8086 so it can run alongside Todos.
 
+### Verify the paired generator
+
+Run `pnpm nx run native-go:test-paired-generator --skipNxCache` with the
+linked CLI. It creates a disposable nested project, checks the React
+dependency and Playwright project, confirms all five Native Go targets,
+type-checks the Exact app and runs the generated shared Vitest test.
+It repeats registration and verifies that regeneration cannot replace
+product edits. The fixture uses the workspace lockfile and installed tools.
+No simulator is needed. This passed alongside all eight CLI tests on
+23 December 2026.
+
 ## Verify Notes locally
 
 ```sh

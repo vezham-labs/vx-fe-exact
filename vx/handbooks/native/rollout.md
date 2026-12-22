@@ -269,7 +269,10 @@ are separate from the published GitHub QA run above.
 
 The [Todo isolation tests](./connected-todos.md#workspace-isolation-proof)
 cover account binding, client expiry, revocation and interrupted writes
-against a local Go service. Production sign-in remains open.
+against a local Go service. The [browser and macOS test](./connected-todos.md#exercise-disposable-identities-on-web-and-macos)
+also passed on 23 December with two accounts, two workspaces, three separate
+local snapshots per platform and a shared change after restart. Production
+sign-in and the mobile session checks remain open.
 
 Before v0.9 closes, generate clients from the Go API schema and use the
 real Vezham sign-in flow against a test tenant. Store tokens in the platform

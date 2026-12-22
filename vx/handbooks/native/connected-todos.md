@@ -22,10 +22,9 @@ history. The Swift app uses test bundle IDs, a loopback URL and its own OS
 minimums. Keep the [Vezham product manifest](../../../apps/todos-native/app.json)
 authoritative for Exact builds.
 
-The Go example listens on loopback and serves one unauthenticated workspace.
-Keep it on disposable test data. Its local origin check cannot establish
-membership. Test the shared service with two workspaces before onboarding
-a second team.
+The default loopback example serves one unauthenticated workspace.
+For account switching use the [v1 workspace fixture](#exercise-disposable-identities-on-web-and-macos).
+Keep both modes on disposable test data.
 
 ## Separate product rules from runtime access
 
@@ -382,11 +381,60 @@ either stopped worker. The server accepted a write before a simulated
 switch, and retrying in the original scope produced exactly one feed entry.
 Unit tests also exercised expiry before dispatch and during a write.
 
-This proof uses disposable identities. The connected browser and Mac demo
-still exercise the unversioned transport. The simulator relay maps those
-routes to a test workspace. Verify the real sign-in provider, server-side
-expiry, credential storage, sign-out cleanup and account switching on each
-client before closing v0.9.
+## Exercise disposable identities on web and macOS
+
+Use Node 24, the local Go binary from [the workspace test](#workspace-isolation-proof)
+and the two trusted Mac inputs from the [SQLite recovery test](#rehearse-sqlite-recovery-on-macos).
+The browser check needs Chromium installed for Playwright. The Mac target also
+runs the browser suite against the same fresh server. It loads a new Contract
+plan and TypeScript module into the signed development app. It verifies the
+app signature, identity, target, SQLite permission and exact loopback origin
+before launch. It leaves the original executable in place.
+
+```sh
+export TODO_API_BIN="$scratch/todo-api"
+export NODE_ENV=production V_IS_DEBUG=false RAYON_NUM_THREADS=1
+pnpm nx run todos-e2e:test-workspaces --skipNxCache
+pnpm nx run todos-e2e:test-workspaces-mac --skipNxCache
+pnpm nx run todos-e2e:serve-workspaces
+```
+
+For a manual check, open the printed loopback URL ending in
+`/connected#workspaces`. Start as Alice in North, go offline, save a task
+and sign out. Reconnect and choose South. The draft and unsent North task
+stay out of South. Bob in North sees the task only after Alice returns to
+North and syncs it. On the Mac, use **Sync now** to pull remote changes.
+Stopping the server discards the database and access file. Use a disposable
+browser profile to discard the local IndexedDB data too.
+
+**Test data only.** Any local tester can choose these sample accounts. The
+fixture issues a fresh random ticket for one account and workspace. The Go
+access file contains the ticket digest, membership and role. The browser
+and Mac keep tickets in memory. The loopback broker enforces expiry before
+forwarding requests. Go enforces the access file on every v1 request.
+Sign-out hides the draft and closes the worker. Offline sign-out can leave a
+server ticket valid until expiry. A fresh sign-in can issue a new test grant
+after simulated revocation. The real identity provider must determine who
+can sign in and when access can be restored.
+
+### Results on 23 December 2026
+
+The generated client matched the Go schema at `436aef2`. The test suite
+used the shared session module from `9c45031`, browser flow from `9ecb42f`
+and paired Mac check from `9532d64`.
+
+| Check           | Result                                                                                                                                                                                             |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Local API       | Rejected a foreign origin, wrong workspace, signed-out ticket and expired ticket.                                                                                                                  |
+| Browser         | Passed offline saves, account switches, membership loss, reload, expiry and a 360-pixel layout. Three account/workspace snapshots kept separate cursors and queues.                                |
+| Mac and browser | The Mac reopened an unacknowledged edit, retried its original operation ID and produced one task in Bob's browser. HTTP 401, HTTP 403 and the simulated expiry deadline cleared the Mac workspace. |
+| Persistence     | Three SQLite snapshots and three IndexedDB snapshots passed scope and ticket checks. All 11 prior Mac rollback checks and six legacy browser checks passed.                                        |
+
+The paired test used the current payloads on one Mac host. The default
+`/connected` demo and the existing simulator relay still use the legacy test
+transport. Before v0.9 closes, repeat the matrix with the approved sign-in
+provider, a non-production tenant and real credential storage, including
+offline sign-out, token renewal and server-side revocation on mobile.
 
 ## What the reference checks establish
 

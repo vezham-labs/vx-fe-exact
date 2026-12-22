@@ -31,6 +31,7 @@
     "test-link": "node tools/lab/check-link.mjs",
     "test-live": "node tools/verify-live.mjs",
     "test-mac": "node dist/macos/verify.mjs",
+    "test-paired-generator": "node tools/verify-generator.mjs --paired",
     "test-registration": "node tools/verify-registration.mjs",
     "test-shell": "node tools/verify-shell.mjs",
     "test-stock-mac": "node tools/verify-stock.mjs"
@@ -164,6 +165,9 @@
         "cache": false
       },
       "link-cli": {
+        "cache": false
+      },
+      "test-paired-generator": {
         "cache": false
       },
       "test-generator": {
