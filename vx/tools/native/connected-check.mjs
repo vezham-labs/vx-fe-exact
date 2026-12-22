@@ -8,10 +8,14 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 
+import { checkWorkspaceChanges, enterNorth } from './connected-workspaces.mjs'
+import { workspaceFixture } from './workspace-fixture.mjs'
+
 export const verifyConnected = async ({
   binary,
   product,
   port: relayPort = 0,
+  workspaces = false,
   prepare,
   launch,
   inspect,
@@ -19,12 +23,14 @@ export const verifyConnected = async ({
   record = console.log
 }) => {
   assert(['todos', 'reminders'].includes(product))
+  assert(!workspaces || product === 'todos', 'Workspace sessions require Todos')
   binary = realpathSync(binary)
   const token = () => randomBytes(32).toString('hex')
-  const alice = token(),
-    bob = token()
+  const alice = token()
   const folder = mkdtempSync(join(tmpdir(), 'connected-test-'))
-  const file = join(folder, 'access.json')
+  const lab = workspaces ? workspaceFixture(folder) : undefined
+  const file = lab?.file ?? join(folder, 'access.json')
+  const bob = lab ? lab.issue('bob', 'north').ticket : token()
   const grant = (account, credential) => ({
     account,
     sha256: createHash('sha256').update(credential).digest('hex'),
@@ -63,11 +69,12 @@ export const verifyConnected = async ({
   const share = (role, base) =>
     change(bob, 'team', base, { type: 'share', member: 'alice', role })
   try {
-    writeFileSync(
-      file,
-      JSON.stringify([grant('alice', alice), grant('bob', bob)]),
-      { mode: 0o600 }
-    )
+    if (!lab)
+      writeFileSync(
+        file,
+        JSON.stringify([grant('alice', alice), grant('bob', bob)]),
+        { mode: 0o600 }
+      )
     const port = await listen(server)
     await new Promise(resolve => server.close(resolve))
     origin = 'http://127.0.0.1:' + port
@@ -112,9 +119,18 @@ export const verifyConnected = async ({
       await share('editor', 3)
       return edit
     }
-    // vx-bot/NOTE: Bind the synthetic identity only in this local relay. No token enters the app or its snapshots.
+    // vx-bot/NOTE: The workspace client supplies its own lab ticket. Only the legacy clients use the relay identity.
     proxy = createServer(async (req, res) => {
       try {
+        if (lab) {
+          const address = '127.0.0.1:' + proxy.address().port
+          if (req.headers.host !== address || req.headers.origin)
+            return res.writeHead(403).end()
+          const base = 'http://' + address
+          const url = new URL(req.url, base)
+          assert.equal(url.origin, base)
+          return await lab.serve(req, res, origin, base, url)
+        }
         const list =
           product === 'todos'
             ? req.method === 'GET' &&
@@ -163,9 +179,19 @@ export const verifyConnected = async ({
     const api = 'http://127.0.0.1:' + (await listen(proxy, relayPort))
     const app = await prepare?.({ api, folder, product })
     const name = 'lab-' + randomUUID()
+    // vx-bot/NOTE: Exact replays UUIDs on each agent launch with the same seed. Retries keep the saved ID.
+    let launchSeed = 0
     const start = async first => {
-      session = await launch({ app, folder, name, first, product })
-      return session.read()
+      session = await launch({
+        app,
+        folder,
+        name,
+        first,
+        product,
+        seed: ++launchSeed
+      })
+      const state = await session.read()
+      return lab ? enterNorth(session, state) : state
     }
     const restart = async () => {
       await session.close()
@@ -196,7 +222,8 @@ export const verifyConnected = async ({
       assert.equal((await tap('add')).items.length, 0)
       assert.equal(await input(), invalid)
       record('PASS blank disabled and rejected draft retained')
-      offline = true
+      if (lab) lab.online(false)
+      else offline = true
       const title = '  Bring tea  '
       await field('new-todo', title)
       await inspect?.(session, 'new-todo', title, 'add')
@@ -207,18 +234,29 @@ export const verifyConnected = async ({
       assert.equal(saved.items[0].title, 'Bring tea')
       const { id } = saved.items[0]
       assert.equal((await sync()).pending, 1)
-      assert.equal((await restart()).items[0].id, id)
+      // vx-bot/NOTE: A restarted session needs a fresh ticket before it can reopen the offline queue.
+      lab?.online(true)
+      const reopened = await restart()
+      assert.equal(reopened.items[0].id, id)
+      assert.equal(reopened.pending, 1)
       assert.equal((await feed()).cursor, 0)
       record('PASS offline add, trimming, count and restart')
       offline = false
-      lost = true
+      if (lab) lab.dropNext()
+      else lost = true
       assert.equal((await sync()).pending, 1)
-      assert(!lost, 'Missing first upload')
+      if (lab) assert.equal(lab.operations.length, 1)
+      else assert(!lost, 'Missing first upload')
       assert.equal((await feed()).cursor, 1)
       assert.equal((await restart()).pending, 1)
       const shared = await sync()
       assert.equal(shared.pending, 0, shared.message)
       assert.equal(shared.cursor, 1)
+      if (lab) {
+        assert.equal(lab.operations.length, 2)
+        assert(lab.operations[0])
+        assert.equal(lab.operations[0], lab.operations[1])
+      }
       assert.equal((await feed()).items.length, 1)
       record('PASS commit before lost reply and idempotent retry after restart')
       const toggle = () => tap('toggle-' + id)
@@ -249,6 +287,7 @@ export const verifyConnected = async ({
       assert.equal(empty.pending, 0)
       assert(await has('empty'))
       record('PASS deletion, shared tombstone and empty state after restart')
+      if (lab) await checkWorkspaceChanges(session, lab, record)
       return
     }
     const edit = await seed()

@@ -113,6 +113,7 @@ const execute = async ({ model, runtime, install, fold }) => {
     const result = { ...build, installed: app.digest, launches: [], checks: [] }
     await verifyConnected({
       product,
+      workspaces: product === 'todos',
       binary,
       port,
       record: check => {
@@ -120,6 +121,7 @@ const execute = async ({ model, runtime, install, fold }) => {
         console.log(check)
       },
       launch: async options => {
+        assert.equal(options.seed, result.launches.length + 1)
         const session = await app.launch(options)
         result.launches.push(session.pid)
         return session
@@ -133,7 +135,7 @@ const execute = async ({ model, runtime, install, fold }) => {
       }
     })
     app.verify()
-    assert.equal(result.checks.length, 5)
+    assert.equal(result.checks.length, product === 'todos' ? 8 : 5)
     assert.equal(result.launches.length, product === 'todos' ? 4 : 5)
     assert.equal(new Set(result.launches).size, result.launches.length)
     if (family === 'duo') assert.equal(result.poses.length, 4)

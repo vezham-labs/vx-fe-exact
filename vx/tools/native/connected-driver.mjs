@@ -148,7 +148,7 @@ const apple = async ({ family, scratch, signal, execute }) => {
         return {
           digest,
           verify,
-          launch: async ({ first, name }) => {
+          launch: async ({ first, name, seed }) => {
             const socket = join(scratch, randomUUID() + '.sock')
             const out = run('xcrun', ['simctl', 'launch', udid, bundle], {
               ...Object.fromEntries(
@@ -157,6 +157,7 @@ const apple = async ({ family, scratch, signal, execute }) => {
                 )
               ),
               SIMCTL_CHILD_EXACT_AGENT: '1',
+              SIMCTL_CHILD_EXACT_AGENT_SEED: String(seed),
               SIMCTL_CHILD_EXACT_AGENT_TIMING: 'agent',
               SIMCTL_CHILD_EXACT_AGENT_STORAGE: name,
               // vx-bot/NOTE: Exact treats even a zero value as a request to erase the scratch store.
@@ -266,7 +267,7 @@ const android = async ({ port, signal, execute }) => {
         return {
           digest,
           verify,
-          launch: async ({ first, name }) => {
+          launch: async ({ first, name, seed }) => {
             const socket = 'exact-agent-' + randomUUID()
             const out = sh(
               'am',
@@ -285,6 +286,9 @@ const android = async ({ port, signal, execute }) => {
               '--es',
               'x_agent',
               '1',
+              '--es',
+              'x_agent_seed',
+              String(seed),
               '--es',
               'x_agent_storage',
               name,

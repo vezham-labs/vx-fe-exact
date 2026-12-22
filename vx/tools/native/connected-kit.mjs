@@ -28,6 +28,24 @@ const hash = b => createHash('sha256').update(b).digest('hex')
 const lab = 'apps-internals/native-go/tools/lab'
 const root = resolve(import.meta.dirname, '../../..')
 
+export const copyConnectedRunner = dir => {
+  for (const folder of ['vx/tools/native', lab])
+    mkdirSync(join(dir, folder), { recursive: true })
+  for (const name of [
+    'connected-check',
+    'connected-lab',
+    'connected-driver',
+    'connected-workspaces',
+    'workspace-fixture'
+  ])
+    copyFileSync(
+      join(import.meta.dirname, name + '.mjs'),
+      join(dir, 'vx/tools/native', name + '.mjs')
+    )
+  for (const name of ['apple', 'jobs', 'link', 'ticket', 'probe', 'duo'])
+    copyFileSync(join(root, lab, name + '.mjs'), join(dir, lab, name + '.mjs'))
+}
+
 export const checkRun = (info, run, commit) => {
   assert.match(run, /^[1-9]\d*$/)
   assert.match(commit, /^[0-9a-f]{40}$/)
@@ -117,7 +135,7 @@ export const verifiedArchive = (
 }
 
 // vx-bot/NOTE: Extract only these two regular files. The service and simulator drivers stay outside GitHub.
-function collect({ run, commit, dir, binary, checkout, cache }) {
+const collect = ({ run, commit, dir, binary, checkout, cache }) => {
   assert.match(run, /^[1-9]\d*$/)
   const attempt = checkRun(json('runs/' + run), run, commit)
   const { artifacts } = json('runs/' + run + '/artifacts?per_page=100')
@@ -157,18 +175,7 @@ function collect({ run, commit, dir, binary, checkout, cache }) {
     assert(lstatSync(binary).isFile())
     copyFileSync(binary, join(dir, 'connected-go'))
     assert.equal(hash(readFileSync(join(dir, 'connected-go'))), plan.service)
-    for (const folder of ['vx/tools/native', lab])
-      mkdirSync(join(dir, folder), { recursive: true })
-    for (const name of ['connected-check', 'connected-lab', 'connected-driver'])
-      copyFileSync(
-        join(import.meta.dirname, name + '.mjs'),
-        join(dir, 'vx/tools/native', name + '.mjs')
-      )
-    for (const name of ['apple', 'jobs', 'link', 'ticket', 'probe', 'duo'])
-      copyFileSync(
-        join(root, lab, name + '.mjs'),
-        join(dir, lab, name + '.mjs')
-      )
+    copyConnectedRunner(dir)
     const source = join(checkout, 'scripts/duo/hinge_helper.m')
     assert.equal(
       execFileSync('git', ['-C', checkout, 'rev-parse', 'HEAD'], {

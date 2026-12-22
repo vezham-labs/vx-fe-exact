@@ -36,6 +36,17 @@ export const workspaceFixture = folder => {
     renameSync(file + '.tmp', file)
   }
   write()
+  const issue = (accountId, workspaceId) => {
+    assert(profiles.has(accountId + '/' + workspaceId))
+    const ticket = randomBytes(32).toString('hex')
+    leases.set(digest(ticket), {
+      account: accountId,
+      roles: { [workspaceId]: 'editor' },
+      until: Date.now() + ttlMs
+    })
+    write()
+    return { ticket, accountId, workspaceId, ttlMs }
+  }
   const login = async (req, res) => {
     if (req.headers.authorization || leases.size >= 32)
       return res.writeHead(403).end()
@@ -46,15 +57,11 @@ export const workspaceFixture = folder => {
       !profiles.has(accountId + '/' + workspaceId)
     )
       return res.writeHead(403).end()
-    const ticket = randomBytes(32).toString('hex')
-    leases.set(digest(ticket), {
-      account: accountId,
-      roles: { [workspaceId]: 'editor' },
-      until: Date.now() + ttlMs
+    res.writeHead(200, {
+      'content-type': 'application/json',
+      'cache-control': 'no-store'
     })
-    write()
-    res.writeHead(200, { 'content-type': 'application/json' })
-    res.end(JSON.stringify({ ticket, accountId, workspaceId, ttlMs }))
+    res.end(JSON.stringify(issue(accountId, workspaceId)))
   }
   const serve = async (req, res, api, origin, url) => {
     const path = url.pathname
@@ -65,6 +72,7 @@ export const workspaceFixture = folder => {
         req.headers['content-type']?.split(';')[0] !== 'application/json')
     )
       return res.writeHead(403).end()
+    if (offline) return res.writeHead(503).end()
     if (req.method === 'POST' && path === route) {
       write()
       return login(req, res)
@@ -89,7 +97,6 @@ export const workspaceFixture = folder => {
       )
     )
       return res.writeHead(404).end()
-    if (offline) return res.writeHead(503).end()
     write()
     const body = mutation ? await read(req) : undefined
     if (body) operations.push(JSON.parse(body).operation_id)
@@ -122,6 +129,7 @@ export const workspaceFixture = folder => {
   }
   return {
     file,
+    issue,
     serve,
     operations,
     dropNext: () => {

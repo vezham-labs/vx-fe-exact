@@ -14,8 +14,8 @@ import { tmpdir } from 'node:os'
 import { extname, join, resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 
+import { workspaceFixture } from '../../../vx/tools/native/workspace-fixture.mjs'
 import { rollbackBuilds, verifyRollback } from './rollback.mjs'
-import { workspaceFixture } from './workspace-fixture.mjs'
 import { measureCatchUp, verifyBrowser } from './workspaces.mjs'
 
 assert(

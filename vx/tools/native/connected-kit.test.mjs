@@ -1,11 +1,17 @@
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
-import { checkBuild, checkRun, verifiedArchive } from './connected-kit.mjs'
+import {
+  checkBuild,
+  checkRun,
+  copyConnectedRunner,
+  verifiedArchive
+} from './connected-kit.mjs'
 import { exact, inputs, port } from './connected-mobile.mjs'
 
 const commit = 'a'.repeat(40),
@@ -75,4 +81,17 @@ test('rechecks cached bytes against GitHub and never saves a partial response', 
   assert.deepEqual(verifiedArchive(info, dir, offline), bytes)
   writeFileSync(join(dir, '11.zip'), 'changed')
   assert.throws(() => verifiedArchive(info, dir, offline), /digest mismatch/)
+})
+
+test('the isolated lab kit loads every driver dependency before validating its target', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'vx-connected-kit-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  copyConnectedRunner(dir)
+  const result = spawnSync(
+    process.execPath,
+    ['vx/tools/native/connected-lab.mjs', 'invalid'],
+    { cwd: dir, encoding: 'utf8', timeout: 5000 }
+  )
+  assert.equal(result.status, 1)
+  assert.match(result.stderr, /Select iphone, ipad, duo or android/)
 })

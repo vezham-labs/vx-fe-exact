@@ -19,6 +19,7 @@
     "test-ios-artifact": "node ../../vx/tools/native/ios.mjs test",
     "test-ios-tools": "node --test ../../vx/tools/native/*.test.mjs",
     "test-mac": "./exact.mjs test macos",
+    "test-rehearsal-mac": "node connected/rehearsal.mjs",
     "test-rollback-mac": "node connected/rollback.mjs"
   },
   "nx": {
@@ -42,6 +43,9 @@
       "dev": {
         "cache": false,
         "continuous": true
+      },
+      "test-rehearsal-mac": {
+        "cache": false
       },
       "test-rollback-mac": {
         "cache": false

@@ -11,17 +11,8 @@ import {
 import { dirname, join, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
 
-const apps = {
-  todos: {
-    title: 'Connected Todos',
-    files: [
-      'connected.ts',
-      'lab-session.ts',
-      'generated/workspace.generated.ts'
-    ]
-  },
-  reminders: { title: 'Shared Reminders', files: ['workspace.ts', 'index.ts'] }
-}
+import { connectedApps as apps, connectedAdapter } from './connected-source.mjs'
+
 const prepareMac = ({ api, folder, product = 'todos', workspaces = false }) => {
   assert(Object.hasOwn(apps, product))
   const { title, files } = apps[product]
@@ -33,7 +24,6 @@ const prepareMac = ({ api, folder, product = 'todos', workspaces = false }) => {
   )
   const config = join(source, 'connected')
   const dir = join(folder, 'connected-' + product)
-  assert.match(api, /^http:\/\/127\.0\.0\.1:[0-9]+$/)
   mkdirSync(dir)
   for (const name of ['app.contract', 'app.json'])
     copyFileSync(join(config, name), join(dir, name))
@@ -53,15 +43,11 @@ const prepareMac = ({ api, folder, product = 'todos', workspaces = false }) => {
       join(dir, file)
     )
   }
-  let template = readFileSync(join(config, 'app.ts.template'), 'utf8')
-  if (workspaces) {
-    assert.equal(product, 'todos')
-    const marker = 'const workspaceMode = false'
-    assert.equal(template.split(marker).length, 2)
-    template = template.replace(marker, 'const workspaceMode = true')
-  }
-  assert.equal(template.split('LAB_ORIGIN').length, 2)
-  writeFileSync(join(dir, 'app.ts'), template.replace('LAB_ORIGIN', api))
+  const template = readFileSync(join(config, 'app.ts.template'), 'utf8')
+  writeFileSync(
+    join(dir, 'app.ts'),
+    connectedAdapter(template, product, api, workspaces)
+  )
   return { dir, cache, exact, source, title, product }
 }
 
@@ -156,6 +142,7 @@ export const macSession = async ({
   folder,
   name,
   first,
+  seed = 1,
   product = 'todos'
 }) => {
   assert(Object.hasOwn(apps, product))
@@ -166,6 +153,7 @@ export const macSession = async ({
       HOME: folder,
       TMPDIR: folder,
       EXACT_AGENT: '1',
+      EXACT_AGENT_SEED: String(seed),
       ...(plan ? { EXACT_PLAN: plan } : {}),
       EXACT_AGENT_STORAGE: name,
       ...(first ? { EXACT_AGENT_STORAGE_FRESH: '1' } : {}),
@@ -205,6 +193,7 @@ export const macSession = async ({
     assert(hello.ready && hello.views > 0)
     console.log('Started standalone macOS client', child.pid)
     return {
+      ask,
       read,
       act,
       close,

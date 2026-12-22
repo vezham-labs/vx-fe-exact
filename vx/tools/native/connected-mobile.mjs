@@ -11,6 +11,8 @@ import {
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { connectedApps as cfg, connectedAdapter } from './connected-source.mjs'
+
 const root = resolve(import.meta.dirname, '../../..')
 const repo = 'vezham-labs/vx-fe-exact'
 const read = f => readFileSync(f, 'utf8')
@@ -27,17 +29,6 @@ export const exact = json(join(root, 'vx/tools/native/ios-projects.json'))[
 ].exact
 export const port = 48786
 const origin = 'http://127.0.0.1:' + port
-const cfg = {
-  todos: {
-    files: [
-      'connected.ts',
-      'lab-session.ts',
-      'generated/workspace.generated.ts'
-    ],
-    db: 'connected.db'
-  },
-  reminders: { files: ['index.ts', 'workspace.ts'], db: 'shared-reminders.db' }
-}
 const validate = (product, platform) => {
   assert(Object.hasOwn(cfg, product), 'Unknown connected product')
   assert(['ios', 'android'].includes(platform), 'Simulator or emulator only')
@@ -68,14 +59,13 @@ export const inputs = (product, platform) => {
   const marker = 'name: "' + product + '-native"'
   assert.equal(launcher.split(marker).length, 2)
   const adapter = read(join(source, 'app.ts.template'))
-  assert.equal(adapter.split('LAB_ORIGIN').length, 2)
   assert(adapter.includes("export const appId = '" + bundle + "'"))
   assert(
     adapter.includes("const database = 'app:/data/" + cfg[product].db + "'")
   )
   const files = {
     'app.contract': read(join(source, 'app.contract')),
-    'app.ts': adapter.replace('LAB_ORIGIN', origin),
+    'app.ts': connectedAdapter(adapter, product, origin, product === 'todos'),
     'app.json': JSON.stringify(manifest, null, 2) + '\n',
     'exact.mjs': launcher.replace(marker, 'name: "' + product + '-connected"')
   }
