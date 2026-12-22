@@ -1,0 +1,56 @@
+name: Pilot reproducibility
+run-name: Compare ${{ inputs.target }} pilot payloads at ${{ github.sha }}
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Compare unsigned application payloads for Todos and Notes
+        type: choice
+        required: true
+        options: [web, macos, ios, android]
+      commit:
+        description: Reviewed timeline SHA
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  first:
+    uses: ./.github/workflows/pilot-sample.yml
+    with:
+      target: ${{ inputs.target }}
+      commit: ${{ inputs.commit }}
+    secrets:
+      HEROUI_AUTH_TOKEN: ${{ inputs.target == 'web' && secrets.HEROUI_AUTH_TOKEN || '' }}
+  second:
+    uses: ./.github/workflows/pilot-sample.yml
+    with:
+      target: ${{ inputs.target }}
+      commit: ${{ inputs.commit }}
+    secrets:
+      HEROUI_AUTH_TOKEN: ${{ inputs.target == 'web' && secrets.HEROUI_AUTH_TOKEN || '' }}
+  compare:
+    needs: [first, second]
+    runs-on: ubuntu-24.04
+    if: always()
+    steps:
+      - name: Require two matching successful jobs
+        env:
+          FIRST_STATUS: ${{ needs.first.result }}
+          SECOND_STATUS: ${{ needs.second.result }}
+          FIRST: ${{ needs.first.outputs.digest }}
+          SECOND: ${{ needs.second.outputs.digest }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$FIRST_STATUS" != success || "$SECOND_STATUS" != success ]]; then
+            echo 'Both builds must finish successfully.' >&2
+            exit 1
+          fi
+          if [[ ! "$FIRST" =~ ^[0-9a-f]{64}$ || "$FIRST" != "$SECOND" ]]; then
+            echo 'Missing or mismatched digests. Compare the two sample reports.' >&2
+            exit 1
+          fi
+          echo "Both pilot samples matched at $GITHUB_SHA with digest $FIRST" >> "$GITHUB_STEP_SUMMARY"

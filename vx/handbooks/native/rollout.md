@@ -320,6 +320,35 @@ promotion, restore the last compatible package and renderer set, and verify it
 against the current service. Keep previous API versions usable while installed
 clients migrate.
 
+### Compare two GitHub Actions runners
+
+After publishing a reviewed revision, use **Pilot reproducibility** on
+`timeline`. Enter the full commit SHA and choose one target. The
+[manual workflow](../../../.github/workflows/pilot-compare.yml) starts
+two [independent jobs](../../../.github/workflows/pilot-sample.yml) and
+requires both to succeed with the same nonempty digest. A skipped run
+or a mismatched branch fails the comparison. Neither job publishes
+packages, uses Apple signing material or contacts the simulator lab.
+
+| Target                          | Compared inputs and outputs                                                                                                                                                                                        |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Web                             | Frozen pnpm install, repository and installed lockfiles, Node version, app manifests and normalized production assets for Todos and Notes. The private HeroUI install token is limited to the web dependency step. |
+| macOS, iOS Simulator or Android | Pinned Exact revision and dependency locks, runtime target, app identities, manifests and grants. Each runner compiles the standalone `app.plan`, `app.hbc`, `app.js` and `app.module.json` for both apps.         |
+
+Open each sample's job summary to compare the component digests.
+Retain the run ID, attempt, revision and target with the release evidence.
+The comparison covers application payloads. Native host executables, signed
+archives, installation, rollback and performance still need separate checks.
+Keep the existing simulator build workflows for installable kits.
+For a given channel, approve the exact revision only after all required
+targets and the channel's rollback rehearsal have passed.
+
+On 23 December 2026 the local checks compared eight Mac payload files
+from the existing workspace and a fresh export of `caefc7c` on one machine.
+All matched. The release tests rejected changed content, a different
+revision, incorrect grants, missing products, skipped jobs and blank digests.
+The new hosted workflow remains unverified until a published run succeeds.
+
 ### Web build comparison
 
 Type-check before packaging. The React preset can copy existing Vite

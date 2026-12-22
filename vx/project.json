@@ -254,7 +254,7 @@
       }
     },
     "test:release": {
-      "command": "tsx --test vx/tools/release/run-release.test.ts vx/tools/release/web-payload.test.mjs",
+      "command": "tsx --test vx/tools/release/run-release.test.ts vx/tools/release/web-payload.test.mjs vx/tools/release/pilot-sample.test.mjs",
       "cache": false
     }
   }
