@@ -1,6 +1,8 @@
 import { expect } from '@playwright/test'
 import assert from 'node:assert/strict'
 
+import { controlledBy } from './rollback.mjs'
+
 const button = (page, name) => page.getByRole('button', { name, exact: true })
 const field = page => page.getByRole('textbox', { name: 'New todo' })
 const task = (page, name) => page.getByRole('checkbox', { name, exact: true })
@@ -261,6 +263,101 @@ export const measureCatchUp = async ({ browser, origin, lab, mac }) => {
     )
   } finally {
     await host.close()
+    await context.close()
+  }
+}
+
+// vx-bot/NOTE: Exercise both local shells on the same origin, session broker and IndexedDB.
+export const verifyWorkspaceRollback = async ({
+  browser,
+  origin,
+  lab,
+  releases,
+  activate
+}) => {
+  const context = await browser.newContext()
+  const { previous, candidate } = releases
+  const title = 'Retain my private edit'
+  const open = async release => {
+    activate(release)
+    const page = await context.newPage()
+    page.setDefaultTimeout(15000)
+    await page.goto(origin + '/connected#workspaces', {
+      waitUntil: 'domcontentloaded'
+    })
+    await expect(button(page, north)).toBeEnabled()
+    await expect(field(page)).toHaveCount(0)
+    return page
+  }
+  const ready = async (page, release) => {
+    await expect(status(page)).toHaveAttribute('data-offline-ready', 'true')
+    await controlledBy(page, release.route)
+    console.log('Loaded connected web payload', release.normalized)
+  }
+  const own = async page =>
+    (await rows(page)).find(
+      row =>
+        row.scope.accountId === 'alice' && row.scope.workspaceId === 'north'
+    )
+  try {
+    const before = await open(previous)
+    await enter(before, north)
+    await ready(before, previous)
+    await leave(before)
+    await before.close()
+    const next = await open(candidate)
+    await enter(next, north)
+    await ready(next, candidate)
+    await context.setOffline(true)
+    await add(next, title)
+    const pending = await own(next)
+    assert.equal(pending.queue.length, 1)
+    const id = pending.queue[0].operation_id
+    assert(id)
+    await next.reload({ waitUntil: 'domcontentloaded' })
+    await expect(button(next, north)).toBeEnabled()
+    await expect(task(next, title)).toHaveCount(0)
+    assert.deepEqual(await own(next), pending)
+    await next.close()
+    console.log(
+      'PASS candidate retained the private queue through offline reload and required sign-in'
+    )
+    await context.setOffline(false)
+    const restored = await open(previous)
+    await enter(restored, bob)
+    await ready(restored, previous)
+    await expect(task(restored, title)).toHaveCount(0)
+    await leave(restored)
+    await enter(restored, south)
+    await expect(task(restored, title)).toHaveCount(0)
+    await leave(restored)
+    assert.deepEqual(await own(restored), pending)
+    assert.deepEqual(lab.operations, [])
+    console.log(
+      'PASS restored web client isolated the pending edit from another account and workspace'
+    )
+    lab.dropNext()
+    await enter(restored, north)
+    await expect(task(restored, title)).toBeVisible()
+    assert.deepEqual(lab.operations, [id, id])
+    const sent = await own(restored)
+    assert.equal(sent.cursor, 1)
+    assert.deepEqual(sent.queue, [])
+    await leave(restored)
+    await enter(restored, bob)
+    await expect(task(restored, title)).toHaveCount(1)
+    await leave(restored)
+    await restored.close()
+    const updated = await open(candidate)
+    await enter(updated, north)
+    await ready(updated, candidate)
+    await expect(task(updated, title)).toHaveCount(1)
+    assert.deepEqual(await own(updated), sent)
+    assert.deepEqual(lab.operations, [id, id])
+    console.log(
+      'PASS restored browser retried the original ID once and upgrading again did not resend it'
+    )
+  } finally {
     await context.close()
   }
 }

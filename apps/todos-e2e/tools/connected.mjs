@@ -16,7 +16,11 @@ import { setTimeout as delay } from 'node:timers/promises'
 
 import { workspaceFixture } from '../../../vx/tools/native/workspace-fixture.mjs'
 import { rollbackBuilds, verifyRollback } from './rollback.mjs'
-import { measureCatchUp, verifyBrowser } from './workspaces.mjs'
+import {
+  measureCatchUp,
+  verifyBrowser,
+  verifyWorkspaceRollback
+} from './workspaces.mjs'
 
 assert(
   process.env.TODO_API_BIN,
@@ -313,23 +317,33 @@ try {
   origin = await bind(site, mac?.port)
   if (releases) {
     browser = await chromium.launch()
-    await verifyRollback({
-      releases,
-      context: await browser.newContext(),
-      activate: release => {
-        bundle = load(release.root)
-      },
-      loseReply: () => {
-        drop = true
-      },
-      lost: () => lost,
-      operations,
-      pageFor,
-      synced,
-      button,
-      checked,
-      feed
-    })
+    const activate = release => {
+      bundle = load(release.root)
+    }
+    if (lab)
+      await verifyWorkspaceRollback({
+        browser,
+        origin,
+        lab,
+        releases,
+        activate
+      })
+    else
+      await verifyRollback({
+        releases,
+        context: await browser.newContext(),
+        activate,
+        loseReply: () => {
+          drop = true
+        },
+        lost: () => lost,
+        operations,
+        pageFor,
+        synced,
+        button,
+        checked,
+        feed
+      })
   } else if (process.argv.includes('--serve')) {
     console.log(
       'Disposable Todos workspace',

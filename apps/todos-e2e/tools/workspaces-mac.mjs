@@ -60,6 +60,9 @@ export const verifyWorkspaceMac = async (mac, lab, web) => {
     lab.dropNext()
     assert.equal((await sync()).pending, 1)
     await session.close()
+    session = undefined
+    await mac.checkFallback(lab.operations[prior])
+    assert.equal(lab.operations.length, prior + 1)
     session = await mac.start(false)
     await signedOut(await session.read())
     const restored = await signIn('alice-north', 'Alice · North')
@@ -87,7 +90,7 @@ export const verifyWorkspaceMac = async (mac, lab, web) => {
       'PASS macOS stopped on 401 and removed the expired session on the Contract clock'
     )
   } finally {
-    await session.close()
+    await session?.close()
   }
   mac.checkStorage()
   console.log('PASS three isolated SQLite records retained no ticket')

@@ -45,7 +45,7 @@ export const prepareWorkspaceMac = folder => {
   let sequence = 0
   const start = (first, seed = ++sequence) =>
     macSession({ app, folder, name, plan, first, seed })
-  const checkStorage = () => {
+  const readStorage = () => {
     const file = join(
       realpathSync(folder),
       'Library/Caches/exact',
@@ -59,16 +59,60 @@ export const prepareWorkspaceMac = folder => {
     try {
       const rows = db.prepare('SELECT id,body FROM snapshots ORDER BY id').all()
       assert.equal(rows.length, 3)
+      assert.equal(
+        db.prepare('PRAGMA integrity_check').get().integrity_check,
+        'ok'
+      )
+      assert.equal(db.prepare('PRAGMA user_version').get().user_version, 1)
       for (const row of rows) {
         const state = JSON.parse(row.body)
         const { accountId, workspaceId } = state.scope
         assert.equal(row.id, JSON.stringify([accountId, workspaceId]))
-        assert.equal(state.queue.length, 0)
         assert(!/ticket|Bearer |[a-f0-9]{64}/.test(row.body))
       }
+      return rows
     } finally {
       db.close()
     }
   }
-  return { port, start, checkStorage }
+  const checkStorage = () => {
+    for (const row of readStorage())
+      assert.deepEqual(JSON.parse(row.body).queue, [])
+  }
+  // vx-bot/NOTE: Omit EXACT_PLAN to run the original embedded demo against the same disposable store.
+  const checkFallback = async operation => {
+    const before = readStorage()
+    const north = before.find(
+      row => row.id === JSON.stringify(['alice', 'north'])
+    )
+    assert(north, 'The original North snapshot is missing')
+    const { queue } = JSON.parse(north.body)
+    assert.equal(queue.length, 1)
+    assert(operation)
+    assert.equal(queue[0].operation_id, operation)
+    const legacy = await macSession({
+      app,
+      folder,
+      name,
+      first: false,
+      seed: ++sequence
+    })
+    try {
+      const state = await legacy.read()
+      assert(!state.identity && !state.choose)
+      assert.equal(state.cursor, 0)
+      assert.equal(state.pending, 0)
+      assert.deepEqual(state.items, [])
+      assert(
+        (await legacy.tree()).some(node => node.props.testId === 'new-todo')
+      )
+    } finally {
+      await legacy.close()
+    }
+    assert.deepEqual(readStorage(), before)
+    console.log(
+      'PASS the original Mac demo displayed no workspace data and preserved all three SQLite rows byte for byte'
+    )
+  }
+  return { port, start, checkStorage, checkFallback }
 }

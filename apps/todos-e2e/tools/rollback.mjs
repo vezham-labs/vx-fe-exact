@@ -10,7 +10,7 @@ const release = name => {
     root && isAbsolute(root),
     'Set ' + name + ' to a trusted absolute public directory'
   )
-  const { files, normalized } = webPayload(root)
+  const { files, normalized } = webPayload(root, 'vezham-todos')
   const routes = files.filter(({ file }) =>
     /^assets\/connected-[\w-]+\.js$/.test(file)
   )
@@ -39,7 +39,7 @@ export const rollbackBuilds = () => {
 }
 
 // vx-bot/NOTE: Confirm the loaded module and the controlling worker both switched before cutting the network.
-const controlledBy = async (page, route) => {
+export const controlledBy = async (page, route) => {
   await expect
     .poll(
       () =>
