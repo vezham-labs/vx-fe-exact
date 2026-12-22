@@ -271,7 +271,9 @@ The [Todo isolation tests](./connected-todos.md#workspace-isolation-proof)
 cover account binding, client expiry, revocation and interrupted writes
 against a local Go service. The [browser and macOS test](./connected-todos.md#exercise-disposable-identities-on-web-and-macos)
 also passed on 23 December with two accounts, two workspaces, three separate
-local snapshots per platform and a shared change after restart. Production
+local snapshots per platform and a shared change after restart. Three
+[offline recovery runs](./connected-todos.md#measure-offline-catch-up)
+also passed with 101 queued changes across the two clients. Production
 sign-in and the mobile session checks remain open.
 
 Before v0.9 closes, generate clients from the Go API schema and use the

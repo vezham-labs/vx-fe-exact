@@ -11,6 +11,11 @@
       "dependsOn": ["^build"],
       "command": "node apps/todos-e2e/tools/connected.mjs --workspaces"
     },
+    "measure-catch-up": {
+      "cache": false,
+      "dependsOn": ["^build"],
+      "command": "node apps/todos-e2e/tools/connected.mjs --workspaces --workspace-mac --measure-catch-up"
+    },
     "test-workspaces-mac": {
       "cache": false,
       "dependsOn": ["^build"],

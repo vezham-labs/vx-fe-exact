@@ -436,6 +436,33 @@ transport. Before v0.9 closes, repeat the matrix with the approved sign-in
 provider, a non-production tenant and real credential storage, including
 offline sign-out, token renewal and server-side revocation on mobile.
 
+### Measure offline catch-up
+
+With the same Mac host, Go fixture and environment as above, stop any
+manual preview on the host's loopback port. Run the following target.
+
+```sh
+pnpm nx run todos-e2e:measure-catch-up --skipNxCache
+```
+
+Alice queues 68 new tasks in Chromium. Bob queues another 33 in the Mac app.
+The test reconnects Chromium first, then runs two manual Mac syncs and one
+final browser pull. After the first Mac sync, one write must still be pending
+because the worker handles 32 writes per pass. The test checks 101 distinct
+operation IDs, identical task IDs on both clients, cursor 101 and empty queues.
+
+All three runs on 23 December 2026 passed with fresh stores each time.
+
+| Timed operation                            |  Run 1 |    Run 2 |    Run 3 |
+| ------------------------------------------ | -----: | -------: | -------: |
+| Reconnect Chromium and flush 68 writes     | 929 ms | 5,873 ms | 1,666 ms |
+| Sync the Mac twice, including remote reads | 943 ms | 4,185 ms | 1,419 ms |
+| Pull Bob's edits into Chromium             | 161 ms | 1,514 ms |   482 ms |
+
+Times include local UI and test driver overhead. They exclude composing
+the tasks. These loopback measurements vary with load and cannot establish
+a service latency budget or predict mobile performance.
+
 ## What the reference checks establish
 
 A Chromium check of the original TypeScript sync module with simulated HTTP

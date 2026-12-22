@@ -180,3 +180,86 @@ export const verifyBrowser = async ({ browser, origin, lab }) => {
     leave: () => leave(page)
   }
 }
+
+// vx-bot/NOTE: Each UI action commits to device storage before the next one starts.
+const queueTasks = async (prefix, count, commit) => {
+  let pending = 0
+  while (pending < count) {
+    const next = pending + 1
+    pending = await commit(prefix + ' ' + next)
+    assert.equal(pending, next)
+  }
+}
+
+export const measureCatchUp = async ({ browser, origin, lab, mac }) => {
+  assert(mac)
+  const context = await browser.newContext()
+  const page = await context.newPage()
+  page.setDefaultTimeout(15000)
+  await page.goto(origin + '/connected#workspaces', {
+    waitUntil: 'domcontentloaded'
+  })
+  await enter(page, north)
+  await context.setOffline(true)
+  await queueTasks('Browser', 68, async title => {
+    await add(page, title)
+    return page.getByRole('listitem').count()
+  })
+  assert.equal((await rows(page))[0].queue.length, 68)
+  const host = await mac.start(true)
+  try {
+    const account = await host.act('bob-north')
+    assert.equal(account.identity, bob, account.message)
+    lab.online(false)
+    await queueTasks('Desktop', 33, async text => {
+      await host.act('new-todo', { op: 'type', text })
+      return (await host.act('add')).pending
+    })
+    assert.equal((await host.act('sync')).pending, 33)
+    assert.equal(lab.operations.length, 0)
+    console.log('PASS IndexedDB and SQLite held 101 changes while disconnected')
+    lab.online(true)
+    const start = performance.now()
+    await context.setOffline(false)
+    await expect(status(page)).toHaveText('Up to date', { timeout: 45000 })
+    const webMs = Math.round(performance.now() - start)
+    const [flushed] = await rows(page)
+    assert.equal(flushed.cursor, 68)
+    assert.equal(flushed.queue.length, 0)
+
+    const resume = performance.now()
+    const partial = await host.act('sync')
+    assert.equal(partial.pending, 1, partial.message)
+    assert.equal(partial.cursor, 100)
+    assert.match(partial.message, /Sync again/)
+    const done = await host.act('sync')
+    const macMs = Math.round(performance.now() - resume)
+    assert.equal(done.pending, 0, done.message)
+    assert.equal(done.cursor, 101)
+    assert.equal(done.items.length, 101)
+    assert.equal(lab.operations.length, 101)
+    assert.equal(new Set(lab.operations).size, 101)
+
+    const pull = performance.now()
+    await button(page, 'Sync now').click()
+    await expect(page.getByRole('listitem')).toHaveCount(101)
+    await synced(page)
+    const pullMs = Math.round(performance.now() - pull)
+    const [merged] = await rows(page)
+    assert.equal(merged.cursor, 101)
+    assert.equal(merged.queue.length, 0)
+    assert.deepEqual(
+      Object.keys(merged.rows).sort(),
+      done.items.map(row => row.id).sort()
+    )
+    console.log(
+      'PASS browser and Mac converged on 101 IDs, zero pending writes and cursor 101'
+    )
+    console.log(
+      JSON.stringify({ webQueued: 68, macQueued: 33, webMs, macMs, pullMs })
+    )
+  } finally {
+    await host.close()
+    await context.close()
+  }
+}

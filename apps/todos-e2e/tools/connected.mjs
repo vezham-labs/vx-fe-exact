@@ -16,7 +16,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 
 import { rollbackBuilds, verifyRollback } from './rollback.mjs'
 import { workspaceFixture } from './workspace-fixture.mjs'
-import { verifyBrowser } from './workspaces.mjs'
+import { measureCatchUp, verifyBrowser } from './workspaces.mjs'
 
 assert(
   process.env.TODO_API_BIN,
@@ -339,8 +339,12 @@ try {
   } else {
     if (lab) {
       browser = await chromium.launch()
-      const web = await verifyBrowser({ browser, origin, lab })
-      if (mac) await workspaceMac.verifyWorkspaceMac(mac, lab, web)
+      if (process.argv.includes('--measure-catch-up')) {
+        await measureCatchUp({ browser, origin, lab, mac })
+      } else {
+        const web = await verifyBrowser({ browser, origin, lab })
+        if (mac) await workspaceMac.verifyWorkspaceMac(mac, lab, web)
+      }
     } else await verifyConnectedClients()
   }
 } finally {
