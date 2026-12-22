@@ -349,6 +349,8 @@ On 23 December 2026 the local checks compared eight Mac payload files
 from the existing workspace and a fresh export of `caefc7c` on one machine.
 All matched. The release tests rejected changed content, a different
 revision, incorrect grants, missing products, skipped jobs and blank digests.
+The same eight file checks passed again on `0cc77ca` after the Notes storage
+changes. The local comparison used the same cached compiler for both copies.
 The new hosted workflow remains unverified until a published run succeeds.
 
 ### Web build comparison

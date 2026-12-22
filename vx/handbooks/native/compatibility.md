@@ -30,6 +30,27 @@ the actual devices, runtimes and commits tested.
 | Reminders | `app.vezham.reminders` uses a disposable preview. `app.vezham.reminders.lab` adds SQLite and access to the loopback service. | [Connected build](./connected-mobile.md#verification-on-17-december-2026) `03869c3` passed on all four lab targets.                                                                                                                                                                    | No release fallback verified. Keep the connected test kit separate from standalone builds.                                                                                                                                            |
 | Notes     | `app.vezham.notes`. Web uses IndexedDB, standalone native uses SQLite and Native Go uses a session-only adapter.             | [Web and macOS checks](./notes.md#verification-on-19-december-2026) passed. List and editor measurements cover [Chromium](./notes.md#measure-the-web-client) and [macOS](./notes.md#measure-the-macos-client). The four native mobile checks are pending.                              | [Web and macOS recovery](./notes.md#rehearse-notes-recovery) passed on IndexedDB v1 and SQLite v1. A release binary and mobile restore still need verification.                                                                       |
 
+## Check the product inventory
+
+Run `pnpm nx run native-go:inventory --skipNxCache` from the workspace root
+before adding a group of products. It reads the Native Go registrations
+and the Nx project graph. It checks each registered product's shared rules
+path, the native and same-name web dependencies and the five preview
+commands. It also rejects duplicate standalone, connected or host app IDs.
+
+The report lists the Exact revision, app IDs, minimum OS declarations,
+preview data module and matching web project. On 23 December 2026 the
+workspace contained three registered native products and two paired web
+apps. Reminders was native only. The host tests also exercised 60 synthetic
+products to check app identities and graph validation at that size.
+They did not launch those apps.
+
+The inventory reads the current Nx graph inside the target. Run it
+through Nx so the graph reflects the workspace. This check covers
+registered preview projects. Use the table above
+for the tested capabilities and build evidence. Review new grants and
+ownership separately before approving any release.
+
 ## Before admitting a product
 
 The platform team maintains the host and toolchain. Each product still needs

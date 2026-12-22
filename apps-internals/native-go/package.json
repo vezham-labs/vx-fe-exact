@@ -14,6 +14,7 @@
     "check-release-store": "node tools/release.mjs check",
     "dev": "node tools/dev.mjs",
     "fetch-adhoc": "node tools/release.mjs fetch",
+    "inventory": "node tools/inventory.mjs",
     "lab": "node tools/lab/server.mjs",
     "link-cli": "node tools/link-cli.mjs",
     "mac": "node tools/run.mjs",
@@ -54,6 +55,9 @@
         "cache": false
       },
       "test-mac": {
+        "cache": false
+      },
+      "inventory": {
         "cache": false
       },
       "test-host": {

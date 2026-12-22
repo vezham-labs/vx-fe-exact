@@ -177,6 +177,11 @@ older client. Use the last compatible release with the data intact.
 
 ### Recovery results on 23 December 2026
 
+The full Playwright run passed 14 cases across Chromium, Firefox, WebKit,
+Microsoft Edge, Google Chrome, Mobile Chrome and Mobile Safari. The final
+two profiles emulate mobile browsers. Neither exercises a native renderer.
+The six Notes unit tests and 55 Native Go host tests also passed.
+
 | Client           |      Checks | Evidence                                                                                                                                                                                               |
 | ---------------- | ----------: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Chromium 158     |           5 | Web payload `92e5523c5e8f` and candidate `8ef3d0313139` preserved the offline edit. The candidate refused a newer notebook format.                                                                     |
@@ -199,8 +204,13 @@ used a different data module and cannot isolate the cost of migration.
 | Editor, p95   | 32–34 ms                  | 9–22 ms                          |
 | Memory        | 51–52 MiB sampled JS heap | 146–161 MiB peak resident memory |
 
-Mac saves settled in 391–487 ms. Browser frame times and Mac agent round
-trips measure different events. Review each against its own baseline.
+Mac saves settled in 391–487 ms during concurrent QA. Three more runs
+with the same payload and no other workspace jobs reached the list in
+684–718 ms. The wheel command p95 was 278–682 ms, editor p95 was 6–12 ms,
+saves took 135–170 ms and peak resident memory was 173–181 MiB.
+All runs checked the saved note after process exit. Browser frame times
+and Mac agent round trips measure different events. Review each against
+its own baseline.
 
 ## Check the simulator lab
 
