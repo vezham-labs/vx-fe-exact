@@ -1,51 +1,12 @@
 import { chromium } from '@playwright/test'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
-import { readFileSync } from 'node:fs'
-import { createServer } from 'node:http'
-import { extname, join, resolve } from 'node:path'
 
-import { webPayload } from '../../../vx/tools/release/web-payload.mjs'
+import { loadSite, serveNotes } from './site.mjs'
 
-const root = resolve(import.meta.dirname, '../../notes/.output/public')
-const { files, normalized } = webPayload(root)
-const types = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript',
-  '.css': 'text/css',
-  '.woff2': 'font/woff2',
-  '.ttf': 'font/ttf',
-  '.svg': 'image/svg+xml',
-  '.webmanifest': 'application/manifest+json'
-}
-
-const assets = new Map(
-  files
-    .filter(({ file }) => types[extname(file)])
-    .map(({ file }) => [
-      file === '_shell.html' ? '/' : '/' + file,
-      { type: types[extname(file)], bytes: readFileSync(join(root, file)) }
-    ])
-)
-
-// vx-bot/NOTE: Use one disposable loopback origin. Seed only its empty test page, before loading any app code.
-const site = createServer((req, res) => {
-  const path = req.url.split('?')[0]
-  const item = assets.get(path)
-  if (
-    req.method !== 'GET' ||
-    req.headers.host !== site.address().address + ':' + site.address().port ||
-    (!item && path !== '/seed')
-  ) {
-    res.writeHead(404)
-    return res.end()
-  }
-  res.writeHead(200, {
-    'Content-Type': item?.type ?? types['.html'],
-    'Cache-Control': 'no-store'
-  })
-  res.end(item?.bytes ?? '<!doctype html><title>Seed notes</title>')
-})
+const current = loadSite()
+const { normalized } = current
+const { site } = serveNotes(current)
 
 const seed = count =>
   new Promise((resolve, reject) => {

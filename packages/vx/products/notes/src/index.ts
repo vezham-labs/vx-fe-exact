@@ -69,6 +69,8 @@ export const restoreBook = (value: unknown): Notebook => {
   const book = value as Notebook
   if (
     !book ||
+    typeof book !== 'object' ||
+    ('schemaVersion' in book && book.schemaVersion !== 1) ||
     !(book.revision === 0 || validNumber(book.revision)) ||
     !Array.isArray(book.items)
   )
@@ -101,6 +103,8 @@ export const change = (book: Notebook, action: Change): Outcome => {
     return fail('Changed elsewhere. Save a copy to keep your edits.')
   if (!!current?.trashed !== (action.kind === 'restore'))
     return fail('This note has moved.')
+  if (book.revision === Number.MAX_SAFE_INTEGER)
+    return fail('This notebook has reached its revision limit.')
   const next = book.revision + 1
   let updated: Note
   if (action.kind === 'save') {
@@ -150,5 +154,10 @@ export const change = (book: Notebook, action: Change): Outcome => {
 
 export const board = (book: Notebook, query: string, group: string) => {
   const items = matches(book, query, group)
-  return { items, folders: folders(book), count: label(items.length) }
+  return {
+    available: true,
+    items,
+    folders: folders(book),
+    count: label(items.length)
+  }
 }

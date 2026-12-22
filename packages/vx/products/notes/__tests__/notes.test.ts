@@ -36,6 +36,15 @@ describe('private notebook', () => {
     expect(() => restoreBook({ ...book, items: [note, note] })).toThrow()
     expect(() => restoreBook({ items: [], revision: -1 })).toThrow()
   })
+  it('preserves newer notebooks and blocks revision overflow', () => {
+    const book = change(emptyBook(), write()).book
+    expect(() => restoreBook({ ...book, schemaVersion: 2 })).toThrow()
+    const full = restoreBook({ ...book, revision: Number.MAX_SAFE_INTEGER })
+    expect(change(full, write('Limit'))).toMatchObject({
+      saved: false,
+      book: full
+    })
+  })
   it('supports folder filtering, search, pinning and reversible deletion', () => {
     const first = change(emptyBook(), write()).book
     const second = change(first, write('Gifts', 'For Kay', 'trips')).book

@@ -37,8 +37,8 @@ maps the web, Go and Swift implementations to this workspace.
 | v0.6      | Extract reusable controls and tokens            | [Private catalog passed on Mac](#shared-components-after-connected-todos). Reminders uses all four controls on Mac, iPhone, iPad, Duo and Android. Visual and assistive technology reviews remain.                                                                                                   |
 | v0.7      | Pilot a second SaaS workflow                    | [Generated Reminders pilot](./reminders.md) passed live edits on Mac, iPhone, iPad, Duo and Android. [Mac sharing and offline recovery passed](./reminders.md#connected-mac-pilot). [Connected mobile checks passed](./connected-mobile.md#verification-on-17-december-2026). Release checks remain. |
 | v0.8      | Generate paired products and close QA gaps      | [Vezham Notes](./notes.md) shares product rules across React and Contract. Both audit scores must stay at or above 90. Record the four simulator results separately.                                                                                                                                 |
-| v0.9      | Prove identity and workspace isolation          | Connect the typed production API to a non-production tenant. Exercise account switching, token expiry, revocation and offline conflicts.                                                                                                                                                             |
-| v1.0      | Start cohort rollout                            | Publish the compatibility matrix, measure the pilot and rehearse rollback before expanding.                                                                                                                                                                                                          |
+| v0.9      | Prove identity and workspace isolation          | [Local identities passed on web and macOS](#9-verify-signed-in-workspaces). Repeat on mobile and connect the typed production API to a non-production tenant.                                                                                                                                        |
+| v1.0      | Start cohort rollout                            | [Local measurements and rollbacks](#10-release-and-roll-back-the-first-cohort) cover Todos and Notes on web and macOS. Compare clean builds and obtain approval before expanding.                                                                                                                    |
 
 Run the Compose comparison when the Android baseline and representative
 screens are available. Keep stock Exact available throughout the pilot.
@@ -419,7 +419,9 @@ retried the lost response without duplicating the server change.
 The [macOS recovery test](./connected-todos.md#rehearse-sqlite-recovery-on-macos)
 verified the Todos SQLite migration at `71abffe` and the previous embedded
 client on one development host. Four application payloads matched across
-two clean output directories. Independent native builds, full binary and
+two clean output directories. [Notes recovery](./notes.md#rehearse-notes-recovery) also passed on 23 December
+with two local browser payloads and two modules on the same Mac host.
+Independent native builds, full binary and
 mobile rollback, signed-in recovery and performance budgets remain open.
 
 ## Optional hardware follow-up after launch

@@ -144,6 +144,64 @@ field with the accumulated text. These timings include agent communication.
 Measure frame times, cold launch, keyboard-to-display latency and mobile
 memory separately before agreeing on release budgets.
 
+## Rehearse Notes recovery
+
+Use the two trusted web outputs and the existing signed development Mac
+app with its earlier embedded payload. Keep the old public directory outside the
+workspace so a web build cannot replace it. Set `NOTES_MAC_APP` and
+`NOTES_MAC_BAKER` as in the [Mac measurement](#measure-the-macos-client).
+For the live check, supply a matching cached compiler from the pinned
+Exact checkout. With `VX_LAB_BAKER` set, that check skips Cargo entirely.
+
+```sh
+export NOTES_RESTORE_WEB="/absolute/path/to/previous/notes/.output/public"
+NODE_ENV=production V_IS_DEBUG=false RAYON_NUM_THREADS=1 \
+  pnpm nx run notes-e2e:test-rollback-web --skipNxCache
+pnpm nx run notes-native:test-rollback-mac --skipNxCache
+VX_LAB_BAKER="/absolute/path/to/exact/target/host-dev/build/exact-js-bake-tool/<hash>/out/build_script_build" \
+  pnpm nx run notes-native:test-live-mac --skipNxCache
+```
+
+Both checks create one note in the older client, edit it in the current
+client, reopen and pin it in the older client, then confirm the pin and
+edit in the current client. Expect a single note at revision 3. Never point
+the tests at a user profile. The browser uses one temporary origin and
+blocks external requests. Each Mac scenario uses a separate test home.
+
+The web database stays on IndexedDB v1. SQLite v1 adds a generated revision
+column in one transaction and keeps the original `id` and `body` writable.
+The current client checks the revision again when it writes. A failed write
+keeps the draft open. Stop if the database is unreadable or a newer version
+has been written. Do not erase the store or open unsupported formats with an
+older client. Use the last compatible release with the data intact.
+
+### Recovery results on 23 December 2026
+
+| Client           |      Checks | Evidence                                                                                                                                                                                               |
+| ---------------- | ----------: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Chromium 158     |           5 | Web payload `92e5523c5e8f` and candidate `8ef3d0313139` preserved the offline edit. The candidate refused a newer notebook format.                                                                     |
+| Standalone macOS |           8 | Host `cf9410ae0841`, plan `0973fe82b0f9`, module `bf6fe5e4a312`. The embedded module reopened SQLite v1. The candidate preserved a draft on a skipped write and left three incompatible stores intact. |
+| Native Go macOS  | 4 revisions | Host `8804f40f4336` preserved the draft and saved through six width checks, including 619 and 620 points.                                                                                              |
+
+Digests are SHA-256 prefixes. Web digests use the normalized public files.
+These checks used local artifacts. A release still needs a separate binary
+restore with approved build IDs and simulator results.
+
+Three 1,000-note runs with each candidate gave the following ranges. The Mac
+measurements overlapped local QA and include the SQLite upgrade. Rerun with
+an idle machine to set a budget. The [earlier Mac baseline](#local-results-on-20-december-2026)
+used a different data module and cannot isolate the cost of migration.
+
+| Local measure | Chromium                  | macOS                            |
+| ------------- | ------------------------- | -------------------------------- |
+| List ready    | 864–879 ms                | 3,328–4,084 ms                   |
+| Scroll, p95   | 17 ms per frame           | 827–869 ms per wheel command     |
+| Editor, p95   | 32–34 ms                  | 9–22 ms                          |
+| Memory        | 51–52 MiB sampled JS heap | 146–161 MiB peak resident memory |
+
+Mac saves settled in 391–487 ms. Browser frame times and Mac agent round
+trips measure different events. Review each against its own baseline.
+
 ## Check the simulator lab
 
 Use the [prepared lab workflow](./internal-preview.md#daily-previews-on-vezham-lab-mini).

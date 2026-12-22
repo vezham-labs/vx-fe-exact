@@ -6,6 +6,11 @@
   "tags": ["category:app", "e2e"],
   "implicitDependencies": ["notes"],
   "targets": {
+    "test-rollback-web": {
+      "cache": false,
+      "dependsOn": ["^build"],
+      "command": "node apps/notes-e2e/tools/rollback.mjs"
+    },
     "measure-web": {
       "cache": false,
       "dependsOn": ["^build"],

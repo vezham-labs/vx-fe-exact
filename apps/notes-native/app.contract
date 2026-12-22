@@ -10,6 +10,7 @@ shape Note
   trashed: bool
 
 shape Board
+  available: bool
   items: Note[]
   folders: string[]
   count: string
@@ -41,7 +42,7 @@ component Notes
   mutation saved as shape Result refreshes library then afterSave
   mutation changed as shape Result queue refreshes library then afterChange
   derive wide = viewport.width >= 620 and not viewport.accessibilityTextSize
-  derive locked = editing or pending(changed)
+  derive locked = editing or pending(changed) or not library.available
   action search(value: string)
     query = value
   action choose(value: string)
@@ -116,7 +117,7 @@ component Notes
                     for f in library.folders key=f
                       button press=choose(`folder/${f}`) disabled=(group == `folder/${f}`) testId=`folder-${f}`
                         text f
-                if library.items.length == 0
+                if library.available and library.items.length == 0
                   EmptyState(identifier="empty", message=(query == "" ? "No notes here yet." : "No matching notes."))
                 list flex=1 min-height=0 virtualized=true estimated-item-height=180 testId="note-list"
                   for n in library.items key=n.id
