@@ -8,7 +8,7 @@ import {
   realpathSync,
   writeFileSync
 } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = resolve(import.meta.dirname, '../../..')
@@ -28,7 +28,14 @@ export const exact = json(join(root, 'vx/tools/native/ios-projects.json'))[
 export const port = 48786
 const origin = 'http://127.0.0.1:' + port
 const cfg = {
-  todos: { files: ['connected.ts'], db: 'connected.db' },
+  todos: {
+    files: [
+      'connected.ts',
+      'lab-session.ts',
+      'generated/workspace.generated.ts'
+    ],
+    db: 'connected.db'
+  },
   reminders: { files: ['index.ts', 'workspace.ts'], db: 'shared-reminders.db' }
 }
 const validate = (product, platform) => {
@@ -83,11 +90,13 @@ export const inputs = (product, platform) => {
 export const stage = (dir, product, platform) => {
   const spec = inputs(product, platform)
   mkdirSync(dir, { recursive: true })
-  for (const [name, body] of Object.entries(spec.files))
+  for (const [name, body] of Object.entries(spec.files)) {
+    mkdirSync(dirname(join(dir, name)), { recursive: true })
     writeFileSync(join(dir, name), body, {
       flag: 'wx',
       mode: name === 'exact.mjs' ? 0o700 : 0o600
     })
+  }
   return spec
 }
 const build = (product, platform) => {

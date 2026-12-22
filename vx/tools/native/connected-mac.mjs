@@ -8,14 +8,21 @@ import {
   realpathSync,
   writeFileSync
 } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
 
 const apps = {
-  todos: { title: 'Connected Todos', files: ['connected.ts'] },
+  todos: {
+    title: 'Connected Todos',
+    files: [
+      'connected.ts',
+      'lab-session.ts',
+      'generated/workspace.generated.ts'
+    ]
+  },
   reminders: { title: 'Shared Reminders', files: ['workspace.ts', 'index.ts'] }
 }
-const prepareMac = ({ api, folder, product = 'todos' }) => {
+const prepareMac = ({ api, folder, product = 'todos', workspaces = false }) => {
   assert(Object.hasOwn(apps, product))
   const { title, files } = apps[product]
   const root = resolve(import.meta.dirname, '../../..')
@@ -39,12 +46,20 @@ const prepareMac = ({ api, folder, product = 'todos' }) => {
     launcher.replace(from, 'name: "' + product + '-connected"'),
     { mode: 0o700 }
   )
-  for (const file of files)
+  for (const file of files) {
+    mkdirSync(dirname(join(dir, file)), { recursive: true })
     copyFileSync(
       join(root, 'packages/vx/products', product, 'src', file),
       join(dir, file)
     )
-  const template = readFileSync(join(config, 'app.ts.template'), 'utf8')
+  }
+  let template = readFileSync(join(config, 'app.ts.template'), 'utf8')
+  if (workspaces) {
+    assert.equal(product, 'todos')
+    const marker = 'const workspaceMode = false'
+    assert.equal(template.split(marker).length, 2)
+    template = template.replace(marker, 'const workspaceMode = true')
+  }
   assert.equal(template.split('LAB_ORIGIN').length, 2)
   writeFileSync(join(dir, 'app.ts'), template.replace('LAB_ORIGIN', api))
   return { dir, cache, exact, source, title, product }
@@ -114,8 +129,8 @@ export const buildMac = options => {
 }
 
 // vx-bot/NOTE: Bake only the data module and view for an existing development host.
-export const bakeMacPlan = ({ api, folder, baker }) => {
-  const { dir, source } = prepareMac({ api, folder })
+export const bakeMacPlan = ({ api, folder, baker, workspaces = false }) => {
+  const { dir, source } = prepareMac({ api, folder, workspaces })
   const out = join(folder, 'candidate')
   execFileSync(
     baker,
@@ -193,6 +208,13 @@ export const macSession = async ({
       read,
       act,
       close,
+      advance: async ms => {
+        assert(Number.isSafeInteger(ms) && ms > 0)
+        const { clock } = await ask({ op: 'clock', data: true })
+        assert(Number.isFinite(clock))
+        await ask({ op: 'clock', to: clock + ms })
+        return read()
+      },
       tree: async () =>
         (await ask({ op: 'tree' })).nodes.filter(node => !node.inactive)
     }

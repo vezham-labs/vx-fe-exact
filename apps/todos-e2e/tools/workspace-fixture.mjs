@@ -100,12 +100,18 @@ export const workspaceFixture = folder => {
       signal: AbortSignal.timeout(5000),
       headers: { authorization, 'content-type': 'application/json' }
     })
-    if (!result.ok && result.status !== 409) {
+    if (!result.ok) {
+      if (result.status === 409) {
+        const conflict = await result.text()
+        return res
+          .writeHead(409, { 'content-type': 'application/json' })
+          .end(conflict)
+      }
       await result.body?.cancel()
       return res.writeHead(result.status).end()
     }
     const payload = await result.text()
-    if (dropped && mutation && result.ok) {
+    if (dropped && mutation) {
       dropped = false
       return res.writeHead(503).end()
     }

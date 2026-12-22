@@ -26,6 +26,20 @@ for (const product of ['todos', 'reminders'])
       const adapter = readFileSync(join(dir, 'app.ts'), 'utf8')
       assert(adapter.includes("const origin = 'http://127.0.0.1:" + port + "'"))
       assert(!adapter.includes('LAB_ORIGIN'))
+      if (product === 'todos') {
+        assert(adapter.includes('const workspaceMode = false'))
+        for (const file of [
+          'lab-session.ts',
+          'generated/workspace.generated.ts'
+        ]) {
+          assert.equal(readFileSync(join(dir, file), 'utf8'), files[file])
+        }
+        assert(
+          files['generated/workspace.generated.ts'].includes(
+            '/api/v1/workspaces/{workspace}/mutations'
+          )
+        )
+      }
       assert(!/Bearer |app\.vezham\.native\.go|https:\/\//i.test(adapter))
       assert(
         adapter.includes(

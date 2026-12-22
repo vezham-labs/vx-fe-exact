@@ -305,7 +305,12 @@ try {
       res.destroy()
     })
   )
-  origin = await bind(site)
+  const workspaceMac =
+    lab && process.argv.includes('--workspace-mac')
+      ? await import('./workspaces-mac.mjs')
+      : undefined
+  const mac = workspaceMac?.prepareWorkspaceMac(folder)
+  origin = await bind(site, mac?.port)
   if (releases) {
     browser = await chromium.launch()
     await verifyRollback({
@@ -334,7 +339,8 @@ try {
   } else {
     if (lab) {
       browser = await chromium.launch()
-      await verifyBrowser({ browser, origin, lab })
+      const web = await verifyBrowser({ browser, origin, lab })
+      if (mac) await workspaceMac.verifyWorkspaceMac(mac, lab, web)
     } else await verifyConnectedClients()
   }
 } finally {

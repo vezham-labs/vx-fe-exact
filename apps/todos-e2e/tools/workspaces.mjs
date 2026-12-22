@@ -45,7 +45,60 @@ const rows = page =>
         }
       })
   )
+const verifyLease = async (origin, lab) => {
+  const endpoint = origin + '/__vx/todos/session'
+  const headers = { 'x-vx-lab': 'todos', 'content-type': 'application/json' }
+  const request = {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ accountId: 'alice', workspaceId: 'north' }),
+    redirect: 'error'
+  }
+  const issue = async () => {
+    const response = await fetch(endpoint, request)
+    assert.equal(response.status, 200)
+    const { ticket } = await response.json()
+    const authorization = 'Bearer ' + ticket
+    return { ...headers, authorization }
+  }
+  const read = async (identity, workspace) => {
+    const response = await fetch(
+      origin + '/api/v1/workspaces/' + workspace + '/changes?after=0',
+      {
+        headers: identity,
+        redirect: 'error'
+      }
+    )
+    await response.body?.cancel()
+    return response.status
+  }
+  const cross = await fetch(endpoint, {
+    ...request,
+    headers: { ...headers, origin: 'https://example.invalid' }
+  })
+  assert.equal(cross.status, 403)
+  const first = await issue()
+  assert.equal(await read(first, 'north'), 200)
+  assert.equal(await read(first, 'south'), 403)
+  const end = await fetch(endpoint + '/end', {
+    ...request,
+    headers: first,
+    body: '{}'
+  })
+  assert.equal(end.status, 204)
+  assert.equal(await read(first, 'north'), 401)
+  lab.lifetime(1)
+  const expired = await issue()
+  lab.lifetime(300000)
+  await new Promise(resolve => setTimeout(resolve, 20))
+  assert.equal(await read(expired, 'north'), 401)
+  console.log(
+    'PASS fixture refused a foreign origin, another workspace, signed-out and expired tickets'
+  )
+}
+
 export const verifyBrowser = async ({ browser, origin, lab }) => {
+  await verifyLease(origin, lab)
   const context = await browser.newContext({
     viewport: { width: 360, height: 780 }
   })

@@ -1,19 +1,29 @@
 import type { Answer, Sources, Storage } from './app.contract.d.ts'
 import {
+  TodoAccessError,
   type TodoDraft,
   type TodoSnapshot,
   type TodoStore,
   emptySnapshot,
   newDraft,
   openDraft,
+  referenceScope,
   referenceService,
   saveDraft,
-  referenceScope as scope,
   syncTodos,
   visibleTodos
 } from './connected'
+import { type LabSession, labProfiles, signInLab } from './lab-session'
 
 const origin = 'LAB_ORIGIN'
+const workspaceMode = false
+let identity: LabSession | undefined
+const currentScope = () => {
+  if (!workspaceMode) return referenceScope
+  if (!identity) throw new TodoAccessError(401)
+  identity.assertActive()
+  return identity.scope
+}
 const database = 'app:/data/connected.db'
 export const appId = 'app.vezham.todos.lab'
 export const grants = 'sqlite.open ' + database + '\nnet.fetch ' + origin
@@ -30,18 +40,25 @@ const service = referenceService((path, body) =>
   )
 )
 let tail: Promise<unknown> = Promise.resolve()
-let message = 'Sync to get shared tasks.'
+let message = workspaceMode
+  ? 'Choose a local test account.'
+  : 'Sync to get shared tasks.'
 const run = <T,>(storage: Storage, work: (store: TodoStore) => Promise<T>) => {
+  // vx-bot/NOTE: Never let a queued operation adopt the next account's scope.
+  const owner = identity
   const task = tail.then(async () => {
+    if (owner !== identity) throw new TodoAccessError(401)
+    const scope = currentScope()
     const db = await storage.sqlite.open(database)
     try {
       const schema = await db.query('PRAGMA user_version')
       const version = Number(schema.rows[0]?.[0])
       if (version === 0) {
         // vx-bot/NOTE: Leave the original columns writable for a restore client with pending edits.
-        await db.transaction([
-          'CREATE TABLE IF NOT EXISTS snapshots (id TEXT PRIMARY KEY, body TEXT NOT NULL)',
-          `ALTER TABLE snapshots ADD COLUMN scope_key TEXT
+        await db.transaction(
+          [
+            'CREATE TABLE IF NOT EXISTS snapshots (id TEXT PRIMARY KEY, body TEXT NOT NULL)',
+            `ALTER TABLE snapshots ADD COLUMN scope_key TEXT
             GENERATED ALWAYS AS (json_array(
               json_extract(body, '$.scope.accountId'),
               json_extract(body, '$.scope.workspaceId')
@@ -52,13 +69,15 @@ const run = <T,>(storage: Storage, work: (store: TodoStore) => Promise<T>) => {
               length(trim(json_extract(body, '$.scope.accountId'))) > 0 AND
               length(trim(json_extract(body, '$.scope.workspaceId'))) > 0
             )`,
-          'PRAGMA user_version = 1'
-        ].map(sql => ({ sql })))
+            'PRAGMA user_version = 1'
+          ].map(sql => ({ sql }))
+        )
       } else if (version !== 1) {
         throw new Error('Unsupported Todos database')
       }
       const key = JSON.stringify([scope.accountId, scope.workspaceId])
       const read = async (): Promise<TodoSnapshot> => {
+        if (scope !== currentScope()) throw new TodoAccessError(401)
         const result = await db.query('SELECT body FROM snapshots WHERE id=?', [
           key
         ])
@@ -66,11 +85,13 @@ const run = <T,>(storage: Storage, work: (store: TodoStore) => Promise<T>) => {
           ? JSON.parse(String(result.rows[0][0]))
           : emptySnapshot(scope)
       }
+      if (owner !== identity) throw new TodoAccessError(401)
       return await work({
         read,
         update: async transform => {
           const current = await read()
           const next = transform(current)
+          if (scope !== currentScope()) throw new TodoAccessError(401)
           if (next !== current)
             await db.execute(
               'INSERT OR REPLACE INTO snapshots(id,body) VALUES(?,?)',
@@ -107,14 +128,56 @@ const save = async (
   if (saved) message = 'Saved on this device. Sync to share.'
   return { saved }
 }
+const signedOut = () => ({
+  items: [],
+  remaining: 0,
+  pending: 0,
+  conflicts: 0,
+  cursor: 0,
+  message,
+  choose: workspaceMode,
+  identity: '',
+  lifetime: 0
+})
+const signOut = async (notice: string) => {
+  const previous = identity
+  identity = undefined
+  message = notice
+  await previous?.close()
+  return { message }
+}
 const sources: Sources = {
+  chooseProfile: async ([index]) => {
+    if (!workspaceMode || identity) return { message }
+    try {
+      identity = await signInLab(labProfiles[index], (path, init) =>
+        fetch(origin + path, init)
+      )
+      message = 'Sync to get shared tasks.'
+    } catch {
+      message = 'Unable to open this workspace.'
+    }
+    return { message }
+  },
+  leaveWorkspace: async ([expired]) =>
+    signOut(
+      expired
+        ? 'Session expired. Sign in again.'
+        : 'Choose a local test account.'
+    ),
+
   localTasks: async (_, __, storage) => {
+    if (workspaceMode && !identity) return signedOut()
     try {
       return await run(storage, async store => {
         const snapshot = await store.read()
+        const scope = currentScope()
         const { items, remaining } = visibleTodos(snapshot, scope)
         return {
           remaining,
+          identity: identity?.label ?? '',
+          choose: false,
+          lifetime: identity ? Math.max(1, identity.expiresAt - Date.now()) : 0,
           pending: snapshot.queue.length,
           conflicts: Object.keys(snapshot.blocked).length,
           cursor: snapshot.cursor,
@@ -132,29 +195,34 @@ const sources: Sources = {
           })
         }
       })
-    } catch {
-      return {
-        remaining: 0,
-        pending: 0,
-        conflicts: 0,
-        cursor: 0,
-        message: 'Local storage unavailable.',
-        items: []
+    } catch (error) {
+      if (workspaceMode) {
+        await signOut(
+          error instanceof TodoAccessError
+            ? error.message
+            : 'Local storage unavailable.'
+        )
+        return signedOut()
       }
+      return { ...signedOut(), message: 'Local storage unavailable.' }
     }
   },
   addTask: ([title], _, storage) =>
     run(storage, async store => ({
       title,
       ...(await save(store, () => ({
-        ...newDraft(scope, crypto.randomUUID(), new Date().toISOString()),
+        ...newDraft(
+          currentScope(),
+          crypto.randomUUID(),
+          new Date().toISOString()
+        ),
         title
       })))
     })),
   updateTask: ([id, version, operation, done, deleted], _, storage) =>
     run(storage, store =>
       save(store, state => {
-        const draft = openDraft(state, scope, id)
+        const draft = openDraft(state, currentScope(), id)
         if (
           !draft ||
           draft.version !== version ||
@@ -167,11 +235,20 @@ const sources: Sources = {
   syncTasks: (_, __, storage) =>
     run(storage, async store => {
       try {
-        const state = await syncTodos(store, service, scope, () => true)
+        const state = identity
+          ? await identity.sync(store)
+          : await syncTodos(
+              store,
+              service,
+              currentScope(),
+              () => !workspaceMode
+            )
         message = state.more
           ? 'More changes available. Sync again.'
           : 'Up to date'
-      } catch {
+      } catch (error) {
+        if (workspaceMode && error instanceof TodoAccessError)
+          return signOut(error.message)
         message = 'Sync unavailable. Changes remain on this device.'
       }
       return { message }
