@@ -1,21 +1,27 @@
 import {
+  TodoAccessError,
   type TodoDraft,
   type TodoSnapshot,
   discardRejected,
   saveDraft,
   syncTodos
 } from '@vx/todos/connected'
+import type { LabSession } from '@vx/todos/lab-session'
 
 import { openTodoStore } from './store'
-import { scope, service } from './transport'
+import { scope as fallback, service } from './transport'
 
 export type SyncState =
   'offline' | 'saved' | 'syncing' | 'retry' | 'storage' | 'upgrade' | 'blocked'
 
 export const connect = async (
   render: (value: TodoSnapshot) => void,
-  status: (value: SyncState) => void
+  status: (value: SyncState) => void,
+  identity: LabSession | undefined,
+  deny: (message: string) => void,
+  mounted: () => boolean
 ) => {
+  const scope = identity?.scope ?? fallback
   let active = true
   let busy = false
   let again = false
@@ -26,6 +32,7 @@ export const connect = async (
   }
   const refresh = async () => {
     const next = await store.read()
+    identity?.assertActive()
     if (active) render(next)
   }
   const store = await openTodoStore(
@@ -48,21 +55,33 @@ export const connect = async (
     busy = true
     try {
       await refresh()
+      if (!active) return
       if (!navigator.onLine) {
         status('offline')
         return
       }
-      if (!active) return
       status('syncing')
       const result = await store.exclusive(() =>
-        syncTodos(store, service, scope, () => active)
+        identity
+          ? identity.sync(store)
+          : syncTodos(store, service, scope, () => active)
       )
       if (!active) return
       await refresh()
+      if (!active) return
       status('saved')
       attempts = 0
       if (result.more) again = true
-    } catch {
+    } catch (error) {
+      if (active && error instanceof TodoAccessError) {
+        close()
+        deny(
+          error.status === 403
+            ? 'Access to this workspace was removed.'
+            : 'Session ended. Sign in again.'
+        )
+        return
+      }
       if (active) {
         status(navigator.onLine ? 'retry' : 'offline')
         if (attempts < 4 && navigator.onLine)
@@ -93,13 +112,15 @@ export const connect = async (
   window.addEventListener('online', resume)
   window.addEventListener('offline', offline)
   document.addEventListener('visibilitychange', resume)
-  void sync()
+  if (mounted()) void sync()
+  else close()
   return {
     sync,
     save: async (draft: TodoDraft) => {
       const operation = crypto.randomUUID()
       let result: 'invalid' | 'stale' | 'queued' = 'invalid'
       await store.update(latest => {
+        identity?.assertActive()
         const change = saveDraft(latest, draft, operation)
         result = change.status
         return change.status === 'queued' ? change.state : latest
@@ -110,6 +131,7 @@ export const connect = async (
     },
     discard: async (id: string, operationId: string) => {
       await store.update(latest => {
+        identity?.assertActive()
         const head = latest.queue.find(op => op.resource_id === id)
         if (!head || head.operation_id !== operationId) return latest
         return discardRejected(latest, { scope, body: head })

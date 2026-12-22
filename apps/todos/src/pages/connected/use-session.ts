@@ -1,11 +1,22 @@
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import {
+  useEffect,
+  useEffectEvent,
+  useState,
+  useSyncExternalStore
+} from 'react'
 
 import { type TodoSnapshot, emptySnapshot } from '@vx/todos/connected'
+import type { LabSession } from '@vx/todos/lab-session'
 
 import { type SyncState, connect } from './session'
-import { scope } from './transport'
+import { scope as fallback } from './transport'
 
-export const useSession = () => {
+export const useSession = (
+  identity?: LabSession,
+  onDenied?: (message: string) => void
+) => {
+  const deny = useEffectEvent((message: string) => onDenied?.(message))
+  const scope = identity?.scope ?? fallback
   const [snapshot, setSnapshot] = useState<TodoSnapshot>(() =>
     emptySnapshot(scope)
   )
@@ -27,7 +38,12 @@ export const useSession = () => {
       },
       value => {
         if (active) setStatus(value)
-      }
+      },
+      identity,
+      message => {
+        if (active) deny(message)
+      },
+      () => active
     )
       .then(result => {
         if (!active) return result.close()
@@ -61,6 +77,6 @@ export const useSession = () => {
       active = false
       current?.close()
     }
-  }, [available])
+  }, [available, identity])
   return { available, cached, session, snapshot, status }
 }

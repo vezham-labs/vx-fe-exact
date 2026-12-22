@@ -2,14 +2,13 @@ import { Button, Input } from '@vezham/react-v3'
 
 import {
   type TodoDraft,
+  type TodoScope,
   type TodoSnapshot,
   newDraft,
   openDraft
 } from '@vx/todos/connected'
 
-import { scope } from './transport'
-
-export const fresh = () =>
+export const fresh = (scope: TodoScope) =>
   newDraft(scope, crypto.randomUUID(), new Date().toISOString())
 
 export const DraftEditor = ({
@@ -27,7 +26,7 @@ export const DraftEditor = ({
   saving: boolean
   commit: (draft: TodoDraft, done?: () => void) => Promise<void>
 }) => {
-  const latest = openDraft(snapshot, scope, draft.resourceId)
+  const latest = openDraft(snapshot, snapshot.scope, draft.resourceId)
   const stale =
     !latest ||
     latest.version !== draft.version ||
@@ -73,7 +72,11 @@ export const DraftEditor = ({
             isDisabled={!draft.title.trim() || saving}
             onPress={() =>
               void commit(
-                { ...fresh(), title: draft.title, done: draft.done },
+                {
+                  ...fresh(snapshot.scope),
+                  title: draft.title,
+                  done: draft.done
+                },
                 () => setDraft(undefined)
               )
             }>

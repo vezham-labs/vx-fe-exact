@@ -6,6 +6,17 @@
   "tags": ["category:app", "e2e"],
   "implicitDependencies": ["todos"],
   "targets": {
+    "test-workspaces": {
+      "cache": false,
+      "dependsOn": ["^build"],
+      "command": "node apps/todos-e2e/tools/connected.mjs --workspaces"
+    },
+    "serve-workspaces": {
+      "cache": false,
+      "dependsOn": ["^build"],
+      "continuous": true,
+      "command": "node apps/todos-e2e/tools/connected.mjs --workspaces --serve"
+    },
     "test-connected": {
       "cache": false,
       "dependsOn": ["^build"],

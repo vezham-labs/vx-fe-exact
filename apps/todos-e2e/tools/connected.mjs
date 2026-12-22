@@ -15,6 +15,8 @@ import { extname, join, resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 
 import { rollbackBuilds, verifyRollback } from './rollback.mjs'
+import { workspaceFixture } from './workspace-fixture.mjs'
+import { verifyBrowser } from './workspaces.mjs'
 
 assert(
   process.env.TODO_API_BIN,
@@ -34,8 +36,11 @@ let bundle = load(
     resolve(import.meta.dirname, '../../todos/.output/public')
 )
 const folder = mkdtempSync(join(tmpdir(), 'vx-todos-web-'))
-const bind = async server => {
-  server.listen(0, '127.0.0.1')
+const lab = process.argv.includes('--workspaces')
+  ? workspaceFixture(folder)
+  : undefined
+const bind = async (server, port = 0) => {
+  server.listen(port, '127.0.0.1')
   await once(server, 'listening')
   return 'http://127.0.0.1:' + server.address().port
 }
@@ -76,6 +81,7 @@ const serve = async (req, res) => {
       return res.end(readFileSync(join(root, path)))
     }
   }
+  if (lab) return lab.serve(req, res, api, origin, url)
   const mutation = req.method === 'POST' && path === '/api/mutations'
   if (!mutation && !(req.method === 'GET' && path === '/api/changes')) {
     res.writeHead(404)
@@ -269,13 +275,24 @@ try {
   await new Promise(resolve => temp.close(resolve))
   processGo = spawn(binary, [], {
     cwd: folder,
-    env: { TODO_DB: join(folder, 'test.db'), TODO_PORT: new URL(api).port },
+    env: {
+      TODO_DB: join(folder, 'test.db'),
+      TODO_PORT: new URL(api).port,
+      ...(lab ? { TODO_ACCESS_FILE: lab.file } : {})
+    },
     stdio: ['ignore', 'pipe', 'inherit']
   })
   await once(processGo, 'spawn')
   for (let n = 0; n < 100; n++) {
     try {
-      assert.equal((await feed()).cursor, 0)
+      if (lab) {
+        assert.equal(processGo.exitCode, null)
+        const response = await fetch(
+          api + '/api/v1/workspaces/north/changes?after=0',
+          { redirect: 'error', signal: AbortSignal.timeout(2000) }
+        )
+        assert.equal(response.status, 401)
+      } else assert.equal((await feed()).cursor, 0)
       break
     } catch (error) {
       if (n === 99 || error.cause?.code !== 'ECONNREFUSED') throw error
@@ -309,10 +326,16 @@ try {
       feed
     })
   } else if (process.argv.includes('--serve')) {
-    console.log('Disposable Todos workspace', origin + '/connected')
+    console.log(
+      'Disposable Todos workspace',
+      origin + '/connected' + (lab ? '#workspaces' : '')
+    )
     await Promise.race([once(process, 'SIGINT'), once(process, 'SIGTERM')])
   } else {
-    await verifyConnectedClients()
+    if (lab) {
+      browser = await chromium.launch()
+      await verifyBrowser({ browser, origin, lab })
+    } else await verifyConnectedClients()
   }
 } finally {
   await browser?.close()

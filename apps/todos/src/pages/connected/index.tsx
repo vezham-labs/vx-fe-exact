@@ -1,183 +1,112 @@
-import { useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 
-import { Button, Checkbox, Input } from '@vezham/react-v3'
+import { Button } from '@vezham/react-v3'
 
-import { type TodoDraft, openDraft, visibleTodos } from '@vx/todos/connected'
+import { type LabSession, labProfiles, signInLab } from '@vx/todos/lab-session'
 
-import { ConflictReview } from './conflict-review'
-import { DraftEditor, fresh } from './draft-editor'
-import type { SyncState } from './session'
-import { scope } from './transport'
-import { useSession } from './use-session'
+import { TaskList } from './task-list'
 
-const labels: Record<SyncState, string> = {
-  offline: 'Offline · Changes stay on this device',
-  syncing: 'Syncing…',
-  saved: 'Up to date',
-  retry: 'Sync interrupted · Try again',
-  storage: 'Local storage unavailable',
-  blocked: 'Close older Todos tabs and reload to finish updating.',
-  upgrade:
-    'Another tab requested a database change. Copy any draft below and reload.'
+const subscribe = (notify: () => void) => {
+  window.addEventListener('hashchange', notify)
+  return () => window.removeEventListener('hashchange', notify)
 }
+const labMode = () =>
+  ['127.0.0.1', 'localhost'].includes(location.hostname) &&
+  location.hash === '#workspaces'
 
-const syncLabel = (status: SyncState, conflicts: number, pending: number) => {
-  if (conflicts) return 'Review changes'
-  if (status === 'saved' && pending) return 'Waiting to sync'
-  return labels[status]
-}
+const WorkspaceLab = () => {
+  const [user, setUser] = useState<LabSession>()
+  const [notice, setNotice] = useState('')
+  const [busy, setBusy] = useState(false)
 
-const ConnectedTodos = () => {
-  const { available, cached, session, snapshot, status } = useSession()
-  const [message, setMessage] = useState('')
-  const [entry, setEntry] = useState('')
-  const [draft, setDraft] = useState<TodoDraft>()
-  const [saving, setSaving] = useState(false)
-  if (available === false)
-    return (
-      <section className="todos">
-        <h1>Connected Todos</h1>
-        <p>Open this preview from the local Todo server.</p>
-      </section>
+  useEffect(() => {
+    if (!user) return
+    const timeout = setTimeout(
+      () => {
+        void user.close()
+        setNotice('Session expired. Sign in again.')
+        setUser(undefined)
+      },
+      Math.max(0, user.expiresAt - Date.now())
     )
-  if (status === 'upgrade')
-    return (
-      <section className="todos">
-        <h1>My tasks</h1>
-        <p role="alert">{labels.upgrade}</p>
-        {entry && <p>{entry}</p>}
-        {draft && <p>{draft.title}</p>}
-      </section>
-    )
-  const list = visibleTodos(snapshot, scope)
-  const errors = Object.keys(snapshot.blocked)
-  const commit = async (value: TodoDraft, done?: () => void) => {
-    if (!session || saving) return
-    setSaving(true)
-    setMessage('')
+    return () => {
+      clearTimeout(timeout)
+      void user.close()
+    }
+  }, [user])
+
+  const choose = async (profile: (typeof labProfiles)[number]) => {
+    setBusy(true)
+    setNotice('')
     try {
-      const result = await session.save(value)
-      if (result === 'queued') done?.()
-      if (result === 'invalid')
-        setMessage('Enter a title with 1 to 200 characters.')
-      if (result === 'stale')
-        setMessage(
-          'This task changed elsewhere. Your draft is still here. Cancel to use the latest version, or save a copy.'
-        )
+      const next = await signInLab(profile, (path, init) =>
+        fetch(path, {
+          ...init,
+          cache: 'no-store',
+          credentials: 'omit',
+          redirect: 'error',
+          signal: AbortSignal.timeout(5000)
+        })
+      )
+      setUser(next)
     } catch {
-      setMessage('Could not save on this device. Try again.')
+      setNotice('Unable to open this workspace. Check the local test service.')
     } finally {
-      setSaving(false)
+      setBusy(false)
+    }
+  }
+  if (!user)
+    return (
+      <section className="todos connected" aria-labelledby="sign-in">
+        <h1 className="todos__heading" id="sign-in">
+          Choose a workspace
+        </h1>
+        <p className="todos__empty">
+          Local test accounts · Use sample tasks only.
+        </p>
+        {notice && <p role="alert">{notice}</p>}
+        <div className="connected__profiles">
+          {labProfiles.map(profile => (
+            <Button
+              key={profile.label}
+              isDisabled={busy}
+              onPress={() => void choose(profile)}>
+              {profile.label}
+            </Button>
+          ))}
+        </div>
+      </section>
+    )
+
+  const leave = async (message: string) => {
+    setBusy(true)
+    setUser(undefined)
+    setNotice(message)
+    try {
+      await user.close()
+    } finally {
+      setBusy(false)
     }
   }
   return (
-    <section className="todos connected" aria-labelledby="list-name">
-      <header className="todos__header">
-        <h1 className="todos__heading" id="list-name">
-          My tasks
-        </h1>
-        <output className="todos__count">
-          {list.remaining} {list.remaining === 1 ? 'item' : 'items'} left
-        </output>
-      </header>
-      <div className="connected__sync">
-        <span role="status" data-offline-ready={cached}>
-          {syncLabel(status, errors.length, snapshot.queue.length)}
-        </span>
-        <Button
-          variant="ghost"
-          isDisabled={!session || status === 'syncing'}
-          onPress={() => void session?.sync()}>
-          Sync now
+    <>
+      <div className="todos connected__user">
+        <strong>{user.label}</strong>
+        <Button variant="ghost" onPress={() => void leave('')}>
+          Sign out
         </Button>
       </div>
-      <form
-        className="todos__form"
-        onSubmit={event => {
-          event.preventDefault()
-          if (entry.trim())
-            void commit({ ...fresh(), title: entry }, () => setEntry(''))
-        }}>
-        <Input
-          aria-label="New todo"
-          placeholder="What needs doing?"
-          className="todos__input"
-          value={entry}
-          disabled={saving}
-          onChange={event => setEntry(event.target.value)}
-        />
-        <Button type="submit" isDisabled={!session || !entry.trim() || saving}>
-          Add
-        </Button>
-      </form>
-      {message && <p role="alert">{message}</p>}
-      <ConflictReview
-        snapshot={snapshot}
-        onDiscard={(id, operation) =>
-          void session
-            ?.discard(id, operation)
-            .catch(() => setMessage('Could not discard changes.'))
-        }
+      <TaskList
+        key={user.label}
+        identity={user}
+        onDenied={message => void leave(message)}
       />
-      {draft && (
-        <DraftEditor
-          draft={draft}
-          setDraft={setDraft}
-          clearMessage={() => setMessage('')}
-          snapshot={snapshot}
-          saving={saving}
-          commit={commit}
-        />
-      )}
-      {!list.items.length && session && !errors.length && (
-        <p className="todos__empty">
-          Your list is clear. Add a task to get started.
-        </p>
-      )}
-      <ul aria-label="Tasks">
-        {list.items.map(item => {
-          const edit = openDraft(snapshot, scope, item.resource_id)
-          const disabled = !edit || saving || !!draft
-          return (
-            <li key={item.resource_id} className="todos__row">
-              <Checkbox
-                className="todos__checkbox"
-                isSelected={item.done}
-                isDisabled={disabled}
-                onChange={done => {
-                  if (edit) void commit({ ...edit, done })
-                }}>
-                <Checkbox.Content>
-                  <Checkbox.Control>
-                    <Checkbox.Indicator />
-                  </Checkbox.Control>
-                  <span className="todos__title">{item.title}</span>
-                </Checkbox.Content>
-              </Checkbox>
-              <div className="connected__actions">
-                <Button
-                  variant="ghost"
-                  aria-label={'Edit ' + item.title}
-                  isDisabled={disabled}
-                  onPress={() => setDraft(edit)}>
-                  Edit
-                </Button>
-                <Button
-                  variant="ghost"
-                  className="todos__delete"
-                  aria-label={'Delete ' + item.title}
-                  isDisabled={disabled}
-                  onPress={() => {
-                    if (edit) void commit({ ...edit, deleted: true })
-                  }}>
-                  Delete
-                </Button>
-              </div>
-            </li>
-          )
-        })}
-      </ul>
-    </section>
+    </>
   )
+}
+
+const ConnectedTodos = () => {
+  const enabled = useSyncExternalStore(subscribe, labMode, () => false)
+  return enabled ? <WorkspaceLab /> : <TaskList />
 }
 export default ConnectedTodos
