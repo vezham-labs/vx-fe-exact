@@ -14,6 +14,11 @@
       "import": "./src/connected.ts",
       "default": "./src/connected.ts"
     },
+    "./lab-session": {
+      "types": "./src/lab-session.ts",
+      "import": "./src/lab-session.ts",
+      "default": "./src/lab-session.ts"
+    },
     "./workspace": {
       "types": "./src/generated/workspace.generated.ts",
       "import": "./src/generated/workspace.generated.ts",
