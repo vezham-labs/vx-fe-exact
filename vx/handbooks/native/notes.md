@@ -252,6 +252,28 @@ large text and Duo fold changes where supported. Keep the report with the
 kit digest, revision hashes and target. A successful web or Mac check
 does not cover the simulator lab.
 
+## Live Notes on 24 December 2026
+
+Each passing run used the installed Native Go kit and the Notes sources
+from `63fec6d`. The probe kept “Meet at the pier” in the editor while
+updating the Contract. After saving, it checked folder filtering, search,
+pinning, trash and restore. The TypeScript change raised the displayed
+count from one to seven. Restoring both files returned the disposable
+preview to zero notes.
+
+| Dedicated target     | Runtime             | GitHub run                                                                         | Editor layout     | Mini report SHA-256                                                |
+| -------------------- | ------------------- | ---------------------------------------------------------------------------------- | ----------------- | ------------------------------------------------------------------ |
+| Android Medium Phone | Android 16 (API 36) | [49371831262](https://github.com/vezham-labs/vx-fe-exact/actions/runs/49371831262) | 411.43 pt stacked | `9854d97e53fc393300909ed0111d783b2e4bfa2d4b11a86018b91f45e757b0e7` |
+
+Pending live checks include iPhone 17 Pro, iPad Pro 11-inch M5, Vezham Native Go Duo.
+
+The developer reports reproduced each mini report digest after removing
+the local source and compiler metadata. All four revisions matched the
+expected Contract and shared TypeScript hashes. Each reported target
+shut down after the check. Native Go uses session data. The
+[standalone SQLite checks](#verify-standalone-mobile-storage) remain pending
+on mobile. No new mobile builds or physical devices were involved.
+
 ## Data boundary
 
 Save is explicit. The web client commits to IndexedDB and sends revision
@@ -271,7 +293,7 @@ Use test notes only until the v0.9 account and workspace checks pass.
 | Standalone macOS   | The SQLite Contract scenario passed 57 steps with 18 assertions, including the row delete action and restore.                                                                |
 | Native Go on macOS | Four revisions passed in one session. The draft survived width changes through 900, 390, 619, 620, 880 and 390 points.                                                       |
 | Tooling            | All 76 Native Go, native build and audit tests passed.                                                                                                                       |
-| Simulator lab      | Pending on iPhone 17 Pro, iPad, Duo and Android. The lab was offline during the local pass.                                                                                  |
+| Simulator lab      | The lab was offline. See the [24 December results](#live-notes-on-24-december-2026).                                                                                         |
 
 The two mobile browser profiles emulate browsers. Record native results
 only after running the lab commands above on the dedicated targets.
