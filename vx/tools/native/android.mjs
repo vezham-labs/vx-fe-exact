@@ -13,6 +13,7 @@ import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { stageUsingLauncher } from '../../../apps-internals/native-go/tools/stock.mjs'
+import { standaloneProject, suiteName } from './stock-project.mjs'
 
 const root = fileURLToPath(new URL('../../../', import.meta.url))
 const read = file => JSON.parse(readFileSync(file, 'utf8'))
@@ -22,29 +23,23 @@ const sha = path =>
   createHash('sha256').update(readFileSync(path)).digest('hex')
 const repo = 'vezham-labs/vx-fe-exact'
 export const projectFor = name => {
-  assert(
-    ['todos-native', 'native-go'].includes(name),
-    'Unregistered Android project'
-  )
-  const shared = name === 'native-go'
-  const dir = join(root, shared ? 'apps-internals' : 'apps', name)
+  if (name !== 'native-go') {
+    const { bundle, exact: pin } = standaloneProject(name)
+    const dir = join(root, 'apps', name)
+    assert.equal(read(join(dir, 'app.json')).host.android.minimumOS, '12')
+    return { name, dir, bundle, pin }
+  }
+  const dir = join(root, 'apps-internals', name)
+  const { exact: pin } = standaloneProject('todos-native')
   const manifest = read(join(dir, 'app.json'))
-  const pin = read(join(root, 'vx/tools/native/ios-projects.json'))[
-    'todos-native'
-  ].exact
-  assert.match(pin, /^[a-f0-9]{40}$/)
+  assert.equal(manifest.id, 'app.vezham.native.go')
+  assert.equal(manifest.app.id, manifest.id)
   assert.equal(
     readFileSync(join(dir, 'exact.mjs'), 'utf8').match(
       /^const commit = "([a-f0-9]{40})";/m
     )?.[1],
     pin
   )
-  assert.equal(
-    manifest.id,
-    shared ? 'app.vezham.native.go' : 'app.vezham.todos'
-  )
-  assert.equal(manifest.app.id, manifest.id)
-  if (!shared) assert.equal(manifest.host.android.minimumOS, '12')
   return { name, dir, bundle: manifest.id, pin }
 }
 export const verifyBuild = (metadata, project, commit, digest) => {
@@ -66,10 +61,7 @@ export const androidEvidence = (
   installedDigest,
   expectedDigest
 ) => {
-  const name =
-    project.name === 'native-go'
-      ? 'switch trusted previews and discard transient data'
-      : 'add, complete, reopen and delete todos'
+  const name = suiteName(project.name)
   assert.match(expectedDigest, /^[a-f0-9]{64}$/)
   assert.equal(
     installedDigest,
@@ -250,6 +242,12 @@ const main = () => {
     prop('ro.product.cpu.abilist').split(',').includes(build.abi),
     'Requires arm64 Android'
   )
+  const emulator =
+    env.ANDROID_SERIAL.startsWith('emulator-') ||
+    prop('ro.kernel.qemu') === '1' ||
+    prop('ro.boot.qemu') === '1'
+  if (name === 'notes-native')
+    assert(emulator, 'Use the dedicated Notes emulator')
   if (action === 'open') {
     assert.match(adb('install', '-r', apk), /Success/)
     const component = adb(
@@ -284,10 +282,6 @@ const main = () => {
   const installed = installedAPK(adb('shell', 'pm', 'path', bundle))
   const checksum = adb('shell', 'sha256sum', installed).split(/\s+/)[0]
   const evidence = androidEvidence(project, result, checksum, build.sha256)
-  const emulator =
-    env.ANDROID_SERIAL.startsWith('emulator-') ||
-    prop('ro.kernel.qemu') === '1' ||
-    prop('ro.boot.qemu') === '1'
   const output = join(dir, 'dist/android')
   mkdirSync(output, { recursive: true })
   writeFileSync(

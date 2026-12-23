@@ -50,7 +50,8 @@ test('refuse Android artifacts from another build, target or app', () => {
 test('stock Android requires a fresh matching test and the reviewed installed binary', () => {
   const project = projectFor('native-go')
   const hash = '1'.repeat(64)
-  const name = 'switch trusted previews and discard transient data'
+  const name =
+    'open, reload and switch trusted previews without carrying unfinished edits'
   const result = {
     passed: 1,
     failed: 0,
@@ -88,5 +89,30 @@ test('only a single installed base APK can supply device evidence', () => {
     'package:/data/app/a b/base.apk'
   ]) {
     assert.throws(() => installedAPK(value))
+  }
+})
+
+test('standalone APK evidence must match the current Contract scenario for each app', () => {
+  const sha = 'e'.repeat(64)
+  for (const [app, name] of [
+    ['todos', 'add, complete, edit, reopen and delete todos'],
+    ['notes', 'keep edits, search across folders, pin and recover from trash']
+  ]) {
+    const project = projectFor(app + '-native')
+    assert.equal(project.bundle, 'app.vezham.' + app)
+    const check = label =>
+      androidEvidence(
+        project,
+        {
+          passed: 1,
+          failed: 0,
+          skipped: 0,
+          results: [{ name: label, failures: [] }]
+        },
+        sha,
+        sha
+      )
+    assert.equal(check(name).test, name)
+    assert.throws(() => check('add, complete, reopen and delete todos'))
   }
 })

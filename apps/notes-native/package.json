@@ -3,11 +3,17 @@
   "version": "27.0.0",
   "private": true,
   "scripts": {
+    "build-android-ci": "node ../../vx/tools/native/android.mjs ci notes-native",
+    "build-ios-ci": "node ../../vx/tools/native/ios.mjs simulator",
     "build-mac": "./exact.mjs mac",
     "check-native": "./exact.mjs contract types app.contract -o app.contract.d.ts && tsc -b tsconfig.json",
     "dev": "node ../../apps-internals/native-go/tools/dev.mjs",
     "mac": "./exact.mjs mac --run",
     "measure-mac": "node tools/measure.mjs",
+    "test-android": "node ../../vx/tools/native/android.mjs test notes-native",
+    "test-android-tools": "node --test ../../vx/tools/native/android.test.mjs",
+    "test-ios-artifact": "node ../../vx/tools/native/ios.mjs test",
+    "test-ios-tools": "node --test ../../vx/tools/native/*.test.mjs",
     "test-live-mac": "node ../../apps-internals/native-go/tools/verify-reminders-live.mjs notes",
     "test-mac": "./exact.mjs test macos",
     "test-rollback-mac": "node tools/rollback.mjs"
@@ -60,6 +66,24 @@
             "command": "node ../../apps-internals/native-go/tools/preview.mjs duo"
           }
         }
+      },
+      "build-android-ci": {
+        "cache": false
+      },
+      "build-ios-ci": {
+        "cache": false
+      },
+      "test-ios-artifact": {
+        "cache": false
+      },
+      "test-android": {
+        "cache": false
+      },
+      "test-ios-tools": {
+        "cache": false
+      },
+      "test-android-tools": {
+        "cache": false
       }
     }
   }

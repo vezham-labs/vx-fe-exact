@@ -13,9 +13,9 @@ const report = {
   fingerprint: 'a'.repeat(64),
   target: 'aarch64-apple-ios-sim',
   runtime: 'com.apple.CoreSimulator.SimRuntime.iOS-27-2',
-  test: 'Todos',
-  steps: 40,
-  assertions: 19,
+  test: 'add, complete, edit, reopen and delete todos',
+  steps: 68,
+  assertions: 30,
   passedAt: '2026-12-13T12:00:00Z'
 }
 const workflow = '.github/workflows/native-ios.yml'
@@ -50,6 +50,7 @@ test('requires a second Mac pass from the requested GitHub revision', () => {
     { project: 'other-native' },
     { bundle: 'other.id' },
     { exact: 'moved' },
+    { test: 'add, complete, reopen and delete todos' },
     { assertions: 0 },
     { runtime: 'macOS' },
     { arch: 'x86_64' },
@@ -80,4 +81,14 @@ test('rejects re-runs, failed jobs, foreign branches and missing artifacts', () 
   ]) {
     assert.throws(() => checkRun(report, run, entries, repo, workflow))
   }
+})
+
+test('Notes is registered for the simulator and excluded from TestFlight', () => {
+  const notes = product('notes-native')
+  assert.equal(notes.bundle, 'app.vezham.notes')
+  assert.equal(notes.exact, source.exact)
+  assert.throws(
+    () => checkResult({ ...report, ...notes }, { ...source, ...notes }),
+    /limited to simulator/
+  )
 })

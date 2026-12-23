@@ -1,5 +1,10 @@
 {
   "todos-native": {
-    "exact": "539a36b928b688ac3ec1ad776ac3521ba900d3c0"
+    "exact": "539a36b928b688ac3ec1ad776ac3521ba900d3c0",
+    "bundle": "app.vezham.todos"
+  },
+  "notes-native": {
+    "exact": "539a36b928b688ac3ec1ad776ac3521ba900d3c0",
+    "bundle": "app.vezham.notes"
   }
 }

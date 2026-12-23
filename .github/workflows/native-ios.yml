@@ -92,6 +92,9 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: '1.4.2'
+      - name: Link the local Notes Contract library
+        if: needs.validate.outputs.project == 'notes-native' && inputs.simulator_result == ''
+        run: node vx/tools/native/stock-project.mjs
       - name: Prepare only the requested Apple target
         env:
           MODE: ${{ inputs.simulator_result != '' && 'device' || 'simulator' }}

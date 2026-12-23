@@ -84,8 +84,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p apps/notes-native/node_modules/@vx
-          ln -s ../../../../packages/vx/native apps/notes-native/node_modules/@vx/native
+          node vx/tools/native/stock-project.mjs
           cd "$EXACT"
           bun install --frozen-lockfile
           pin=$(bun -e 'console.log(Bun.TOML.parse(await Bun.file("rust-toolchain.toml").text()).toolchain.channel)')

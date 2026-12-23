@@ -5,6 +5,7 @@ import { basename, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { verify } from './simulator.mjs'
+import { standaloneProject, suiteName } from './stock-project.mjs'
 
 const root = fileURLToPath(new URL('../../../', import.meta.url))
 const read = path => readFileSync(path, 'utf8')
@@ -12,26 +13,19 @@ const json = path => JSON.parse(read(path))
 const run = (cmd, ...args) =>
   execFileSync(cmd, args, { cwd: root, encoding: 'utf8' }).trim()
 const gh = path => JSON.parse(run('gh', 'api', 'repos/{owner}/{repo}/' + path))
-const pins = json(join(root, 'vx/tools/native/ios-projects.json'))
-
-export const product = project => {
-  assert(
-    /^[a-z][a-z0-9-]*-native$/.test(project) && Object.hasOwn(pins, project),
-    'Unknown native project'
-  )
-  const dir = join(root, 'apps', project)
-  const { id, app } = json(join(dir, 'app.json'))
-  assert.equal(id, app.id)
-  assert.equal(json(join(dir, 'package.json')).name, project)
-  const exact = read(join(dir, 'exact.mjs')).match(
-    /^const commit = "([a-f0-9]{40})";/m
-  )?.[1]
-  assert.match(exact, /^[a-f0-9]{40}$/)
-  assert.equal(exact, pins[project].exact, 'Unapproved Exact revision')
-  return { project, exact, bundle: id }
-}
+export const product = standaloneProject
 
 export const checkResult = (report, source) => {
+  assert.equal(
+    source.project,
+    'todos-native',
+    'This project is limited to simulator builds'
+  )
+  assert.equal(
+    report.test,
+    suiteName(source.project),
+    'Different Contract suite'
+  )
   for (const field of ['project', 'commit', 'exact', 'bundle'])
     assert.equal(
       report[field],
