@@ -214,6 +214,22 @@ All runs checked the saved note after process exit. Browser frame times
 and Mac agent round trips measure different events. Review each against
 its own baseline.
 
+## Verify standalone mobile storage
+
+Use the [Mac rehearsal](./ios-builds.md#rehearse-both-suites-on-macos)
+to check the product Contract before requesting builds. On 23 December
+2026 the full Notes suite passed twice on macOS. It verifies search,
+folder filters, pinning, trash and restore. After the process restarts,
+two saved notes must remain, with the edited body and one pinned note.
+
+When the reviewed source is on `timeline`, request the
+[iOS simulator kit](./ios-builds.md) and [Android APK](./android.md)
+from GitHub Actions. Use the dedicated iPhone, iPad, Duo and Android
+targets on `vezham-lab-mini`. Save one standalone report per target with
+the exact commit, build run and artifact digest. All four are pending.
+Keep the live reports below separate. Live previews intentionally start
+with empty state, so they cannot prove SQLite recovery.
+
 ## Check the simulator lab
 
 Use the [prepared lab workflow](./internal-preview.md#daily-previews-on-vezham-lab-mini).

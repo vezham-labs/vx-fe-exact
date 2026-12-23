@@ -272,6 +272,17 @@ The same three indirect references remained. The
 [product inventory](./compatibility.md#check-the-product-inventory)
 and all 55 Native Go host tests passed in sequence.
 
+The [standalone Notes checks](./notes.md#verify-standalone-mobile-storage)
+now cover a process restart. In a clean source export without installed
+web dependencies, all 29 mobile tooling tests passed and the compiled
+Todos and Notes suites matched the workspace outputs byte for byte.
+[Both Mac suites](./ios-builds.md#rehearse-both-suites-on-macos) passed
+twice. Native Go switching, controls and Reminders also passed on macOS.
+The uncached audit at `eb71415` passed with 92.1 maintainability, 81.6
+overall health (informational) and 100 from React Doctor. All 33 release
+tests passed. GitHub Actions builds and four new mobile results are still
+required.
+
 ### 9. Verify signed-in workspaces
 
 The [Todo isolation tests](./connected-todos.md#workspace-isolation-proof)

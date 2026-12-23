@@ -7,6 +7,11 @@ runs iPhone Simulator, then iPad Simulator, then the stock Android emulator.
 Shut down each target before starting the next. Rex carries operator commands.
 The worker sends live preview payloads over mutual TLS.
 
+For [standalone Notes](./notes.md#verify-standalone-mobile-storage) and
+Todos, use the [iOS simulator kit](./ios-builds.md) and
+[Android APK](./android.md) from GitHub Actions. Verify the current suite
+on each target and keep its result separate from Native Go previews.
+
 For products that need offline storage and sync, use the
 [connected simulator workflow](./connected-mobile.md). It exercises Todos
 and Reminders on iPhone, iPad, the dedicated Duo and Android.

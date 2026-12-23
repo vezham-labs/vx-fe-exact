@@ -7,7 +7,10 @@ The platform team maintains the runtime, CLI and build infrastructure.
 Check [pilot compatibility](./compatibility.md) for version pins, verified
 combinations and the remaining release checks.
 
-**Today** Todos runs in memory on web, macOS and Apple simulators.
+**Today** Standalone Todos uses an in-memory native store. The web
+client supports IndexedDB. [Vezham Notes](./notes.md) uses IndexedDB
+on web and SQLite in the standalone native app. Both products passed the
+[Mac rehearsal](./ios-builds.md#rehearse-both-suites-on-macos).
 The [central iPhone simulator build](./ios-builds.md) passed on Mac 2. The
 [Native Go client](./native-go.md) passed project switching on macOS,
 iPhone and iPad simulators and the stock Android emulator. The

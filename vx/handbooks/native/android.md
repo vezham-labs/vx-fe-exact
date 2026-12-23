@@ -2,12 +2,15 @@
 
 The [Native Go fixture](#trusted-switching-fixture) passed on the stock
 Android emulator. Use it for the launch checks after the two Apple simulators.
-The standalone Todos project has a separate APK and test suite.
+Standalone Todos and Notes each have a separate APK and test suite.
 Keep the Android SDK, Gradle and emulator off the developer Mac.
 
 ## Central worker
 
-After publishing the reviewed revision, run `pnpm nx run todos-native:build-android-ci`.
+After publishing the reviewed revision, run `pnpm nx run todos-native:build-android-ci`
+or `pnpm nx run notes-native:build-android-ci`. The Notes worker links the local
+`@vx/native` Contract library. Run `pnpm nx run notes-native:test-android-tools`
+to check the verifier locally without an SDK.
 The [workflow](../../../.github/workflows/native-android.yml) checks the Exact pin
 and uses a Linux worker, JDK 21, Android SDK 37.2, build tools 37.0.0 and NDK
 27.1.12297006. It requests an ARM64 development APK without installing it and
@@ -40,7 +43,16 @@ physical confirmation. The runner saves an ignored report in
 `apps/todos-native/dist/android`. Use `pnpm nx run todos-native:test-android-tools`
 to run the artifact checks without an SDK or a device.
 
-The standalone Todos APK and physical Android devices remain unverified.
+For Notes select the dedicated ARM64 emulator. Set the same three variables
+to its serial and the Notes artifact directory and digest, then run
+`pnpm nx run notes-native:test-android`. This can replace `app.vezham.notes`.
+The verifier requires an emulator and the suite name from
+[the product Contract](../../../apps/notes-native/app.test.contract).
+Save the new `apps/notes-native/dist/android/passed-*.json` with the
+artifact details. Confirm the [SQLite relaunch](./notes.md#verify-standalone-mobile-storage)
+before marking this target verified.
+
+Standalone Todos and Notes APKs and physical Android devices remain unverified.
 Record their results separately from the Native Go fixture.
 
 ## Trusted switching fixture
@@ -71,7 +83,9 @@ a dedicated build until Android session isolation is verified.
 
 `pnpm nx run native-go:test-stock-mac` compiles the same Contract and modules
 for the Mac host, uses a temporary signed copy of Native Go, and runs 47 steps
-with 19 assertions. The [v0.1 emulator run](./live-simulators.md#native-go-v01-verification)
+with 19 assertions. Set `VX_LAB_BAKER` to the [cached tool](./notes.md#rehearse-notes-recovery)
+from the pinned checkout to reuse it. On 23 December 2026 the Mac switching,
+controls and Reminders suites passed with that tool. The [v0.1 emulator run](./live-simulators.md#native-go-v01-verification)
 passed all 47 steps and 19 assertions on Android 16, followed by four live
 Todos revisions. Use the [daily Nx workflow](./internal-preview.md#daily-previews-on-vezham-lab-mini)
 for automatic pairing through the mini.
