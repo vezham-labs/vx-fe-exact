@@ -11,6 +11,7 @@ import {
 import { join } from 'node:path'
 
 import { drive } from '../../../vx/tools/native/simulator.mjs'
+import { cachedCompiler } from './lab/compiler.mjs'
 import { checkReceipt, home, json } from './previews.mjs'
 import { resolveCompiler } from './worker.mjs'
 
@@ -43,7 +44,9 @@ export const verifyMacFixture = async ({
         { cwd: home }
       )
     )
-    const { baker, env } = resolveCompiler()
+    const { baker, env } = process.env.VX_LAB_BAKER
+      ? cachedCompiler()
+      : resolveCompiler()
     execFileSync(
       baker,
       [
