@@ -19,6 +19,7 @@
     "test-ios-artifact": "node ../../vx/tools/native/ios.mjs test",
     "test-ios-tools": "node --test ../../vx/tools/native/*.test.mjs",
     "test-mac": "./exact.mjs test macos",
+    "test-portable-mac": "node ../../vx/tools/native/portable-mac.mjs",
     "test-rehearsal-mac": "node connected/rehearsal.mjs",
     "test-rollback-mac": "node connected/rollback.mjs"
   },
@@ -90,6 +91,9 @@
         }
       },
       "build-connected-ci": {
+        "cache": false
+      },
+      "test-portable-mac": {
         "cache": false
       }
     }

@@ -57,3 +57,11 @@ test "keep edits, search across folders, pin and recover from trash"
   clock data
   expect text "count" == "2 notes"
   expect text "body-1" == "Meet at the jetty"
+  reload
+  clock data
+  expect text "count" == "2 notes"
+  expect text "body-1" == "Meet at the jetty"
+  tap "pinned"
+  clock data
+  expect text "count" == "1 note"
+  expect text "title-1" == "Ferry times"

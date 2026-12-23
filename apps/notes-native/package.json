@@ -16,6 +16,7 @@
     "test-ios-tools": "node --test ../../vx/tools/native/*.test.mjs",
     "test-live-mac": "node ../../apps-internals/native-go/tools/verify-reminders-live.mjs notes",
     "test-mac": "./exact.mjs test macos",
+    "test-portable-mac": "node ../../vx/tools/native/portable-mac.mjs",
     "test-rollback-mac": "node tools/rollback.mjs"
   },
   "dependencies": {
@@ -83,6 +84,9 @@
         "cache": false
       },
       "test-android-tools": {
+        "cache": false
+      },
+      "test-portable-mac": {
         "cache": false
       }
     }
