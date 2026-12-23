@@ -34,6 +34,7 @@ export const copyConnectedRunner = dir => {
   for (const name of [
     'connected-check',
     'connected-lab',
+    'connected-scenarios',
     'connected-driver',
     'connected-workspaces',
     'workspace-fixture'
@@ -61,14 +62,18 @@ export const checkRun = (info, run, commit) => {
   return String(info.run_attempt)
 }
 
-export const checkBuild = (
+export const checkBuild = (request, build, payload) => {
+  assert.equal(build.sha256, hash(payload))
+  return checkMetadata(request, build)
+}
+export const checkMetadata = (
   { product, platform, commit, run, attempt },
-  build,
-  payload
+  build
 ) => {
   const { bundle, sourceHash } = inputs(product, platform)
   const file = product + (platform === 'ios' ? '.zip' : '.apk')
-  const sha256 = hash(payload)
+  const { sha256 } = build
+  assert.match(sha256, /^[0-9a-f]{64}$/)
   assert.deepEqual(build, {
     product,
     platform,

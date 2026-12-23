@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 
+import { scenarios } from './connected-scenarios.mjs'
+
 const empty = async (session, state) => {
   assert.equal(state.choose, true, state.message)
   assert.equal(state.identity, '')
@@ -61,9 +63,7 @@ export const checkWorkspaceChanges = async (session, lab, record) => {
   const before = await sync()
   assert.deepEqual(before.items, [])
   assert.equal(before.cursor, 5)
-  record(
-    'PASS workspace and account switches kept the North queue and draft private'
-  )
+  record(scenarios.todos.switches)
   lab.revoke('bob', 403)
   const revoked = await sync()
   await empty(session, revoked)
@@ -86,9 +86,7 @@ export const checkWorkspaceChanges = async (session, lab, record) => {
   const received = await sync()
   assert.deepEqual(titles(received), [north])
   assert.equal(received.cursor, 6)
-  record(
-    'PASS revoked membership cleared the view and one restored write reached the other account'
-  )
+  record(scenarios.todos.membership)
   lab.revoke('bob', 401)
   await empty(session, await sync())
   lab.lifetime(60000)
@@ -100,5 +98,5 @@ export const checkWorkspaceChanges = async (session, lab, record) => {
   const expired = await session.read()
   await empty(session, expired)
   assert.match(expired.message, /expired/)
-  record('PASS unauthorized and expired sessions cleared the signed-in view')
+  record(scenarios.todos.expiry)
 }

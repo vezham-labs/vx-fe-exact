@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 
+import { scenarios } from './connected-scenarios.mjs'
 import { checkWorkspaceChanges, enterNorth } from './connected-workspaces.mjs'
 import { workspaceFixture } from './workspace-fixture.mjs'
 
@@ -221,7 +222,7 @@ export const verifyConnected = async ({
       await field('new-todo', invalid)
       assert.equal((await tap('add')).items.length, 0)
       assert.equal(await input(), invalid)
-      record('PASS blank disabled and rejected draft retained')
+      record(scenarios.todos.input)
       if (lab) lab.online(false)
       else offline = true
       const title = '  Bring tea  '
@@ -240,7 +241,7 @@ export const verifyConnected = async ({
       assert.equal(reopened.items[0].id, id)
       assert.equal(reopened.pending, 1)
       assert.equal((await feed()).cursor, 0)
-      record('PASS offline add, trimming, count and restart')
+      record(scenarios.todos.offline)
       offline = false
       if (lab) lab.dropNext()
       else lost = true
@@ -258,7 +259,7 @@ export const verifyConnected = async ({
         assert.equal(lab.operations[0], lab.operations[1])
       }
       assert.equal((await feed()).items.length, 1)
-      record('PASS commit before lost reply and idempotent retry after restart')
+      record(scenarios.todos.replay)
       const toggle = () => tap('toggle-' + id)
       assert.equal((await toggle()).remaining, 0)
       assert.equal((await sync()).cursor, 2)
@@ -278,7 +279,7 @@ export const verifyConnected = async ({
       const other = await sync()
       assert.equal(other.items[0].title, 'Bring coffee')
       assert.equal(other.cursor, 4)
-      record('PASS complete, reopen and pull another member’s edit')
+      record(scenarios.todos.shared)
       assert.equal((await tap('remove-' + id)).remaining, 0)
       assert.equal((await sync()).cursor, 5)
       assert.equal((await feed()).items[4].deleted, true)
@@ -286,7 +287,7 @@ export const verifyConnected = async ({
       assert.equal(empty.items.length, 0)
       assert.equal(empty.pending, 0)
       assert(await has('empty'))
-      record('PASS deletion, shared tombstone and empty state after restart')
+      record(scenarios.todos.deletion)
       if (lab) await checkWorkspaceChanges(session, lab, record)
       return
     }
@@ -305,7 +306,7 @@ export const verifyConnected = async ({
     await queued('unshare')
     assert.equal((await sync()).sharedWith, 'private')
     await remote(bob, 'personal', undefined, 403)
-    record('PASS personal list, owner sharing, downgrade and removal')
+    record(scenarios.reminders.share)
     await tap('team')
     assert.equal((await sync()).role, 'editor')
     assert(!(await has('share')))
@@ -323,7 +324,7 @@ export const verifyConnected = async ({
     assert(await has('missing'))
     assert.equal(await detail(), undefined)
     await tap('close')
-    record('PASS same reminder by list and route, unknown list rejected')
+    record(scenarios.reminders.route)
     offline = true
     await tap('edit-1')
     await field('note', 'Offline proposal')
@@ -350,9 +351,7 @@ export const verifyConnected = async ({
     assert((await tap('team')).conflict)
     assert(await has('discard'))
     assert.equal((await tap('discard')).pending, false)
-    record(
-      'PASS offline note, restart, stale update, conflict review and explicit discard'
-    )
+    record(scenarios.reminders.conflict)
     await queued('toggle-1')
     lost = true
     assert((await sync()).pending)
@@ -366,7 +365,7 @@ export const verifyConnected = async ({
     assert.equal(completed.revision, 6)
     assert.equal(completed.pending, false)
     assert.equal((await remote(bob, 'team')).items.length, 2)
-    record('PASS lost response, cold retry, exactly one leap-day successor')
+    record(scenarios.reminders.recurrence)
     await share('viewer', 6)
     const readOnly = await sync()
     assert.equal(readOnly.role, 'viewer')
@@ -386,9 +385,7 @@ export const verifyConnected = async ({
     assert(await has('missing'))
     assert.equal(await detail(), undefined)
     assert.equal((await remote(bob, 'team')).items[1].done, false)
-    record(
-      'PASS viewer UI, revoked offline upload and removal of scoped local content'
-    )
+    record(scenarios.reminders.revocation)
   } finally {
     try {
       await session?.close()

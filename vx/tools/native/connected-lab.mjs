@@ -14,6 +14,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { isFamily } from '../../../apps-internals/native-go/tools/lab/jobs.mjs'
 import { verifyConnected } from './connected-check.mjs'
 import { drive, hash } from './connected-driver.mjs'
+import { scenarios } from './connected-scenarios.mjs'
 
 process.umask(0o077)
 const [family] = process.argv.slice(2)
@@ -135,7 +136,7 @@ const execute = async ({ model, runtime, install, fold }) => {
       }
     })
     app.verify()
-    assert.equal(result.checks.length, product === 'todos' ? 8 : 5)
+    assert.deepEqual(result.checks, Object.values(scenarios[product]))
     assert.equal(result.launches.length, product === 'todos' ? 4 : 5)
     assert.equal(new Set(result.launches).size, result.launches.length)
     if (family === 'duo') assert.equal(result.poses.length, 4)
