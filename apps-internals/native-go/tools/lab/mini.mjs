@@ -14,7 +14,12 @@ import { join } from 'node:path'
 
 import { android } from './android.mjs'
 import { apple } from './apple.mjs'
-import { checkCapacity, isFamily, validateJob } from './jobs.mjs'
+import {
+  checkCapacity,
+  checkProcessCapacity,
+  isFamily,
+  validateJob
+} from './jobs.mjs'
 import { connection } from './link.mjs'
 
 process.umask(0o077)
@@ -56,6 +61,8 @@ try {
     !/^emulator-/m.test(cli('adb', 'devices')),
     'Another emulator is running'
   )
+  const slots = checkProcessCapacity(family, cli, process.getuid())
+  console.log('Available host process slots', slots)
   const work = mkdtempSync(join(base, 'live-' + family + '-'))
   const target = family === 'android' ? android : apple
   const result = await target({

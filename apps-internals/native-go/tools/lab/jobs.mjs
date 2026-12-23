@@ -73,6 +73,41 @@ export const validateJob = (job, file) => {
   return job
 }
 
+// vx-bot/NOTE: Even with free RAM, CoreSimulator can exhaust the operator's process allowance and strand a booted device.
+export const checkProcessCapacity = (family, cli, uid) => {
+  assert(isFamily(family))
+  const readLimit = value => {
+    assert(
+      /^[1-9]\d*$/.test(value) && Number.isSafeInteger(Number(value)),
+      'Invalid process limit'
+    )
+    return Number(value)
+  }
+  const system = readLimit(cli('/usr/sbin/sysctl', '-n', 'kern.maxproc'))
+  const user = readLimit(cli('/usr/sbin/sysctl', '-n', 'kern.maxprocperuid'))
+  const soft = cli('/bin/zsh', '-fc', 'ulimit -u')
+  const limit = soft === 'unlimited' ? user : Math.min(user, readLimit(soft))
+  const owners = cli('/bin/ps', '-axo', 'uid=').trim().split(/\s+/)
+  assert(
+    owners.every(x => /^\d+$/.test(x)),
+    'Cannot read process counts'
+  )
+  const own = owners.filter(x => Number(x) === uid).length
+  assert(own > 0, 'Missing operator process count')
+  const free = Math.min(system - owners.length, limit - own)
+  // vx-bot/NOTE: Apple boots host processes for simulator services. Android runs them in the emulator.
+  const minimum = family === 'android' ? 32 : 320
+  assert(
+    free >= minimum,
+    'Wait for more process slots on the simulator Mac (' +
+      free +
+      ' free, ' +
+      minimum +
+      ' needed)'
+  )
+  return free
+}
+
 // vx-bot/NOTE: Share an idle target with one unrelated Apple session only when the lab operator opts in.
 export const checkCapacity = (list, target, shared, pressure) => {
   const active = list.filter(x => x.state !== 'Shutdown')
