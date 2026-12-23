@@ -64,6 +64,20 @@ The runner boots a specific device and only shuts it down after its own
 boot command succeeds. Never shut down another session to start a preview.
 Wait for the lease to clear between jobs.
 
+Check process capacity as well as memory. On 24 December the mini could
+boot an iPhone alongside a Duo but could no longer launch the cleanup
+command. The runner now checks the smaller of the system and per-user
+process allowances before boot. It counts real user IDs and uses the lower
+of the shell and kernel user limits. Allow 320 host process slots for
+Apple simulators and 32 for the Android emulator. These are conservative
+settings for this lab. Free memory alone cannot predict either limit.
+
+If the runner reports low capacity, wait for other jobs to finish. Use
+`ulimit -u`, `ps -U "$USER" -o pid= | wc -l` and `xcrun simctl list devices booted`
+in the mini's Rex session to check availability. Keep other operators'
+sessions open. Confirm that a previous target shut down and its report
+was saved before starting another check.
+
 ### 2. Choose a project and target
 
 **On your Mac**, check which projects expose `preview`. The list also

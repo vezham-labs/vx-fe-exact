@@ -87,7 +87,8 @@ export const checkProcessCapacity = (family, cli, uid) => {
   const user = readLimit(cli('/usr/sbin/sysctl', '-n', 'kern.maxprocperuid'))
   const soft = cli('/bin/zsh', '-fc', 'ulimit -u')
   const limit = soft === 'unlimited' ? user : Math.min(user, readLimit(soft))
-  const owners = cli('/bin/ps', '-axo', 'uid=').trim().split(/\s+/)
+  // vx-bot/NOTE: Count real UIDs like ps -U. Simulator helpers can run with another effective UID.
+  const owners = cli('/bin/ps', '-axo', 'ruid=').trim().split(/\s+/)
   assert(
     owners.every(x => /^\d+$/.test(x)),
     'Cannot read process counts'

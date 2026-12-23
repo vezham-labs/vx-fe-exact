@@ -201,7 +201,7 @@ test('lab process limits protect the cleanup path even when memory is available'
       'kern.maxproc': system,
       'kern.maxprocperuid': user,
       'ulimit -u': soft,
-      'uid=': '  501\n'.repeat(own) + '  0\n'.repeat(other)
+      'ruid=': '  501\n'.repeat(own) + '  0\n'.repeat(other)
     }
     return checkProcessCapacity(family, (...args) => readings[args.at(-1)], 501)
   }
@@ -220,7 +220,7 @@ test('lab process limits protect the cleanup path even when memory is available'
     () =>
       checkProcessCapacity(
         'android',
-        (...args) => (args.at(-1) === 'uid=' ? '501\n?' : '1333'),
+        (...args) => (args.at(-1) === 'ruid=' ? '501\n?' : '1333'),
         501
       ),
     /Cannot read process counts/
