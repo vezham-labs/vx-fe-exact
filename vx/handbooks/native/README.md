@@ -14,8 +14,11 @@ iPhone and iPad simulators and the stock Android emulator. The
 [simulator lab](./live-simulators.md) also verified live Contract and shared
 TypeScript edits on all three mobile targets. Use those targets for launch.
 Collect physical device feedback after launch. The [connected simulator checks](./connected-mobile.md) passed
-on iPhone, iPad, Duo and Android against a disposable Go workspace. Shared
-production services and release verification are separate milestones.
+on iPhone, iPad, Duo and Android against a disposable Go workspace on
+17 December. The newer [workspace checks](./connected-mobile.md#rehearse-the-todos-scenario-on-macos)
+and [rollback tests](./connected-todos.md#recover-a-signed-in-workspace) passed
+locally with test identities. Updated mobile results, production sign-in
+and release verification are pending.
 
 | Guide                                                                       | What to look up                                               |
 | --------------------------------------------------------------------------- | ------------------------------------------------------------- |

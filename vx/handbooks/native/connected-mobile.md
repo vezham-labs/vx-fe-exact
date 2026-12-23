@@ -11,6 +11,29 @@ The simulator IDs are `app.vezham.todos.lab` and `app.vezham.reminders.lab`.
 A lab install can replace the corresponding lab client. It leaves the ordinary
 apps and Native Go in place. Keep production data out of these clients.
 
+## Rehearse the Todos scenario on macOS
+
+Before dispatch, set `TODO_API_BIN`, `TODO_RESTORE_MAC` and `TODO_MAC_BAKER`
+as in the [workspace setup](./connected-todos.md#exercise-disposable-identities-on-web-and-macos).
+Use a trusted signed development host with the existing loopback and SQLite
+grants. Stop other previews on the same port, then run
+
+```sh
+pnpm nx run todos-native:test-rehearsal-mac --skipNxCache
+```
+
+On 23 December 2026 the same eight Todos scenario groups used by the
+simulator runner passed across four launches on macOS. The rehearsal
+also checked three SQLite snapshots for the expected scopes, empty queues
+and absence of stored tickets. It used Go revision `436aef2` with local
+test identities. Mobile execution of this version remains pending.
+
+The runner advances Exact's test seed on each launch so new edits get
+distinct IDs. A queued write keeps its stored operation ID across restarts.
+One dropped reply should cause exactly one repeated ID. Reusing the
+default seed across launches caused a new edit to collide with an existing
+operation and Go to return HTTP 422.
+
 ## Dispatch from the developer Mac
 
 Review and publish the frontend inputs on `timeline`. Use a clean checkout at
@@ -86,19 +109,28 @@ after shutdown. It records the run, artifact and installed hashes, OS, app
 launches, scenario checks and any fold measurements. Reports are exclusive
 to one run directory. Resume a failed family with its own command.
 
-The runner starts a disposable Go workspace per product with temporary
-Alice and Bob identities. The apps can reach only a loopback relay on port 48786. Android uses a scoped ADB reverse mapping. The relay supplies Alice's
-identity for approved routes, simulates network outages and drops selected
-acknowledgements after commit. Bob accesses the Go service independently.
-Todos maps the demo client routes to the versioned workspace API in this
-relay. Reminders uses scoped list routes. Neither app contains test credentials.
-The runner removes its temporary service data on exit.
+The runner starts a disposable Go service for each product. The apps
+reach a loopback relay on port 48786. Android uses a scoped ADB reverse
+mapping. The relay simulates network outages and drops acknowledgements
+after a commit.
+
+- Todos uses a temporary login for Alice in North or South and Bob in North.
+  The generated client sends the in-memory ticket to the v1 workspace API
+  through the relay. A separate Bob session checks the service directly.
+- Reminders retains its existing scoped list routes and relay-supplied test
+  identity. The signed-in Todos checks apply only to Todos.
+
+The runner removes temporary service data on exit. Use the standalone
+lab clients for these checks. Keep service grants and credentials out of
+Native Go.
 
 ## What a pass covers
 
 - **Todos** checks blank and oversized input, draft retention on rejection,
   offline add and restart, a write confirmed on retry, completion, reopening,
-  another member's edit, deletion and remaining counts.
+  another member's edit, deletion and remaining counts. It also checks offline
+  sign-out, refusal to reopen when offline, isolation of drafts and queues,
+  membership loss, unauthorized requests and expiry on the Contract clock.
 - **Reminders** checks owner sharing, role changes, navigation, offline notes,
   a stale update and explicit discard, one leap-day successor after retry,
   viewer controls and removal of revoked content across restart.
@@ -109,6 +141,34 @@ The runner removes its temporary service data on exit.
 This exercise uses test identities and manual sync. It does not establish real
 sign-in, background delivery, platform link association, hardware performance
 or release readiness.
+
+## Check the four reports
+
+Copy the four `<family>-passed.json` files from the mini into a fresh private
+directory on the developer Mac. Compare their SHA-256 digests with the
+values printed on the mini. Keep the original, locally collected plan as
+the reference. Use the same checkout that generated it.
+
+```sh
+export VX_CONNECTED_RUN="$RUN" VX_CONNECTED_COMMIT="$COMMIT"
+export VX_CONNECTED_PLAN="$stage/kit/plan.json"
+export VX_CONNECTED_REPORTS="${reports:?Set an absolute path to the returned reports}"
+pnpm nx run native-go:test-connected-reports --skipNxCache
+```
+
+The target compares each report with the run, attempt, commit, Go service
+digest, local sources and artifact metadata. It checks the installed
+Android APK hashes, matching Apple executable hashes across simulators,
+launch counts, ordered scenarios, fold results and shutdown status.
+A complete run requires 52 scenario groups and 36 launches across the four
+targets. Only then does it write `verified.json` with the plan and report
+hashes. It refuses to replace an earlier summary. The reports and plan must
+come from the trusted transfer and collection steps above.
+
+On 23 December the verifier passed local fixture tests and rejected a copy
+of the 17 December reports. Those reports cover the older five-check Todos
+client. A pass on the updated client still requires a new Actions build and
+the four lab runs.
 
 ## Verification on 17 December 2026
 

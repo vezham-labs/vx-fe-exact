@@ -430,11 +430,48 @@ and paired Mac check from `9532d64`.
 | Mac and browser | The Mac reopened an unacknowledged edit, retried its original operation ID and produced one task in Bob's browser. HTTP 401, HTTP 403 and the simulated expiry deadline cleared the Mac workspace. |
 | Persistence     | Three SQLite snapshots and three IndexedDB snapshots passed scope and ticket checks. All 11 prior Mac rollback checks and six legacy browser checks passed.                                        |
 
-The paired test used the current payloads on one Mac host. The default
-`/connected` demo and the existing simulator relay still use the legacy test
-transport. Before v0.9 closes, repeat the matrix with the approved sign-in
-provider, a non-production tenant and real credential storage, including
-offline sign-out, token renewal and server-side revocation on mobile.
+The paired test used fresh payloads on one Mac host. The default
+`/connected` demo and the embedded Mac restore client still use the legacy
+test transport. [Connected simulator builds](./connected-mobile.md#rehearse-the-todos-scenario-on-macos)
+now select the versioned Todos workspace client. The mobile matrix needs a
+new Actions build and four reports. Before v0.9 closes, repeat with the
+approved sign-in provider, a non-production tenant and real credential
+storage, including offline sign-out, renewal and server-side revocation.
+
+### Recover a signed-in workspace
+
+Use two trusted web bundles that both support the loopback workspace picker.
+Follow the [browser build steps](#rehearse-a-web-rollback) with `9532d64` as
+previous and `cea932e` as candidate. Keep the service and Mac inputs from
+[the paired test](#exercise-disposable-identities-on-web-and-macos).
+Run the two tests in sequence.
+
+```sh
+export TODO_ROLLBACK_PUBLIC="$evidence/previous/todos"
+export TODO_CANDIDATE_PUBLIC="$evidence/candidate/todos"
+pnpm nx run todos-e2e:test-workspace-rollback --skipNxCache
+pnpm nx run todos-e2e:test-workspaces-mac --skipNxCache
+```
+
+Both tests passed on 23 December 2026 with the Go fixture at `436aef2`.
+
+- **Chromium** loaded the previous client, candidate, previous client and
+  candidate in one profile. It verified the controlling service worker and
+  route module on each switch. The normalized bundle hashes began with
+  `7235912bb05f` and `87c059033d23`. After offline reload, Alice's North
+  queue stayed hidden from Bob and from Alice in South. The previous
+  client retried the same operation after a dropped reply. Bob saw one
+  task. Returning to the candidate sent no extra writes.
+- **macOS** temporarily opened the same SQLite database with the original
+  embedded demo after a server commit and lost reply. The demo displayed
+  no private tasks. The three snapshot rows were unchanged byte for byte,
+  the schema stayed at version 1 and SQLite integrity checks passed.
+  Returning to the workspace module required a new login. The original
+  operation ID produced one task in Bob's browser.
+
+These are application rollback checks with disposable credentials.
+Replacing a signed host binary and restoring platform credentials still
+need separate verification.
 
 ### Measure offline catch-up
 

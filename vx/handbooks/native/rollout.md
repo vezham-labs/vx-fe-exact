@@ -280,11 +280,21 @@ against a local Go service. The [browser and macOS test](./connected-todos.md#ex
 also passed on 23 December with two accounts, two workspaces, three separate
 local snapshots per platform and a shared change after restart. Three
 [offline recovery runs](./connected-todos.md#measure-offline-catch-up)
-also passed with 101 queued changes across the two clients. Production
-sign-in and the mobile session checks remain open.
+also passed with 101 queued changes across the two clients. The new
+[simulator scenario](./connected-mobile.md#rehearse-the-todos-scenario-on-macos)
+passed on macOS. Production sign-in and the four mobile session checks
+remain open. Require [current build evidence](./connected-mobile.md#check-the-four-reports)
+before crediting the mobile results.
 
-Before v0.9 closes, generate clients from the Go API schema and use the
-real Vezham sign-in flow against a test tenant. Store tokens in the platform
+On 23 December 2026 revision `ec80f6f` passed 55 Native Go host tests, 22
+native tooling tests and 33 release tests. The uncached audit reported
+92.1 for Fallow maintainability, 81.5 for overall health (informational)
+and 100 for React Doctor. The three indirect references remained. The
+[report verifier](./connected-mobile.md#check-the-four-reports) rejected
+the December 17 kit because the connected sources had changed.
+
+Keep generating clients from the Go API schema. Before v0.9 closes, use
+the real Vezham sign-in flow against a test tenant. Store tokens in the platform
 credential store. Scope the data store, cursors and pending operations to
 the signed-in account and workspace. Stop the old sync worker before
 switching accounts. Test expired credentials, revoked membership, retries
@@ -444,8 +454,10 @@ verified the Todos SQLite migration at `71abffe` and the previous embedded
 client on one development host. Four application payloads matched across
 two clean output directories. [Notes recovery](./notes.md#rehearse-notes-recovery) also passed on 23 December
 with two local browser payloads and two modules on the same Mac host.
-Independent native builds, full binary and
-mobile rollback, signed-in recovery and performance budgets remain open.
+[Recovery with disposable accounts](./connected-todos.md#recover-a-signed-in-workspace)
+also passed in Chromium and on macOS. Independent native builds, signed
+binary and mobile rollback, credential recovery with the real provider
+and approval of performance budgets remain open.
 
 ## Optional hardware follow-up after launch
 
