@@ -13,6 +13,7 @@ import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { stageUsingLauncher } from '../../../apps-internals/native-go/tools/stock.mjs'
+import { copyLabRunner } from './lab-runner-files.mjs'
 import { standaloneProject, suiteName } from './stock-project.mjs'
 
 const root = fileURLToPath(new URL('../../../', import.meta.url))
@@ -209,13 +210,34 @@ const main = () => {
       attempt: process.env.GITHUB_RUN_ATTEMPT
     }
     verifyBuild(build, project, commit, digest)
+    if (name !== 'native-go') {
+      const suite = cli([
+        'contract',
+        'test',
+        join(dir, 'app.test.contract'),
+        '--app',
+        dir
+      ])
+      build.scenario = suiteName(name)
+      assert.equal(JSON.parse(suite).tests[0].name, build.scenario)
+      const file = join(out, 'suite.json')
+      writeFileSync(file, suite + '\n', { flag: 'wx' })
+      build.suiteSHA256 = sha(file)
+      copyLabRunner(out, ['portable-android', 'simulator'])
+    }
     writeFileSync(
       join(out, 'build.json'),
       JSON.stringify(build, null, 2) + '\n'
     )
     writeFileSync(
       process.env.GITHUB_STEP_SUMMARY,
-      digest + '  ' + name + '.apk\n',
+      digest +
+        '  ' +
+        name +
+        '.apk\n' +
+        (name === 'native-go'
+          ? ''
+          : '\n' + sha(join(out, 'build.json')) + '  build.json\n'),
       { flag: 'a' }
     )
     return

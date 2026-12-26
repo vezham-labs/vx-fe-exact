@@ -45,7 +45,7 @@ jobs:
       - id: sdk
         name: Check the selected launcher
         run: |
-          node --test vx/tools/native/android.test.mjs
+          node --test vx/tools/native/android.test.mjs vx/tools/native/portable-android.test.mjs
           node vx/tools/native/android.mjs pin >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:

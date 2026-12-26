@@ -14,7 +14,8 @@
     "ios": "./exact.mjs ios --run",
     "mac": "./exact.mjs mac --run",
     "test-android": "node ../../vx/tools/native/android.mjs test",
-    "test-android-tools": "node --test ../../vx/tools/native/android.test.mjs",
+    "test-android-lab": "node ../../vx/tools/native/portable-android.mjs todos-native",
+    "test-android-tools": "node --test ../../vx/tools/native/android.test.mjs ../../vx/tools/native/portable-android.test.mjs",
     "test-ios": "./exact.mjs test ios",
     "test-ios-artifact": "node ../../vx/tools/native/ios.mjs test",
     "test-ios-tools": "node --test ../../vx/tools/native/*.test.mjs",
@@ -49,6 +50,9 @@
         "cache": false
       },
       "test-rollback-mac": {
+        "cache": false
+      },
+      "test-android-lab": {
         "cache": false
       },
       "test-android": {

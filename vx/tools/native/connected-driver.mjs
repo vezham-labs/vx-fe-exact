@@ -10,7 +10,10 @@ import { setTimeout as delay } from 'node:timers/promises'
 
 import { selectAppleDevice } from '../../../apps-internals/native-go/tools/lab/apple.mjs'
 import { hinge } from '../../../apps-internals/native-go/tools/lab/duo.mjs'
-import { checkCapacity } from '../../../apps-internals/native-go/tools/lab/jobs.mjs'
+import {
+  checkCapacity,
+  checkProcessCapacity
+} from '../../../apps-internals/native-go/tools/lab/jobs.mjs'
 
 export const hash = path =>
   createHash('sha256').update(readFileSync(path)).digest('hex')
@@ -203,6 +206,7 @@ const android = async ({ port, signal, execute }) => {
   const mapping = 'tcp:' + port
   assert(cli('emulator', '-list-avds').split(/\r?\n/).includes(model))
   capacity(null)
+  checkProcessCapacity('android', cli, process.getuid())
   console.log('Starting read-only', model)
   const emulator = spawn(
     'emulator',
@@ -248,8 +252,11 @@ const android = async ({ port, signal, execute }) => {
     assert(api >= 31)
     const runtime =
       'Android ' + sh('getprop', 'ro.build.version.release') + ' API ' + api
-    adb('reverse', '--no-rebind', mapping, mapping)
-    reverse = true
+    if (port !== undefined) {
+      assert(Number.isInteger(port) && port >= 1024 && port <= 65535)
+      adb('reverse', '--no-rebind', mapping, mapping)
+      reverse = true
+    }
     await execute({
       model,
       runtime,

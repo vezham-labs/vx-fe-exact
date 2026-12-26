@@ -16,6 +16,7 @@ import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 import { exact, inputs, port } from './connected-mobile.mjs'
+import { copyLabRunner, lab } from './lab-runner-files.mjs'
 
 const repo = 'vezham-labs/vx-fe-exact'
 const api = route =>
@@ -25,27 +26,14 @@ const api = route =>
   })
 const json = route => JSON.parse(api(route))
 const hash = b => createHash('sha256').update(b).digest('hex')
-const lab = 'apps-internals/native-go/tools/lab'
-const root = resolve(import.meta.dirname, '../../..')
-
-export const copyConnectedRunner = dir => {
-  for (const folder of ['vx/tools/native', lab])
-    mkdirSync(join(dir, folder), { recursive: true })
-  for (const name of [
+export const copyConnectedRunner = dir =>
+  copyLabRunner(dir, [
     'connected-check',
     'connected-lab',
     'connected-scenarios',
-    'connected-driver',
     'connected-workspaces',
     'workspace-fixture'
   ])
-    copyFileSync(
-      join(import.meta.dirname, name + '.mjs'),
-      join(dir, 'vx/tools/native', name + '.mjs')
-    )
-  for (const name of ['apple', 'jobs', 'link', 'ticket', 'probe', 'duo'])
-    copyFileSync(join(root, lab, name + '.mjs'), join(dir, lab, name + '.mjs'))
-}
 
 export const checkRun = (info, run, commit) => {
   assert.match(run, /^[1-9]\d*$/)

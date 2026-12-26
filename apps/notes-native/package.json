@@ -11,7 +11,8 @@
     "mac": "./exact.mjs mac --run",
     "measure-mac": "node tools/measure.mjs",
     "test-android": "node ../../vx/tools/native/android.mjs test notes-native",
-    "test-android-tools": "node --test ../../vx/tools/native/android.test.mjs",
+    "test-android-lab": "node ../../vx/tools/native/portable-android.mjs notes-native",
+    "test-android-tools": "node --test ../../vx/tools/native/android.test.mjs ../../vx/tools/native/portable-android.test.mjs",
     "test-ios-artifact": "node ../../vx/tools/native/ios.mjs test",
     "test-ios-tools": "node --test ../../vx/tools/native/*.test.mjs",
     "test-live-mac": "node ../../apps-internals/native-go/tools/verify-reminders-live.mjs notes",
@@ -79,6 +80,9 @@
         "cache": false
       },
       "test-ios-artifact": {
+        "cache": false
+      },
+      "test-android-lab": {
         "cache": false
       },
       "test-android": {
