@@ -15,6 +15,7 @@
     "test-ios-artifact": "node ../../vx/tools/native/ios.mjs test",
     "test-ios-tools": "node --test ../../vx/tools/native/*.test.mjs",
     "test-live-mac": "node ../../apps-internals/native-go/tools/verify-reminders-live.mjs notes",
+    "test-live-reports": "node ../../apps-internals/native-go/tools/lab/notes-reports.mjs",
     "test-mac": "./exact.mjs test macos",
     "test-portable-mac": "node ../../vx/tools/native/portable-mac.mjs",
     "test-rollback-mac": "node tools/rollback.mjs"
@@ -36,6 +37,9 @@
         "continuous": true
       },
       "measure-mac": {
+        "cache": false
+      },
+      "test-live-reports": {
         "cache": false
       },
       "test-rollback-mac": {
