@@ -223,7 +223,7 @@ folder filters, pinning, trash and restore. After the process restarts,
 two saved notes must remain, with the edited body and one pinned note.
 
 When the reviewed source is on `timeline`, request the
-[iOS simulator kit](./ios-builds.md) and [Android APK](./android.md)
+[iOS simulator kit](./ios-builds.md) and [Android lab kit](./android.md#run-standalone-apps-on-the-mini)
 from GitHub Actions. Use the dedicated iPhone, iPad, Duo and Android
 targets on `vezham-lab-mini`. Save one standalone report per target with
 the exact commit, build run and artifact digest. All four are pending.

@@ -296,6 +296,15 @@ uncached audit at `5b68a72` reported 92.1 for Fallow maintainability,
 81.6 for overall health (informational) and 100 from React Doctor.
 The [same three indirect references](../audits.md#review-native-findings) remained.
 
+The [standalone Android runner](./android.md#run-standalone-apps-on-the-mini)
+at `bd14711` passed both suites in a Mac rehearsal, including two
+different Notes process IDs. All 32 native tooling tests passed. The
+eight Android checks also passed in a clean source export without an
+installed frontend workspace. The uncached local audit reported 92.0
+for maintainability, 81.7 for overall health (informational) and 100
+from React Doctor. Keep the Android result open until the
+mini verifies the corresponding APK and reports emulator shutdown.
+
 ### 9. Verify signed-in workspaces
 
 The [Todo isolation tests](./connected-todos.md#workspace-isolation-proof)

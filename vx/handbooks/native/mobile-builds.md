@@ -9,7 +9,7 @@ The worker sends live preview payloads over mutual TLS.
 
 For [standalone Notes](./notes.md#verify-standalone-mobile-storage) and
 Todos, use the [iOS simulator kit](./ios-builds.md) and
-[Android APK](./android.md) from GitHub Actions. Verify the current suite
+[Android lab kit](./android.md#run-standalone-apps-on-the-mini) from GitHub Actions. Verify the current suite
 on each target and keep its result separate from Native Go previews.
 
 For products that need offline storage and sync, use the
