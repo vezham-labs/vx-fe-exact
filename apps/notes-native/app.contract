@@ -141,19 +141,20 @@ component Notes
                             button press=update(n, "trash") disabled=locked destructive=true testId=`trash-${n.id}` min-height=44
                               text "Move to Trash"
             if editing
-              column flex=1 min-width=0 gap=12 padding=16 overflow-y="auto" testId="detail"
+              column flex=1 min-width=0 min-height=0 gap=12 padding=16 testId="detail"
                 row gap=8 align-items="center"
                   button press=cancel testId="cancel" disabled=pending(saved)
                     text "Cancel"
                   text (selected == 0 ? "New note" : "Edit note") role="heading" aria-level=2 flex=1
                   PrimaryAction(identifier="save", label="Save", disabled=(pending(saved) or title.trim() == ""), perform=save)
-                input value=title input=rename aria-label="Title" placeholder="Title" testId="title"
-                input value=folder input=move aria-label="Folder" placeholder="Folder" testId="folder"
-                button press=showPreview testId="preview" min-height=44
-                  text (preview ? "Write" : "Preview")
-                if preview
-                  text body markup="markdown" testId="formatted"
-                else
-                  textarea value=body input=write rows=10 aria-label="Note" placeholder="Start writing…" testId="body"
+                column flex=1 min-height=0 gap=12 overflow-y="auto" testId="editor-fields"
+                  input value=title input=rename aria-label="Title" placeholder="Title" testId="title"
+                  input value=folder input=move aria-label="Folder" placeholder="Folder" testId="folder"
+                  button press=showPreview testId="preview" min-height=44
+                    text (preview ? "Write" : "Preview")
+                  if preview
+                    text body markup="markdown" testId="formatted"
+                  else
+                    textarea value=body input=write rows=10 aria-label="Note" placeholder="Start writing…" testId="body"
           if status != ""
             text status role="status" testId="status" padding="8px 16px"
