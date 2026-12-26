@@ -183,8 +183,8 @@ Keep the existing in-memory smoke tests. Implement the
 1. **Service team** — Specify the Go API in OpenAPI, generate TypeScript
    bindings and prove retries, pagination and workspace isolation with test data.
 2. **Product team** — Move queue and merge rules to `@vx/todos`.
-   Fix the [stale editor case](./connected-todos.md#regression-to-fix-before-reuse)
-   before wiring the web and native storage adapters.
+   Check [stale drafts](./connected-todos.md#stale-drafts-in-the-original-web-and-swift-references)
+   and [rejected writes](./connected-todos.md#review-a-rejected-change) on both clients.
 3. **Platform team** — Run the production PWA and a dedicated native build
    against the same test workspace. Keep Native Go previews on synthetic
    data. Verify offline restart, lost acknowledgements and cross-client edits.
@@ -326,6 +326,21 @@ and 100 for React Doctor. The three indirect references remained. The
 [report verifier](./connected-mobile.md#check-the-four-reports) rejected
 the December 17 kit because the connected sources had changed.
 
+On 26 December 2026 revision `6d4b368` passed 35 shared Todos tests,
+both Go integration suites, seven browser scenarios, the signed-in web
+and Mac checks, and all 11 Mac rollback checks. The [conflict review](./connected-todos.md#review-a-rejected-change)
+now covers offline deletions. All nine Todos scenarios passed across five
+launches on macOS. All 32 native tooling tests passed. The four current
+mobile reports must cover [56 scenario groups across 40 launches](./connected-mobile.md#check-the-four-reports)
+for Todos and Reminders together. The installed Native Go previews do
+not exercise those standalone storage and networking permissions.
+
+The [signed-in rollback](./connected-todos.md#recover-a-signed-in-workspace)
+passed with a queued edit on web and Mac. The uncached audit reported
+92.1 for maintainability, 85 for overall health (informational) and 100
+from React Doctor. The [three indirect references](../audits.md#review-native-findings)
+remained.
+
 Keep generating clients from the Go API schema. Before v0.9 closes, use
 the real Vezham sign-in flow against a test tenant. Store tokens in the platform
 credential store. Scope the data store, cursors and pending operations to
@@ -427,6 +442,12 @@ After the fix, 14 Notes and 20 Todos browser cases passed. Both previews
 matched the independent production-mode builds after normalizing route
 times. The digests began with `8ef3d0313139` for Notes (46 files) and
 `87c059033d23` for Todos (50 files). All 33 release tests passed.
+
+On 26 December 2026 the Todos production build at `6d4b368` and a
+fresh source export of that revision produced the same normalized digest
+(`94bd0cae95a9`, 50 files). Both builds used the same Mac and installed
+dependencies. The 11 web payload and pilot comparison tests passed.
+Independent GitHub runners are still required for release evidence.
 
 For a local repeatability check, start at the frontend root with pinned
 tools and dependencies. Keep both copies outside the project tree.

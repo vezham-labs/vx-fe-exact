@@ -26,7 +26,15 @@ On 23 December 2026 the same eight Todos scenario groups used by the
 simulator runner passed across four launches on macOS. The rehearsal
 also checked three SQLite snapshots for the expected scopes, empty queues
 and absence of stored tickets. It used Go revision `436aef2` with local
-test identities. Mobile execution of this version remains pending.
+test identities.
+
+On 26 December 2026 revision `6d4b368` passed nine Todos scenario groups
+across five launches on the Mac with the same Go revision. Alice deleted
+a task offline while Bob renamed it. On reconnect Alice could review
+both versions even though the task had disappeared from her list. The
+review survived restart and stayed private when switching accounts and
+workspaces. Discarding the deletion kept Bob's revision and sent no write.
+A fresh simulator build and four lab runs are still required.
 
 The runner advances Exact's test seed on each launch so new edits get
 distinct IDs. A queued write keeps its stored operation ID across restarts.
@@ -128,7 +136,8 @@ Native Go.
 
 - **Todos** checks blank and oversized input, draft retention on rejection,
   offline add and restart, a write confirmed on retry, completion, reopening,
-  another member's edit, deletion and remaining counts. It also checks offline
+  another member's edit, conflict review after a rejected deletion, explicit
+  discard and remaining counts. It also checks offline
   sign-out, refusal to reopen when offline, isolation of drafts and queues,
   membership loss, unauthorized requests and expiry on the Contract clock.
 - **Reminders** checks owner sharing, role changes, navigation, offline notes,
@@ -160,7 +169,7 @@ The target compares each report with the run, attempt, commit, Go service
 digest, local sources and artifact metadata. It checks the installed
 Android APK hashes, matching Apple executable hashes across simulators,
 launch counts, ordered scenarios, fold results and shutdown status.
-A complete run requires 52 scenario groups and 36 launches across the four
+A complete run requires 56 scenario groups and 40 launches across the four
 targets. Only then does it write `verified.json` with the plan and report
 hashes. It refuses to replace an earlier summary. The reports and plan must
 come from the trusted transfer and collection steps above.

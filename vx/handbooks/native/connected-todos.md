@@ -76,7 +76,7 @@ Keep both modes on disposable test data.
    cannot restore removed tasks. Bound retries for transport failures and
    surface permanent validation failures without blocking the whole queue.
 
-### Regression to fix before reuse
+### Stale drafts in the original web and Swift references
 
 Open a title at revision 1. While the editor stays open, receive revision 2
 from another client. Saving the old draft must preserve both versions for
@@ -90,6 +90,21 @@ retain the draft and surface the conflict before enqueueing. An acknowledgement
 of the same pending edit alone should preserve the draft. Repeat with a
 remote deletion and with a second local tab. Send a still-valid base version
 to the server to cover changes that have yet to arrive locally.
+
+### Review a rejected change
+
+When the server rejects a write, that task stops uploading. Other tasks
+can still sync. React and Contract both read the last queued change and
+the latest shared version from the active account and workspace. A local
+deletion hides the normal row, so its review appears separately and the
+empty message stays hidden. The review survives a restart.
+
+Choose **Discard local changes** to remove only the queued edits for that
+task. The client checks the first rejected operation ID and shared revision
+again inside the store update. If either changed, the old decision has no
+effect. Review the current versions before trying again. A successful
+discard keeps the shared task or its deletion marker and sends no replacement
+write. To apply a different change, start a new edit on the current task.
 
 ## Repeat the TypeScript and Go check
 
@@ -159,6 +174,13 @@ and retry, a remote completion during editing, deletion after restart,
 conflict review after reload, and a second tab at 360 pixels. The two
 browser contexts had separate storage. They used a single unauthenticated
 workspace.
+
+On 26 December 2026 revision `6d4b368` passed seven Chromium scenarios.
+The added case deleted a completed task offline while the second browser
+renamed it. After reload, the first browser showed both versions and kept
+the shared title and completed status on discard. The server cursor did
+not advance. [The Mac rehearsal](./connected-mobile.md#rehearse-the-todos-scenario-on-macos)
+also checked isolation during account and workspace switches.
 
 ## Rehearse a web rollback
 
@@ -468,6 +490,15 @@ Both tests passed on 23 December 2026 with the Go fixture at `436aef2`.
   the schema stayed at version 1 and SQLite integrity checks passed.
   Returning to the workspace module required a new login. The original
   operation ID produced one task in Bob's browser.
+
+On 26 December 2026 the same signed-in checks passed using `8bd8bb1`
+for the previous web client and `6d4b368` for the candidate. Chromium
+loaded the expected route and service worker on each of the four visits.
+The pending edit remained private, the retry reused its operation ID and
+the last upgrade sent no new write. Both builds used the same installed
+dependencies. Their normalized web digests started with `87c059033d23`
+and `94bd0cae95a9` respectively. The Mac rehearsal used the existing
+signed development host and the candidate's local workspace module.
 
 These are application rollback checks with disposable credentials.
 Replacing a signed host binary and restoring platform credentials still
