@@ -7,6 +7,7 @@ import {
   type TodoSnapshot,
   applyChanges,
   discardRejected,
+  discardReviewed,
   emptySnapshot,
   newDraft,
   openDraft,
@@ -16,6 +17,7 @@ import {
   saveDraft,
   settleWrite,
   syncTodos,
+  todoReviews,
   visibleTodos
 } from '../src/connected'
 
@@ -213,6 +215,42 @@ describe('connected Todo sync', () => {
     expect(() =>
       applyChanges(next, scope, 0, { items: [row], cursor: 1, more: false })
     ).toThrow(/mismatch/)
+  })
+  it('keeps a rejected deletion reviewable after restart and refuses stale decisions', () => {
+    const original = feed(empty, row)
+    const changed = queued(original, {
+      ...open(original),
+      title: 'Edited offline'
+    })
+    const deleted = queued(changed, { ...open(changed), deleted: true }, 11)
+    const remote = { ...row, version: 2, title: 'New shared title' }
+    const pending = first(deleted)
+    const blocked = restart(
+      settleWrite(deleted, pending, { status: 409, current: remote })
+    )
+    expect(visibleTodos(blocked, scope).items).toEqual([])
+    const [review] = todoReviews(blocked, scope)
+    expect(review).toEqual({
+      id,
+      operation: uuid(10),
+      version: 2,
+      local: 'Delete Edited offline (active)',
+      shared: 'New shared title (active)'
+    })
+    const foreign = { ...scope, accountId: 'someone-else' }
+    expect(() => todoReviews(blocked, foreign)).toThrow(/mismatch/)
+    expect(() =>
+      discardReviewed(blocked, foreign, id, review.operation, 2)
+    ).toThrow(/mismatch/)
+    expect(discardReviewed(blocked, scope, id, uuid(11), 2)).toBe(blocked)
+    const newer = feed(blocked, { ...remote, version: 3, deleted: true })
+    expect(discardReviewed(newer, scope, id, review.operation, 2)).toBe(newer)
+    expect(todoReviews(newer, scope)[0].shared).toBe('No current task')
+    const kept = discardReviewed(blocked, scope, id, review.operation, 2)
+    expect(visibleTodos(kept, scope).items).toEqual([remote])
+    expect(kept.queue).toEqual([])
+    expect(todoReviews(kept, scope)).toEqual([])
+    expect(discardReviewed(kept, scope, id, review.operation, 2)).toBe(kept)
   })
   it('commits 100 + 1 changes in order and rejects invalid or stale pages without partial merges', () => {
     const items = Array.from({ length: 100 }, (_, i) => ({

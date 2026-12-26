@@ -288,6 +288,49 @@ export const discardRejected = (
   }
 }
 
+// vx-bot/NOTE: A pending deletion is hidden from the normal list. Keep its entire rejected chain reviewable.
+export const todoReviews = (state: TodoSnapshot, scope: TodoScope) => {
+  checkScope(state, scope)
+  const chains = new Map<string, { operation: string; last: TodoMutation }>()
+  for (const op of state.queue) {
+    const id = op.resource_id
+    if (!state.blocked[id]) continue
+    const chain = chains.get(id)
+    if (chain) chain.last = op
+    else chains.set(id, { operation: op.operation_id, last: op })
+  }
+  const label = (row: TodoRow) =>
+    row.title + (row.done ? ' (completed)' : ' (active)')
+  return Array.from(chains, ([id, { operation, last }]) => {
+    const remote = state.rows[id]?.row
+    return {
+      id,
+      operation,
+      version: remote?.version ?? 0,
+      local: (last.deleted ? 'Delete ' : '') + label(last),
+      shared: remote && !remote.deleted ? label(remote) : 'No current task'
+    }
+  })
+}
+
+export const discardReviewed = (
+  state: TodoSnapshot,
+  scope: TodoScope,
+  id: string,
+  operation: string,
+  version: number
+) => {
+  checkScope(state, scope)
+  const body = state.queue.find(op => op.resource_id === id)
+  if (
+    !body ||
+    body.operation_id !== operation ||
+    (state.rows[id]?.row.version ?? 0) !== version
+  )
+    return state
+  return discardRejected(state, { scope, body })
+}
+
 export const applyChanges = (
   state: TodoSnapshot,
   scope: TodoScope,

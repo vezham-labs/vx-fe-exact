@@ -8,6 +8,7 @@ const empty = async (session, state) => {
   assert.equal(state.pending, 0)
   assert.equal(state.cursor, 0)
   assert.deepEqual(state.items, [])
+  assert.deepEqual(state.reviews, [])
   const nodes = await session.tree()
   assert(nodes.some(node => node.props.testId === 'choose'))
   assert(!nodes.some(node => node.props.testId === 'new-todo'))
@@ -27,6 +28,55 @@ const signIn = async (session, key, label) => {
 export const enterNorth = async (session, state) => {
   await empty(session, state)
   return signIn(session, 'alice-north', 'Alice · North')
+}
+
+export const checkTodoReview = async ({
+  lab,
+  id,
+  tap,
+  restart,
+  props,
+  has,
+  feed
+}) => {
+  lab.online(false)
+  const removed = await tap('remove-' + id)
+  assert.equal(removed.items.length, 0)
+  assert.equal(removed.pending, 1)
+  assert.equal((await tap('sync')).pending, 1)
+  lab.online(true)
+  const conflict = await tap('sync')
+  assert.equal(conflict.conflicts, 1, conflict.message)
+  assert.equal(conflict.pending, 1)
+  assert.deepEqual(conflict.items, [])
+  assert.equal(conflict.reviews.length, 1)
+  const [review] = conflict.reviews
+  assert.equal(review.id, id)
+  assert.equal(review.local, 'Delete Bring tea (active)')
+  assert.equal(review.shared, 'Bring coffee (active)')
+  assert.equal(review.version, 4)
+  assert(!(await has('empty')))
+  assert((await props('local-' + id)).text.includes(review.local))
+  assert((await props('shared-' + id)).text.includes(review.shared))
+  const reopened = await restart()
+  assert.deepEqual(reopened.reviews, conflict.reviews)
+  for (const key of ['bob-north', 'alice-south']) {
+    assert.deepEqual((await tap('sign-out')).reviews, [])
+    const other = await tap(key)
+    assert.equal(other.choose, false, other.message)
+    assert.deepEqual(other.reviews, [])
+    assert(!(await has('discard-' + id)))
+  }
+  await tap('sign-out')
+  assert.deepEqual((await tap('alice-north')).reviews, conflict.reviews)
+  const count = lab.operations.length
+  const kept = await tap('discard-' + id)
+  assert.equal(kept.pending, 0)
+  assert.equal(kept.conflicts, 0)
+  assert.equal(kept.items[0].title, 'Bring coffee')
+  assert(!(await has('discard-' + id)))
+  assert.equal(lab.operations.length, count)
+  assert.equal((await feed()).cursor, 4)
 }
 
 export const checkWorkspaceChanges = async (session, lab, record) => {
@@ -75,10 +125,10 @@ export const checkWorkspaceChanges = async (session, lab, record) => {
   const sent = await sync()
   assert.equal(sent.pending, 0)
   assert.equal(sent.cursor, 6)
-  assert.equal(lab.operations.length, 7)
+  assert.equal(lab.operations.length, 8)
   assert.equal(
     new Set(lab.operations).size,
-    6,
+    7,
     'Only the lost response can repeat an operation ID'
   )
   await leave()

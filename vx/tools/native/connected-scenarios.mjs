@@ -3,6 +3,8 @@ export const scenarios = {
     input: 'PASS blank disabled and rejected draft retained',
     offline: 'PASS offline add, trimming, count and restart',
     replay: 'PASS commit before lost reply and idempotent retry after restart',
+    conflict:
+      'PASS rejected offline deletion survived restart, stayed private and preserved the shared edit',
     shared: 'PASS complete, reopen and pull another member’s edit',
     deletion: 'PASS deletion, shared tombstone and empty state after restart',
     switches:

@@ -137,7 +137,7 @@ const execute = async ({ model, runtime, install, fold }) => {
     })
     app.verify()
     assert.deepEqual(result.checks, Object.values(scenarios[product]))
-    assert.equal(result.launches.length, product === 'todos' ? 4 : 5)
+    assert.equal(result.launches.length, 5)
     assert.equal(new Set(result.launches).size, result.launches.length)
     if (family === 'duo') assert.equal(result.poses.length, 4)
     report.products.push(result)

@@ -6,6 +6,13 @@ shape Task
   operation: string
   blocked: bool
 
+shape Review
+  id: string
+  operation: string
+  version: number
+  local: string
+  shared: string
+
 shape Snapshot
   choose: bool
   identity: string
@@ -14,6 +21,7 @@ shape Snapshot
   remaining: number
   pending: number
   conflicts: number
+  reviews: Review[]
   cursor: number
   message: string
 
@@ -42,6 +50,9 @@ component ConnectedTodos
     draft = ""
     if not pending(account)
       send account = chooseProfile(index)
+  action discard(id: string, operation: string, version: number)
+    if not pending(changed)
+      send changed = discardTask(id, operation, version)
   action sync
     send changed = syncTasks()
   action edit(value: string)
@@ -86,8 +97,15 @@ component ConnectedTodos
               text "Add"
           text data.message aria-live="polite" testId="message"
           if data.conflicts > 0
-            text "Conflicting changes need review." testId="conflicts"
-          if data.items.length == 0
+            column gap=8 max-height=220 overflow-y="auto" testId="conflicts"
+              text "Review local changes" role="heading" aria-level=2
+              for review in data.reviews key=review.id
+                column gap=6
+                  text `Your change — ${review.local}` testId=`local-${review.id}`
+                  text `Shared — ${review.shared}` testId=`shared-${review.id}`
+                  button press=discard(review.id, review.operation, review.version) disabled=pending(changed) destructive=true testId=`discard-${review.id}` min-height=44
+                    text "Discard local changes"
+          if data.items.length == 0 and data.conflicts == 0
             text "Your list is clear." testId="empty"
           list flex=1 min-height=0
             for item in data.items key=item.id

@@ -272,6 +272,33 @@ const verifyConnectedClients = async () => {
       feed,
       expect
     })
+
+  await sibling.close()
+  await refresh(two)
+  const before = (await feed()).cursor
+  await first.setOffline(true)
+  await button(one, 'Delete Shared revision').click()
+  await expect(checked(one, 'Shared revision')).toHaveCount(0)
+  await button(two, 'Edit Shared revision').click()
+  await two
+    .getByRole('textbox', { name: 'Edit title' })
+    .fill('Revised elsewhere')
+  await button(two, 'Save').click()
+  await expect.poll(async () => (await feed()).cursor).toBe(before + 1)
+  await first.setOffline(false)
+  await expect(review).toContainText('Delete Shared revision (completed)')
+  await expect(review).toContainText('Revised elsewhere (completed)')
+  await one.reload({ waitUntil: 'domcontentloaded' })
+  await expect(review).toContainText('Delete Shared revision (completed)')
+  await expect(one.getByText(/Your list is clear/)).toHaveCount(0)
+  await button(one, 'Discard local changes').click()
+  await expect(checked(one, 'Revised elsewhere')).toBeChecked()
+  await expect(review).toHaveCount(0)
+  await synced(one)
+  assert.equal((await feed()).cursor, before + 1)
+  console.log(
+    'PASS offline deletion stayed reviewable after reload and kept the newer shared task'
+  )
 }
 try {
   const temp = createServer()

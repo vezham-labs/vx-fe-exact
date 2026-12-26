@@ -106,7 +106,7 @@ export const verifyMatrix = (plan, reports, { run, commit }) => {
         Object.values(scenarios[product]),
         family + ' ' + product + ' checks'
       )
-      assert.equal(pids.length, product === 'todos' ? 4 : 5)
+      assert.equal(pids.length, 5)
       assert(pids.every(n => Number.isSafeInteger(n) && n > 0))
       assert.equal(new Set(pids).size, pids.length)
       size(viewport)

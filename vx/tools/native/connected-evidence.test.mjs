@@ -53,7 +53,9 @@ const sample = () => {
             ? (build.product === 'todos' ? 'c' : 'd').repeat(64)
             : build.sha256,
         launches:
-          build.product === 'todos' ? [11, 12, 13, 14] : [21, 22, 23, 24, 25],
+          build.product === 'todos'
+            ? [11, 12, 13, 14, 15]
+            : [21, 22, 23, 24, 25],
         checks: Object.values(scenarios[build.product]),
         viewport: { width: 380, height: 700 },
         ...(family === 'duo'
@@ -87,8 +89,8 @@ test('requires the complete current set of checks, builds and device reports', (
   const { plan, reports } = sample()
   assert.deepEqual(verifyMatrix(plan, reports, ref), {
     ...common,
-    checks: 52,
-    launches: 36
+    checks: 56,
+    launches: 40
   })
   for (const mutate of [
     p => p.builds.pop(),
@@ -110,6 +112,8 @@ test('requires the complete current set of checks, builds and device reports', (
     r => (r.android.products[0].installed = 'a'.repeat(64)),
     r => (r.iphone.products[1].installed = 'f'.repeat(64)),
     r => r.ipad.products[0].launches.fill(1),
+    r => r.iphone.products[0].launches.pop(),
+    r => r.android.products[0].checks.splice(3, 1),
     r => (r.android.shutdown = false),
     r => r.ipad.products.reverse()
   ]) {
@@ -135,7 +139,7 @@ test('writes an exclusive summary only for a complete set of reports', t => {
     writeFileSync(join(dir, family + '-passed.json'), JSON.stringify(value))
   verifyReports(options)
   const summary = JSON.parse(readFileSync(join(dir, 'verified.json')))
-  assert.equal(summary.checks, 52)
+  assert.equal(summary.checks, 56)
   assert.match(summary.plan, /^[a-f0-9]{64}$/)
   assert.deepEqual(Object.keys(summary.reports), Object.keys(targets))
   assert.throws(() => verifyReports(options), /EEXIST/)

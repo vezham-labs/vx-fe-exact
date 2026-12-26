@@ -9,7 +9,11 @@ import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 
 import { scenarios } from './connected-scenarios.mjs'
-import { checkWorkspaceChanges, enterNorth } from './connected-workspaces.mjs'
+import {
+  checkTodoReview,
+  checkWorkspaceChanges,
+  enterNorth
+} from './connected-workspaces.mjs'
 import { workspaceFixture } from './workspace-fixture.mjs'
 
 export const verifyConnected = async ({
@@ -276,6 +280,10 @@ export const verifyConnected = async ({
         version: opened.version + 1,
         title: 'Bring coffee'
       })
+      if (lab) {
+        await checkTodoReview({ lab, id, tap, restart, props, has, feed })
+        record(scenarios.todos.conflict)
+      }
       const other = await sync()
       assert.equal(other.items[0].title, 'Bring coffee')
       assert.equal(other.cursor, 4)

@@ -2,7 +2,7 @@ import {
   TodoAccessError,
   type TodoDraft,
   type TodoSnapshot,
-  discardRejected,
+  discardReviewed,
   saveDraft,
   syncTodos
 } from '@vx/todos/connected'
@@ -129,15 +129,17 @@ export const connect = async (
       void sync()
       return result as 'invalid' | 'stale' | 'queued'
     },
-    discard: async (id: string, operationId: string) => {
+    discard: async (id: string, operation: string, version: number) => {
+      let discarded = false
       await store.update(latest => {
         identity?.assertActive()
-        const head = latest.queue.find(op => op.resource_id === id)
-        if (!head || head.operation_id !== operationId) return latest
-        return discardRejected(latest, { scope, body: head })
+        const next = discardReviewed(latest, scope, id, operation, version)
+        discarded = next !== latest
+        return next
       })
       await refresh()
       void sync()
+      return discarded
     },
     close
   }

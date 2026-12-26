@@ -123,9 +123,16 @@ export const TaskList = ({
       {message && <p role="alert">{message}</p>}
       <ConflictReview
         snapshot={snapshot}
-        onDiscard={(id, operation) =>
+        onDiscard={(id, operation, version) =>
           void session
-            ?.discard(id, operation)
+            ?.discard(id, operation, version)
+            .then(discarded =>
+              setMessage(
+                discarded
+                  ? ''
+                  : 'This task changed again. Review the latest version.'
+              )
+            )
             .catch(() => setMessage('Could not discard changes.'))
         }
       />

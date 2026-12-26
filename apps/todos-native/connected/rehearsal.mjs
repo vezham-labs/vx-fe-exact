@@ -25,11 +25,11 @@ try {
       console.log(result)
     }
   })
-  assert.equal(checks.length, 8)
-  assert.deepEqual(seeds, [1, 2, 3, 4])
+  assert.equal(checks.length, 9)
+  assert.deepEqual(seeds, [1, 2, 3, 4, 5])
   mac.checkStorage()
   console.log(
-    'PASS Mac rehearsal of the connected Todos scenario across four launches and three local stores'
+    'PASS Mac rehearsal of the connected Todos scenario across five launches and three local stores'
   )
 } finally {
   rmSync(folder, { recursive: true, force: true })

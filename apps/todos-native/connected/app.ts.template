@@ -4,6 +4,7 @@ import {
   type TodoDraft,
   type TodoSnapshot,
   type TodoStore,
+  discardReviewed,
   emptySnapshot,
   newDraft,
   openDraft,
@@ -11,6 +12,7 @@ import {
   referenceService,
   saveDraft,
   syncTodos,
+  todoReviews,
   visibleTodos
 } from './connected'
 import { type LabSession, labProfiles, signInLab } from './lab-session'
@@ -133,6 +135,7 @@ const signedOut = () => ({
   remaining: 0,
   pending: 0,
   conflicts: 0,
+  reviews: [],
   cursor: 0,
   message,
   choose: workspaceMode,
@@ -173,15 +176,20 @@ const sources: Sources = {
         const snapshot = await store.read()
         const scope = currentScope()
         const { items, remaining } = visibleTodos(snapshot, scope)
+        const reviews = todoReviews(snapshot, scope)
         return {
           remaining,
           identity: identity?.label ?? '',
           choose: false,
           lifetime: identity ? Math.max(1, identity.expiresAt - Date.now()) : 0,
           pending: snapshot.queue.length,
-          conflicts: Object.keys(snapshot.blocked).length,
+          reviews,
+          conflicts: reviews.length,
           cursor: snapshot.cursor,
-          message,
+          message:
+            reviews.length && message === 'Up to date'
+              ? 'Review changes before continuing.'
+              : message,
           items: items.map(row => {
             const draft = openDraft(snapshot, scope, row.resource_id)
             return {
@@ -232,6 +240,25 @@ const sources: Sources = {
         return { ...draft, done: deleted ? draft.done : done, deleted }
       }).then(() => ({ message }))
     ),
+  discardTask: ([id, operation, version], _, storage) =>
+    run(storage, async store => {
+      let discarded = false
+      await store.update(state => {
+        const next = discardReviewed(
+          state,
+          currentScope(),
+          id,
+          operation,
+          version
+        )
+        discarded = next !== state
+        return next
+      })
+      message = discarded
+        ? 'Local changes discarded.'
+        : 'This task changed again. Review the latest version.'
+      return { message }
+    }),
   syncTasks: (_, __, storage) =>
     run(storage, async store => {
       try {
