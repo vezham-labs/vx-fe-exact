@@ -14,9 +14,11 @@ on web and SQLite in the standalone native app. Both products passed the
 The [central iPhone simulator build](./ios-builds.md) passed on Mac 2. The
 [Native Go client](./native-go.md) passed project switching on macOS,
 iPhone and iPad simulators and the stock Android emulator. The
-[simulator lab](./live-simulators.md) also verified live Contract and shared
-TypeScript edits on all three mobile targets. Use those targets for launch.
-Collect physical device feedback after launch. The [connected simulator checks](./connected-mobile.md) passed
+[simulator lab](./live-simulators.md) verified live Contract and shared
+TypeScript edits on iPhone, iPad and Android. [Live Notes](./notes.md#live-notes-on-26-december-2026)
+also passed on Duo after refolding. The [report checker](./notes.md#replay-the-four-reports)
+can run offline. Collect physical device feedback after launch.
+The [connected simulator checks](./connected-mobile.md) passed
 on iPhone, iPad, Duo and Android against a disposable Go workspace on
 17 December. The newer [workspace checks](./connected-mobile.md#rehearse-the-todos-scenario-on-macos)
 and [rollback tests](./connected-todos.md#recover-a-signed-in-workspace) passed

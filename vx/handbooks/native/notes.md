@@ -235,8 +235,10 @@ with empty state, so they cannot prove SQLite recovery.
 Use the [prepared lab workflow](./internal-preview.md#daily-previews-on-vezham-lab-mini).
 Sync the reviewed runner scripts to the lab Mac before testing a new probe.
 Keep the existing pinned Native Go kits and dedicated simulator assignments.
-Use Rex to confirm the standby process is ready. Run one command at a time
-from the developer Mac and save each report separately.
+Enable `VX_LAB_TEXT_SIZE=1` on the mini before starting standby. Start
+the iPad at a standard text size and include the [dedicated Duo](./internal-preview.md#optional-duo-preview)
+in both kit files. Run one command at a time on the developer Mac.
+Save each report from the path printed after `Verified`.
 
 ```sh
 VX_LAB_VERIFY=1 pnpm nx run notes-native:preview:iphone
@@ -252,27 +254,63 @@ large text and Duo fold changes where supported. Keep the report with the
 kit digest, revision hashes and target. A successful web or Mac check
 does not cover the simulator lab.
 
-## Live Notes on 24 December 2026
+### Replay the four reports
 
-Each passing run used the installed Native Go kit and the Notes sources
-from `63fec6d`. The probe kept “Meet at the pier” in the editor while
-updating the Contract. After saving, it checked folder filtering, search,
-pinning, trash and restore. The TypeScript change raised the displayed
-count from one to seven. Restoring both files returned the disposable
-preview to zero notes.
+Save the developer Mac reports as `iphone.json`, `ipad.json`, `duo.json` and
+`android.json` in a private directory outside source control. Next to them,
+save `checksums.json` with the same four target names as keys and the
+64-character SHA-256 values printed after `Checked` in Rex as values.
+Use the mini's values directly. The developer reports include extra fields.
 
-| Dedicated target     | Runtime             | GitHub run                                                                         | Editor layout     | Mini report SHA-256                                                |
-| -------------------- | ------------------- | ---------------------------------------------------------------------------------- | ----------------- | ------------------------------------------------------------------ |
-| Android Medium Phone | Android 16 (API 36) | [49371831262](https://github.com/vezham-labs/vx-fe-exact/actions/runs/49371831262) | 411.43 pt stacked | `9854d97e53fc393300909ed0111d783b2e4bfa2d4b11a86018b91f45e757b0e7` |
+Use a trusted kit manifest for `VX_LAB_KITS`. Run the check
+from a checkout that contains the checker and the tested Notes sources.
+No running simulator or pairing
+credentials are required.
 
-Pending live checks include iPhone 17 Pro, iPad Pro 11-inch M5, Vezham Native Go Duo.
+```sh
+export VX_LAB_KITS="$HOME/.config/vezham/simulator-kits.json"
+export VX_LAB_REPORTS="/absolute/path/to/notes-reports"
+pnpm nx run notes-native:test-live-reports --skipNxCache
+```
 
-The developer reports reproduced each mini report digest after removing
-the local source and compiler metadata. All four revisions matched the
-expected Contract and shared TypeScript hashes. Each reported target
-shut down after the check. Native Go uses session data. The
-[standalone SQLite checks](#verify-standalone-mobile-storage) remain pending
-on mobile. No new mobile builds or physical devices were involved.
+Expect four distinct jobs and 16 confirmed revisions. The [checker](../../../apps-internals/native-go/tools/lab/notes-reports.mjs)
+compares the mini digests, installed kits, Exact revision and each pair of
+Contract and TypeScript hashes. It also checks the count sequence, draft,
+Save, iPad text sizes, Duo folds and shutdown. The two source hashes cover
+the edited files. Keep the commit and the original reports for provenance.
+
+## Live Notes on 26 December 2026
+
+**All four targets passed** on `vezham-lab-mini` with Notes from `c189c04`.
+The first Duo run kept the draft but scrolled Save out of reach after
+refolding. The editor now scrolls just the fields and keeps Save and Cancel
+visible. After the fix, each target ran all four revisions on its installed
+Native Go host.
+
+| Dedicated target      | Runtime             | Installed kit                                                                      | Editor layout                                     | Mini report SHA-256                                                |
+| --------------------- | ------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------ |
+| iPhone 17 Pro         | iOS 26.3            | [49374985877](https://github.com/vezham-labs/vx-fe-exact/actions/runs/49374985877) | 402 pt stacked                                    | `3323abdffdfc27976a6e1acd2a6580091ec9cb97d247fd47e86b9fce1ebf958f` |
+| iPad Pro 11-inch (M5) | iOS 26.3            | [49374985877](https://github.com/vezham-labs/vx-fe-exact/actions/runs/49374985877) | 834 pt split, stacked with large text, then split | `1d60db714d9ec4bf180039c25cee9584fc7e1a8dbacb38d6a1e227e87786213f` |
+| Vezham Native Go Duo  | iOS 27.3            | [49374985877](https://github.com/vezham-labs/vx-fe-exact/actions/runs/49374985877) | 382 → 867 → 867 → 382 pt                          | `8f8b017f4da9a0593e907b5d9cfc1bea29a8d51c30ba00c7c3213b53b4fe3d4d` |
+| Android Medium Phone  | Android 16 (API 36) | [49371831262](https://github.com/vezham-labs/vx-fe-exact/actions/runs/49371831262) | 411.43 dp stacked                                 | `fdaa760ac79297ab41875c6a46cf0fcdda5d39f2c7f2c1a7a879db4efa8641ec` |
+
+The probe kept “Meet at the pier” through the Contract change. It saved
+the note, filtered by folder, searched, pinned, moved it to trash and
+restored it. Changing the shared TypeScript rules produced `Live 7 notes`.
+Restoring both files brought the count back to `0 notes`. Duo kept the draft
+and Save enabled through the requested 0°, 130°, 180° and 0° positions.
+The runner shut down each target and released the lab.
+
+On macOS the same Contract and shared rules passed all four live
+revisions across six window sizes. The standalone app passed 66 steps
+and 23 assertions across two launches. All eight SQLite recovery checks
+passed. The two existing Playwright tests passed across seven browser
+profiles against the same local web bundle as on 23 December
+(`8ef3d0313139`). The [standalone mobile SQLite checks](#verify-standalone-mobile-storage)
+remain pending. The mobile previews used session data and existing binaries.
+
+The first Android-only pass on 24 December used `63fec6d` and produced
+mini digest `9854d97e53fc393300909ed0111d783b2e4bfa2d4b11a86018b91f45e757b0e7`.
 
 ## Data boundary
 
@@ -293,7 +331,7 @@ Use test notes only until the v0.9 account and workspace checks pass.
 | Standalone macOS   | The SQLite Contract scenario passed 57 steps with 18 assertions, including the row delete action and restore.                                                                |
 | Native Go on macOS | Four revisions passed in one session. The draft survived width changes through 900, 390, 619, 620, 880 and 390 points.                                                       |
 | Tooling            | All 76 Native Go, native build and audit tests passed.                                                                                                                       |
-| Simulator lab      | The lab was offline. See the [24 December results](#live-notes-on-24-december-2026).                                                                                         |
+| Simulator lab      | The lab was offline. See the [26 December results](#live-notes-on-26-december-2026).                                                                                         |
 
 The two mobile browser profiles emulate browsers. Record native results
 only after running the lab commands above on the dedicated targets.

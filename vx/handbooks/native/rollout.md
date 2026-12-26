@@ -36,7 +36,7 @@ maps the web, Go and Swift implementations to this workspace.
 | v0.5      | Deliver connected Todos                         | [Web and standalone Mac passed against Go](./connected-todos.md#cross-client-mac-check). [Workspace checks passed separately](./connected-todos.md#workspace-isolation-proof). [Connected mobile checks passed](./connected-mobile.md#verification-on-17-december-2026).                             |
 | v0.6      | Extract reusable controls and tokens            | [Private catalog passed on Mac](#shared-components-after-connected-todos). Reminders uses all four controls on Mac, iPhone, iPad, Duo and Android. Visual and assistive technology reviews remain.                                                                                                   |
 | v0.7      | Pilot a second SaaS workflow                    | [Generated Reminders pilot](./reminders.md) passed live edits on Mac, iPhone, iPad, Duo and Android. [Mac sharing and offline recovery passed](./reminders.md#connected-mac-pilot). [Connected mobile checks passed](./connected-mobile.md#verification-on-17-december-2026). Release checks remain. |
-| v0.8      | Generate paired products and close QA gaps      | [Vezham Notes](./notes.md) shares product rules across React and Contract. Both audit scores must stay at or above 90. [Live Notes](./notes.md#live-notes-on-24-december-2026) passed on 1 of 4 targets.                                                                                             |
+| v0.8      | Generate paired products and close QA gaps      | [Vezham Notes](./notes.md) shares product rules across React and Contract. Both audit scores must stay at or above 90. [Live Notes](./notes.md#live-notes-on-26-december-2026) passed on all four targets. Standalone mobile SQLite checks remain open.                                              |
 | v0.9      | Prove identity and workspace isolation          | [Local identities passed on web and macOS](#9-verify-signed-in-workspaces). Repeat on mobile and connect the typed production API to a non-production tenant.                                                                                                                                        |
 | v1.0      | Start cohort rollout                            | [Local measurements and rollbacks](#10-release-and-roll-back-the-first-cohort) cover Todos and Notes on web and macOS. Compare clean builds and obtain approval before expanding.                                                                                                                    |
 
@@ -282,11 +282,19 @@ The uncached audit at `eb71415` passed with 92.1 maintainability, 81.6
 overall health (informational) and 100 from React Doctor. All 33 release
 tests passed. Standalone builds and four SQLite results are still required.
 
-On 24 December 2026 [Live Notes](./notes.md#live-notes-on-24-december-2026) passed on 1 of 4 targets. The
-[lab capacity check](./internal-preview.md#working-alongside-another-apple-simulator)
+The [lab capacity check](./internal-preview.md#working-alongside-another-apple-simulator)
 now checks the real user process count before launch. All 56 Native Go
 host tests passed. The local audit at `4a4acda` reported 92.1 maintainability
 and 100 from React Doctor. The three indirect references remained.
+
+On 26 December 2026 [Live Notes](./notes.md#live-notes-on-26-december-2026)
+passed all 16 revisions on iPhone, iPad, Duo and Android after `c189c04`
+kept Save visible when refolding Duo. The [report replay](./notes.md#replay-the-four-reports)
+passed against the installed kits and the two edited source files. All 57
+Native Go host tests and both affected lint targets passed. The
+uncached audit at `5b68a72` reported 92.1 for Fallow maintainability,
+81.6 for overall health (informational) and 100 from React Doctor.
+The [same three indirect references](../audits.md#review-native-findings) remained.
 
 ### 9. Verify signed-in workspaces
 
