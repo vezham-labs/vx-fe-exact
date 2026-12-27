@@ -1,14 +1,9 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import {
-  copyFileSync,
-  mkdirSync,
-  readFileSync,
-  realpathSync,
-  writeFileSync
-} from 'node:fs'
+import { realpathSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
+import { stageNotes } from '../../../vx/tools/native/exact3-stage.mjs'
 import { cli, env, invoke } from '../../../vx/tools/native/exact3.mjs'
 
 const target = process.argv[2]
@@ -17,48 +12,9 @@ const web = target === 'web'
 const source = import.meta.dirname
 const root = resolve(source, '../../..')
 const dir = resolve(source, '../target/exact3', target)
-const stage = (name, data) => {
-  const file = join(dir, name)
-  mkdirSync(resolve(file, '..'), { recursive: true })
-  writeFileSync(file, data)
-}
-const read = name => readFileSync(join(source, name), 'utf8')
-const manifest = JSON.parse(read('app.json'))
-if (!web)
-  manifest.packages = manifest.packages.filter(
-    name => name !== 'local/note-preview'
-  )
-stage('app.json', JSON.stringify(manifest))
-const adapter = read('app.ts')
-assert.equal(adapter.split('@vx/notes').length, 2)
-stage('app.ts', adapter.replace('@vx/notes', './notes'))
-copyFileSync(
-  join(root, 'packages/vx/products/notes/src/index.ts'),
-  join(dir, 'notes.ts')
-)
-copyFileSync(
-  join(root, 'packages/vx/native/exact3/index.contract'),
-  join(dir, 'ui.contract')
-)
-stage(
-  'preview.contract',
-  read(web ? 'preview.contract' : 'preview.macos.contract')
-)
-// vx-bot/NOTE: Only the Apple host accepts a row swipe. Both hosts render a Move to Trash button.
-const swipe = ' delete=update(n, "trash") disabled=(locked || n.trashed)'
-const view = read('app.contract')
-assert.equal(view.split(swipe).length, 2)
-stage('app.contract', web ? view.replace(swipe, '') : view)
-for (const file of [
-  'modules/notebook/module.contract',
-  web
-    ? 'modules/notebook/web/index.mjs'
-    : 'modules/notebook/macos/Notebook.swift'
-])
-  stage(file, read(file))
+stageNotes(dir, web)
 if (web) {
   const mod = 'modules/note-preview'
-  stage(mod + '/module.contract', read(mod + '/module.contract'))
   execFileSync(
     join(env.EXACT_TS_TOOLS_DIR, 'bin/esbuild'),
     [

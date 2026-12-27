@@ -1,19 +1,10 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import {
-  copyFileSync,
-  cpSync,
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  realpathSync,
-  rmSync,
-  writeFileSync
-} from 'node:fs'
+import { existsSync, mkdtempSync, realpathSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
+import { stageConnected } from '../../../../vx/tools/native/exact3-stage.mjs'
 import { startLab } from './lab.mjs'
 import { macTest } from './mac-test.mjs'
 import { webTest } from './web-test.mjs'
@@ -23,27 +14,6 @@ import { workspaceWeb } from './workspace-web.mjs'
 const source = import.meta.dirname
 const workspace = resolve(source, '../../../..')
 const react = join(workspace, 'apps/todos/.output/public')
-const rules = join(workspace, 'packages/vx/products/todos/src/connected.ts')
-const stage = dir => {
-  mkdirSync(dir, { recursive: true })
-  for (const name of ['app.contract', 'app.json'])
-    copyFileSync(join(source, name), join(dir, name))
-  cpSync(join(source, 'modules'), join(dir, 'modules'), { recursive: true })
-  const adapter = readFileSync(join(source, 'app.ts'), 'utf8')
-  assert.equal(adapter.split('@vx/todos/connected').length, 2)
-  writeFileSync(
-    join(dir, 'app.ts'),
-    adapter
-      .replace('@vx/todos/connected', './connected')
-      .replace('@vx/todos/workspace', './workspace')
-  )
-  copyFileSync(rules, join(dir, 'connected.ts'))
-  copyFileSync(
-    resolve(rules, '../generated/workspace.generated.ts'),
-    join(dir, 'workspace.ts')
-  )
-}
-
 export const connected = async ({ target, cli, env, invoke }) => {
   const native = target === 'connected-macos'
   assert(native || target === 'connected-web')
@@ -66,7 +36,7 @@ export const connected = async ({ target, cli, env, invoke }) => {
   const root = resolve(source, '../../target/exact3', target)
   const web = join(root, 'web')
   const site = join(web, 'dist')
-  stage(web)
+  stageConnected(web)
   assert.equal(invoke(web, 'check', 'check', 'web').result.ok, true)
   execFileSync(cli, ['--static-web', 'build', '.', '--out', site], {
     env,
@@ -77,7 +47,7 @@ export const connected = async ({ target, cli, env, invoke }) => {
   let bundle
   if (native) {
     const mac = join(root, 'macos')
-    stage(mac)
+    stageConnected(mac)
     assert.equal(invoke(mac, 'check', 'check', 'macos').result.ok, true)
     const { result } = invoke(mac, 'build', 'build', 'macos')
     assert.equal(result.flavor, 'development')
