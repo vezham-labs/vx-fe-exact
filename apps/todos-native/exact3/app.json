@@ -1,0 +1,17 @@
+{
+  "name": "Vezham Todos",
+  "app": {
+    "id": "app.vezham.todos.exact3",
+    "name": "Vezham Todos"
+  },
+  "host": {
+    "macos": {
+      "minimumOS": "14.0",
+      "window": {
+        "width": 900,
+        "height": 700
+      }
+    },
+    "web": {}
+  }
+}

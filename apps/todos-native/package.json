@@ -3,6 +3,7 @@
   "private": true,
   "scripts": {
     "android": "node ../../vx/tools/native/android.mjs open",
+    "audit-exact3": "node exact3/run.mjs audit",
     "build-android-ci": "node ../../vx/tools/native/android.mjs ci",
     "build-connected-ci": "node ../../vx/tools/native/connected-mobile.mjs ci todos",
     "build-ios": "./exact.mjs ios --no-install",
@@ -16,6 +17,8 @@
     "test-android": "node ../../vx/tools/native/android.mjs test",
     "test-android-lab": "node ../../vx/tools/native/portable-android.mjs todos-native",
     "test-android-tools": "node --test ../../vx/tools/native/android.test.mjs ../../vx/tools/native/portable-android.test.mjs",
+    "test-exact3-mac": "node exact3/run.mjs macos",
+    "test-exact3-web": "node exact3/run.mjs web",
     "test-ios": "./exact.mjs test ios",
     "test-ios-artifact": "node ../../vx/tools/native/ios.mjs test",
     "test-ios-tools": "node --test ../../vx/tools/native/*.test.mjs",
@@ -98,6 +101,15 @@
         "cache": false
       },
       "test-portable-mac": {
+        "cache": false
+      },
+      "audit-exact3": {
+        "cache": false
+      },
+      "test-exact3-web": {
+        "cache": false
+      },
+      "test-exact3-mac": {
         "cache": false
       }
     }
