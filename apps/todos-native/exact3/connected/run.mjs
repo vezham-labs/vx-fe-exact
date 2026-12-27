@@ -17,6 +17,8 @@ import { join, resolve } from 'node:path'
 import { startLab } from './lab.mjs'
 import { macTest } from './mac-test.mjs'
 import { webTest } from './web-test.mjs'
+import { workspaceMac } from './workspace-mac.mjs'
+import { workspaceWeb } from './workspace-web.mjs'
 
 const source = import.meta.dirname
 const workspace = resolve(source, '../../../..')
@@ -31,9 +33,15 @@ const stage = dir => {
   assert.equal(adapter.split('@vx/todos/connected').length, 2)
   writeFileSync(
     join(dir, 'app.ts'),
-    adapter.replace('@vx/todos/connected', './connected')
+    adapter
+      .replace('@vx/todos/connected', './connected')
+      .replace('@vx/todos/workspace', './workspace')
   )
   copyFileSync(rules, join(dir, 'connected.ts'))
+  copyFileSync(
+    resolve(rules, '../generated/workspace.generated.ts'),
+    join(dir, 'workspace.ts')
+  )
 }
 
 export const connected = async ({ target, cli, env, invoke }) => {
@@ -80,16 +88,19 @@ export const connected = async ({ target, cli, env, invoke }) => {
       join(realpathSync(mac), '.exact/build/macos/ConnectedTodos.app')
     )
   }
-  const folder = realpathSync(mkdtempSync(join(tmpdir(), 'vx-todo-e3-')))
-  try {
-    const lab = await startLab(folder, site, react)
+  const verify = async (signed, run) => {
+    const folder = realpathSync(mkdtempSync(join(tmpdir(), 'vx-todo-e3-')))
     try {
-      if (native) await macTest(folder, lab, bundle)
-      else await webTest(folder, lab)
+      const lab = await startLab(folder, site, react, signed)
+      try {
+        await run(folder, lab, bundle)
+      } finally {
+        await lab.stop()
+      }
     } finally {
-      await lab.stop()
+      rmSync(folder, { recursive: true, force: true })
     }
-  } finally {
-    rmSync(folder, { recursive: true, force: true })
   }
+  await verify(false, native ? macTest : webTest)
+  await verify(true, native ? workspaceMac : workspaceWeb)
 }

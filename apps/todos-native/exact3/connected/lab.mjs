@@ -7,12 +7,15 @@ import { extname, join } from 'node:path'
 import { pipeline } from 'node:stream/promises'
 import { setTimeout as wait } from 'node:timers/promises'
 
+import { workspaceFixture } from '../../../../vx/tools/native/workspace-fixture.mjs'
+
 const listen = async server => {
   server.listen(0, '127.0.0.1')
   await once(server, 'listening')
   return 'http://127.0.0.1:' + server.address().port
 }
-export const startLab = async (folder, web, react) => {
+export const startLab = async (folder, web, react, signed = false) => {
+  const accounts = signed ? workspaceFixture(folder) : undefined
   const binary = realpathSync(process.env.TODO_API_BIN)
   const reservation = createServer()
   const api = await listen(reservation)
@@ -23,7 +26,8 @@ export const startLab = async (folder, web, react) => {
     env: {
       PATH: process.env.PATH,
       TODO_PORT: port,
-      TODO_DB: join(folder, 'go.sqlite')
+      TODO_DB: join(folder, 'go.sqlite'),
+      ...(accounts ? { TODO_ACCESS_FILE: accounts.file } : {})
     },
     stdio: ['ignore', 'pipe', 'inherit']
   })
@@ -34,6 +38,15 @@ export const startLab = async (folder, web, react) => {
     })
     if (reply.status !== 200) throw new Error('Go change feed unavailable')
     return reply.json()
+  }
+  const ready = async () => {
+    if (!accounts) return (await feed()).cursor === 0
+    const denied = await fetch(
+      api + '/api/v1/workspaces/north/changes?after=0',
+      { signal: AbortSignal.timeout(4000) }
+    )
+    await denied.body?.cancel()
+    return denied.status === 401
   }
   const site = createServer((req, res) =>
     serve(req, res).catch(() => res.destroy())
@@ -66,6 +79,19 @@ export const startLab = async (folder, web, react) => {
       (req.headers.origin && req.headers.origin !== origin)
     ) {
       res.writeHead(403).end()
+      return
+    }
+    if (accounts && (path.startsWith('/api/') || path.startsWith('/__vx/'))) {
+      await accounts.serve(req, res, api, origin, url)
+      if (
+        network.afterProof &&
+        path.endsWith('/changes') &&
+        res.statusCode === 200
+      ) {
+        const action = network.afterProof
+        network.afterProof = undefined
+        action(accounts)
+      }
       return
     }
     const write = path === '/api/mutations' && req.method === 'POST'
@@ -114,7 +140,7 @@ export const startLab = async (folder, web, react) => {
       return
     }
     const file =
-      path === '/'
+      path === '/' || path === '/reference'
         ? 'index.html'
         : /^\/connected\/?$/.test(path)
           ? '_shell.html'
@@ -143,12 +169,19 @@ export const startLab = async (folder, web, react) => {
   try {
     for (let attempt = 0; attempt < 60; attempt++) {
       assert(child.exitCode === null, 'Go fixture stopped')
-      if (await feed().catch(() => null)) break
+      if (await ready().catch(() => false)) break
       await wait(100)
     }
-    assert.equal((await feed()).cursor, 0)
+    assert(await ready(), 'Go access mode mismatch')
     origin = await listen(site)
-    return { origin, port: String(site.address().port), feed, stop, network }
+    return {
+      origin,
+      port: String(site.address().port),
+      feed,
+      stop,
+      network,
+      accounts
+    }
   } catch (error) {
     await stop()
     throw error

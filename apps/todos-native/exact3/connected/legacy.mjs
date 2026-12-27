@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { macSession } from '../../../../vx/tools/native/connected-mac.mjs'
 import { migrate, readDatabase } from './migrate.mjs'
 
-export const legacyMac = async (folder, source) => {
+export const legacyMac = async (folder, source, privateRows = false) => {
   const app = realpathSync(process.env.TODO_RESTORE_MAC)
   execFileSync('codesign', ['--verify', '--deep', '--strict', app])
   const receipt = JSON.parse(
@@ -32,6 +32,27 @@ export const legacyMac = async (folder, source) => {
   })
   try {
     const before = await client.read()
+    if (privateRows) {
+      assert.equal(before.pending, 0)
+      assert.equal(before.items.length, 0)
+      assert.equal(before.cursor, 0)
+      assert.equal(before.remaining, 0)
+      assert.equal(before.conflicts, 0)
+      if ('reviews' in before) assert.deepEqual(before.reviews, [])
+      const visible = await client.tree()
+      for (const { body } of readDatabase(database).entries) {
+        const snapshot = JSON.parse(body)
+        for (const task of [
+          ...snapshot.queue,
+          ...Object.values(snapshot.rows).map(x => x.row)
+        ])
+          assert(
+            !JSON.stringify(visible).includes(task.title),
+            'Private task in restored view'
+          )
+      }
+      return database
+    }
     assert.equal(before.pending, source ? 1 : 0, before.message)
     const text = source ? 'After rollback' : 'Native draft'
     if (source) assert(before.items.some(item => item.title === 'Offline edit'))

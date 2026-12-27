@@ -38,13 +38,15 @@ final class TodoStoreModule: ExactModule {
   }
 
   func lookup(context: CallContext, args: LocalTodoStore_LookupArgs) async throws -> String {
-    try withStore { db in
+    try require(args.epoch, args.key)
+    return try withStore { db in
       try query(db, "SELECT body FROM snapshots WHERE id = ?", [args.key]) ?? ""
     }
   }
 
   func commit(context: CallContext, args: LocalTodoStore_CommitArgs) async throws -> Bool {
-    try withStore { db in
+    try require(args.epoch, args.key)
+    return try withStore { db in
       if args.previous.isEmpty {
         _ = try query(db, "INSERT INTO snapshots(id,body) VALUES(?,?) ON CONFLICT(id) DO NOTHING", [args.key, args.next])
       } else {
@@ -55,6 +57,7 @@ final class TodoStoreModule: ExactModule {
   }
 
   func stamp(context: CallContext, args: LocalTodoStore_StampArgs) async throws -> String {
+    guard current()?.epoch == args.epoch else { throw Failure.endpoint }
     let fields = ["id": UUID().uuidString.lowercased(), "date": ISO8601DateFormatter().string(from: Date())]
     return String(decoding: try JSONEncoder().encode(fields), as: UTF8.self)
   }
@@ -66,11 +69,74 @@ final class TodoStoreModule: ExactModule {
     }
   }
 
-  func exchange(context: CallContext, args: LocalTodoStore_ExchangeArgs) async throws -> String {
-    let write = !args.body.isEmpty
+  private struct Lease {
+    let account: String
+    let workspace: String
+    let epoch: String
+    let ticket: String
+    let until: Int64
+  }
+  private struct Grant: Decodable {
+    let accountId: String
+    let workspaceId: String
+    let ticket: String
+    let ttlMs: Int64
+  }
+  private let route = "/__vx/todos/session"
+  private var lease: Lease?
+  private var now: Int64 { Int64(Date().timeIntervalSince1970 * 1000) }
+  private var demo: Bool { ProcessInfo.processInfo.environment["VX_TODO_REFERENCE"] == "1" }
+
+  private func current() -> Lease? {
+    if demo {
+      return Lease(account: "tester", workspace: "disposable", epoch: "demo", ticket: "", until: 0)
+    }
+    if let active = lease, active.until > now { return active }
+    lease = nil
+    return nil
+  }
+
+  private func require(_ epoch: String, _ key: String) throws {
+    guard let active = current(), active.epoch == epoch,
+          key == "[\"\(active.account)\",\"\(active.workspace)\"]" else { throw Failure.endpoint }
+  }
+
+  func profile(context: CallContext, args: LocalTodoStore_ProfileArgs) async throws -> String {
+    guard let active = current() else { return "null" }
+    let data = try JSONSerialization.data(withJSONObject: [
+      "accountId": active.account, "workspaceId": active.workspace, "epoch": active.epoch,
+      "lifetime": demo ? 0 : max(1, active.until - now)
+    ])
+    return String(decoding: data, as: UTF8.self)
+  }
+
+  func enter(context: CallContext, args: LocalTodoStore_EnterArgs) async throws -> String {
+    guard current() == nil, ["alice/north","alice/south","bob/north"].contains(args.account + "/" + args.workspace)
+      else { throw Failure.endpoint }
+    let issued = now
+    let payload = try JSONEncoder().encode(["accountId": args.account, "workspaceId": args.workspace])
+    let (status, data) = try await send(route, String(decoding: payload, as: UTF8.self), "")
+    guard status == 200 else { throw Failure.response }
+    let grant = try JSONDecoder().decode(Grant.self, from: data)
+    guard grant.accountId == args.account, grant.workspaceId == args.workspace,
+          grant.ticket.wholeMatch(of: #/[0-9a-f]{64}/#) != nil,
+          (1...900000).contains(grant.ttlMs), issued + grant.ttlMs > now, current() == nil
+      else { throw Failure.response }
+    let epoch = UUID().uuidString.lowercased()
+    lease = Lease(account: args.account, workspace: args.workspace, epoch: epoch,
+                  ticket: grant.ticket, until: issued + grant.ttlMs)
+    return epoch
+  }
+
+  func leave(context: CallContext, args: LocalTodoStore_LeaveArgs) async throws -> Bool {
+    guard let active = lease, active.epoch == args.epoch else { return false }
+    lease = nil
+    return (try? await send(route + "/end", "{}", active.ticket).0) == 204
+  }
+
+  private func send(_ path: String, _ body: String, _ ticket: String) async throws -> (Int, Data) {
     guard let text = ProcessInfo.processInfo.environment["VX_TODO_PORT"], let port = UInt16(text), port > 1023,
-          write ? args.path == "/api/mutations" : args.path.wholeMatch(of: #/\/api\/changes\?after=[0-9]+/#) != nil,
-          let url = URL(string: "http://127.0.0.1:\(port)" + args.path) else { throw Failure.endpoint }
+          let url = URL(string: "http://127.0.0.1:\(port)" + path) else { throw Failure.endpoint }
     let config = URLSessionConfiguration.ephemeral
     config.urlCache = nil
     config.httpCookieStorage = nil
@@ -78,14 +144,29 @@ final class TodoStoreModule: ExactModule {
     let session = URLSession(configuration: config, delegate: LocalOnly(), delegateQueue: nil)
     defer { session.finishTasksAndInvalidate() }
     var request = URLRequest(url: url, timeoutInterval: 8)
-    if write {
+    request.setValue("todos", forHTTPHeaderField: "x-vx-lab")
+    if !ticket.isEmpty { request.setValue("Bearer " + ticket, forHTTPHeaderField: "Authorization") }
+    if !body.isEmpty {
       request.httpMethod = "POST"
       request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-      request.httpBody = Data(args.body.utf8)
+      request.httpBody = Data(body.utf8)
     }
     let (bytes, reply) = try await session.data(for: request)
-    guard let http = reply as? HTTPURLResponse, let body = String(data: bytes, encoding: .utf8) else { throw Failure.response }
-    let result = try JSONSerialization.data(withJSONObject: ["status": http.statusCode, "text": body])
+    guard let http = reply as? HTTPURLResponse else { throw Failure.response }
+    return (http.statusCode, bytes)
+  }
+
+  func exchange(context: CallContext, args: LocalTodoStore_ExchangeArgs) async throws -> String {
+    guard let active = current(), active.epoch == args.epoch else { throw Failure.endpoint }
+    let base = demo ? "/api" : "/api/v1/workspaces/" + active.workspace
+    guard args.path.hasPrefix(base) else { throw Failure.endpoint }
+    let suffix = args.path.dropFirst(base.count)
+    guard args.body.isEmpty ? suffix.wholeMatch(of: #/\/changes\?after=[0-9]+/#) != nil : suffix == "/mutations"
+      else { throw Failure.endpoint }
+    let (status, bytes) = try await send(args.path, args.body, active.ticket)
+    guard current()?.epoch == active.epoch, let body = String(data: bytes, encoding: .utf8)
+      else { throw Failure.response }
+    let result = try JSONSerialization.data(withJSONObject: ["status": status, "text": body])
     return String(decoding: result, as: UTF8.self)
   }
 }

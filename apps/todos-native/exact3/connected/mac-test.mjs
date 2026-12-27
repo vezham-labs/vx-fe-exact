@@ -16,7 +16,8 @@ const read = path => {
   return validate(entries[0])
 }
 
-const driver = (app, folder, lab) => {
+export const driver = (app, folder, lab) => {
+  const signed = !!lab.accounts
   execFileSync('codesign', ['--verify', '--deep', '--strict', app])
   const property = name =>
     execFileSync(
@@ -29,11 +30,23 @@ const driver = (app, folder, lab) => {
     'app.vezham.todos.exact3.connected'
   )
   const binary = join(app, 'Contents/MacOS', property('CFBundleExecutable'))
-  return async (database, label, presses, texts) => {
+  return async (
+    database,
+    label,
+    presses,
+    texts,
+    hidden = [],
+    end = 'ready'
+  ) => {
     const dir = mkdtempSync(join(folder, label + '-'))
     const path = join(dir, 'probe.json')
     const ready = 'wait-for:ready:15000'
-    const steps = [ready, ...presses, 'wait:250', ready]
+    const steps = [
+      signed ? 'wait-for:signed-out:15000' : ready,
+      ...presses,
+      'wait:250',
+      'wait-for:' + end + ':15000'
+    ]
     await run(
       binary,
       [
@@ -54,6 +67,7 @@ const driver = (app, folder, lab) => {
           PATH: process.env.PATH,
           HOME: folder,
           TMPDIR: folder,
+          ...(signed ? {} : { VX_TODO_REFERENCE: '1' }),
           VX_TODO_DATABASE: database,
           VX_TODO_PORT: lab.port,
           EXACT_FEEDBACK: '0'
@@ -67,8 +81,12 @@ const driver = (app, folder, lab) => {
     const displayed = new Set(report.texts)
     for (const text of texts)
       assert(displayed.has(text), label + ': ' + JSON.stringify(report.texts))
+    for (const text of hidden)
+      assert(!displayed.has(text), label + ': exposed a different workspace')
+    if (signed)
+      assert.doesNotMatch(JSON.stringify(report.texts), /Bearer |[a-f0-9]{64}/i)
     console.log('PASS AppKit', label, report.script.steps, 'steps')
-    return read(database)
+    return signed ? readDatabase(database).entries : read(database)
   }
 }
 
@@ -116,7 +134,7 @@ export const macTest = async (folder, lab, app) => {
   try {
     const page = await browser.newPage()
     page.setDefaultTimeout(20000)
-    await page.goto(lab.origin)
+    await page.goto(lab.origin + '/reference')
     const pull = async counter => {
       await page.getByTestId('sync').click()
       await expect(page.getByTestId('count')).toHaveText(counter, {

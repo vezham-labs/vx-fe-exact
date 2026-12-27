@@ -39,10 +39,11 @@ export const probeMac = dir => {
     assert.deepEqual(report.script.missed, [])
     assert.equal(report.script.steps, steps.length)
     assert.deepEqual(report.transport.violations, [])
+    const displayed = new Set(report.texts)
     for (const text of present)
-      assert(report.texts.includes(text), name + ' missing ' + text)
+      assert(displayed.has(text), name + ' missing ' + text)
     for (const text of absent)
-      assert(!report.texts.includes(text), name + ' unexpectedly kept ' + text)
+      assert(!displayed.has(text), name + ' unexpectedly kept ' + text)
     console.log('PASS AppKit', name)
     return report
   }

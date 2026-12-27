@@ -18,7 +18,7 @@ const open = async (browser, lab, entries, legacy = false) => {
     await importWeb(page, entries, legacy)
     await assert.rejects(importWeb(page, entries, legacy), /not empty/)
   }
-  await page.goto(lab.origin + (legacy ? '/connected' : ''))
+  await page.goto(lab.origin + (legacy ? '/connected' : '/reference'))
   return page
 }
 const task = (page, name) => page.getByRole('checkbox', { name, exact: true })
