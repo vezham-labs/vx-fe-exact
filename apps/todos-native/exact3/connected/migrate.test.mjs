@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
+import {
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  writeFileSync
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
@@ -176,4 +183,59 @@ test('require private data and reject visible confirmed or pending titles on rol
     /Private task/
   )
   checkPrivateView(entries, screen('A shared task'))
+})
+
+test('protect scoped data and refuse orphaned journals in either direction', t => {
+  const { legacy, current, restore } = files(t)
+  writeDatabase(legacy, [entry('North')], 0)
+  writeFileSync(current + '-wal', 'unrelated')
+  assert.throws(() => migrate(legacy, current, 'upgrade'), /sidecar/)
+  assert.equal(readFileSync(current + '-wal', 'utf8'), 'unrelated')
+  rmSync(current + '-wal')
+  migrate(legacy, current, 'upgrade')
+  if (process.platform !== 'win32')
+    assert.equal(statSync(current).mode & 0o777, 0o600)
+  writeFileSync(restore + '-journal', 'old')
+  assert.throws(() => migrate(current, restore, 'rollback'), /sidecar/)
+  assert.throws(() => statSync(restore), { code: 'ENOENT' })
+  rmSync(restore + '-journal')
+  migrate(current, restore, 'rollback')
+  if (process.platform !== 'win32')
+    assert.equal(statSync(restore).mode & 0o777, 0o600)
+})
+
+test('refuse invalid UTF-8 instead of silently replacing part of a title', t => {
+  const { legacy, current, dir } = files(t)
+  const item = entry('North')
+  writeDatabase(legacy, [item], 0)
+  const bytes = Buffer.from(item.body)
+  const offset = bytes.indexOf('Draft')
+  assert(offset > 0)
+  bytes[offset] = 255
+  const db = new DatabaseSync(legacy)
+  try {
+    db.prepare('UPDATE snapshots SET body=CAST(? AS TEXT)').run(bytes)
+  } finally {
+    db.close()
+  }
+  const original = readFileSync(legacy)
+  assert.throws(() => migrate(legacy, current, 'upgrade'), /encoding/)
+  assert.deepEqual(readFileSync(legacy), original)
+  assert.deepEqual(readdirSync(dir), ['legacy'])
+})
+
+test('reject schema markers on non-strict tables and mismatched generated keys', t => {
+  const { legacy, current, restore } = files(t)
+  writeDatabase(legacy, [entry('North')], 1)
+  const db = new DatabaseSync(legacy)
+  try {
+    db.exec('PRAGMA application_id=1448621107; PRAGMA user_version=2')
+    assert.throws(() => migrate(legacy, restore, 'rollback'), /strict Todos/)
+    db.exec(
+      "PRAGMA application_id=0; PRAGMA user_version=1; ALTER TABLE snapshots DROP COLUMN scope_key; ALTER TABLE snapshots ADD COLUMN scope_key TEXT GENERATED ALWAYS AS ('wrong') VIRTUAL"
+    )
+    assert.throws(() => migrate(legacy, current, 'upgrade'), /generated scope/)
+  } finally {
+    db.close()
+  }
 })

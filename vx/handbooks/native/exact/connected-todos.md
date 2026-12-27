@@ -100,6 +100,14 @@ blocked edits. It creates a new sibling file in a transaction, reopens it
 for verification, compares every stored body and refuses to overwrite
 an existing destination.
 
+Use an unused destination name. The converter also refuses a name with
+a leftover SQLite journal, WAL or shared-memory file. Choose a fresh
+path and keep those files with their original store for recovery. On
+macOS the new file is private to its owner (mode `0600`) from creation.
+The converter checks the source bytes for UTF-8 loss before parsing a
+snapshot, rejects incorrect generated scope values, and requires a
+strict snapshots table for schema 2.
+
 To undo an upgrade after editing, stop the new app and export the latest
 candidate using `rollback`. Use that schema-1 copy in an isolated restore
 client. Reopen it and compare the queue, operation IDs, remote versions,
@@ -191,6 +199,14 @@ The signed-in checks used frontend `4978a0d` and the same pinned Exact and Go re
 - **Privacy assertion** — The [migration tests](../../../../apps/todos-native/exact3/connected/migrate.test.mjs)
   now reject an empty private fixture and any restored view containing a
   pending or confirmed title. All six tests passed.
+
+### Additional migration checks
+
+On 28 December 2026 all nine migration tests passed. The three additional
+cases covered access permissions and stale SQLite files, invalid UTF-8 in
+a title, and misleading schema markers or generated scope keys. The
+invalid input retained its original bytes and produced no output file.
+The browser replay and restore checks passed again with these guards.
 
 Keep the [release gates](../rollout.md#9-verify-signed-in-workspaces)
 open for a real non-production tenant, platform credential storage,

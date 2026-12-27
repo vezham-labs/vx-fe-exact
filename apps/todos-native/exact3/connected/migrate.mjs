@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { linkSync, rmSync } from 'node:fs'
+import { closeSync, linkSync, lstatSync, openSync, rmSync } from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
 
 const application = 1448621107
@@ -125,11 +125,48 @@ const inspect = db => {
     'Unsupported columns'
   )
   assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check, 'ok')
-  const entries = db
-    .prepare('SELECT id,body FROM snapshots ORDER BY id')
-    .all()
-    .map(({ id, body }) => ({ id, body }))
-  for (const row of entries) validate(row)
+  if (version === 2)
+    assert.equal(
+      db
+        .prepare(
+          "SELECT strict FROM pragma_table_list WHERE schema = 'main' AND name = 'snapshots'"
+        )
+        .get().strict,
+      1,
+      'Expected a strict Todos table'
+    )
+  if (version)
+    assert.equal(
+      db
+        .prepare(
+          'SELECT count(*) AS n FROM snapshots WHERE id IS NOT scope_key'
+        )
+        .get().n,
+      0,
+      'Unexpected generated scope key'
+    )
+  // vx-bot/NOTE: Node replaces invalid UTF-8 in TEXT. Check the SQLite bytes before accepting a decoded title.
+  assert.equal(
+    db.prepare('PRAGMA encoding').get().encoding,
+    'UTF-8',
+    'Unsupported database encoding'
+  )
+  const entries = []
+  const rows = db.prepare(
+    'SELECT id,body,CAST(id AS BLOB) AS keyBytes,CAST(body AS BLOB) AS bodyBytes FROM snapshots ORDER BY id'
+  )
+  for (const { id, body, keyBytes, bodyBytes } of rows.iterate()) {
+    assert(
+      typeof id === 'string' &&
+        typeof body === 'string' &&
+        Buffer.from(id).equals(keyBytes) &&
+        Buffer.from(body).equals(bodyBytes),
+      'Invalid snapshot text encoding'
+    )
+    const row = { id, body }
+    validate(row)
+    entries.push(row)
+  }
   return { version, entries }
 }
 
@@ -162,7 +199,14 @@ export const writeDatabase = (path, entries, version = 2) => {
   assert([0, 1, 2].includes(version))
   assert(Array.isArray(entries))
   for (const row of entries) validate(row)
+  // vx-bot/NOTE: A stale journal or WAL can belong to a different database at this destination.
+  for (const suffix of ['-journal', '-wal', '-shm'])
+    assert(
+      !lstatSync(path + suffix, { throwIfNoEntry: false }),
+      'Destination has SQLite sidecar files'
+    )
   const temp = path + '.' + randomUUID() + '.partial'
+  closeSync(openSync(temp, 'wx', 0o600))
   try {
     const db = new DatabaseSync(temp)
     try {
