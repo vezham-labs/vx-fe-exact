@@ -37,11 +37,14 @@ export const probeMac = dir => {
     )
     const report = JSON.parse(readFileSync(path, 'utf8'))
     assert.deepEqual(report.script.missed, [])
+    assert.equal(report.script.steps, steps.length)
+    assert.deepEqual(report.transport.violations, [])
     for (const text of present)
       assert(report.texts.includes(text), name + ' missing ' + text)
     for (const text of absent)
       assert(!report.texts.includes(text), name + ' unexpectedly kept ' + text)
     console.log('PASS AppKit', name)
+    return report
   }
   const add = [
     'type:new-todo:  Buy milk  ',
@@ -71,23 +74,31 @@ export const probeMac = dir => {
     'toggle:toggle-1',
     'wait:250'
   ]
+  const shortcut = check(
+    'shortcut',
+    ['shortcut:Meta+N', 'wait:200'],
+    ['0 items left']
+  )
+  assert.equal(shortcut.focused_test_id, 'new-todo')
   check(
     'empty',
     ['type:new-todo:   ', 'submit:new-todo', 'wait:200'],
     ['0 items left', 'Your list is clear. Add a task to get started.']
   )
-  check(
+  const split = check(
     'split',
     mixed,
     ['Buy oat milk', 'Walk the dog', '1 item left', 'To do', 'Completed'],
     ['Buy milk']
   )
-  check(
+  assert.equal(split.script.scroll_views, 2)
+  const compact = check(
     'compact',
     reopen,
     ['Buy oat milk', 'Walk the dog', '2 items left'],
     ['Completed', 'Cancelled']
   )
+  assert.equal(compact.script.scroll_views, 1)
   check(
     'delete',
     [

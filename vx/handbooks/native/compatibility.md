@@ -5,6 +5,10 @@ of inputs used or configured for the pilot. Release approval is still open.
 A shared package version does not establish compatibility with a different
 Exact revision, host binary or preview protocol.
 
+The [Exact 3 Todos pilot](./exact/migration.md) uses a separate checkout
+and app ID. The table below still applies to the Exact 2 release baseline,
+mobile kits and live preview protocol.
+
 ## Runtime and build inputs
 
 | Component               | Pilot input                                                  | Compatibility check                                                                                                                                                                                                                                                                                              |

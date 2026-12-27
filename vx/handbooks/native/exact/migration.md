@@ -34,3 +34,128 @@ the named exports and the differences between browser and native execution.
 2. Verify connected Todos using a disposable database and the local Go API. Include rollback with an unsent edit. See [the existing sync checks](../connected-todos.md).
 3. Qualify Native Go pairing and live reload, then Notes storage and Reminders collaboration. Verify the hosted iPhone, iPad, Duo and Android builds on the mini.
 4. Update the generator and release checks. Retire Exact 2 only after the [release checks](../rollout.md#10-release-and-roll-back-the-first-cohort) and a recovery rehearsal pass.
+
+## Run the local pilot
+
+The [Todos port](../../../../apps/todos-native/exact3/app.contract) uses
+`app.vezham.todos.exact3`. It has its own launchers and build output.
+`apps/todos-native/app.contract` and the existing preview, build and
+distribution targets still use Exact 2. The production React app keeps
+its own UI and CSS.
+
+Use a separate, clean checkout of [Exact 3 at the audited revision](https://github.com/expo/exact/commit/c4ad19469dad4a860ec2389223e894a86c683187).
+Start at the frontend root. The following checkout commands are for a
+machine without an `exact3` sibling.
+
+```sh
+git clone --no-checkout --filter=blob:none https://github.com/expo/exact.git ../exact3
+git -C ../exact3 switch --detach c4ad19469dad4a860ec2389223e894a86c683187
+```
+
+Use Node 24 and the workspace pnpm for Nx. Use Rust 1.100.1, Bun 1.4.5
+and Xcode for the pinned host. Use the Git revision for compatibility
+checks. The CLI at this revision reports an internal version of `0.1.0`.
+Follow the checkout's
+[TypeScript tool setup](https://github.com/expo/exact/blob/c4ad19469dad4a860ec2389223e894a86c683187/docs/site/pages/start.md#typescript-tools)
+for esbuild 0.28.2 and the native TypeScript 7.0.2 checker. The runner
+also accepts `EXACT_TS_TOOLS_DIR` pointing to a directory with
+`bin/esbuild` and `lib/tsc` and its standard library files.
+
+```sh
+export EXACT3="$(cd ../exact3 && pwd -P)"
+export CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+export RUSTUP_TOOLCHAIN=1.100.1
+export CARGO_BUILD_JOBS=3 CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0
+(
+  cd "$EXACT3" &&
+  bun install --frozen-lockfile --ignore-scripts &&
+  cargo fetch --locked --target aarch64-apple-darwin &&
+  cargo build --locked --config 'profile.dev.package."*".opt-level=0' \
+    -p exact-cli --bin exact -p exact-js-ts-build --bin exact-ts-build
+)
+# Development settings for a small Apple silicon Mac.
+export CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16
+export CARGO_PROFILE_RELEASE_OPT_LEVEL=0 CARGO_PROFILE_RELEASE_DEBUG=0
+pnpm nx run todos-native:audit-exact3
+pnpm nx run todos-native:test-exact3-web
+pnpm nx run todos-native:test-exact3-mac
+```
+
+Run the exports in a shell dedicated to this pilot. The development Mac
+host compiles Rust in the release profile with Cargo offline. Fetch the
+locked dependencies first, including the platform packages outside the CLI
+dependency graph. These settings reduce compiler work. Use separate builds
+for performance, signing and distribution checks.
+
+The audit scans isolated copies of the six original manifest and view
+pairs. An upstream checklist reports syntax and manifest changes.
+It cannot verify a runtime or migrate a database. Review source adapters,
+host permissions and test scripts separately. Each scan writes its full
+checklist to `apps/todos-native/target/exact3/audit/<project>/migration.json`.
+
+The two connected adapters declare SQLite and network grants in their
+[Todos](../../../../apps/todos-native/connected/app.ts.template) and
+[Reminders](../../../../apps/reminders-native/connected/app.ts.template)
+templates. [Notes](../../../../apps/notes-native/app.ts) opens its own
+database. This Exact 3 revision ships no Exact 2 SQLite importer. Test the
+next port under a separate app ID with synthetic data. Compare exported
+rows, pending writes, blocked edits and workspace membership after import,
+then restore a copy under the old host and repeat the checks. Keep the
+[Native Go payload reader](../../../../apps-internals/native-go/tools/verify-shell.mjs)
+on its current revision until it can reject incompatible previews.
+
+The [runner](../../../../apps/todos-native/exact3/run.mjs) checks the
+source revision and stages a fresh copy of the shared reducer from
+`packages/vx/products/todos/src/index.ts` for each host under
+`apps/todos-native/target/exact3`. Edit the original package to change
+the rules. Contract holds the current session snapshot. The named
+functions take that snapshot as input and return the next one, so they
+do not depend on shared JavaScript module state.
+
+Each test target checks the host, runs the [Contract cases](../../../../apps/todos-native/exact3/app.test.contract)
+in the engine and exercises a real host. The runner checks the case names,
+input activity, engine requests and findings. An exit code alone can mask
+a refused session. Look under `apps/todos-native/target/exact3/web` or
+`apps/todos-native/target/exact3/macos` for the JSON reports. The
+[Mac probe](../../../../apps/todos-native/exact3/probe-mac.mjs) verifies
+the bundle ID and local signature, runs the executable with separate
+settings, and saves JSON reports and screenshots under `probes-*`.
+
+Use the original React checks separately. Keep browser runs sequential
+on a small Mac. Choose a free preview port.
+
+```sh
+pnpm nx run-many -p @vx/todos,todos -t test,typecheck --parallel=1 --skipNxCache
+CI=true PRE_PORT=18763 NODE_ENV=production V_IS_DEBUG=false \
+  pnpm nx run todos-e2e:e2e --excludeTaskDependencies --skipNxCache --retries=0
+```
+
+## Local verification on 28 December 2026
+
+Use this port as the reference for the in-memory list. The React product
+continues to use its own layout. On the Exact hosts, the rename field
+replaces the composer while editing. The Mac File menu includes New Todo
+with ⌘N. A mixed list uses two panes from 620 points when accessibility
+text size is off. Narrow layouts keep both groups in one scrolling pane.
+
+| Check                   | Observed result                                                                                                                                                    |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Compatibility scan      | All six views were eligible for the syntax rewrite. No existing source was rewritten.                                                                              |
+| React and shared logic  | 35 shared tests and two React tests passed. Both type checks passed. Playwright passed 21 of 21 with retries disabled after the input began waiting for hydration. |
+| Exact 3 web             | The host check, engine and Chrome passed. Both scenarios exercised the [shared rules](../../../../packages/vx/products/todos/src/index.ts).                        |
+| Exact 3 macOS           | The host check and engine passed. The local development app passed signature verification and all five AppKit scripts with no missed steps.                        |
+| Existing native tooling | 32 tests passed.                                                                                                                                                   |
+
+The two Contract scenarios contain 40 assertions in total. They cover
+blank and trimmed input, add and submit, completion and reopening, edit
+focus, save and cancel, deletion, stable IDs, counts and empty states.
+The second scenario resizes the view twice during a rename and saves the
+edited title. The packaged app checks include wide and compact views at
+900 × 700 and 390 × 640 points. The shortcut probe confirms that ⌘N focuses
+the composer. The desktop runs used test data and isolated settings.
+
+**Decision.** Continue with connected Todos on a disposable store. Keep
+Exact 2 available for the current products. This run establishes local
+behavior for an in-memory app. Storage upgrades, signed-in workspaces,
+Native Go previews, mobile hosts, distribution and release rollback still
+need independent verification on Exact 3.

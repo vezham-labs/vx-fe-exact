@@ -4,6 +4,14 @@
 [Native Go](./native-go.md) · [Central builds](./mobile-builds.md) ·
 [Release checks](#release-checks)
 
+## Exact 3 migration
+
+Track the [Todos port and compatibility checks](./exact/migration.md)
+separately from the release checks below. Keep the original Exact 2
+revision and mobile kits available for rollback. Requalify storage,
+identity, live previews and independent builds before switching the
+release baseline.
+
 ## Native Go launch checks
 
 Use the [simulator lab](./live-simulators.md) for mobile acceptance. Run the
