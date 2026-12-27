@@ -6,9 +6,10 @@
 
 ## Exact 3 migration
 
-Track the [Todos port and compatibility checks](./exact/migration.md)
-separately from the release checks below. Keep the original Exact 2
-revision and mobile kits available for rollback. Requalify storage,
+Track the [Todos port](./exact/migration.md) and the
+[connected recovery rehearsal](./exact/connected-todos.md) separately
+from the release checks below. Keep the original Exact 2 revision and
+mobile kits available for rollback. Requalify storage,
 identity, live previews and independent builds before switching the
 release baseline.
 

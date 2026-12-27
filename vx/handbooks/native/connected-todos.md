@@ -1,5 +1,7 @@
 # Connected Todos reference
 
+For the separate Exact 3 pilot, follow the [SQLite and IndexedDB recovery rehearsal](./exact/connected-todos.md). The original connected targets below remain on the pinned Exact 2 host.
+
 Use this design for the [connected milestone](./rollout.md#5-add-a-connected-todo-variant).
 Use the [in-memory Todos app](./exact/README.md#how-todos-works-today) for
 fast checks of edits, remaining counts and Native Go switching. Keep it

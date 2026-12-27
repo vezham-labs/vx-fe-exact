@@ -31,8 +31,8 @@ the named exports and the differences between browser and native execution.
 ## Order of work
 
 1. Port the in-memory Todos experience. Keep the original app and its bundle ID available for comparison.
-2. Verify connected Todos using a disposable database and the local Go API. Include rollback with an unsent edit. See [the existing sync checks](../connected-todos.md).
-3. Qualify Native Go pairing and live reload, then Notes storage and Reminders collaboration. Verify the hosted iPhone, iPad, Duo and Android builds on the mini.
+2. Rehearse [connected Todos on Exact 3](./connected-todos.md) with disposable databases, the local Go API and an unsent edit. Keep [the original sync checks](../connected-todos.md) available.
+3. Verify signed-in workspace isolation and revocation through rollback. Then qualify Native Go pairing and live reload, Notes storage and Reminders collaboration. Verify the hosted iPhone, iPad, Duo and Android builds on the mini.
 4. Update the generator and release checks. Retire Exact 2 only after the [release checks](../rollout.md#10-release-and-roll-back-the-first-cohort) and a recovery rehearsal pass.
 
 ## Run the local pilot
@@ -97,9 +97,9 @@ The two connected adapters declare SQLite and network grants in their
 [Todos](../../../../apps/todos-native/connected/app.ts.template) and
 [Reminders](../../../../apps/reminders-native/connected/app.ts.template)
 templates. [Notes](../../../../apps/notes-native/app.ts) opens its own
-database. This Exact 3 revision ships no Exact 2 SQLite importer. Test the
-next port under a separate app ID with synthetic data. Compare exported
-rows, pending writes, blocked edits and workspace membership after import,
+database. This Exact 3 revision ships no Exact 2 SQLite importer. Use the
+[application-owned converter](./connected-todos.md) for disposable Todos data only.
+Compare exported rows, pending writes and blocked edits after import,
 then restore a copy under the old host and repeat the checks. Keep the
 [Native Go payload reader](../../../../apps-internals/native-go/tools/verify-shell.mjs)
 on its current revision until it can reject incompatible previews.
@@ -154,8 +154,8 @@ edited title. The packaged app checks include wide and compact views at
 900 × 700 and 390 × 640 points. The shortcut probe confirms that ⌘N focuses
 the composer. The desktop runs used test data and isolated settings.
 
-**Decision.** Continue with connected Todos on a disposable store. Keep
-Exact 2 available for the current products. This run establishes local
-behavior for an in-memory app. Storage upgrades, signed-in workspaces,
-Native Go previews, mobile hosts, distribution and release rollback still
-need independent verification on Exact 3.
+The [connected rehearsal](./connected-todos.md) covers a separate local
+upgrade and rollback with queued edits. Keep Exact 2 available for the
+current products. Signed-in workspaces, Native Go previews, mobile hosts,
+distribution and release rollback still need independent verification on
+Exact 3.
