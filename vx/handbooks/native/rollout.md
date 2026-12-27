@@ -257,6 +257,10 @@ Check that each release artifact excludes Native Go and development credentials.
 shared tests and independent device stores. The two clients share the edit
 rules. Product code owns the data and the host owns storage access. Native Go
 must keep its disposable adapter and issue no database or network grants.
+The [Exact 3 Notes rehearsal](./exact/notes.md) now checks the same
+product rules with a new local web and macOS host. Keep its results
+separate from standalone mobile builds and preview kit validation.
+
 The [frontend QA baseline](https://github.com/vezham-labs/vx-fe-exact/actions/runs/50401898410)
 passed all seven checks before the Notes integration.
 [Notes at `58172f6`](https://github.com/vezham-labs/vx-fe-exact/actions/runs/50409196831)

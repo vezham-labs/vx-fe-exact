@@ -1,0 +1,3 @@
+component FormattedNote(body: string):
+  view:
+    text body markup="markdown" testId="formatted"

@@ -1,0 +1,201 @@
+use FormattedNote from "./preview.contract"
+use LiveCount, EmptyState, PrimaryAction from "./ui.contract"
+
+type Note = {
+  id: number,
+  version: number,
+  title: string,
+  body: string,
+  folder: string,
+  pinned: bool,
+  trashed: bool,
+}
+
+type Board = {
+  available: bool,
+  items: Note[],
+  folders: string[],
+  count: string,
+}
+
+type Result = {
+  saved: bool,
+  message: string,
+}
+
+type Viewport = {
+  width: number,
+  accessibilityTextSize: bool,
+}
+
+component Notes:
+  state query = ""
+  state group = "all"
+  state editing = false
+  state preview = false
+  state selected = 0
+  state version = 0
+  state title = ""
+  state folder = ""
+  state body = ""
+  state status = ""
+  state offerCopy = false
+  resource viewport = exactViewport() as shape Viewport
+  resource library = readNotes(query, group) as shape Board
+  mutation saved as shape Result refreshes library then afterSave
+  mutation changed as shape Result queue refreshes library then afterChange
+  derive wide = viewport.width >= 620 && !viewport.accessibilityTextSize
+  derive busy = pending(changed) || pending(saved) || pending(library)
+  derive locked = editing || busy || !library.available
+  action search(value: string):
+    query = value
+  action choose(value: string):
+    group = value
+    query = ""
+    status = ""
+  action compose:
+    selected = 0
+    version = 0
+    title = ""
+    folder = ""
+    body = ""
+    status = ""
+    offerCopy = false
+    preview = false
+    editing = true
+  action edit(item: Note):
+    selected = item.id
+    version = item.version
+    title = item.title
+    folder = item.folder
+    body = item.body
+    status = ""
+    offerCopy = false
+    preview = false
+    editing = true
+  action rename(value: string):
+    title = value
+  action move(value: string):
+    folder = value
+  action write(value: string):
+    body = value
+  action showPreview:
+    preview = !preview
+  action cancel:
+    editing = false
+    status = ""
+  action save:
+    if !pending(saved) && title.trim() != "":
+      send saved = saveNote(selected, version, title, body, folder)
+  action saveCopy:
+    if !pending(saved) && title.trim() != "":
+      send saved = saveNote(0, 0, title, body, folder)
+  action afterSave:
+    status = match saved { case some(r) => r.message, case none => "" }
+    if match saved { case some(r) => r.saved, case none => false }:
+      offerCopy = false
+      editing = false
+      query = ""
+      group = "all"
+    else:
+      offerCopy = selected > 0
+  action update(item: Note, kind: string):
+    if !locked:
+      send changed = changeNote(item.id, item.version, kind)
+  action afterChange:
+    status = match changed { case some(r) => r.message, case none => "" }
+  view:
+    main width="100%" height="100%" testId="notes":
+      column height="100%" width="100%":
+        header display="flex" align-items="center" padding="8px 16px" gap=8 flex-wrap="wrap":
+          text "Vezham Notes" role="heading" aria-level=1 flex=1 testId="heading"
+          if !editing:
+            PrimaryAction(identifier="new", label="New note", disabled=locked, perform=compose)
+        row flex=1 min-height=0:
+          if !editing || wide:
+            column flex=1 min-width=0 gap=8 padding="8px 16px" testId="library":
+              input type="search"
+                input=search
+                value=query
+                aria-label="Search notes"
+                placeholder="Search notes"
+                testId="search"
+              row align-items="center" gap=8 flex-wrap="wrap":
+                button press=choose("all") testId="all" disabled=(group == "all"):
+                  text "All notes"
+                button press=choose("pinned") testId="pinned" disabled=(group == "pinned"):
+                  text "Pinned"
+                button press=choose("trash") testId="trash" disabled=(group == "trash"):
+                  text "Trash"
+              LiveCount(label=library.count, identifier="count")
+              if library.folders.length > 0:
+                row gap=8 overflow-x="auto":
+                  for f in library.folders key=f:
+                    button press=choose(`folder/${f}`) disabled=(group == `folder/${f}`) testId=`folder-${f}`:
+                      text f
+              if library.available && library.items.length == 0:
+                EmptyState(
+                  identifier="empty",
+                  message=(query == "" ? "No notes here yet." : "No matching notes.")
+                )
+              list flex=1 min-height=0 virtualized=true estimated-item-height=180 testId="note-list":
+                for n in library.items key=n.id:
+                  row gap=12 align-items="center" delete=update(n, "trash") disabled=(locked || n.trashed) testId=`entry-${n.id}`:
+                    if n.trashed:
+                      text n.title font="-exact-headline" flex=1 testId=`title-${n.id}`
+                      button press=update(n, "restore") disabled=locked testId=`restore-${n.id}` min-height=44:
+                        text "Restore"
+                    else:
+                      column flex=1 min-width=0 gap=6 padding="8px 0":
+                        button press=edit(n) disabled=locked appearance="none" min-height=44 testId=`edit-${n.id}` aria-label=`Edit ${n.title}`:
+                          column flex=1 gap=4 min-width=0:
+                            text n.title font="-exact-headline" testId=`title-${n.id}`
+                            if n.folder != "":
+                              text n.folder font="-exact-footnote" color="-exact-secondary-label"
+                            if n.body != "":
+                              text n.body max-height=48 overflow="hidden" testId=`body-${n.id}`
+                        row gap=12 align-items="center":
+                          button press=update(n, "pin") disabled=locked testId=`pin-${n.id}` min-height=44:
+                            text (n.pinned ? "Unpin" : "Pin")
+                          button press=update(n, "trash") disabled=locked destructive=true testId=`trash-${n.id}` min-height=44:
+                            text "Move to Trash"
+          if editing:
+            column flex=1 min-width=0 min-height=0 gap=12 padding=16 testId="detail":
+              row gap=8 align-items="center":
+                button press=cancel testId="cancel" disabled=pending(saved):
+                  text "Cancel"
+                text (selected == 0 ? "New note" : "Edit note") role="heading" aria-level=2 flex=1
+                PrimaryAction(
+                  identifier="save",
+                  label="Save",
+                  disabled=(pending(saved) || title.trim() == ""),
+                  perform=save
+                )
+              if offerCopy:
+                button "Save a copy" press=saveCopy disabled=(pending(saved) || title.trim() == "") testId="copy"
+              column flex=1 min-height=0 gap=12 overflow-y="auto" testId="editor-fields":
+                input value=title
+                  input=rename
+                  aria-label="Title" disabled=pending(saved)
+                  placeholder="Title"
+                  testId="title"
+                input value=folder
+                  input=move
+                  aria-label="Folder" disabled=pending(saved)
+                  placeholder="Folder"
+                  testId="folder"
+                button press=showPreview testId="preview" min-height=44:
+                  text (preview ? "Write" : "Preview")
+                if preview:
+                  FormattedNote(body=body)
+                else:
+                  textarea value=body
+                    input=write
+                    rows=10
+                    aria-label="Note" disabled=pending(saved)
+                    placeholder="Start writing…"
+                    testId="body"
+        if !busy && library.available:
+          text "On this device" testId="ready" padding="0px 16px" font-size=11
+        if status != "":
+          text status role="status" testId="status" padding="8px 16px"

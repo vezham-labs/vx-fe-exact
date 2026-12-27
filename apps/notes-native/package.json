@@ -13,6 +13,8 @@
     "test-android": "node ../../vx/tools/native/android.mjs test notes-native",
     "test-android-lab": "node ../../vx/tools/native/portable-android.mjs notes-native",
     "test-android-tools": "node --test ../../vx/tools/native/android.test.mjs ../../vx/tools/native/portable-android.test.mjs",
+    "test-exact3-mac": "node exact3/run.mjs macos",
+    "test-exact3-web": "node exact3/run.mjs web",
     "test-ios-artifact": "node ../../vx/tools/native/ios.mjs test",
     "test-ios-tools": "node --test ../../vx/tools/native/*.test.mjs",
     "test-live-mac": "node ../../apps-internals/native-go/tools/verify-reminders-live.mjs notes",
@@ -30,7 +32,8 @@
       "native-go:preview"
     ],
     "implicitDependencies": [
-      "@vx/notes"
+      "@vx/notes",
+      "@vx/react"
     ],
     "targets": {
       "dev": {
@@ -95,6 +98,12 @@
         "cache": false
       },
       "test-portable-mac": {
+        "cache": false
+      },
+      "test-exact3-web": {
+        "cache": false
+      },
+      "test-exact3-mac": {
         "cache": false
       }
     }

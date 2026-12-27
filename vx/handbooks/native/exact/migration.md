@@ -6,7 +6,7 @@ Keep the existing Exact 2 checkout and launchers on hold at
 `539a36b928b688ac3ec1ad776ac3521ba900d3c0`. This is the tested baseline,
 95 commits before the local `exact2-final` tag. Do not update the sibling
 `exact` directory in place. Exact 3 has separate history. Use a sibling
-`exact3` checkout and an isolated pilot under the existing Todos Nx project.
+`exact3` checkout and isolated pilots under the existing Todos and Notes Nx projects.
 The React app remains the web product. The Exact web build exercises the
 same Contract and TypeScript sources as the Mac port.
 
@@ -32,8 +32,9 @@ the named exports and the differences between browser and native execution.
 
 1. Port the in-memory Todos experience. Keep the original app and its bundle ID available for comparison.
 2. Rehearse [connected Todos on Exact 3](./connected-todos.md) with disposable databases, the local Go API and an unsent edit. Keep [the original sync checks](../connected-todos.md) available.
-3. Recheck [workspace isolation and revocation through rollback](./connected-todos.md#signed-in-workspace-recovery). Qualify the approved identity provider and platform credential stores separately. Then qualify Native Go pairing and live reload, Notes storage and Reminders collaboration. Verify the hosted iPhone, iPad, Duo and Android builds on the mini.
-4. Update the generator and release checks. Retire Exact 2 only after the [release checks](../rollout.md#10-release-and-roll-back-the-first-cohort) and a recovery rehearsal pass.
+3. Recheck [workspace isolation and revocation through rollback](./connected-todos.md#signed-in-workspace-recovery). Qualify the approved identity provider and platform credential stores separately. Rehearse [Notes recovery](./notes.md) locally to check a second product with a different storage model.
+4. Qualify Native Go pairing and live reload and Reminders collaboration. Verify the hosted iPhone, iPad, Duo and Android builds on the mini.
+5. Update the generator and release checks. Retire Exact 2 only after the [release checks](../rollout.md#10-release-and-roll-back-the-first-cohort) and a recovery rehearsal pass.
 
 ## Run the local pilot
 
@@ -99,6 +100,7 @@ The two connected adapters declare SQLite and network grants in their
 templates. [Notes](../../../../apps/notes-native/app.ts) opens its own
 database. This Exact 3 revision ships no Exact 2 SQLite importer. Use the
 [application-owned converter](./connected-todos.md) for disposable Todos data only.
+[Notes](./notes.md) uses a different SQLite table and upgrades a separate copy on save.
 Compare exported rows, pending writes and blocked edits after import,
 then restore a copy under the old host and repeat the checks. Keep the
 [Native Go payload reader](../../../../apps-internals/native-go/tools/verify-shell.mjs)

@@ -4,7 +4,7 @@ import { once } from 'node:events'
 import { isAbsolute } from 'node:path'
 import { test } from 'node:test'
 
-import { loadSite, serveNotes } from './site.mjs'
+import { loadSite, serveNotes, stored } from './site.mjs'
 
 const previous = process.env.NOTES_RESTORE_WEB
 assert(
@@ -18,31 +18,6 @@ assert.notEqual(
   current.normalized,
   'Supply different Notes clients'
 )
-const stored = replacement =>
-  new Promise((resolve, reject) => {
-    const request = indexedDB.open('app.vezham.notes', 1)
-    request.onerror = () => reject(request.error)
-    request.onupgradeneeded = () => request.transaction.abort()
-    request.onsuccess = () => {
-      const db = request.result
-      const tx = db.transaction(
-        'notebooks',
-        replacement ? 'readwrite' : 'readonly'
-      )
-      const store = tx.objectStore('notebooks')
-      if (replacement) store.put(replacement, 'personal')
-      const note = store.get('personal')
-      tx.oncomplete = () => {
-        db.close()
-        resolve(note.result)
-      }
-      tx.onabort = () => {
-        db.close()
-        reject(tx.error)
-      }
-    }
-  })
-
 test('recover edited notes across a browser rollback without losing newer data', async () => {
   const { site, select } = serveNotes(restore)
   let browser

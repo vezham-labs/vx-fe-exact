@@ -1,0 +1,3 @@
+module:
+  view note-preview:
+    prop content: string

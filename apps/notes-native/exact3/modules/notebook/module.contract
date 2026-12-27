@@ -1,0 +1,3 @@
+module:
+  async readBook() -> string
+  async writeBook(previous: string, next: string) -> bool

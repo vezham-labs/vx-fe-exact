@@ -1,67 +1,14 @@
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { DatabaseSync } from 'node:sqlite'
 
-import { bake, control, id, session } from './mac-host.mjs'
+import { bake } from './mac-host.mjs'
+import { database, fresh, run, state } from './notebook.mjs'
 
 const root = mkdtempSync(join(tmpdir(), 'vx-notes-recovery-'))
-const fresh = () => {
-  const home = mkdtempSync(join(root, 'home-'))
-  const dir = join(home, 'Library/Caches/exact', id, 'agent/bench/data')
-  mkdirSync(dir, { recursive: true })
-  return { home, file: join(dir, 'notes.db') }
-}
-const database = (store, work, writable = false) => {
-  const db = new DatabaseSync(store.file, { readOnly: !writable })
-  try {
-    return work(db)
-  } finally {
-    db.close()
-  }
-}
-
-const state = (store, version) =>
-  database(store, db => {
-    assert.equal(
-      db.prepare('PRAGMA integrity_check').get().integrity_check,
-      'ok'
-    )
-    assert.equal(db.prepare('PRAGMA user_version').get().user_version, version)
-    assert.deepEqual(
-      db
-        .prepare('PRAGMA table_xinfo(notebook)')
-        .all()
-        .map(c => c.name),
-      version === 1 ? ['id', 'body', 'revision'] : ['id', 'body']
-    )
-    const row = db.prepare('SELECT * FROM notebook WHERE id = 1').get()
-    const book = JSON.parse(row.body)
-    if (version === 1) assert.equal(row.revision, book.revision)
-    return book
-  })
-
-const run = (store, plan, test) =>
-  session(store.home, plan, async ask => {
-    const settle = async () =>
-      assert.equal((await ask({ op: 'clock', data: true })).settled, true)
-    const tree = async () => (await ask({ op: 'tree' })).nodes
-    const props = async key => control(await tree(), key).props
-    const tap = async key => {
-      await ask({ op: 'tap', id: control(await tree(), key).id })
-      await settle()
-    }
-    const type = async (key, text) =>
-      ask({ op: 'type', id: control(await tree(), key).id, text })
-    assert.equal((await ask()).ready, true)
-    await settle()
-    await test({ tap, type, props, tree })
-    return {}
-  })
-
 const restore = async plan => {
-  const store = fresh()
+  const store = fresh(root)
   const text = 'Offline edit from the current client'
   await run(store, undefined, async ({ tap, type, props }) => {
     await tap('new')
@@ -129,7 +76,7 @@ const restore = async plan => {
 }
 
 const reject = async (plan, version, book) => {
-  const store = fresh()
+  const store = fresh(root)
   database(
     store,
     db => {

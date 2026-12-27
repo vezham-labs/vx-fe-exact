@@ -1,0 +1,83 @@
+# Notes on Exact 3
+
+The [Vezham Notes](../notes.md) compatibility pilot runs locally under
+`app.vezham.notes.exact3`. It keeps a single notebook on each device.
+The [connected Todos converter](./connected-todos.md) understands workspace
+snapshots and sync queues. Never use it with a Notes database.
+
+## Reproduce the checks
+
+Use the pinned [Exact 3 development setup](./migration.md#run-the-local-pilot).
+Start in the frontend repository. Use the existing Node 24 workspace and run
+the targets in order. The browser check needs the built React app and the
+pinned esbuild executable. Run Vitest in its normal test environment.
+
+```sh
+pnpm nx run-many -t test,typecheck,lint -p @vx/notes,@vx/react,notes --parallel=1 --skipNxCache
+NODE_ENV=production V_IS_DEBUG=false pnpm nx run notes:build --skipNxCache
+pnpm nx run notes-native:test-exact3-web --skipNxCache
+```
+
+For macOS, select a trusted cached development bundle from the earlier
+[Mac recovery rehearsal](../notes.md#rehearse-notes-recovery). The test
+checks its local signature, app ID, platform, grant and receipt. It uses
+the embedded client and never invokes the previous compiler.
+
+```sh
+export NOTES_MAC_APP="/absolute/path/to/Vezham Notes.app"
+pnpm nx run notes-native:test-exact3-mac --skipNxCache
+```
+
+The [runner](../../../../apps/notes-native/exact3/run.mjs) stages the
+[product rules](../../../../packages/vx/products/notes/src/index.ts) and
+[controls](../../../../packages/vx/native/exact3/index.contract) beneath
+`apps/notes-native/target/exact3`. Each host has its own `check.json`.
+The Mac also writes `build.json`. The two hosts share the
+[Contract editor](../../../../apps/notes-native/exact3/app.contract) and
+[named sources](../../../../apps/notes-native/exact3/app.ts).
+Both have a Move to Trash button. The Apple host adds a row swipe and
+renders Markdown natively. The browser module bundles the React
+[Markdown preview](../../../../packages/vx/react/src/markdown.tsx).
+It skips HTML and renders neither links nor remote images.
+
+## How recovery works
+
+- **Browser** — The [test](../../../../apps/notes-native/exact3/web-test.mjs)
+  serves React and Exact in turn at one disposable loopback origin. Both
+  read the IndexedDB database `app.vezham.notes`, store `notebooks`, key
+  `personal`. A write compares the previous notebook and saves the new one
+  inside one read/write transaction. Close the browser context to discard
+  its data. Service workers are blocked during this check.
+- **Mac** — The [test](../../../../apps/notes-native/exact3/mac-test.mjs)
+  lets the cached app create a schema-0 SQLite database in a temporary
+  home. It closes the writer and checkpoints its WAL before copying.
+  `VX_NOTES_DATABASE` points at the isolated copy. Opening it preserves
+  schema 0. The first validated edit adds the generated revision column
+  and saves the new notebook in the same transaction. The
+  [SQLite module](../../../../apps/notes-native/exact3/modules/notebook/macos/Notebook.swift)
+  compares the exact saved bytes under a write lock. A skipped write
+  leaves the editor open. The old client can reopen schema 1 and update
+  the body, so a rollback keeps edits made after the upgrade.
+- **Scope** — These checks use synthetic notes. Do not point the override
+  at an installed notebook. This pilot has no account service, cloud sync,
+  mobile binaries or distribution approval. The original Native Go
+  adapter and Exact 2 templates stay pinned.
+
+## Local evidence on 28 December 2026
+
+The browser exercised the compact editor, offline save, React recovery,
+a pin made in React, folder and text filters, two competing drafts,
+saving a separate copy, Trash, restore and refusal of a future notebook.
+The Mac verification included an offline edit, a pin from the cached
+client, readback in the new client, a simulated skipped write, rejection
+of a future schema, creation, Trash and restore. The original SQLite
+file matched the bytes saved before upgrading the copy.
+
+Both Exact 3 Nx targets passed on Apple silicon. The browser completed
+four recovery checks against the local React build. AppKit ran 59 steps
+across nine launches, including a 390 × 640 preview of an unsaved draft.
+The React suite passed all 14 end-to-end cases without retries.
+All eight local unit tests across the product, React controls and web
+app passed. The workspace audit reported 91.5 for maintainability and
+100 for React Doctor. All 33 release tooling tests passed. Independent
+builds, mobile verification and distribution remain open.

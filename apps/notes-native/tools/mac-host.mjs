@@ -20,7 +20,6 @@ const digest = file =>
 export const id = 'app.vezham.notes'
 const grant = 'sqlite.open app:/data/notes.db'
 const app = input('NOTES_MAC_APP')
-const baker = input('NOTES_MAC_BAKER')
 execFileSync('codesign', ['--verify', '--strict', '--deep', app])
 const receipt = JSON.parse(
   readFileSync(join(app, 'Contents/Resources/receipt.json'), 'utf8')
@@ -82,6 +81,7 @@ export const session = async (home, plan, run) => {
 }
 
 export const bake = root => {
+  const baker = input('NOTES_MAC_BAKER')
   const source = join(import.meta.dirname, '..')
   const out = join(root, 'plan')
   execFileSync(

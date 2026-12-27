@@ -1,0 +1,5 @@
+use note-preview from "local/note-preview"
+
+component FormattedNote(body: string):
+  view:
+    note-preview(content=body, width="100%", height=280, testId="formatted")

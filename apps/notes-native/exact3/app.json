@@ -1,0 +1,9 @@
+{
+  "name": "Vezham Notes",
+  "app": { "id": "app.vezham.notes.exact3", "name": "Vezham Notes" },
+  "host": {
+    "web": {},
+    "macos": { "minimumOS": "14.0", "window": { "width": 900, "height": 700 } }
+  },
+  "packages": ["local/notebook", "local/note-preview"]
+}

@@ -12,6 +12,10 @@ shared Vezham controls. Both pass edits to the same TypeScript rules.
 | UI           | `packages/vx/react`, `packages/vx/native`               | Local icon action and Contract controls                                        |
 | Verification | `apps/notes-e2e`, `apps/notes-native/app.test.contract` | Browser scenarios and native behavior                                          |
 
+For the separate [Exact 3 compatibility check](./exact/notes.md), run the
+local web and macOS targets under `notes-native`. Keep the generator,
+standalone mobile clients and Native Go preview kits on the pinned baseline.
+
 ## Start the next product
 
 Use Node 24, the pinned pnpm, Bun and Exact versions and the

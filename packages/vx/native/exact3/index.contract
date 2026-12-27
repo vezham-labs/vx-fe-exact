@@ -1,0 +1,11 @@
+component PrimaryAction(identifier: string, label: string, disabled: bool, perform: action()):
+  view:
+    button label press=perform disabled=disabled testId=identifier buttonStyle="filled" aria-label=label min-height=44
+
+component EmptyState(message: string, identifier: string):
+  view:
+    text message testId=identifier flex-shrink=1 min-width=0
+
+component LiveCount(label: string, identifier: string):
+  view:
+    text label testId=identifier role="status" aria-live="polite" font-variant-numeric="tabular-nums"

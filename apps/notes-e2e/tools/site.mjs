@@ -57,3 +57,28 @@ export const serveNotes = initial => {
     }
   }
 }
+
+export const stored = replacement =>
+  new Promise((resolve, reject) => {
+    const request = indexedDB.open('app.vezham.notes', 1)
+    request.onerror = () => reject(request.error)
+    request.onupgradeneeded = () => request.transaction.abort()
+    request.onsuccess = () => {
+      const db = request.result
+      const tx = db.transaction(
+        'notebooks',
+        replacement ? 'readwrite' : 'readonly'
+      )
+      const store = tx.objectStore('notebooks')
+      if (replacement) store.put(replacement, 'personal')
+      const note = store.get('personal')
+      tx.oncomplete = () => {
+        db.close()
+        resolve(note.result)
+      }
+      tx.onabort = () => {
+        db.close()
+        reject(tx.error)
+      }
+    }
+  })
