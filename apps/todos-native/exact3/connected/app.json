@@ -1,0 +1,18 @@
+{
+  "name": "Connected Todos",
+  "app": {
+    "id": "app.vezham.todos.exact3.connected",
+    "name": "Connected Todos"
+  },
+  "host": {
+    "web": {},
+    "macos": {
+      "minimumOS": "14.0",
+      "window": {
+        "width": 780,
+        "height": 640
+      }
+    }
+  },
+  "packages": ["local/todo-store"]
+}

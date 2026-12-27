@@ -1,0 +1,73 @@
+type Task = { id: string, title: string, done: bool, version: number, operation: string, locked: bool }
+type Review = { id: string, operation: string, version: number, local: string, shared: string }
+type Snapshot = { items: Task[], remaining: number, queued: number, cursor: number, reviews: Review[] }
+type Change = { saved: bool, message: string }
+
+component ConnectedTodos:
+  state draft = ""
+  state message = "Sync to share local changes."
+  state adding = false
+  resource data = localTasks() as shape Snapshot
+  mutation changed as shape Change then finished
+  derive busy = pending(data) || pending(changed)
+  action edit(value: string):
+    draft = value
+  action finished:
+    match changed:
+      some(reply):
+        if adding && reply.saved:
+          draft = ""
+        message = reply.message
+      none:
+        message = "Unable to save."
+    adding = false
+    refresh data
+  action add:
+    if !busy && draft.trim() != "":
+      adding = true
+      send changed = addTask(draft)
+  action change(id: string, version: number, operation: string, deleted: bool, done: bool):
+    if !busy:
+      adding = false
+      send changed = changeTask(id, version, operation, done, deleted)
+  action discard(id: string, operation: string, version: number):
+    if !busy:
+      adding = false
+      send changed = discardTask(id, operation, version)
+  action sync:
+    if !busy:
+      adding = false
+      send changed = syncTasks()
+  action reload:
+    refresh data
+  view:
+    main width="100%" height="100%":
+      column width="100%" height="100%" box-sizing="border-box" padding=20 gap=14:
+        row align-items="center" gap=12:
+          text "Shared tasks" role="heading" aria-level=1 font-size=24 font-weight=700 flex=1
+          button "Sync" press=sync disabled=(busy || failed(data)) testId="sync"
+        if failed(data) || failed(changed):
+          text "Local storage unavailable. Check the database and reopen." role="alert" testId="error"
+          button "Reload" press=reload testId="reload"
+        if !failed(data) && !pending(data):
+          row gap=8 align-items="center":
+            input value=draft input=edit submit=add placeholder="What needs doing?" aria-label="New todo" disabled=busy flex=1 min-width=0 testId="new-todo"
+            button "Add" press=add disabled=(busy || draft.trim() == "") buttonStyle="filled" testId="add"
+          text `${data.remaining} left · ${data.queued} queued · revision ${data.cursor}` testId="count" role="status"
+          text (busy ? "Working…" : message) testId="message"
+          column gap=12 flex=1 min-height=0 overflow-y="auto":
+            for review in data.reviews key=review.id:
+              column gap=6:
+                text "Review changes" font-weight=600
+                text `Yours: ${review.local}`
+                text `Shared: ${review.shared}`
+                button "Discard local changes" press=discard(review.id, review.operation, review.version) disabled=busy testId=`discard-${review.id}`
+            for task in data.items key=task.id:
+              row gap=10 align-items="center" min-height=42:
+                input type="checkbox" checked=task.done disabled=(task.locked || busy) change=change(task.id, task.version, task.operation, false) aria-label=task.title testId=`toggle-${task.id}`
+                text task.title flex=1 min-width=0 text-decoration=(task.done ? "line-through" : "none") testId=`title-${task.id}`
+                button "Delete" press=change(task.id, task.version, task.operation, true, task.done) disabled=(task.locked || busy) destructive=true testId=`remove-${task.id}`
+            if data.items.length == 0 && data.reviews.length == 0:
+              text "Your list is clear." testId="empty"
+          if !busy:
+            text "Local workspace" testId="ready"

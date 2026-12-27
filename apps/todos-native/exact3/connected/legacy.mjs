@@ -1,0 +1,49 @@
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { mkdirSync, readFileSync, realpathSync } from 'node:fs'
+import { join } from 'node:path'
+
+import { macSession } from '../../../../vx/tools/native/connected-mac.mjs'
+import { migrate, readDatabase } from './migrate.mjs'
+
+export const legacyMac = async (folder, source) => {
+  const app = realpathSync(process.env.TODO_RESTORE_MAC)
+  execFileSync('codesign', ['--verify', '--deep', '--strict', app])
+  const receipt = JSON.parse(
+    readFileSync(join(app, 'Contents/Resources/receipt.json'))
+  )
+  const id = 'app.vezham.todos.lab'
+  assert.equal(receipt.app.id, id)
+  assert.equal(receipt.platform, 'macos')
+  assert.equal(receipt.build.trust, 'development')
+  const name = source ? 'restore' : 'original'
+  const data = join(folder, 'Library/Caches/exact', id, 'agent', name, 'data')
+  const database = join(data, 'connected.db')
+  if (source) {
+    mkdirSync(data, { recursive: true })
+    migrate(source, database, 'rollback')
+  }
+  const client = await macSession({
+    app,
+    folder,
+    name,
+    first: !source,
+    seed: source ? 82 : 31
+  })
+  try {
+    const before = await client.read()
+    assert.equal(before.pending, source ? 1 : 0, before.message)
+    const text = source ? 'After rollback' : 'Native draft'
+    if (source) assert(before.items.some(item => item.title === 'Offline edit'))
+    await client.act('new-todo', { op: 'type', text })
+    const state = await client.act('add')
+    assert.equal(state.pending, source ? 2 : 1, state.message)
+    assert(state.items.some(item => item.title === text))
+  } finally {
+    await client.close()
+  }
+  const { version, entries } = readDatabase(database)
+  assert.equal(entries.length, 1)
+  console.log('PASS cached Mac client', name, 'schema', version)
+  return database
+}

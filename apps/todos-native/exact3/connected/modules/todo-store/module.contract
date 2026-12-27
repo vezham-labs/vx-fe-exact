@@ -1,0 +1,5 @@
+module:
+  async lookup(key: string) -> string
+  async commit(key: string, previous: string, next: string) -> bool
+  async stamp() -> string
+  async exchange(path: string, body: string) -> string

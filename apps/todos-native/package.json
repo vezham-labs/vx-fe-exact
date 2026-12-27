@@ -17,7 +17,10 @@
     "test-android": "node ../../vx/tools/native/android.mjs test",
     "test-android-lab": "node ../../vx/tools/native/portable-android.mjs todos-native",
     "test-android-tools": "node --test ../../vx/tools/native/android.test.mjs ../../vx/tools/native/portable-android.test.mjs",
+    "test-exact3-connected-mac": "node exact3/run.mjs connected-macos",
+    "test-exact3-connected-web": "node exact3/run.mjs connected-web",
     "test-exact3-mac": "node exact3/run.mjs macos",
+    "test-exact3-migration": "node --test exact3/connected/migrate.test.mjs",
     "test-exact3-web": "node exact3/run.mjs web",
     "test-ios": "./exact.mjs test ios",
     "test-ios-artifact": "node ../../vx/tools/native/ios.mjs test",
@@ -110,6 +113,15 @@
         "cache": false
       },
       "test-exact3-mac": {
+        "cache": false
+      },
+      "test-exact3-migration": {
+        "cache": false
+      },
+      "test-exact3-connected-mac": {
+        "cache": false
+      },
+      "test-exact3-connected-web": {
         "cache": false
       }
     }

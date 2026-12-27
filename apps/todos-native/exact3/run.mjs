@@ -18,8 +18,10 @@ const workspace = resolve(project, '../..')
 const revision = 'c4ad19469dad4a860ec2389223e894a86c683187'
 const target = process.argv[2]
 assert(
-  ['audit', 'web', 'macos'].includes(target),
-  'Expected audit, web or macos'
+  ['audit', 'web', 'macos', 'connected-web', 'connected-macos'].includes(
+    target
+  ),
+  'Expected a supported Exact 3 test target'
 )
 const root = realpathSync(process.env.EXACT3 || resolve(workspace, '../exact3'))
 const actual = execFileSync('git', ['-C', root, 'rev-parse', 'HEAD'], {
@@ -62,7 +64,10 @@ const invoke = (dir, label, ...args) => {
   return { file, result: report.result }
 }
 
-if (target === 'audit') {
+if (target.startsWith('connected-')) {
+  const { connected } = await import('./connected/run.mjs')
+  await connected({ target, cli, env, invoke })
+} else if (target === 'audit') {
   // vx-bot/NOTE: Scan only the original manifests and views. Never rewrite a source or include the pilot in the inventory.
   for (const name of [
     'apps/todos-native',
