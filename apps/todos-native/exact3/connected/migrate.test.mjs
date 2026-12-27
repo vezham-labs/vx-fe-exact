@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import test from 'node:test'
 
+import { checkPrivateView } from './legacy.mjs'
 import { migrate, readDatabase, validate, writeDatabase } from './migrate.mjs'
 
 const entry = workspaceId => {
@@ -156,4 +157,23 @@ test('refuse malformed payloads without dropping a failed operation', () => {
     change(value)
     assert.throws(() => validate({ ...item, body: JSON.stringify(value) }))
   }
+})
+
+test('require private data and reject visible confirmed or pending titles on rollback', () => {
+  const row = entry('North')
+  const state = validate(row)
+  const confirmed = 'A.* [private] "task"'
+  Object.values(state.rows)[0].row.title = confirmed
+  const entries = [{ ...row, body: JSON.stringify(state) }]
+  const screen = text => [{ props: { label: 'Task ' + text } }]
+  assert.throws(() => checkPrivateView([], []), /did not exercise/)
+  assert.throws(
+    () => checkPrivateView(entries, screen(confirmed)),
+    /Private task/
+  )
+  assert.throws(
+    () => checkPrivateView(entries, screen('Draft 🐘')),
+    /Private task/
+  )
+  checkPrivateView(entries, screen('A shared task'))
 })

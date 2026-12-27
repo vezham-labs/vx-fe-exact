@@ -3,9 +3,9 @@
 ## Scope
 
 Use this local rehearsal of the [Exact 3 migration](./migration.md) with
-disposable data and the single loopback workspace in the Go Todo API.
-The [signed-in workspace checks](../connected-todos.md#workspace-isolation-proof)
-remain a separate release gate. Keep the existing Exact 2 checkout, app IDs,
+disposable data. Each run covers an anonymous workspace and
+[signed-in recovery](#signed-in-workspace-recovery) against the local
+Go API. Keep the existing Exact 2 checkout, app IDs,
 preview kits and mobile builders pinned. The only Exact 2 process the Mac
 test opens is a previously built development client with a temporary home.
 It never starts the old compiler or runs the old client's sync action.
@@ -124,8 +124,76 @@ The cached Mac restore executable kept SHA-256 `af4967b1cc470bcadd03438fc1c217d6
 | [Mac rehearsal](../../../../apps/todos-native/exact3/connected/mac-test.mjs) | All 55 scripted steps passed across 12 AppKit launches. A real schema-0 client created an offline task. AppKit recovered it, retried a lost acknowledgement and completed the task. Chromium reopened it. The Mac reviewed a stale deletion and kept the shared version. The old client opened the schema-1 rollback, retained an offline task and added one more. The next upgrade replayed both edits once. A final restart kept three active tasks, zero queued writes and cursor 5. |
 | Original React PWA                                                           | The production build and seven scenarios passed, including a cold offline reload, another tab, conflict review and stale-draft protection.                                                                                                                                                                                                                                                                                                                                              |
 
-This covers a single disposable workspace and a local application downgrade
-with the clients closed. It does not authorize a production store upgrade,
-change the preview protocol or establish an account credential migration.
-Next, qualify signed-in workspace isolation and revocation across a rollback
-before using real customer data.
+The initial checks above used a single anonymous workspace and closed
+clients during the database transfer. Keep customer stores untouched.
+
+## Signed-in workspace recovery
+
+The same two Nx targets run the reference case first and then start a
+fresh Go process with a separate database and access file. The browser
+uses `/reference` for anonymous data. The Mac test selects the same
+behavior with `VX_TODO_REFERENCE=1`. The default Exact 3 screen presents
+Alice in North, Alice in South and Bob in North. These identities belong
+only to the [loopback fixture](../../../../vx/tools/native/workspace-fixture.mjs).
+
+Check the generated client against the backend before running the two
+host targets. Keep the tool and binary exports from [the setup](#reproduce-locally).
+
+```sh
+pnpm nx run @vx/todos:check-workspace --skipNxCache
+pnpm nx run @vx/todos:test-workspace-go --skipNxCache
+pnpm nx run todos-native:test-exact3-connected-web --skipNxCache
+pnpm nx run todos-native:test-exact3-connected-mac --skipNxCache
+```
+
+The [generated client](../../../../packages/vx/products/todos/src/generated/workspace.generated.ts)
+builds every workspace route. The web and Swift providers keep a short-lived
+ticket in memory for one session. Each login also gets a new identifier
+that cannot authenticate a request. Contract passes that identifier back
+with every edit. The provider checks it again before returning a response
+or changing the store. A new login must prove read access to Go before it
+can display local tasks. Sign-out clears the displayed draft and detaches
+the ticket even when the server cannot be reached. It preserves unsent edits
+under the original account and workspace.
+
+The local test broker can issue a fresh grant to a previously revoked test
+account. The 401 and 403 cases check that the old session stops and a new
+sign-in is required. They do not establish production identity policy,
+token renewal or removal of local data from a shared device.
+
+### Evidence from 28 December 2026
+
+The signed-in checks used frontend `4978a0d` and the same pinned Exact and Go revisions as the anonymous run.
+
+- **Go** — The schema check and four workspace scenarios passed. They
+  covered role enforcement, denied reads, repeated operation IDs in
+  different workspaces and switching during an accepted write.
+- **[Browser](../../../../apps/todos-native/exact3/connected/workspace-web.mjs)** —
+  Four signed-in checks passed alongside the four anonymous checks.
+  An unsent North task stayed hidden from Bob and from Alice in South.
+  HTTP 403, HTTP 401, automatic expiry and reload all returned to the
+  picker. The React restore read three scoped snapshots and replayed a
+  lost receipt under the original operation ID. A separate check delayed
+  an accepted response until sign-out. Only Alice in South could retry
+  that write, and the server cursor advanced once.
+- **[Mac](../../../../apps/todos-native/exact3/connected/workspace-mac.mjs)** —
+  The signed-in suite passed 78 scripted steps over ten launches.
+  The cached anonymous client opened a schema-1 copy without showing
+  private tasks. Every snapshot body matched after closing it. The
+  upgraded Mac required a new login and retried the same pending write
+  once. Bob saw one shared North task in Chromium and no South task.
+  The original 55 steps over 12 launches also passed.
+- **Build comparison** — Both local targets independently assembled the web
+  preview. A third build used a clean export of the eight build inputs
+  from the same commit. All five file names and contents matched without
+  normalization. All three builds shared this Mac and toolchain.
+  Independent release runners still need to verify distribution artifacts.
+- **Privacy assertion** — The [migration tests](../../../../apps/todos-native/exact3/connected/migrate.test.mjs)
+  now reject an empty private fixture and any restored view containing a
+  pending or confirmed title. All six tests passed.
+
+Keep the [release gates](../rollout.md#9-verify-signed-in-workspaces)
+open for a real non-production tenant, platform credential storage,
+renewal and revocation through the approved provider, and standalone
+mobile builds. No production accounts, signing changes or installed
+databases are required for this rehearsal.

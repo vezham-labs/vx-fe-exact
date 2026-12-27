@@ -4,7 +4,25 @@ import { mkdirSync, readFileSync, realpathSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { macSession } from '../../../../vx/tools/native/connected-mac.mjs'
-import { migrate, readDatabase } from './migrate.mjs'
+import { migrate, readDatabase, validate } from './migrate.mjs'
+
+export const checkPrivateView = (entries, tree) => {
+  const titles = new Set()
+  for (const entry of entries) {
+    const { queue, rows } = validate(entry)
+    for (const edit of queue) titles.add(edit.title)
+    for (const { row } of Object.values(rows)) titles.add(row.title)
+  }
+  assert(titles.size > 0, 'Rollback did not exercise any private tasks')
+  const hidden = new RegExp(
+    [...titles]
+      .map(title => RegExp.escape(JSON.stringify(title).slice(1, -1)))
+      .join('|'),
+    'u'
+  )
+  const visible = JSON.stringify(tree)
+  assert(!hidden.test(visible), 'Private task in restored view')
+}
 
 export const legacyMac = async (folder, source, privateRows = false) => {
   const app = realpathSync(process.env.TODO_RESTORE_MAC)
@@ -39,18 +57,7 @@ export const legacyMac = async (folder, source, privateRows = false) => {
       assert.equal(before.remaining, 0)
       assert.equal(before.conflicts, 0)
       if ('reviews' in before) assert.deepEqual(before.reviews, [])
-      const visible = await client.tree()
-      for (const { body } of readDatabase(database).entries) {
-        const snapshot = JSON.parse(body)
-        for (const task of [
-          ...snapshot.queue,
-          ...Object.values(snapshot.rows).map(x => x.row)
-        ])
-          assert(
-            !JSON.stringify(visible).includes(task.title),
-            'Private task in restored view'
-          )
-      }
+      checkPrivateView(readDatabase(database).entries, await client.tree())
       return database
     }
     assert.equal(before.pending, source ? 1 : 0, before.message)

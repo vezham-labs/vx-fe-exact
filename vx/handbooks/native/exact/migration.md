@@ -32,7 +32,7 @@ the named exports and the differences between browser and native execution.
 
 1. Port the in-memory Todos experience. Keep the original app and its bundle ID available for comparison.
 2. Rehearse [connected Todos on Exact 3](./connected-todos.md) with disposable databases, the local Go API and an unsent edit. Keep [the original sync checks](../connected-todos.md) available.
-3. Verify signed-in workspace isolation and revocation through rollback. Then qualify Native Go pairing and live reload, Notes storage and Reminders collaboration. Verify the hosted iPhone, iPad, Duo and Android builds on the mini.
+3. Recheck [workspace isolation and revocation through rollback](./connected-todos.md#signed-in-workspace-recovery). Qualify the approved identity provider and platform credential stores separately. Then qualify Native Go pairing and live reload, Notes storage and Reminders collaboration. Verify the hosted iPhone, iPad, Duo and Android builds on the mini.
 4. Update the generator and release checks. Retire Exact 2 only after the [release checks](../rollout.md#10-release-and-roll-back-the-first-cohort) and a recovery rehearsal pass.
 
 ## Run the local pilot
@@ -154,8 +154,8 @@ edited title. The packaged app checks include wide and compact views at
 900 × 700 and 390 × 640 points. The shortcut probe confirms that ⌘N focuses
 the composer. The desktop runs used test data and isolated settings.
 
-The [connected rehearsal](./connected-todos.md) covers a separate local
-upgrade and rollback with queued edits. Keep Exact 2 available for the
-current products. Signed-in workspaces, Native Go previews, mobile hosts,
-distribution and release rollback still need independent verification on
-Exact 3.
+The [connected rehearsal](./connected-todos.md) covers local upgrade and
+rollback with queued edits, including disposable signed-in sessions on
+web and macOS. Keep Exact 2 on hold. Production identity integration,
+Native Go previews, mobile hosts, distribution and release rollback
+still need independent verification on Exact 3.

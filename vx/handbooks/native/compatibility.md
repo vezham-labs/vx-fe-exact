@@ -1,13 +1,16 @@
 # Vezham Native pilot compatibility
 
-**Internal development only, reviewed 26 December 2026.** This is the set
+**Internal development only, reviewed 28 December 2026.** This is the set
 of inputs used or configured for the pilot. Release approval is still open.
 A shared package version does not establish compatibility with a different
 Exact revision, host binary or preview protocol.
 
 The [Exact 3 Todos pilot](./exact/migration.md) uses a separate checkout
-and app ID. The table below still applies to the Exact 2 release baseline,
-mobile kits and live preview protocol.
+at `c4ad19469dad4a860ec2389223e894a86c683187` and separate app IDs.
+The [connected client](./exact/connected-todos.md#signed-in-workspace-recovery)
+uses `app.vezham.todos.exact3.connected` on Mac. Its disposable session
+and restore checks cover web and Mac. The table below still applies to
+the frozen Exact 2 baseline, mobile kits and live preview protocol.
 
 ## Runtime and build inputs
 
