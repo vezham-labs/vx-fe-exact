@@ -1,6 +1,4 @@
 import { useRef, useState } from 'react'
-import Markdown from 'react-markdown'
-import remarkGfm from 'remark-gfm'
 
 import {
   Checklist,
@@ -14,17 +12,10 @@ import { Button, Input, TextArea } from '@vezham/react-v3'
 
 import type { Draft } from '@vx/notes'
 import { IconAction } from '@vx/react'
+import { MarkdownPreview } from '@vx/react/markdown'
 
 export const Paper = ({ body }: { body: string }) => (
-  <article className="vn-paper">
-    <Markdown
-      remarkPlugins={[remarkGfm]}
-      skipHtml
-      disallowedElements={['img', 'a']}
-      unwrapDisallowed>
-      {body}
-    </Markdown>
-  </article>
+  <MarkdownPreview body={body} className="vn-paper" />
 )
 
 interface Props {
