@@ -208,6 +208,26 @@ a title, and misleading schema markers or generated scope keys. The
 invalid input retained its original bytes and produced no output file.
 The browser replay and restore checks passed again with these guards.
 
+### Repeat on the shared Exact 3 runner
+
+The [workspace runner](../../../tools/native/exact3.mjs) now checks the
+same pinned checkout and JSON reports for both products. On 28 December
+2026 the connected browser passed all eight scenarios and the rebuilt
+Mac app passed 133 scripted steps in 22 launches. The Mac build started
+before the converter change. A second full run against the same app
+and the converter from `c70c16b` passed all 133 steps. Both runs used
+fresh stores and isolated test accounts.
+
+The five files in both connected web outputs matched the earlier clean
+source export. The two local Mac development executables had the same
+size (46,033,888 bytes) but different SHA-256 digests. Treat this as
+functional verification only. Investigate the native build differences
+and compare release artifacts independently before promotion.
+
+The separate in-memory browser test timed out once while Chrome was
+creating its first context during a concurrent build. Both engine cases
+and both browser cases passed when the target ran separately.
+
 Keep the [release gates](../rollout.md#9-verify-signed-in-workspaces)
 open for a real non-production tenant, platform credential storage,
 renewal and revocation through the approved provider, and standalone

@@ -1,21 +1,13 @@
 import assert from 'node:assert/strict'
-import { execFileSync, spawnSync } from 'node:child_process'
-import {
-  copyFileSync,
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  realpathSync,
-  writeFileSync
-} from 'node:fs'
-import { delimiter, join, resolve } from 'node:path'
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
 
+import { cli, env, invoke } from '../../../vx/tools/native/exact3.mjs'
 import { probeMac } from './probe-mac.mjs'
 
 const source = import.meta.dirname
 const project = resolve(source, '..')
 const workspace = resolve(project, '../..')
-const revision = 'c4ad19469dad4a860ec2389223e894a86c683187'
 const target = process.argv[2]
 assert(
   ['audit', 'web', 'macos', 'connected-web', 'connected-macos'].includes(
@@ -23,47 +15,6 @@ assert(
   ),
   'Expected a supported Exact 3 test target'
 )
-const root = realpathSync(process.env.EXACT3 || resolve(workspace, '../exact3'))
-const actual = execFileSync('git', ['-C', root, 'rev-parse', 'HEAD'], {
-  encoding: 'utf8'
-}).trim()
-assert.equal(
-  actual,
-  revision,
-  'Use the Exact 3 revision from the migration handbook'
-)
-const cli = join(root, 'target/debug/exact')
-const tools = join(root, 'target/ts-tools')
-const env = {
-  ...process.env,
-  EXACT_ROOT: root,
-  EXACT_FEEDBACK: '0',
-  PATH: [
-    join(root, 'target/debug'),
-    join(root, 'target/tools/node_modules/@oven/bun-darwin-aarch64/bin'),
-    process.env.PATH
-  ].join(delimiter)
-}
-if (!env.EXACT_TS_TOOLS_DIR && existsSync(tools)) env.EXACT_TS_TOOLS_DIR = tools
-// vx-bot/NOTE: A refused session can report zero failures and exit successfully. Require exercised cases.
-const invoke = (dir, label, ...args) => {
-  const file = join(dir, label + '.json')
-  const result = spawnSync(cli, [...args, '--json'], {
-    cwd: target === 'audit' ? root : dir,
-    env,
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'inherit']
-  })
-  if (result.error) throw result.error
-  writeFileSync(file, result.stdout)
-  if (result.status !== 0)
-    throw new Error(label + ' failed: ' + result.stdout.slice(-3000))
-  const report = JSON.parse(result.stdout)
-  assert.equal(report.verdict, 'pass', file)
-  assert.deepEqual(report.findings, [], file)
-  return { file, result: report.result }
-}
-
 if (target.startsWith('connected-')) {
   const { connected } = await import('./connected/run.mjs')
   await connected({ target, cli, env, invoke })
