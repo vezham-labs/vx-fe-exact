@@ -2,7 +2,7 @@ import { useState } from 'react'
 
 import { Button, Checkbox, Input } from '@vezham/react-v3'
 
-import { type TodoDraft, openDraft, visibleTodos } from '@vx/todos/connected'
+import { type TodoDraft, draftReader, visibleTodos } from '@vx/todos/connected'
 import type { LabSession } from '@vx/todos/lab-session'
 
 import { ConflictReview } from './conflict-review'
@@ -60,6 +60,7 @@ export const TaskList = ({
       </section>
     )
   const list = visibleTodos(snapshot, scope)
+  const draftFor = draftReader(snapshot, scope)
   const errors = Object.keys(snapshot.blocked)
   const commit = async (value: TodoDraft, done?: () => void) => {
     if (!session || saving) return
@@ -153,7 +154,7 @@ export const TaskList = ({
       )}
       <ul aria-label="Tasks">
         {list.items.map(item => {
-          const edit = openDraft(snapshot, scope, item.resource_id)
+          const edit = draftFor(item.resource_id)
           const disabled = !edit || saving || !!draft
           return (
             <li key={item.resource_id} className="todos__row">

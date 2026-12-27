@@ -52,6 +52,9 @@ export type ChangePage = {
   more: boolean
 }
 
+// vx-bot/NOTE: The wire format uses UUID-keyed records. Native Exact 3 requires Map for variable keys.
+const indexById = <T>(entries: ById<T>) => new Map(Object.entries(entries))
+
 const checkId = (id: string) => {
   if (
     !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(id)
@@ -80,7 +83,7 @@ export const visibleTodos = (state: TodoSnapshot, scope: TodoScope) => {
     if (entry) latest.set(entry.row.resource_id, entry.row)
   }
   for (const op of state.queue) {
-    if (!state.rows[op.resource_id]?.row.deleted) latest.set(op.resource_id, op)
+    if (!latest.get(op.resource_id)?.deleted) latest.set(op.resource_id, op)
   }
   const items = [...latest.values()].filter(row => !row.deleted)
   return { items, remaining: items.filter(row => !row.done).length }
@@ -110,35 +113,48 @@ export const newDraft = (
   }
 }
 
+export const draftReader = (state: TodoSnapshot, scope: TodoScope) => {
+  checkScope(state, scope)
+  const rows = indexById(state.rows)
+  const blocked = indexById(state.blocked)
+  const chains = new Map<string, { base: number; last: TodoMutation }>()
+  for (const op of state.queue) {
+    const prior = chains.get(op.resource_id)
+    chains.set(op.resource_id, {
+      base: prior?.base ?? op.base_version,
+      last: op
+    })
+  }
+  return (resourceId: string): TodoDraft | undefined => {
+    checkId(resourceId)
+    const saved = rows.get(resourceId)
+    const local = chains.get(resourceId)
+    // vx-bot/NOTE: If the feed arrives first, wait for the receipt before allowing another edit.
+    if (
+      blocked.has(resourceId) ||
+      (local && local.base !== (saved?.row.version ?? 0))
+    )
+      return
+    const pending = local?.last
+    const row = pending ?? saved?.row
+    if (!row || row.deleted) return
+    return {
+      scope: state.scope,
+      resourceId,
+      createdAt: row.client_created_at,
+      operationId: pending?.operation_id ?? saved?.operationId,
+      version: row.version,
+      title: row.title,
+      done: row.done,
+      deleted: false
+    }
+  }
+}
 export const openDraft = (
   state: TodoSnapshot,
   scope: TodoScope,
   resourceId: string
-): TodoDraft | undefined => {
-  checkScope(state, scope)
-  checkId(resourceId)
-  const saved = state.rows[resourceId]
-  const local = state.queue.filter(op => op.resource_id === resourceId)
-  // vx-bot/NOTE: When the feed arrives first, wait for the receipt to establish who wrote that revision.
-  if (
-    state.blocked[resourceId] ||
-    (local.length && local[0].base_version !== (saved?.row.version ?? 0))
-  )
-    return
-  const pending = local.at(-1)
-  const row = pending ?? saved?.row
-  if (!row || row.deleted) return
-  return {
-    scope: state.scope,
-    resourceId,
-    createdAt: row.client_created_at,
-    operationId: pending?.operation_id ?? saved?.operationId,
-    version: row.version,
-    title: row.title,
-    done: row.done,
-    deleted: false
-  }
-}
+) => draftReader(state, scope)(resourceId)
 
 type SaveResult =
   | { status: 'queued'; state: TodoSnapshot }
@@ -165,7 +181,7 @@ export const saveDraft = (
 
   if (version === 0) {
     if (
-      state.rows[resourceId] ||
+      Object.hasOwn(state.rows, resourceId) ||
       state.queue.some(op => op.resource_id === resourceId)
     )
       return { status: 'stale', draft }
@@ -206,7 +222,7 @@ export const pendingWrites = (
   const writes: TodoWrite[] = []
   for (const body of state.queue) {
     const id = body.resource_id
-    if (seen.has(id) || state.blocked[id]) continue
+    if (seen.has(id) || Object.hasOwn(state.blocked, id)) continue
     seen.add(id)
     writes.push({ scope: state.scope, body })
   }
@@ -214,21 +230,21 @@ export const pendingWrites = (
 }
 
 const merge = (
-  rows: Record<string, Confirmed | undefined>,
+  rows: Map<string, Confirmed | undefined>,
   row: TodoRow,
   operationId?: string
 ) => {
   checkId(row.resource_id)
   if (!Number.isSafeInteger(row.version) || row.version < 1)
     throw new Error('Invalid Todo version')
-  const saved = rows[row.resource_id]
+  const saved = rows.get(row.resource_id)
   if (
     saved &&
     (row.version < saved.row.version ||
       (row.version === saved.row.version && !operationId))
   )
     return
-  rows[row.resource_id] = { row: { ...row }, operationId }
+  rows.set(row.resource_id, { row: { ...row }, operationId })
 }
 
 export const settleWrite = (
@@ -242,7 +258,7 @@ export const settleWrite = (
   if (
     !head ||
     head.operation_id !== request.body.operation_id ||
-    state.blocked[id]
+    Object.hasOwn(state.blocked, id)
   )
     return state
   if (reply.status === 200) {
@@ -255,18 +271,26 @@ export const settleWrite = (
       row.deleted !== head.deleted
     )
       throw new Error('Todo receipt does not match the queued operation')
-    const rows = { ...state.rows }
+    const rows = indexById(state.rows)
     merge(rows, row, head.operation_id)
-    return { ...state, rows, queue: state.queue.filter(op => op !== head) }
+    return {
+      ...state,
+      rows: Object.fromEntries(rows),
+      queue: state.queue.filter(op => op !== head)
+    }
   }
 
-  const rows = { ...state.rows }
+  const rows = indexById(state.rows)
   if (reply.status === 409) {
     if (reply.current.resource_id !== id)
       throw new Error('Todo conflict mismatch')
     merge(rows, reply.current)
   }
-  return { ...state, rows, blocked: { ...state.blocked, [id]: reply.status } }
+  return {
+    ...state,
+    rows: Object.fromEntries(rows),
+    blocked: Object.fromEntries(indexById(state.blocked).set(id, reply.status))
+  }
 }
 
 // vx-bot/NOTE: After review, discard the failed chain and open a fresh draft for any replacement edit.
@@ -277,13 +301,16 @@ export const discardRejected = (
   checkScope(state, request.scope)
   const id = request.body.resource_id
   const head = state.queue.find(op => op.resource_id === id)
-  if (!state.blocked[id] || head?.operation_id !== request.body.operation_id)
+  if (
+    !Object.hasOwn(state.blocked, id) ||
+    head?.operation_id !== request.body.operation_id
+  )
     return state
-  const blocked = { ...state.blocked }
-  delete blocked[id]
+  const blocked = indexById(state.blocked)
+  blocked.delete(id)
   return {
     ...state,
-    blocked,
+    blocked: Object.fromEntries(blocked),
     queue: state.queue.filter(op => op.resource_id !== id)
   }
 }
@@ -294,15 +321,17 @@ export const todoReviews = (state: TodoSnapshot, scope: TodoScope) => {
   const chains = new Map<string, { operation: string; last: TodoMutation }>()
   for (const op of state.queue) {
     const id = op.resource_id
-    if (!state.blocked[id]) continue
+    if (!Object.hasOwn(state.blocked, id)) continue
     const chain = chains.get(id)
     if (chain) chain.last = op
     else chains.set(id, { operation: op.operation_id, last: op })
   }
   const label = (row: TodoRow) =>
     row.title + (row.done ? ' (completed)' : ' (active)')
+  if (!chains.size) return []
+  const rows = indexById(state.rows)
   return Array.from(chains, ([id, { operation, last }]) => {
-    const remote = state.rows[id]?.row
+    const remote = rows.get(id)?.row
     return {
       id,
       operation,
@@ -325,7 +354,7 @@ export const discardReviewed = (
   if (
     !body ||
     body.operation_id !== operation ||
-    (state.rows[id]?.row.version ?? 0) !== version
+    (indexById(state.rows).get(id)?.row.version ?? 0) !== version
   )
     return state
   return discardRejected(state, { scope, body })
@@ -348,9 +377,9 @@ export const applyChanges = (
   )
     throw new Error('Invalid Todo feed cursor')
   if (!page.items.length) return state
-  const rows = { ...state.rows }
+  const rows = indexById(state.rows)
   for (const row of page.items) merge(rows, row)
-  return { ...state, rows, cursor: page.cursor }
+  return { ...state, rows: Object.fromEntries(rows), cursor: page.cursor }
 }
 
 // vx-bot/NOTE: Store implementations commit each transform atomically against the latest local state.
@@ -417,10 +446,10 @@ type Client = TodoScope & {
 }
 
 // vx-bot/NOTE: The loopback Go example serves one disposable workspace. Never attach tenant credentials to this transport.
-export const referenceScope: TodoScope = {
+export const referenceScope: TodoScope = Object.freeze({
   accountId: 'tester',
   workspaceId: 'disposable'
-}
+})
 
 const wireRow = (value: unknown): TodoRow => {
   if (!value || typeof value !== 'object') throw new Error('Missing Todo')
@@ -450,12 +479,13 @@ export const referenceService = (request: TodoHttp): TodoService =>
   })
 
 export class TodoAccessError extends Error {
-  readonly status: 401 | 403
+  status: 401 | 403
 
   constructor(status: 401 | 403) {
     super(status === 401 ? 'Sign in again' : 'Workspace access denied')
     this.name = 'TodoAccessError'
     this.status = status
+    Object.freeze(this)
   }
 }
 
