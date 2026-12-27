@@ -104,7 +104,7 @@ const inspect = db => {
   assert.deepEqual(
     db
       .prepare(
-        "SELECT type,name FROM sqlite_schema WHERE name NOT LIKE 'sqlite_%' ORDER BY name"
+        "SELECT type,name FROM sqlite_schema WHERE name NOT GLOB 'sqlite_*' ORDER BY name"
       )
       .all()
       .map(x => [x.type, x.name]),

@@ -239,3 +239,29 @@ test('reject schema markers on non-strict tables and mismatched generated keys',
     db.close()
   }
 })
+
+test('refuse unrelated user tables with names that resemble SQLite internals', t => {
+  const { dir, legacy, current, restore } = files(t)
+  for (const [source, version, direction] of [
+    [legacy, 1, 'upgrade'],
+    [current, 2, 'rollback']
+  ]) {
+    writeDatabase(source, [entry('North')], version)
+    const db = new DatabaseSync(source)
+    try {
+      db.exec(
+        "CREATE TABLE sqliteDrafts(title TEXT); INSERT INTO sqliteDrafts VALUES('Keep me')"
+      )
+    } finally {
+      db.close()
+    }
+    const before = readFileSync(source)
+    assert.throws(
+      () => migrate(source, restore, direction),
+      /Unexpected database objects/
+    )
+    assert.deepEqual(readFileSync(source), before)
+    assert.throws(() => statSync(restore), { code: 'ENOENT' })
+  }
+  assert.deepEqual(readdirSync(dir).sort(), ['candidate', 'legacy'])
+})
