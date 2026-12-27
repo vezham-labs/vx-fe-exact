@@ -47,6 +47,9 @@ test.describe('todos', () => {
     await page.goto('/')
     const field = page.getByRole('textbox', { name: 'New todo' })
     await field.fill('Todo'.repeat(30))
+    await expect(
+      page.getByRole('button', { name: 'Add', exact: true })
+    ).toBeEnabled()
     await field.press('Enter')
     const row = page.getByRole('listitem')
     await expect(row).toBeVisible()

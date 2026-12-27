@@ -1,3 +1,4 @@
+import { useHydrated } from '@tanstack/react-router'
 import { useReducer, useState } from 'react'
 
 import { Button, Checkbox, Input } from '@vezham/react-v3'
@@ -5,6 +6,7 @@ import { Button, Checkbox, Input } from '@vezham/react-v3'
 import { createList, remaining, updateList } from '@vx/todos'
 
 const TodosPage = () => {
+  const ready = useHydrated()
   const [list, dispatch] = useReducer(updateList, undefined, createList)
   const [draft, setDraft] = useState('')
   const left = remaining(list)
@@ -31,6 +33,7 @@ const TodosPage = () => {
           aria-label="New todo"
           className="todos__input"
           placeholder="What needs doing?"
+          disabled={!ready}
           value={draft}
           onChange={event => setDraft(event.target.value)}
         />
