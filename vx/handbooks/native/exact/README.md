@@ -4,6 +4,8 @@
 the shared TypeScript rules from the Todo reducer into both views, then use
 the same behavior checks to evaluate an engine or renderer change.
 
+For the side-by-side port and its acceptance checks, see the [Exact 3 migration](./migration.md).
+
 ## How Todos works today
 
 | Responsibility           | Files                                                                                                                                                                                       | How it works                                                                                                                           |
