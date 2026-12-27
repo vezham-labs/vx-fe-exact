@@ -64,11 +64,9 @@ const driver = (app, folder, lab) => {
     assert.deepEqual(report.script.missed, [])
     assert.equal(report.script.steps, steps.length)
     assert.deepEqual(report.transport.violations, [])
+    const displayed = new Set(report.texts)
     for (const text of texts)
-      assert(
-        report.texts.includes(text),
-        label + ': ' + JSON.stringify(report.texts)
-      )
+      assert(displayed.has(text), label + ': ' + JSON.stringify(report.texts))
     console.log('PASS AppKit', label, report.script.steps, 'steps')
     return read(database)
   }

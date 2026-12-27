@@ -68,8 +68,25 @@ export const localTasks = async () => {
     })
   }
 }
+const nextStamp = async () => {
+  const raw = await stamp()
+  try {
+    const value = JSON.parse(raw)
+    if (
+      value &&
+      typeof value.id === 'string' &&
+      value.id.length === 36 &&
+      typeof value.date === 'string' &&
+      value.date.length > 0
+    )
+      return { id: value.id, date: value.date }
+  } catch {
+    throw new Error('Invalid device stamp')
+  }
+  throw new Error('Invalid device stamp')
+}
 const save = async (edit: (state: TodoSnapshot) => TodoDraft | undefined) => {
-  const operation = JSON.parse(await stamp()).id
+  const { id: operation } = await nextStamp()
   let saved = false
   await openStore().update(state => {
     const draft = edit(state)
@@ -87,7 +104,7 @@ const save = async (edit: (state: TodoSnapshot) => TodoDraft | undefined) => {
   }
 }
 export const addTask = async (title: string) => {
-  const value = JSON.parse(await stamp())
+  const value = await nextStamp()
   return await save(() => ({
     ...newDraft(referenceScope, value.id, value.date),
     title

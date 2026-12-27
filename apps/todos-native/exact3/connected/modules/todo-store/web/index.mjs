@@ -45,6 +45,6 @@ export const exchange = async ({ path, body }) => {
   })
   return JSON.stringify({
     status: response.status,
-    text: await response.text()
+    text: response.ok || response.status === 409 ? await response.text() : ''
   })
 }

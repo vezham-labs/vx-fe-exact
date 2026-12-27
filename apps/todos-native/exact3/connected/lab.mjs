@@ -4,6 +4,7 @@ import { once } from 'node:events'
 import { readFileSync, readdirSync, realpathSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { extname, join } from 'node:path'
+import { pipeline } from 'node:stream/promises'
 import { setTimeout as wait } from 'node:timers/promises'
 
 const listen = async server => {
@@ -31,7 +32,7 @@ export const startLab = async (folder, web, react) => {
     const reply = await fetch(api + '/api/changes?after=0', {
       signal: AbortSignal.timeout(4000)
     })
-    assert.equal(reply.status, 200)
+    if (reply.status !== 200) throw new Error('Go change feed unavailable')
     return reply.json()
   }
   const site = createServer((req, res) =>
@@ -83,15 +84,17 @@ export const startLab = async (folder, web, react) => {
         headers: write ? { 'content-type': 'application/json' } : {},
         signal: AbortSignal.timeout(4000)
       })
-      const response = await reply.text()
       if (write && reply.status === 200 && network.drop) {
+        await reply.body?.cancel()
         network.drop = false
         network.lost++
         res.writeHead(503).end()
-      } else
-        res
-          .writeHead(reply.status, { 'content-type': 'application/json' })
-          .end(response)
+      } else {
+        // vx-bot/NOTE: Preserve the Go status and raw body, including the remote row on a 409.
+        res.writeHead(reply.status, { 'content-type': 'application/json' })
+        if (reply.body) await pipeline(reply.body, res)
+        else res.end()
+      }
       return
     }
     if (path === '/empty') {
