@@ -123,7 +123,7 @@ const sample = (product, folder, commit) => {
   const report = JSON.parse(built.stdout)
   const payload = verifyBuild(product, output, report)
   // vx-bot/NOTE: The compiler has exited. Release only this build's scratch files before unpacking symbols and starting recovery on low-space Macs.
-  if (rollback)
+  if (localCheck)
     rmSync(join(source, '.exact', 'build', 'macos', 'work'), {
       recursive: true,
       force: true
@@ -143,17 +143,25 @@ const sample = (product, folder, commit) => {
 
 const product = process.argv[2]
 const rollback = process.argv[3] === '--rollback'
+const measure = product === 'notes' && process.argv[3] === '--measure'
+const localCheck = measure || rollback
 assert(Object.hasOwn(apps, product), 'Expected todos or notes')
-assert(process.argv.length === 3 || (process.argv.length === 4 && rollback))
-const localRecovery = async () => {
-  assert(env.GITHUB_ACTIONS !== 'true', 'Use the local recovery target')
+assert(process.argv.length === 3 || (process.argv.length === 4 && localCheck))
+const localRunner = async () => {
+  assert(env.GITHUB_ACTIONS !== 'true', 'Use the local Mac verification target')
+  if (measure) {
+    const { measureRelease } =
+      await import('../../../apps/notes-native/exact3/measure-mac.mjs')
+    return measureRelease
+  }
   if (product === 'notes') {
     assert(
       env.NOTES_MAC_APP && isAbsolute(env.NOTES_MAC_APP),
       'Set NOTES_MAC_APP to a trusted cached Notes client'
     )
     realpathSync(env.NOTES_MAC_APP)
-    return import('../../../apps/notes-native/exact3/release.mjs')
+    return (await import('../../../apps/notes-native/exact3/release.mjs'))
+      .recoverRelease
   }
   assert(
     env.TODO_API_BIN && env.TODO_RESTORE_MAC,
@@ -161,9 +169,11 @@ const localRecovery = async () => {
   )
   realpathSync(env.TODO_API_BIN)
   realpathSync(env.TODO_RESTORE_MAC)
-  return import('../../../apps/todos-native/exact3/connected/release.mjs')
+  return (
+    await import('../../../apps/todos-native/exact3/connected/release.mjs')
+  ).recoverRelease
 }
-const recovery = rollback ? await localRecovery() : undefined
+const check = localCheck ? await localRunner() : undefined
 assert.equal(process.platform, 'darwin')
 assert.equal(process.arch, 'arm64')
 const commit = revision(workspace)
@@ -201,8 +211,8 @@ Object.assign(env, {
 const folder = createBuildRoot(product)
 try {
   const proof = sample(product, folder, commit)
-  if (recovery) {
-    proof.rollback = await recovery.recoverRelease(folder, proof)
+  if (check) {
+    proof[measure ? 'performance' : 'rollback'] = await check(folder, proof)
     assert.equal(revision(workspace), commit)
     assert.equal(revision(exact), proof.toolchain.exact)
   }

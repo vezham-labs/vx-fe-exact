@@ -47,7 +47,7 @@ export const withRecoveryCopy = async (folder, proof, product, exercise) => {
     console.log(
       'PASS',
       product,
-      'release recovery, unsigned bundle unchanged',
+      'release check, unsigned bundle unchanged',
       proof.digest
     )
     return result

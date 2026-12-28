@@ -9,6 +9,7 @@
     "check-native": "./exact.mjs contract types app.contract -o app.contract.d.ts && tsc -b tsconfig.json",
     "dev": "node ../../apps-internals/native-go/tools/dev.mjs",
     "mac": "./exact.mjs mac --run",
+    "measure-exact3-release": "node ../../vx/tools/release/exact3-mac.mjs notes --measure",
     "measure-exact3-web": "node exact3/run.mjs web --measure",
     "measure-mac": "node tools/measure.mjs",
     "test-android": "node ../../vx/tools/native/android.mjs test notes-native",
@@ -119,6 +120,10 @@
       },
       "test-exact3-measure": {
         "cache": false
+      },
+      "measure-exact3-release": {
+        "cache": false,
+        "parallelism": false
       }
     }
   }

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { p95 } from '../../../vx/tools/native/browser-measure.mjs'
+import { verifyProbe } from './measure-mac.mjs'
 import { fixture, keys, sampleSeries } from './measure.mjs'
 
 test('one edited note increments the revision and preserves every other record', () => {
@@ -58,4 +59,36 @@ test('a missing metric, interrupted run or partial event list invalidates the se
   assert.equal(p95(Array.from({ length: 20 }, (_, i) => 20 - i)), 19)
   assert.throws(() => p95(Array(19).fill(1)))
   assert.throws(() => p95([...Array(19).fill(1), null]))
+})
+
+test('Mac samples require complete host actions, valid timings and peak RSS', () => {
+  const script = {
+    steps: 2,
+    missed: [],
+    timing: 'host',
+    median_ms: 1,
+    p95_ms: 3,
+    max_ms: 4
+  }
+  const usage = '   4194304  maximum resident set size\n'
+  const check = (change, stats = usage) =>
+    verifyProbe(
+      { script: { ...script, ...change } },
+      ['first', 'second'],
+      stats
+    )
+  assert.equal(check({}), 4194304)
+  for (const bad of [
+    { steps: 1 },
+    { timing: 'other' },
+    { missed: ['second'] },
+    { median_ms: -1 },
+    { p95_ms: 0 },
+    { max_ms: 2 },
+    { p95_ms: NaN }
+  ]) {
+    assert.throws(() => check(bad))
+  }
+  assert.throws(() => check({}, ''))
+  assert.throws(() => check({}, '0 maximum resident set size'))
 })

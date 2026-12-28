@@ -21,9 +21,7 @@ export const sampleSeries = async run => {
     assert(Object.keys(metrics).length > 0 && !Object.hasOwn(metrics, 'count'))
     for (const [name, value] of Object.entries(metrics))
       assert(Number.isFinite(value) && value > 0, 'Missing or invalid ' + name)
-    const row = { count, ...metrics }
-    console.log('PASS Notes measurement', JSON.stringify(row))
-    return row
+    return { count, ...metrics }
   }
   // vx-bot/NOTE: Keep warm-up separate. Never run two measurements at the same time.
   const warmup = await sample(100)
