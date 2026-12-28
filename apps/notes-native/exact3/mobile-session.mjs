@@ -34,7 +34,7 @@ export const notebookIdentity = file => {
   )
   return [info.dev, info.ino, info.size, info.mtimeNs, info.ctimeNs]
 }
-const snapshot = file => {
+export const readClosedNotebook = file => {
   const before = notebookIdentity(file)
   const fd = openSync(
     file,
@@ -71,7 +71,7 @@ const scratch = (bytes, action) => {
     } finally {
       db.close()
     }
-    return snapshot(file)
+    return readClosedNotebook(file)
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
@@ -151,7 +151,7 @@ export const rehearseNotes = async (exchange, visit) => {
       'Use a new checkpoint file'
     )
     await visit({ name, source: path(source), output: path(name), title, body })
-    const bytes = snapshot(path(name))
+    const bytes = readClosedNotebook(path(name))
     scratch(bytes, db => validate(db, version, book(revision)))
     remember(name, bytes)
     return bytes
@@ -194,7 +194,7 @@ export const rehearseNotes = async (exchange, visit) => {
   )
   for (const [name, hash] of files)
     assert.equal(
-      digest(snapshot(path(name))),
+      digest(readClosedNotebook(path(name))),
       hash,
       'Changed checkpoint ' + name
     )
