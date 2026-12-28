@@ -128,8 +128,9 @@ At `9447766a` the cached **development** app matched all eight staged
 inputs, including the current header. The signature, plan, module and
 Contract control passed verification. AppKit passed 73 steps in 12
 launches against disposable notebooks. The rollback client read the
-converted copy and the original SQLite bytes were unchanged. A fresh
-optimized build with this header still needs its own recovery run.
+converted copy and the original SQLite bytes were unchanged. The
+[optimized build and replay](./mac-release.md#current-notes-header-and-both-optimized-mac-replays)
+later passed the same 73 steps at `69a18011` and `50372792`.
 
 On web, the Contract control and all four recovery checks passed with
 the updated header. The compact draft survived resizing. The browser
@@ -168,5 +169,7 @@ across nine launches, including a 390 × 640 preview of an unsaved draft.
 The React suite passed all 14 end-to-end cases without retries.
 All eight local unit tests across the product, React controls and web
 app passed. The workspace audit reported 91.5 for maintainability and
-100 for React Doctor. All 33 release tooling tests passed. Independent
-builds, mobile verification and distribution remain open.
+100 for React Doctor. All 33 release tooling tests passed. See the later
+[mobile evidence](./mobile-lab.md#standalone-app-results-on-28-december-2026)
+and [independent build checks](./mac-release.md#hosted-samples-on-28-december-2026)
+before considering distribution.

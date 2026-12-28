@@ -93,7 +93,7 @@ The harness uses pipes in place of the app's call transport. The Apple
 generator covers these two storage modules only. Recheck the adapter
 and its imports when changing the Exact pin.
 
-**Mobile verification remains open.** The link check stops at the provider
+**Test each packaged app.** The link check stops at the provider
 libraries. Use the [standalone pilot workflow](./mobile-lab.md) on GitHub Actions
 before exercising SQLite, sync and recovery in the simulator lab. Supply
 the Todos test database inside the app container and run the disposable
@@ -224,6 +224,7 @@ the composer. The desktop runs used test data and isolated settings.
 
 The [connected rehearsal](./connected-todos.md) covers local upgrade and
 rollback with queued edits, including disposable signed-in sessions on
-web and macOS. Keep Exact 2 on hold. Production identity integration,
-Native Go previews, mobile hosts, distribution and release rollback
-still need independent verification on Exact 3.
+web and macOS. Keep Exact 2 on hold. See the [installed pilot results](./mobile-lab.md#standalone-app-results-on-28-december-2026)
+for simulator coverage. Production identity integration, Native Go
+previews, distribution and a release rollback still need verification
+on Exact 3.

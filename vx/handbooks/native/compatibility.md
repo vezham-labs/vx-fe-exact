@@ -33,20 +33,27 @@ The [first web visit](./exact/measure-web-start.md) at `d3696918` also
 verified empty profiles across both React and Exact 3 clients.
 The [two fresh React builds](./web-release.md#local-comparison-on-28-december-2026)
 at `d5ae5114` matched the previously exercised assets after route time
-normalization. Retain separate hosted evidence before approval.
+normalization. At `50372792` the [independent web builds](./web-release.md#verified-hosted-comparison-on-28-december-2026)
+matched across 50 Todos files and 46 Notes files.
 
 The [local rollback replay](./exact/mac-release.md#replay-a-local-rollback-without-compiling)
 at `a04b7b5b` verified the current Todos inputs. It refused the older
 Notes build after the Contract header changed. The [current Notes
 development app](./exact/notes.md#current-header-check) at `9447766a`
-passed 73 steps in 12 launches. The optimized Notes build and rollback
-with the updated header remain open.
+passed 73 steps in 12 launches. The [optimized Notes build](./exact/mac-release.md#current-notes-header-and-both-optimized-mac-replays)
+at `69a18011` passed the same suite after the header change. Replays
+on `50372792` passed 239 rollback steps across 42 launches on one
+Mac. Keep [independent Mac comparisons](./exact/mac-release.md#hosted-samples-on-28-december-2026)
+separate from local replays.
 
 The [iOS checks](./exact/migration.md#check-the-ios-controls-locally)
 passed locally at `b4b17a2` for both pilots. At `81f6a56` both pilots
 passed strict iOS and Android checks. The [AndroidX SQLite providers](./exact/android-providers.md)
-also passed the JVM recovery rehearsal. Standalone mobile builds,
-simulator recovery and verification on the minimum OS remain open.
+also passed the JVM recovery rehearsal.
+The [standalone app results](./exact/mobile-lab.md#standalone-app-results-on-28-december-2026)
+identify each build source and its tested OS versions. The hosted Notes
+kit at `c656e4ae` passed all five recovery checkpoints on each of the
+three Apple simulators. Minimum OS verification remains open.
 Both pilots share the [toolchain check](../../../vx/tools/native/exact3.mjs).
 The table below still applies to
 the frozen Exact 2 baseline, mobile kits and live preview protocol.

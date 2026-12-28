@@ -77,6 +77,29 @@ packaging and requires the installed fingerprint to match exactly.
 Keep the 33 recovery launches and two fold runs separate from Actions
 evidence, Native Go and hardware results.
 
+### GitHub iOS Simulator kits
+
+The [Notes build](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52317854284)
+at `c656e4ae` passed archive, receipt and signature verification.
+The installed fingerprint on each simulator matched the signed bundle.
+All five Notes checkpoints passed on iPhone 17 Pro (26.3), iPad Pro
+11-inch (M5, 26.3) and Duo (27.3). Each restored notebook reached
+revision 5. All three future-schema copies remained byte-identical.
+A separate Duo run retained the same unsaved draft and enabled Save
+through 0°, 130°, 180° and back to 0° in one process. It switched
+from compact to split at 951 points and back at 466 points.
+
+| Notes simulator | First launch | Four subsequent launches |
+| --------------- | -----------: | -----------------------: |
+| iPhone 17 Pro   |       551 ms |               363–421 ms |
+| iPad Pro        |       564 ms |               365–412 ms |
+| Duo             |     7,955 ms |             981–2,832 ms |
+
+Each number measures process start to the first display-link target
+after the first commit. The UI check can observe a later frame. Treat
+the slow first Duo launch as a reason to repeat the measurement on an
+idle host. These samples do not measure first input or hardware latency.
+
 ### Android package checks
 
 The [Todos](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52313669433)
