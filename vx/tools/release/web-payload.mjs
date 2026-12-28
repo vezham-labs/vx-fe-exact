@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { lstatSync, readFileSync, readdirSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { dirname, join, relative, sep } from 'node:path'
 
 const hash = bytes => createHash('sha256').update(bytes).digest('hex')
@@ -88,8 +89,20 @@ export const webPayload = (root, expectedId) => {
   return { files, raw: digest('raw'), normalized: digest('normalized') }
 }
 
-const inspect = dir => {
-  const result = webPayload(dir)
+export const webIdentity = file => {
+  // vx-bot/NOTE: Native comparison jobs import this module without frontend dependencies.
+  const { parse } = createRequire(import.meta.url)('yaml')
+  assert(lstatSync(file).isFile(), 'Expected an app manifest at ' + file)
+  const id = parse(readFileSync(file, 'utf8'))?.core?.id
+  assert(
+    typeof id === 'string' && /^[a-zA-Z0-9._-]+$/.test(id),
+    'Invalid core.id in ' + file
+  )
+  return id
+}
+
+const inspect = (dir, expectedId) => {
+  const result = webPayload(dir, expectedId)
   console.log(
     dir,
     result.files.length,
@@ -102,21 +115,27 @@ const inspect = dir => {
   return result
 }
 
-const checkWorkspace = () => {
-  const configs = execFileSync(
-    'git',
-    ['ls-files', '-z', 'apps*/**/project.json'],
-    { encoding: 'utf8' }
-  )
+const projects = () =>
+  execFileSync('git', ['ls-files', '-z', 'apps*/**/project.json'], {
+    encoding: 'utf8'
+  })
     .split('\0')
     .filter(Boolean)
+
+export const checkWorkspace = (configs = projects()) => {
   const web = configs.filter(file =>
     JSON.parse(readFileSync(file, 'utf8')).targets?.build?.outputs?.includes(
       '{projectRoot}/.output'
     )
   )
   assert(web.length, 'No web build targets found')
-  for (const file of web) inspect(join(dirname(file), '.output/public'))
+  for (const file of web) {
+    const root = dirname(file)
+    inspect(
+      join(root, '.output/public'),
+      webIdentity(join(root, 'vx.app.yaml'))
+    )
+  }
 }
 
 if (import.meta.main) {
@@ -124,7 +143,7 @@ if (import.meta.main) {
   if (!args.length) checkWorkspace()
   else {
     assert(args.length === 2, 'Expected two public directories to compare')
-    const [a, b] = args.map(inspect)
+    const [a, b] = args.map(dir => inspect(dir))
     assert.equal(
       a.normalized,
       b.normalized,

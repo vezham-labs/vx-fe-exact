@@ -8,11 +8,10 @@ import {
   realpathSync,
   rmSync
 } from 'node:fs'
-import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
-import { webPayload } from './web-payload.mjs'
+import { webIdentity, webPayload } from './web-payload.mjs'
 
 const names = ['todos', 'notes']
 const targets = {
@@ -129,12 +128,10 @@ export const sample = platform => {
   }
   const products = {}
   if (platform === 'web') {
-    // vx-bot/NOTE: Native comparison jobs run without the frontend node_modules.
-    const { parse } = createRequire(import.meta.url)('yaml')
     dependencies.installed = digest(join(root, 'node_modules/.pnpm/lock.yaml'))
     for (const name of names) {
       const config = join(root, 'apps', name, 'vx.app.yaml')
-      const expected = parse(readFileSync(config, 'utf8')).core.id
+      const expected = webIdentity(config)
       assert.equal(expected, 'vezham-' + name)
       const { raw, normalized, files } = webPayload(
         join(root, 'apps', name, '.output/public'),

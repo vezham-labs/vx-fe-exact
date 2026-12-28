@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
-import { webPayload } from './web-payload.mjs'
+import { checkWorkspace, webPayload } from './web-payload.mjs'
 
 const fixture = t => {
   const root = mkdtempSync(join(tmpdir(), 'vx-release-test-'))
@@ -72,4 +72,42 @@ test('only route timestamps may differ between prerendered shells', t => {
   assert.notEqual(first.raw, second.raw)
   assert.equal(first.normalized, second.normalized)
   assert.notEqual(second.normalized, shell('1700000000001', 'two').normalized)
+})
+
+test('workspace QA matches every deployed build to its own manifest', t => {
+  const root = fixture(t)
+  const project = name => {
+    const app = join(root, name)
+    const dir = join(app, '.output/public')
+    mkdirSync(dir, { recursive: true })
+    const config = join(app, 'project.json')
+    writeFileSync(
+      config,
+      JSON.stringify({
+        targets: { build: { outputs: ['{projectRoot}/.output'] } }
+      })
+    )
+    writeFileSync(join(app, 'vx.app.yaml'), 'core: {id: vezham-' + name + '}')
+    writeFileSync(join(dir, '_shell.html'), '<html></html>')
+    writeFileSync(
+      join(dir, 'index.js'),
+      'const env={V_APP_ID:"vezham-' + name + '"}'
+    )
+    return config
+  }
+  const notes = project('notes')
+  const todos = project('todos')
+  const tests = join(root, 'project.json')
+  writeFileSync(tests, '{"targets":{"e2e":{}}}')
+  const inspect = () => checkWorkspace([tests, notes, todos])
+  assert.doesNotThrow(inspect)
+  const script = join(root, 'notes/.output/public/index.js')
+  writeFileSync(script, 'const env={V_APP_ID:"vezham-todos"}')
+  assert.throws(inspect, /app identity vezham-notes/)
+  writeFileSync(script, 'export {}')
+  assert.throws(inspect, /app identity vezham-notes/)
+  for (const invalid of ['{}', 'core: {id: false}', 'core: {id: " "}']) {
+    writeFileSync(join(root, 'notes/vx.app.yaml'), invalid)
+    assert.throws(inspect, /Invalid core.id/)
+  }
 })
