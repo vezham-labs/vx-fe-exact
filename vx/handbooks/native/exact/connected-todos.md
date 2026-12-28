@@ -203,22 +203,58 @@ key. It reads the full byte count and refuses invalid UTF-8, embedded
 zero bytes and empty bodies. A successful write must read back under
 the same key and generated scope before commit.
 
-On web, a missing IndexedDB key opens an empty workspace. A stored
-empty string or null raises a storage error. The app leaves the record
-intact and offers Reload. Stop sync and close the clients before
-investigating. Keep the damaged copy for recovery. Restore a verified
-backup to a separate location and check the pending operations before
-resuming sync.
+The [shared snapshot reader](../../../../packages/vx/products/todos/src/connected.ts)
+checks the scope, cursor, task IDs, versions, times, pending edits and
+rejections before the client uses a stored record. Operation IDs must be
+unique across pending edits and confirmed receipts in that workspace.
+Each later edit must follow the previous version for its task. An edit
+awaiting conflict review can still refer to an older shared version.
 
-The [Mac checks](../../../../apps/todos-native/exact3/connected/mac-test.mjs)
-modify four separate copies after conversion. Each must show a storage
-error, hide the draft and Sync control, and leave the database bytes
-unchanged. The cases cover an extra user table, a plain column in place
-of the generated key, trailing data after a zero byte and invalid UTF-8.
-The [browser checks](../../../../apps/todos-native/exact3/connected/web-test.mjs)
-write empty and null records directly into separate contexts. The tests
-check that neither record is replaced and that editing and sync remain
-unavailable.
+A missing key starts an empty workspace. For an existing record, an
+invalid value stops the operation. React checks the record during the
+IndexedDB upgrade and at each read and write. Exact 3 uses the same
+rules in [its adapter](../../../../apps/todos-native/exact3/connected/app.ts).
+Stop sync and close the clients before investigating a storage error.
+Keep the original file or browser profile. Restore a verified backup
+to a separate location and reconcile any pending operations before
+resuming sync. Assigning a new operation ID can duplicate a write the
+server already accepted.
+
+### Duplicate operation recovery on 28 December 2026
+
+With two disposable tasks sharing an operation ID, the previous Exact
+web and React clients each sent two mutations. Each fresh Go database
+recorded one change. The converter already rejected the damaged record.
+The client fix in `bc85b64` covers damage that occurs after conversion.
+
+The [browser test](../../../../apps/todos-native/exact3/connected/damaged.mjs)
+writes directly into seven fresh IndexedDB contexts. It covers blank
+and null values in Exact, null and undefined values in React, and a
+repeated operation in Exact and both React schema versions. The damaged
+version 1 store stays at version 1. Each case must hide editing and
+Sync, preserve the stored value and make zero API requests.
+
+An eighth case at `837e4f68` damages the React store while a user is
+typing. The test verifies that Sync stops before its next API request.
+The error screen hides stored titles and keeps the unsaved text visible
+for copying. Copy that text before closing the tab. The browser test
+reads the damaged record back and confirms it has not changed.
+
+The [Mac test](../../../../apps/todos-native/exact3/connected/mac-test.mjs)
+modifies five separate SQLite copies after conversion. It checks an
+extra user table, a plain column in place of the generated key,
+trailing data after a zero byte, invalid UTF-8 and the repeated
+operation. The client must show the storage error and hide the draft
+and Sync. Each file must match its original test bytes after exit.
+
+At `106f0d33` all 44 shared tests, 23 migration and recovery target tests
+and 64 release tests passed. Chromium passed the controls and 11 recovery
+scenarios. The React PWA passed seven connected and four signed-in checks.
+The generated TypeScript client matched the Go schema at `436aef2`.
+The [optimized Mac run](./mac-release.md#todos-queue-integrity) covered
+the two private queues with disposable local identities. The iOS compiler
+and control checks passed. Simulator recovery and production sign-in
+remain open.
 
 ## Two accounts across Mac and web
 

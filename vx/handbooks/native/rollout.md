@@ -380,6 +380,12 @@ A malformed read left the owner signed out with the private queue intact.
 A mismatched write receipt also kept the original operation pending in the
 shared client tests.
 
+On 28 December 2026 the [queue integrity checks](./exact/connected-todos.md#duplicate-operation-recovery-on-28-december-2026)
+at `106f0d33` passed for React, Exact web and optimized macOS. The web
+clients left damaged records intact and sent no API requests for those
+cases. The [Mac rollback run](./exact/mac-release.md#todos-queue-integrity)
+passed 166 steps across 30 launches. These runs used disposable data.
+
 Keep generating clients from the Go API schema. Before v0.9 closes, use
 the real Vezham sign-in flow against a test tenant. Store tokens in the platform
 credential store. Scope the data store, cursors and pending operations to
@@ -441,6 +447,10 @@ script reached the last task with 880-point scrolls. A separate check
 of that app passed 163 recovery steps across 29 launches. These timings
 cover host dispatch on Mac. Trace ordinary scrolling through display
 and agree on budgets before approving a cohort.
+
+After enabling [snapshot checks](./exact/measure-todos.md#after-enabling-snapshot-checks),
+the median nine-page pull measured 152 ms on web and 956 ms on Mac.
+Both hosts passed the same three recovery samples.
 
 On 28 December 2026 [Notes measurements](./exact/measure-notes.md)
 at `0dc8543` covered three 1,000-note runs each in Chromium and on the
@@ -559,6 +569,47 @@ build inputs before promotion. Retain the raw digests. A same-machine repeat
 is preliminary evidence. Run the release check in two clean environments
 using the same reviewed revision, lockfile and toolchain, then compare
 native artifacts separately.
+
+### Repeat builds after the queue fix
+
+On 28 December 2026 two checkouts at `106f0d33` passed uncached
+type checks and production web builds for Todos and Notes. The fresh
+checkout used an offline frozen install with scripts disabled. Both
+builds used the same prepared HeroUI Pro React files. The second
+checkout matched all 538 package file hashes on the original Mac.
+
+The combined normalized digest was
+`6933fc7c125951ebb4fd5cd5dd59b5422c58bdf31c6523c903ab788c9d1e7fa1`.
+The [web sampler](../../../vx/tools/release/pilot-sample.mjs) matched
+the manifests and both lockfiles. The raw builds differed. Each pair
+of normalized payloads matched.
+
+| Product | Files | Normalized SHA-256                                                 |
+| ------- | ----: | ------------------------------------------------------------------ |
+| Todos   |    50 | `564e07810fd500f016d61b680d38996e2936ff44b24c8773c34d3cc8968c4da1` |
+| Notes   |    46 | `77174a6e276bf0819ef8a9021126a35a291a73e49bb6f364d98679f73f4c34ae` |
+
+The [signed-in PWA rollback](./connected-todos.md#recover-a-signed-in-workspace)
+used `4ee77cd` as the previous release. The test verified which service worker
+and route were running during each switch. An offline edit stayed private.
+The restored client retried its original operation ID after a lost response.
+Upgrading again sent no duplicate. The ignored reports are `first.json`,
+`second.json` and `restore.json` under `dist/release/<full-commit>/web/`.
+
+At `837e4f68` React kept unsaved text available to copy after a
+storage failure. Both checkouts passed the same uncached type checks
+and web builds again. The temporary checkout reused a frozen install
+after both lockfiles matched. All 538 prepared dependency files matched.
+Notes kept its normalized digest. The new Todos digest was
+`2c25270490023e581bcca1d76ddc6b661257f76b69ecc4329d9ccf6e22a96157`.
+The signed-in browser rollback passed all three checks against the
+same `4ee77cd` release. The workspace audit reported zero errors and
+zero warnings.
+
+The [optimized Mac integrity check](./exact/mac-release.md#todos-queue-integrity)
+covers SQLite and the browser handoff. Before release, verify the builds on independent
+GitHub runners with fresh authenticated installs, test the supported
+mobile hosts and obtain release approval.
 
 ### Paired web and Mac verification
 

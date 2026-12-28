@@ -156,6 +156,38 @@ node vx/tools/release/exact3-evidence.mjs todos "$revision" \
   "$reports/rollback.json" "$reports/repeat.json"
 ```
 
+## Todos queue integrity
+
+On 28 December 2026 the [local rollback target](#rehearse-a-todos-release-rollback)
+passed on `106f0d33`. The `integrity` suite added a launch with two
+[edits sharing a single operation ID](./connected-todos.md#duplicate-operation-recovery-on-28-december-2026).
+The app rejected that copy before showing the list. The other launches
+preserved the valid queues through rollback and replay. The runner
+verified all 166 steps in order across 30 launches and confirmed that
+the original unsigned bundle stayed unchanged.
+
+The older `admission` suite has 163 steps. For reports with build IDs,
+the [reader](../../../tools/release/exact3-evidence.mjs) accepts that
+sequence only with the archived pre-validation `connected.ts` hash.
+The `5930ca1` pair still passes its historical comparison.
+
+Both local rollback runs used fresh data and separate copies of the
+same optimized Mac app. The replay at `837e4f68` verified the original
+eight inputs, five payload files, API and restore client. Its ordered
+launches and results matched the first run. A second clean compilation
+stopped at 419 MiB free. The independent build check remains open.
+As in the [measurement rehearsal](./measure-todos.md#optimized-results-on-28-december-2026),
+a local disk monitor reclaimed private Rust intermediates after compilation.
+
+| Evidence                         | Value                                                              |
+| -------------------------------- | ------------------------------------------------------------------ |
+| Frontend                         | `106f0d332846e4262ee3507bbbd055eb721a86f8`                         |
+| Build ID                         | `86561094-4e2c-4b24-aec8-9c2f140a879e`                             |
+| Build digest                     | `264a5dda26b2ba390dc6cf1bf541dff3f36788bf6c6b48a53108fc89afa94aa5` |
+| arm64 UUID                       | `42139392-3E8C-3F0C-8C12-D33E557FC1BE`                             |
+| `rollback.json` SHA-256          | `0cb7b524a2f42475514520bed7be807c799e6975618e0ff80428ce1fd06746b5` |
+| `replayed-rollback.json` SHA-256 | `fbaa8ae3f314056b624570098e9a3722108dee265544f930bb525c5c33edc4b0` |
+
 ## Todos sign-in and rollback
 
 On 28 December 2026 a clean local build of `bc72ee4` passed 163 steps
@@ -235,7 +267,7 @@ The old client opens a rollback copy. The optimized app reopens the
 re-upgraded database and retries the pending edit with its original ID.
 The [two-account handoff](./connected-todos.md#two-accounts-across-mac-and-web)
 also imports an offline browser edit and checks both accounts' receipts
-in Go. The current suite has 163 steps in 29 launches. It includes four
+in Go. The current suite has 166 steps in 30 launches. It includes five
 [damaged-store checks](./connected-todos.md#recognize-a-damaged-store)
 and a sign-in with an invalid first page. The driver checks that the
 cached client, Go service and original unsigned app retain their
@@ -286,9 +318,10 @@ result. If either report includes rollback data, the comparison requires
 two local reports with matching launch records and matching fixture
 hashes. The [probe verifier](../../../tools/release/exact3-probes.mjs)
 checks the ordered labels and step counts for each report. The current
-Todos suite requires the label `admission` and all 29 launches,
-including `invalid-proof`. Archived 28-launch `storage`, 24-launch
-`handoff` and original 22-launch reports retain their own sequences.
+Todos suite requires the label `integrity` and all 30 launches,
+including `duplicate-operation` and `invalid-proof`. Archived reports
+retain their own sequences of 29 (`admission`), 28 (`storage`),
+24 (`handoff`) or 22 (original) launches.
 The verifier rejects a missing check, a changed order or a mix of
 build-only and rollback reports. The workflow keeps its independent
 unsigned comparison separate from these local checks.

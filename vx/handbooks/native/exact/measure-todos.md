@@ -300,3 +300,32 @@ For future runs, the standard rollback target builds its own copy.
 | arm64 UUID                          | `42139392-3E8C-3F0C-8C12-D33E557FC1BE`                             |
 | `performance.json` SHA-256          | `f16c4a789d0613fef401ac0629012a48e2b1c5aaa9025ce774678a6b8966e0c6` |
 | `nx-measured-recovery.json` SHA-256 | `a2ad7da5c452fe2f81685fec68fac2935d3528bc82e81b37d9422126143e8cf5` |
+
+### After enabling snapshot checks
+
+On 28 December 2026 the measurement driver ran against a copy of the
+[optimized rollback build](./mac-release.md#todos-queue-integrity) at
+`106f0d33`. All three runs recovered 101 edits, matched every receipt
+and reached 1,000 tasks. All five browser assets matched the web tests
+by path, length and SHA-256. The Mac payload stayed unchanged.
+
+| Measurement                                 | Run 1 | Run 2 | Run 3 | Median |
+| ------------------------------------------- | ----: | ----: | ----: | -----: |
+| Chromium replay of 68 writes, ms            |   608 |   585 |   593 |    593 |
+| Mac replay of 33 writes in two launches, ms |  1513 |  1519 |  1507 |   1513 |
+| Chromium nine-page pull, ms                 |   152 |   154 |   152 |    152 |
+| Mac nine-page pull with launch, ms          |   956 |   960 |   952 |    956 |
+| Mac 880-point script p95, ms                |  0.89 |  0.92 |  0.89 |   0.89 |
+| Chromium scroll frame p95, ms               |  16.8 |  16.8 |  16.8 |   16.8 |
+| Mac peak RSS, MiB                           | 83.09 | 83.12 | 83.09 |  83.09 |
+
+The median nine-page pull increased from 135 to 152 ms in Chromium and
+from 856 to 956 ms on Mac compared with `6dfc7a9` above. The new client
+validates snapshots on read and before commit. Both runs used the same
+toolchain, browser and Go binary on one Mac. These measurements include
+the driver and local service. They cannot isolate the validation cost.
+
+The local `measured-rollback.json` report has SHA-256
+`ef89577b42f352c3d8ec3b124db8ba85106114f863907fd4038f04686bd3fdb7`.
+Its `rollbackFile` field must match the SHA-256 of `rollback.json`
+from the same full revision. The two reports cover one binary.

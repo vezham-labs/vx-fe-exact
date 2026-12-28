@@ -12,6 +12,9 @@ uses `app.vezham.todos.exact3.connected` on Mac. Its disposable session
 and restore checks cover [two offline queues across web and Mac](./exact/connected-todos.md#two-accounts-across-mac-and-web).
 [Local performance checks](./exact/measure-todos.md)
 also cover offline replay and a 1,000-task list on these two hosts.
+At `106f0d33` the [Mac queue integrity suite](./exact/mac-release.md#todos-queue-integrity)
+passed 166 steps in 30 launches. The [web checks](./exact/connected-todos.md#duplicate-operation-recovery-on-28-december-2026)
+also covered the React database upgrade and the Exact 3 client.
 Two [optimized Todos builds](./exact/mac-release.md#repeatable-todos-rollback)
 at `5930ca1` matched across two local checkouts. Each temporary copy
 passed 163 steps in 29 launches with disposable accounts. The
