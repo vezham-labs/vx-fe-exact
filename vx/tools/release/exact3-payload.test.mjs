@@ -14,7 +14,6 @@ import { join, resolve } from 'node:path'
 import { test } from 'node:test'
 import { parse } from 'yaml'
 
-import { verifyNotesLaunches } from '../../../apps/notes-native/exact3/recovery.mjs'
 import { stageConnected, stageNotes } from '../native/exact3-stage.mjs'
 import { compare, runInfo, serializeReport } from './exact3-evidence.mjs'
 import {
@@ -25,6 +24,7 @@ import {
   verifyBuild,
   verifyLinkerStamp
 } from './exact3-payload.mjs'
+import { verifyNotesLaunches } from './exact3-probes.mjs'
 import { withRecoveryCopy } from './exact3-recovery.mjs'
 import { copyForRecovery } from './exact3-work.mjs'
 
@@ -502,13 +502,27 @@ test('a restrictive calling mask preserves every mode in the private rollback co
   }
 })
 
-test('Notes requires all recovery probes in order, including the failed first save', () => {
+const noteProbes = () => {
   const labels =
     'read-only compact first-save upgrade resume skipped future foreign ordinary-revision create trash restore'.split(
       ' '
     )
   const sizes = [3, 9, 8, 8, 5, 8, 3, 3, 3, 9, 5, 9]
-  const rows = labels.map((label, i) => ({ label, steps: sizes[i] }))
+  return labels.map((label, i) => ({ label, steps: sizes[i] }))
+}
+const todoProbes = () => {
+  const names =
+    'upgraded lost retry complete upload delete-stale conflict keep-shared save-offline offline-restart resume restart north-offline switch south denied-403 denied-401 deadline unconfirmed locked resume restart browser-resume browser-restart'
+  const steps = [
+    3, 5, 5, 4, 5, 4, 5, 4, 5, 5, 5, 5, 11, 12, 11, 7, 7, 6, 7, 3, 7, 7, 7, 7
+  ]
+  return names
+    .split(' ')
+    .map((label, i) => ({ label, signed: i >= 12, steps: steps[i] }))
+}
+
+test('Notes requires all recovery probes in order, including the failed first save', () => {
+  const rows = noteProbes()
   assert.equal(verifyNotesLaunches(rows), 73)
   for (const invalid of [
     rows.slice(1),
@@ -525,13 +539,9 @@ test('reject mixed, incomplete or inconsistent local rollback evidence for match
     const todo = product === 'todos'
     const rollback = {
       restore: hash('previous client'),
-      ...(todo ? { api: hash('api') } : {}),
-      steps: 6,
-      launches: ['upgrade', 'restore'].map(label => ({
-        label,
-        steps: 3,
-        ...(todo ? { signed: false } : {})
-      }))
+      ...(todo ? { api: hash('api'), suite: 'handoff' } : {}),
+      steps: todo ? 147 : 73,
+      launches: todo ? todoProbes() : noteProbes()
     }
     const row = { ...proof, rollback }
     const check = (a, b) => compare(product, proof.commit, a, b)
@@ -548,6 +558,14 @@ test('reject mixed, incomplete or inconsistent local rollback evidence for match
     for (const change of [
       { restore: 'bad' },
       { steps: 5 },
+      { steps: todo ? 133 : 59, launches: rollback.launches.slice(0, -2) },
+      {
+        steps: rollback.steps - 1,
+        launches: rollback.launches.with(0, {
+          ...rollback.launches[0],
+          steps: 2
+        })
+      },
       { launches: [] },
       { launches: [rollback.launches[0], rollback.launches[0]] }
     ]) {

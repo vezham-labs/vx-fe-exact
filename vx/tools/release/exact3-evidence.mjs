@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { appendFileSync, readFileSync, statSync } from 'node:fs'
 
 import { apps, hash, proofDigest } from './exact3-payload.mjs'
+import { verifyNotesLaunches, verifyTodoLaunches } from './exact3-probes.mjs'
 
 const sha = /^[0-9a-f]{64}$/
 const project = 'vezham-labs/vx-fe-exact'
@@ -105,24 +106,18 @@ const verify = (report, product, commit) => {
 // vx-bot/NOTE: Rollback runs use local fixtures outside the build digest. Compare them separately so matching binaries cannot hide different tests or restore clients.
 const verifyRollback = (product, report) => {
   assert(!report.run, 'Rollback reports must be local')
-  const { restore, api, steps, launches } = report.rollback
+  const { restore, api, steps, launches, suite } = report.rollback
   assert.match(restore, sha)
-  if (product === 'todos') assert.match(api, sha)
-  else assert.equal(api, undefined)
-  assert(Array.isArray(launches) && launches.length > 0)
-  const seen = new Set()
-  let total = 0
-  for (const launch of launches) {
-    if (product === 'todos') assert.equal(typeof launch.signed, 'boolean')
-    else assert.equal(launch.signed, undefined)
-    assert.match(launch.label, /^[a-z][a-z0-9-]*$/)
-    const key = JSON.stringify([launch.signed, launch.label])
-    assert(!seen.has(key), 'Duplicate launch')
-    seen.add(key)
-    assert(Number.isSafeInteger(launch.steps) && launch.steps > 0)
-    total += launch.steps
+  if (product === 'todos') {
+    assert.match(api, sha)
+    assert(suite === undefined || suite === 'handoff')
+    const archived = suite === undefined && launches.length === 22
+    assert.equal(steps, verifyTodoLaunches(launches, { archived }))
+  } else {
+    assert.equal(suite, undefined)
+    assert.equal(api, undefined)
+    assert.equal(steps, verifyNotesLaunches(launches))
   }
-  assert.equal(steps, total)
 }
 
 export const compare = (product, commit, first, second, env) => {

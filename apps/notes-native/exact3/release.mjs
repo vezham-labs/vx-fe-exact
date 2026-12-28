@@ -2,9 +2,9 @@ import assert from 'node:assert/strict'
 import { join } from 'node:path'
 
 import { digest } from '../../../vx/tools/release/exact3-payload.mjs'
+import { verifyNotesLaunches } from '../../../vx/tools/release/exact3-probes.mjs'
 import { withRecoveryCopy } from '../../../vx/tools/release/exact3-recovery.mjs'
 import { macTest } from './mac-test.mjs'
-import { verifyNotesLaunches } from './recovery.mjs'
 
 export const recoverRelease = (folder, proof) =>
   withRecoveryCopy(folder, proof, 'notes', async copy => {

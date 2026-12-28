@@ -427,6 +427,12 @@ executable. Both temporary ad hoc copies passed 133 steps across 22
 launches on this Mac. Use the [release recovery target](./exact/mac-release.md#rehearse-a-todos-release-rollback)
 to repeat the checks. Independent builds and distribution approval remain open.
 
+The [two clean Notes builds](./exact/mac-release.md#two-clean-notes-builds)
+at `ba7ef17` matched on the same Mac. Each passed 73 steps across
+12 launches, including rollback of an interrupted schema upgrade.
+Use the [Notes recovery target](./exact/mac-release.md#rehearse-a-notes-release-rollback)
+to repeat it. Keep local evidence separate from the independent runners.
+
 ### Compare two GitHub Actions runners
 
 For Exact 3, use the [unsigned Mac comparison](./exact/mac-release.md).

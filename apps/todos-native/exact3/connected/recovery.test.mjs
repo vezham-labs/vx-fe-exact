@@ -6,7 +6,8 @@ import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import test from 'node:test'
 
-import { confirmRecovery, verifyLaunches } from './recovery.mjs'
+import { verifyTodoLaunches } from '../../../../vx/tools/release/exact3-probes.mjs'
+import { confirmRecovery } from './recovery.mjs'
 
 const fixture = t => {
   const folder = mkdtempSync(join(tmpdir(), 'vx-recovery-'))
@@ -90,19 +91,26 @@ test('require the anonymous and signed-in rollback probes in order', () => {
     'upgraded lost retry complete upload delete-stale conflict keep-shared save-offline offline-restart resume restart'
   const scoped =
     'north-offline switch south denied-403 denied-401 deadline unconfirmed locked resume restart browser-resume browser-restart'
-  const rows = [anonymous, scoped].flatMap((list, index) =>
-    list.split(' ').map(label => ({ label, signed: index === 1, steps: 3 }))
-  )
-  assert.equal(verifyLaunches(rows), 72)
+  const sizes = [
+    3, 5, 5, 4, 5, 4, 5, 4, 5, 5, 5, 5, 11, 12, 11, 7, 7, 6, 7, 3, 7, 7, 7, 7
+  ]
+  const rows = (anonymous + ' ' + scoped).split(' ').map((label, index) => ({
+    label,
+    signed: index >= 12,
+    steps: sizes[index]
+  }))
+  assert.equal(verifyTodoLaunches(rows), 147)
+  assert.equal(verifyTodoLaunches(rows.slice(0, -2), { archived: true }), 133)
   for (const bad of [
     [],
     rows.slice(1),
+    rows.with(0, { ...rows[0], steps: 4 }).with(1, { ...rows[1], steps: 4 }),
     rows.slice(0, -2),
     rows.toReversed(),
     [...rows, rows[0]],
     rows.with(5, { ...rows[5], steps: 0 }),
     rows.with(-1, { ...rows.at(-1), signed: false })
   ]) {
-    assert.throws(() => verifyLaunches(bad))
+    assert.throws(() => verifyTodoLaunches(bad))
   }
 })

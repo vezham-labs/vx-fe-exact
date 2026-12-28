@@ -137,12 +137,50 @@ release the generated `appTransportProbeMetrics` returns `nil` because the
 plan uses the Swift module's `URLSession` for requests. The two modes check
 their respective probe shapes. Both require every scripted step, visible
 and hidden text assertions, operation IDs, stored queue and server state.
-The [launch checks](../../../../apps/todos-native/exact3/connected/recovery.mjs)
+The [launch checks](../../../tools/release/exact3-probes.mjs)
 also require both ordered sequences through restart. The report's
 `rollback` section records the actual labels and step counts and the hashes
 of the Go and cached Mac executables. It contains no task titles or credentials.
 This is a local recovery check. Distributing a signed build and restoring
 a production tenant require separate approval.
+
+## Rehearse a Notes release rollback
+
+Start with the [local build setup](#rehearse-locally) and select a
+[trusted Notes restore client](./notes.md#reproduce-the-checks) using
+`NOTES_MAC_APP`. Keep the workspace clean. This test uses a temporary
+notebook and requires no Go service, account or installed user database.
+
+Run each command from the repository root. The two builds run in sequence.
+Use a new reports directory each time.
+
+```sh
+reports=$(mktemp -d)
+revision=$(git rev-parse HEAD)
+VX_MAC_REPORT="$reports/rollback.json" pnpm nx run notes-native:test-exact3-release-rollback --skipNxCache
+VX_MAC_REPORT="$reports/repeat.json" pnpm nx run notes-native:test-exact3-release-rollback --skipNxCache
+node vx/tools/release/exact3-evidence.mjs notes "$revision" \
+  "$reports/rollback.json" "$reports/repeat.json"
+```
+
+The [shared driver](../../../tools/release/exact3-recovery.mjs) signs
+only a disposable copy. It verifies the original manifest and the signed
+copy before and after the app runs. The [Notes driver](../../../../apps/notes-native/exact3/release.mjs)
+also checks the cached executable hash and requires all 12 launches in
+order. The [recovery tests](./notes.md#optimized-mac-recovery) cover the
+first edit, schema rollback on failure and reopening an upgraded file
+with the previous client. A successful build-only sample carries no
+rollback evidence.
+
+For either product, review the build digest and the separate rollback
+result. If either report includes rollback data, the comparison requires
+two local reports with matching launch records and matching fixture
+hashes. The [probe verifier](../../../tools/release/exact3-probes.mjs)
+checks the ordered labels and step counts for each report. The current
+Todos suite identifies the two-account handoff. The verifier also
+recognizes the older 22-launch reports. Mixed build-only and rollback
+reports fail. The workflow keeps
+its independent unsigned comparison separate from these local checks.
 
 ## Review the evidence
 
@@ -180,7 +218,8 @@ performance budgets, rollback and owner approval remain separate gates.
 
 ## Local evidence on 28 December 2026
 
-See the [two clean builds](#two-clean-builds-with-rollback) for the latest result.
+See the [Todos comparison](#two-clean-builds-with-rollback) and
+[Notes comparison](#two-clean-notes-builds) for the local results.
 
 The connected Todos release plan passed on Apple silicon with Xcode
 27.2, Rust 1.100.1 and the pinned Exact 3 checkout. A clean export from
@@ -227,8 +266,8 @@ future runs.
 
 Both used this Mac, the same local Exact checkout and the same compiler
 tools. This establishes a local match across a resumed and a clean build.
-The two independent runner jobs, Notes release comparison, distribution
-and release approval remain open.
+The [Notes comparison](#two-clean-notes-builds) followed separately.
+Independent runners, distribution and release approval remain open.
 
 ### Different temporary paths exposed a mismatch
 
@@ -294,5 +333,38 @@ node vx/tools/release/exact3-evidence.mjs todos "$revision" "$reports/rollback.j
 ```
 
 These builds used one workstation and the same Exact checkout. Keep
-independent runners, Notes, mobile verification, distribution signing,
-approved performance budgets and rollout approval open.
+independent runners, mobile verification, distribution signing, approved
+performance budgets and rollout approval open.
+
+### Two clean Notes builds
+
+On 28 December 2026 two uncached runs on the same Apple silicon Mac
+used different temporary parents, caller masks `077` and `022`, and two
+Cargo workers. All eight inputs and five files inside the unsigned
+bundle matched, including permissions, executable and UUID. Both
+archives supplied the expected arm64 symbols and debug information.
+The ZIP hashes differed. They are recorded separately from the unsigned
+app digest. A separate export of the committed sources reproduced the eight inputs.
+Each build passed all 73 AppKit steps in 12 launches. The ordered steps
+and the cached restore executable hash matched across runs.
+
+| Evidence              | Value                                                              |
+| --------------------- | ------------------------------------------------------------------ |
+| Frontend              | `ba7ef177598e3639a687f7ce11646233beeb1e7c`                         |
+| Build digest          | `408a6bb8f11fe0cffb05022a8582884499e1ecc64cb1597b5203ddd84c499d3b` |
+| Executable SHA-256    | `4269780617b8cffaaa5fdeecf334e069e877d218fb539e60dab0dbc03ad81c3a` |
+| arm64 UUID            | `A08EABC8-9997-330A-8C0E-720DEE3912AC`                             |
+| First report SHA-256  | `9db0e98adce2b1c4387d29a892915dee17fc245920ed094b77f63b5169c84d9d` |
+| Repeat report SHA-256 | `42623b0b0c7c14af32dd3c9c584c91ac939f2997d939f99e6be0bb67b7259d4d` |
+
+The two ignored reports can be rechecked on the original workstation.
+
+```sh
+revision=ba7ef177598e3639a687f7ce11646233beeb1e7c
+reports="apps/notes-native/target/exact3/reports/$revision"
+node vx/tools/release/exact3-evidence.mjs notes "$revision" \
+  "$reports/rollback.json" "$reports/repeat.json"
+```
+
+Both samples used the same workstation and Exact checkout. Independent
+runner verification, distribution signing and mobile rollback remain open.

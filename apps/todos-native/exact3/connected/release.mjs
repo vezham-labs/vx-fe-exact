@@ -3,8 +3,8 @@ import { join } from 'node:path'
 
 import { cli, env, invoke } from '../../../../vx/tools/native/exact3.mjs'
 import { digest } from '../../../../vx/tools/release/exact3-payload.mjs'
+import { verifyTodoLaunches } from '../../../../vx/tools/release/exact3-probes.mjs'
 import { withRecoveryCopy } from '../../../../vx/tools/release/exact3-recovery.mjs'
-import { verifyLaunches } from './recovery.mjs'
 import { connected } from './run.mjs'
 
 export const recoverRelease = (folder, proof) =>
@@ -24,6 +24,6 @@ export const recoverRelease = (folder, proof) =>
       releaseApp: copy
     })
     assert.deepEqual(fixtures(), baseline)
-    const steps = verifyLaunches(launches)
-    return { ...baseline, steps, launches }
+    const steps = verifyTodoLaunches(launches)
+    return { ...baseline, suite: 'handoff', steps, launches }
   })

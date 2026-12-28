@@ -18,7 +18,9 @@ The temporary ad hoc copies passed the rollback scenarios. This covers an intern
 silicon with Xcode 27.2 and disposable accounts.
 [Notes](./exact/notes.md) uses
 `app.vezham.notes.exact3` on Mac and a disposable origin for browser
-recovery. Both pilots share the [toolchain check](../../../vx/tools/native/exact3.mjs).
+recovery. Its [two clean optimized builds](./exact/mac-release.md#two-clean-notes-builds)
+matched locally and each passed 73 steps in 12 launches.
+Both pilots share the [toolchain check](../../../vx/tools/native/exact3.mjs).
 The table below still applies to
 the frozen Exact 2 baseline, mobile kits and live preview protocol.
 

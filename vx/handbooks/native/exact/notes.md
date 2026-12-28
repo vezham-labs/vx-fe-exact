@@ -41,7 +41,8 @@ renders Markdown natively. The browser module bundles the React
 It skips HTML and renders neither links nor remote images.
 
 For the full unsigned package comparison, use the [Mac release check](./mac-release.md)
-with the `notes` configuration.
+with the `notes` configuration. To test recovery on the optimized binary
+as well, follow the [Notes release rollback procedure](./mac-release.md#rehearse-a-notes-release-rollback).
 
 ## How recovery works
 
@@ -65,6 +66,28 @@ with the `notes` configuration.
   at an installed notebook. This pilot has no account service, cloud sync,
   mobile binaries or distribution approval. The original Native Go
   adapter and Exact 2 templates stay pinned.
+
+## Optimized Mac recovery
+
+The SQLite provider checks the notebook table, primary key, column types
+and virtual revision. The previous client writes only the ID and body,
+so a writable revision column could fall out of sync. A database with
+an unrelated user table such as `sqliteDrafts` must also show a storage
+error. Treat either error as a reason to preserve the file for recovery.
+
+The [test runner](../../../../apps/notes-native/exact3/mac-test.mjs)
+requires a successful WAL checkpoint on the closed test notebook. It
+makes separate copies for the success and failure paths. A trigger that
+skips the first write must leave the draft visible, schema at version 0
+and original body intact. A successful edit upgrades to schema 1. The
+previous client then pins that note and the optimized app must reopen
+it with the saved body and pin. A skipped later write must preserve that
+version. Future and incompatible schemas must remain byte-identical.
+
+On 28 December 2026 both [optimized builds](./mac-release.md#two-clean-notes-builds)
+passed the expanded 73 steps in 12 launches. All four browser recovery
+scenarios passed again. The earlier 59-step result below used the
+development app before these extra checks.
 
 ## Local evidence on 28 December 2026
 
