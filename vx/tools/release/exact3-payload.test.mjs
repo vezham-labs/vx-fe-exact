@@ -233,6 +233,7 @@ const sampleReport = (t, product) => {
     toolchain,
     inputs: manifest(dir),
     payload: productFiles(t, product).check(),
+    symbolUuid: '593644CF-69CC-3ED0-A18D-851D2F25507F',
     symbols: hash('symbols')
   }
   return { ...record, digest: proofDigest(record) }
@@ -252,6 +253,15 @@ test('verify both saved report bodies and their workflow attempt independently o
     assert.equal(check(first, second, repoRun), local.digest)
     assert.equal(check(first, second), local.digest)
     assert.equal(check(local, local), local.digest)
+    const previous = { ...local, symbolUuid: undefined }
+    assert.equal(check(previous, previous), local.digest)
+    assert.throws(() =>
+      check(
+        { ...first, symbolUuid: undefined },
+        { ...second, symbolUuid: undefined },
+        repoRun
+      )
+    )
     assert.throws(() => check(first, first))
     assert.throws(() => check(first, local))
     assert.throws(() => check(local, local, repoRun))
@@ -265,6 +275,8 @@ test('verify both saved report bodies and their workflow attempt independently o
       assert.throws(() => check(first, second, { ...repoRun, ...patch }))
     for (const patch of [
       { symbols: '' },
+      { symbolUuid: undefined },
+      { symbolUuid: '093644CF-69CC-3ED0-A18D-851D2F25507F' },
       { digest: hash('different') },
       { inputs: [] },
       { toolchain: { ...local.toolchain, sdk: 'changed' } },

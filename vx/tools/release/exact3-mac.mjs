@@ -21,6 +21,7 @@ import {
   verifyBuild,
   verifyLinkerStamp
 } from './exact3-payload.mjs'
+import { verifySymbols } from './exact3-symbols.mjs'
 
 const workspace = resolve(import.meta.dirname, '../../..')
 const exact = env.EXACT_ROOT
@@ -92,6 +93,7 @@ const verifyApp = (product, bundle) => {
   if (stamp.error) throw stamp.error
   assert.equal(stamp.status, 0, stamp.stderr)
   verifyLinkerStamp(stamp.stderr)
+  return binary
 }
 
 const sample = (product, folder, commit) => {
@@ -125,13 +127,15 @@ const sample = (product, folder, commit) => {
     throw new Error('Unsigned Mac build failed: ' + built.stdout.slice(0, 3000))
   const report = JSON.parse(built.stdout)
   const payload = verifyBuild(product, output, report)
-  verifyApp(product, report.result.bundle)
+  const binary = verifyApp(product, report.result.bundle)
+  const symbolUuid = verifySymbols(binary, report.result.dsym_archive, folder)
   assert.equal(revision(workspace), commit)
   assert.equal(revision(exact), toolchain.exact)
   const proof = { product, commit, toolchain, inputs, payload }
   return {
     ...proof,
     digest: proofDigest(proof),
+    symbolUuid,
     symbols: digest(report.result.dsym_archive)
   }
 }

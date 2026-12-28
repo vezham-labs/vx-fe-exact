@@ -114,8 +114,14 @@ Compare the fields in order.
 3. Inspect any differing app entries. Preserve the complete executable in
    the comparison, including the Mach-O UUID and linker output. Investigate
    mismatches before promotion.
-4. Keep the external dSYM archive digest with each report. That archive
-   lives outside the app and its digest does not enter the app comparison.
+4. Check `symbolUuid` against the final executable. On Apple silicon the
+   [symbol check](../../../tools/release/exact3-symbols.mjs) reads only the
+   expected DWARF entry from the dSYM ZIP, requires the same arm64 UUID
+   as the stripped executable and checks the debug info and line table.
+   Keep each ZIP digest. Archive metadata can differ between builds, so the
+   external ZIP digest does not enter the app comparison. A local report
+   from before this check can be compared with another such local report.
+   It provides no automated symbol evidence. GitHub reports require a UUID.
 
 A local repeat covers one workstation. Independent builds, release signing,
 performance budgets, rollback and owner approval remain separate gates.

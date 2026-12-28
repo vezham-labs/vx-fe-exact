@@ -118,6 +118,19 @@ export const compare = (product, commit, first, second, env) => {
   }
   for (const name of ['toolchain', 'inputs', 'payload'])
     assert.deepEqual(first[name], second[name])
+  // vx-bot/NOTE: The original local sample format had no UUID. The workflow always requires the checked value.
+  if (
+    env ||
+    run ||
+    first.symbolUuid !== undefined ||
+    second.symbolUuid !== undefined
+  ) {
+    assert.match(
+      first.symbolUuid,
+      /^[0-9A-F]{8}(?:-[0-9A-F]{4}){3}-[0-9A-F]{12}$/
+    )
+    assert.equal(first.symbolUuid, second.symbolUuid)
+  }
   assert.equal(first.digest, second.digest)
   return first.digest
 }
