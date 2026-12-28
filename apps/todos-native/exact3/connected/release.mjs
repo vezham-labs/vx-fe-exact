@@ -18,6 +18,7 @@ export const recoverRelease = (folder, proof) =>
     const baseline = fixtures()
     const launches = await connected({
       target: 'connected-release',
+      releaseRoot: join(folder, 'rehearsal'),
       cli,
       env,
       invoke,
@@ -32,7 +33,7 @@ export const measureRelease = (folder, proof) =>
   withRecoveryCopy(folder, proof, 'todos', copy =>
     connected({
       target: 'connected-measure-release',
-      measureRoot: join(folder, 'measurement'),
+      releaseRoot: join(folder, 'measurement'),
       cli,
       env,
       invoke,

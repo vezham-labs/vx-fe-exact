@@ -1,8 +1,14 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdtempSync, realpathSync, rmSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  realpathSync,
+  rmSync
+} from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { isAbsolute, join, resolve } from 'node:path'
 
 import {
   checkControls,
@@ -23,16 +29,25 @@ export const connected = async ({
   env,
   invoke,
   releaseApp,
-  measureRoot
+  releaseRoot
 }) => {
   const optimized = target === 'connected-measure-release'
-  assert.equal(optimized, Boolean(measureRoot))
   const measuring = target === 'connected-measure' || optimized
   const release = target === 'connected-release' || optimized
   assert.equal(release, Boolean(releaseApp))
   const native = measuring || release || target === 'connected-macos'
   assert(native || target === 'connected-web')
-  const root = measureRoot ?? resolve(source, '../../target/exact3', target)
+  // vx-bot/NOTE: Exact refuses to overwrite untracked web outputs. Keep each release site's files inside the disposable build directory.
+  assert.equal(
+    release,
+    releaseRoot !== undefined,
+    'Release runs need an isolated directory'
+  )
+  if (release) {
+    assert(isAbsolute(releaseRoot), 'Use an absolute release directory')
+    mkdirSync(releaseRoot, { mode: 0o700 })
+  }
+  const root = releaseRoot ?? resolve(source, '../../target/exact3', target)
   const report = join(root, 'performance.json')
   if (measuring && !optimized) rmSync(report, { force: true })
   assert(

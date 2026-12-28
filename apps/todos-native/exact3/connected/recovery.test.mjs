@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
@@ -141,4 +147,26 @@ test('require the anonymous and signed-in rollback probes in order', () => {
   ]) {
     assert.throws(() => verifyTodoLaunches(bad))
   }
+})
+
+test('each release rehearsal needs a fresh private root and preserves occupied sites', async t => {
+  const { connected } = await import('./run.mjs')
+  const dir = mkdtempSync(join(tmpdir(), 'vx-occupied-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const previous = join(dir, 'web', 'dist', 'index.html')
+  mkdirSync(join(dir, 'web', 'dist'), { recursive: true })
+  writeFileSync(previous, 'preserve')
+  const run = async (target, releaseRoot) =>
+    connected({ target, releaseRoot, releaseApp: join(dir, 'unused.app') })
+  await Promise.all(
+    ['connected-release', 'connected-measure-release'].map(async target => {
+      await assert.rejects(run(target, undefined), /isolated directory/)
+      await assert.rejects(
+        run(target, 'relative'),
+        /absolute release directory/
+      )
+      await assert.rejects(run(target, dir), { code: 'EEXIST' })
+    })
+  )
+  assert.equal(readFileSync(previous, 'utf8'), 'preserve')
 })
