@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  symlinkSync
+} from 'node:fs'
+import { tmpdir } from 'node:os'
 import { resolve } from 'node:path'
 import { test } from 'node:test'
 import { parse } from 'yaml'
@@ -9,6 +17,7 @@ import { kitRevision } from './exact3-kit.mjs'
 import {
   buildArgs,
   labRun,
+  simulatorOutput,
   validateAndroid,
   validateApple,
   validatePlan
@@ -238,3 +247,36 @@ for (const [product, app] of Object.entries(apps)) {
     }
   )
 }
+
+test('simulator builder only packages one real bundle from the isolated build directory', () => {
+  const root = realpathSync(
+    mkdtempSync(resolve(tmpdir(), 'vx-simulator-products-'))
+  )
+  try {
+    const dir = resolve(root, 'products')
+    const app = resolve(dir, 'run/Notes.app')
+    const foreign = resolve(root, 'other.app')
+    mkdirSync(foreign)
+    mkdirSync(app, { recursive: true })
+    assert.equal(simulatorOutput(dir, app), app)
+    assert.throws(
+      () => simulatorOutput(dir, foreign),
+      /Unexpected product path/
+    )
+    mkdirSync(resolve(dir, 'run/second.app'))
+    assert.throws(
+      () => simulatorOutput(dir, app),
+      /Expected one simulator product/
+    )
+    const linked = resolve(root, 'linked')
+    mkdirSync(resolve(linked, 'run'), { recursive: true })
+    const link = resolve(linked, 'run/Notes.app')
+    symlinkSync(foreign, link)
+    assert.throws(
+      () => simulatorOutput(linked, link),
+      /Unexpected product symlink/
+    )
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})

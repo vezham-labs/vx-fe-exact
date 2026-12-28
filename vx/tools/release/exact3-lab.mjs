@@ -2,8 +2,10 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import {
   appendFileSync,
+  globSync,
   mkdirSync,
   readFileSync,
+  realpathSync,
   unlinkSync,
   writeFileSync
 } from 'node:fs'
@@ -133,11 +135,24 @@ export const buildArgs = (product, target, source, output) => {
   ]
 }
 
-const apple = (exec, product, args, output) => {
+// vx-bot/NOTE: Select the single build output independently. The tool report can only confirm its identity.
+export const simulatorOutput = (dir, reported) => {
+  const root = realpathSync(dir)
+  const files = globSync('*/*.app', { cwd: root })
+  assert.equal(files.length, 1, 'Expected one simulator product')
+  const app = join(root, files[0])
+  assert.equal(realpathSync(app), app, 'Unexpected product symlink')
+  assert.equal(realpathSync(reported), app, 'Unexpected product path')
+  return app
+}
+
+const apple = (exec, product, args, output, dir) => {
+  mkdirSync(dir)
   const report = JSON.parse(exec('target/debug/exact-apple-tool', ...args))
   assert.equal(report.verdict, 'pass')
   assert.deepEqual(report.findings, [])
-  const { bundle, identifier, executable } = report.result
+  const { identifier } = report.result
+  const bundle = simulatorOutput(dir, report.result.bundle)
   assert.equal(report.exit_code, 0)
   assert.equal(identifier, apps[product].id)
   assert(bundle.endsWith('.app'))
@@ -145,7 +160,10 @@ const apple = (exec, product, args, output) => {
     exec('plutil', '-convert', 'json', '-o', '-', join(bundle, 'Info.plist'))
   )
   assert.equal(basename(info.CFBundleExecutable), info.CFBundleExecutable)
-  assert.equal(resolve(executable), resolve(bundle, info.CFBundleExecutable))
+  assert(!['', '.', '..'].includes(info.CFBundleExecutable))
+  const executable = join(bundle, info.CFBundleExecutable)
+  assert.equal(realpathSync(executable), executable)
+  assert.equal(realpathSync(report.result.executable), executable)
   verifyNativeModules(
     product,
     'ios',
@@ -159,8 +177,15 @@ const apple = (exec, product, args, output) => {
     exec('xcrun', 'vtool', '-show-build', executable),
     files
   )
-  exec('codesign', '--verify', '--strict', bundle)
-  exec('ditto', '-c', '-k', '--keepParent', '--norsrc', bundle, output)
+  execFileSync('/usr/bin/codesign', ['--verify', '--strict', bundle])
+  execFileSync('/usr/bin/ditto', [
+    '-c',
+    '-k',
+    '--keepParent',
+    '--norsrc',
+    bundle,
+    output
+  ])
   assert.deepEqual(
     manifest(bundle),
     files,
@@ -243,9 +268,11 @@ export const buildKit = ({
   const output = join(dir, file)
   const args = buildArgs(product, target, source, output)
   const buildEnv = { ...env, EXACT_ANDROID_TOOLS: cli }
+  const products = join(root, 'simulator-products')
+  if (target === 'ios') buildEnv.EXACT_HOURLY_PRODUCTS = products
   const exec = (...argv) => run(exact, buildEnv, ...argv)
   let appSHA256
-  if (target === 'ios') appSHA256 = apple(exec, product, args, output)
+  if (target === 'ios') appSHA256 = apple(exec, product, args, output, products)
   else {
     android(exec, product, args, output)
     verifySqlite(source, output, inputs)
