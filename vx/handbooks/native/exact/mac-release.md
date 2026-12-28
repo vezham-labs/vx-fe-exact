@@ -29,6 +29,14 @@ were cancelled before a runner acquired them. The comparator correctly
 withheld approval. Keep the local rollback results separate. Compare
 only two successful slots from one product, revision, run and attempt.
 
+GitHub cancelled both Xcode 27 jobs in the
+[combined run](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52324257456)
+at `a2e32cfe` before assigning workers. The comparison failed because it
+had no reports. [Frontend QA](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52324257014)
+passed at the same revision. The [macOS 26 comparison](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52327423294)
+uses the same revision and two fresh slots. Require both products to
+match within that run before accepting the comparison.
+
 ## Independent builds
 
 Once a reviewed revision is on `timeline`, run **Compare Exact 3 Mac releases**

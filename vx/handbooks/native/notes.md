@@ -220,6 +220,11 @@ its own baseline.
 
 ## Verify standalone mobile storage
 
+For Exact 3, see the [hosted recovery totals](./exact/mobile-lab.md#hosted-recovery-totals).
+All 20 Notes recovery launches and the additional Duo fold run passed
+on 28 December 2026. The older steps below describe the frozen Exact 2
+baseline. Keep that baseline on hold.
+
 Use the [Mac rehearsal](./ios-builds.md#rehearse-both-suites-on-macos)
 to check the product Contract before requesting builds. On 23 December
 2026 the full Notes suite passed twice on macOS. It verifies search,
@@ -230,7 +235,7 @@ When the reviewed source is on `timeline`, request the
 [iOS simulator kit](./ios-builds.md) and [Android lab kit](./android.md#run-standalone-apps-on-the-mini)
 from GitHub Actions. Use the dedicated iPhone, iPad, Duo and Android
 targets on `vezham-lab-mini`. Save one standalone report per target with
-the exact commit, build run and artifact digest. All four are pending.
+the exact commit, build run and artifact digest. The older kits remain unverified.
 Keep the live reports below separate. Live previews intentionally start
 with empty state, so they cannot prove SQLite recovery.
 
@@ -311,7 +316,7 @@ and 23 assertions across two launches. All eight SQLite recovery checks
 passed. The two existing Playwright tests passed across seven browser
 profiles against the same local web bundle as on 23 December
 (`8ef3d0313139`). The [standalone mobile SQLite checks](#verify-standalone-mobile-storage)
-remain pending. The mobile previews used session data and existing binaries.
+were pending on 26 December. The mobile previews used session data and existing binaries.
 
 The first Android-only pass on 24 December used `63fec6d` and produced
 mini digest `9854d97e53fc393300909ed0111d783b2e4bfa2d4b11a86018b91f45e757b0e7`.

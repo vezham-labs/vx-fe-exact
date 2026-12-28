@@ -51,9 +51,10 @@ passed locally at `b4b17a2` for both pilots. At `81f6a56` both pilots
 passed strict iOS and Android checks. The [AndroidX SQLite providers](./exact/android-providers.md)
 also passed the JVM recovery rehearsal.
 The [standalone app results](./exact/mobile-lab.md#standalone-app-results-on-28-december-2026)
-identify each build source and its tested OS versions. The hosted Notes
-kit at `c656e4ae` passed all five recovery checkpoints on each of the
-three Apple simulators. Minimum OS verification remains open.
+identify each build source and its tested OS versions. The [hosted kits](./exact/mobile-lab.md#hosted-recovery-totals)
+used `c656e4ae` for Notes on iOS and `ef1d3153` for Todos on iOS
+and both Android apps. All 44 recovery launches and both Duo fold
+runs passed. Minimum OS verification remains open.
 Both pilots share the [toolchain check](../../../vx/tools/native/exact3.mjs).
 The table below still applies to
 the frozen Exact 2 baseline, mobile kits and live preview protocol.

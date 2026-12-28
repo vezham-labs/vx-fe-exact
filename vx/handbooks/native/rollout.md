@@ -15,12 +15,12 @@ release baseline.
 
 Both pilots passed strict checks and Contract cases for iOS and Android.
 The [installed app results](./exact/mobile-lab.md#standalone-app-results-on-28-december-2026)
-cover the standalone Exact 3 targets. Private Apple builds passed 33 recovery
-launches across iPhone, iPad and Duo. Both apps also retained drafts
-through the Duo fold sequence. Initial hosted Android packages exposed
-a mismatched loopback port and a SQLite path error. See the
-[provider changes](./exact/android-providers.md#storage-and-session-boundaries)
-and keep the corrected builds separate from the originals.
+cover the standalone Exact 3 targets. GitHub Actions built the two apps
+for Apple and Android. On the mini, all [44 recovery launches](./exact/mobile-lab.md#hosted-recovery-totals)
+passed across iPhone, iPad, Duo and Android. Two additional Duo runs
+retained drafts through four positions. The Android results use the
+[corrected builds](./exact/mobile-lab.md#android-emulator-recovery-after-both-fixes).
+Keep the earlier private preflight separate.
 
 Keep Exact 2 on hold. Track the standalone apps, Native Go live previews
 and release approval separately. The local test identities exercise
@@ -51,17 +51,17 @@ The table tracks local pilot evidence and remaining rollout checks. The numbered
 by owner and dependency. The [connected Todos reference](./connected-todos.md)
 maps the web, Go and Swift implementations to this workspace.
 
-| Milestone | Deliverable                                     | Evidence needed to advance                                                                                                                                                                                                                                                                           |
-| --------- | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| v0.2      | Align the generators and verify a fresh product | [Passed on Mac, iPhone, iPad and Android](./live-simulators.md#generated-product-verification-for-v02) with a nested CLI project.                                                                                                                                                                    |
-| v0.3      | Match the SwiftUI editor in Contract            | [Draft, resizing, large text and keyboard checks passed](./live-simulators.md#adaptive-todos-editor-for-v03). Review assistive technology separately.                                                                                                                                                |
-| v0.4      | Extend the simulator lab to Duo                 | [Duo preserved the draft and Save action across four poses](./live-simulators.md#duo-continuity-for-v04). [Both connected drafts survived the fold sequence](./connected-mobile.md#verification-on-17-december-2026).                                                                                |
-| v0.5      | Deliver connected Todos                         | [Web and standalone Mac passed against Go](./connected-todos.md#cross-client-mac-check). [Workspace checks passed separately](./connected-todos.md#workspace-isolation-proof). [Connected mobile checks passed](./connected-mobile.md#verification-on-17-december-2026).                             |
-| v0.6      | Extract reusable controls and tokens            | [Private catalog passed on Mac](#shared-components-after-connected-todos). Reminders uses all four controls on Mac, iPhone, iPad, Duo and Android. Visual and assistive technology reviews remain.                                                                                                   |
-| v0.7      | Pilot a second SaaS workflow                    | [Generated Reminders pilot](./reminders.md) passed live edits on Mac, iPhone, iPad, Duo and Android. [Mac sharing and offline recovery passed](./reminders.md#connected-mac-pilot). [Connected mobile checks passed](./connected-mobile.md#verification-on-17-december-2026). Release checks remain. |
-| v0.8      | Generate paired products and close QA gaps      | [Vezham Notes](./notes.md) shares product rules across React and Contract. Both audit scores must stay at or above 90. [Live Notes](./notes.md#live-notes-on-26-december-2026) passed on all four targets. Standalone mobile SQLite checks remain open.                                              |
-| v0.9      | Prove identity and workspace isolation          | [Local identities passed on web and macOS](#9-verify-signed-in-workspaces). Repeat on mobile and connect the typed production API to a non-production tenant.                                                                                                                                        |
-| v1.0      | Start cohort rollout                            | [Local measurements and rollbacks](#10-release-and-roll-back-the-first-cohort) cover Todos and Notes on web and macOS. Compare clean builds and obtain approval before expanding.                                                                                                                    |
+| Milestone | Deliverable                                     | Evidence needed to advance                                                                                                                                                                                                                                                                               |
+| --------- | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| v0.2      | Align the generators and verify a fresh product | [Passed on Mac, iPhone, iPad and Android](./live-simulators.md#generated-product-verification-for-v02) with a nested CLI project.                                                                                                                                                                        |
+| v0.3      | Match the SwiftUI editor in Contract            | [Draft, resizing, large text and keyboard checks passed](./live-simulators.md#adaptive-todos-editor-for-v03). Review assistive technology separately.                                                                                                                                                    |
+| v0.4      | Extend the simulator lab to Duo                 | [Duo preserved the draft and Save action across four poses](./live-simulators.md#duo-continuity-for-v04). [Both connected drafts survived the fold sequence](./connected-mobile.md#verification-on-17-december-2026).                                                                                    |
+| v0.5      | Deliver connected Todos                         | [Web and standalone Mac passed against Go](./connected-todos.md#cross-client-mac-check). [Workspace checks passed separately](./connected-todos.md#workspace-isolation-proof). [Connected mobile checks passed](./connected-mobile.md#verification-on-17-december-2026).                                 |
+| v0.6      | Extract reusable controls and tokens            | [Private catalog passed on Mac](#shared-components-after-connected-todos). Reminders uses all four controls on Mac, iPhone, iPad, Duo and Android. Visual and assistive technology reviews remain.                                                                                                       |
+| v0.7      | Pilot a second SaaS workflow                    | [Generated Reminders pilot](./reminders.md) passed live edits on Mac, iPhone, iPad, Duo and Android. [Mac sharing and offline recovery passed](./reminders.md#connected-mac-pilot). [Connected mobile checks passed](./connected-mobile.md#verification-on-17-december-2026). Release checks remain.     |
+| v0.8      | Generate paired products and close QA gaps      | [Vezham Notes](./notes.md) shares product rules across React and Contract. Both audit scores must stay at or above 90. [Live Notes](./notes.md#live-notes-on-26-december-2026) passed on all four targets. [Standalone Notes recovery](./exact/mobile-lab.md#hosted-recovery-totals) passed on all four. |
+| v0.9      | Prove identity and workspace isolation          | [Local identities](#9-verify-signed-in-workspaces) passed on web, macOS and four mobile targets. Test the real sign-in flow and typed API with an authorized test tenant.                                                                                                                                |
+| v1.0      | Start cohort rollout                            | [Local measurements and rollbacks](#10-release-and-roll-back-the-first-cohort) cover Todos and Notes on web and macOS. Compare clean builds and obtain approval before expanding.                                                                                                                        |
 
 Run the Compose comparison when the Android baseline and representative
 screens are available. Keep stock Exact available throughout the pilot.
@@ -414,8 +414,9 @@ shared client. The frontend QA command in `09a16be8` passed locally
 with the backend path unavailable. Both local Go suites and 44 shared
 tests passed. The signed-in test also covered the title limit and
 a two-page feed of 101 changes. [Hosted QA](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52304124788)
-passed on `50372792`. Real tenant sign-in and mobile authorization
-checks remain open.
+passed on `50372792`. The [mobile recovery checks](./exact/mobile-lab.md#hosted-recovery-totals)
+also passed with the local Go fixture. Real tenant sign-in, secure
+credential storage and authorization against the deployed API remain open.
 
 Keep generating clients from the Go API schema. Before v0.9 closes, use
 the real Vezham sign-in flow against a test tenant. Store tokens in the platform
@@ -500,6 +501,11 @@ Measure optimized startup, physical input through display and mobile
 performance before agreeing on release limits.
 
 ### Notes simulator preparation
+
+On 28 December 2026 the [standalone mobile checks](./exact/mobile-lab.md#hosted-recovery-totals)
+passed on all four targets. The first Notes display-link target on Duo
+took 7,955 ms. Repeat this measurement on an idle host and trace input
+through presentation before setting budgets.
 
 The [closed-copy check](./exact/mobile-lab.md#rehearse-notes-with-closed-sqlite-copies)
 passed 30 steps across five AppKit launches on the development client.

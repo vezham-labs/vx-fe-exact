@@ -100,6 +100,25 @@ after the first commit. The UI check can observe a later frame. Treat
 the slow first Duo launch as a reason to repeat the measurement on an
 idle host. These samples do not measure first input or hardware latency.
 
+The [Todos build](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52320920419)
+at `ef1d3153` passed the same package and installed fingerprint checks.
+All six recovery launches passed on each of the three simulators.
+Each run used a migrated SQLite copy. The offline edit survived the
+lost response and rollback. Two attempts with the same operation ID
+left one receipt and cursor 1 in the Go fixture. The other workspace
+stayed isolated. Reopening confirmed the replayed state.
+
+A separate Duo run kept its draft and enabled action in one process
+at 0°, 130°, 180° and back to 0°. Todos kept one pane while its width
+changed from 466 to 951 points and back. The first display-link
+measurements use the same method as Notes.
+
+| Todos simulator | First launch | Five subsequent launches |
+| --------------- | -----------: | -----------------------: |
+| iPhone 17 Pro   |       498 ms |               332–390 ms |
+| iPad Pro        |       491 ms |               318–367 ms |
+| Duo             |     2,704 ms |             972–1,513 ms |
+
 ### Android package checks
 
 The [Todos](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52313669433)
@@ -136,6 +155,21 @@ Each checkpoint used a fresh process and a closed database copy.
 
 Use the linked builds when reviewing the evidence. A second successful
 build for the same revision has its own receipt and disposable signing key.
+
+### Hosted recovery totals
+
+| Target                             | Todos | Notes | Additional checks          |
+| ---------------------------------- | ----: | ----: | -------------------------- |
+| iPhone 17 Pro, iOS 26.3            |     6 |     5 | Installed bundle matched   |
+| iPad Pro 11-inch (M5), iPadOS 26.3 |     6 |     5 | Installed bundle matched   |
+| iPhone Duo, iOS 27.3               |     6 |     5 | Two separate fold runs     |
+| Android 16, API 36                 |     6 |     5 | Verified app and companion |
+| Total recovery launches            |    24 |    20 | Fold runs excluded         |
+
+The [Nx report check](#check-returned-lab-reports) passed for all four
+hosted kits. These totals exclude the private Apple preflight. Each app
+used test data. Native Go, production login, physical devices and
+minimum supported OS versions need separate evidence.
 
 ## Start a hosted run
 
