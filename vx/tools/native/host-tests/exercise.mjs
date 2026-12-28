@@ -94,7 +94,7 @@ const workspace = async ({ dir, session, todos, accounts }) => {
   renameSync(file, join(dir, 'before.sqlite'))
   renameSync(copy, file)
   console.log(
-    'PASS Kotlin Todo commit guards, offline queue, lost acknowledgement and SQLite rollback'
+    'PASS Todo commit guards, offline queue, lost acknowledgement and SQLite rollback'
   )
   await session(async call => {
     const bob = await login('bob')
@@ -152,7 +152,7 @@ const workspace = async ({ dir, session, todos, accounts }) => {
       assert.doesNotMatch(row.body, /"epoch"|"ticket"|[0-9a-f]{64}/)
   })
   console.log(
-    'PASS Kotlin/TS/Go owner-only replay, two identities, workspace isolation and revocation'
+    'PASS TypeScript and Go owner-only replay, two identities, workspace isolation and revocation'
   )
   const intact = readFileSync(file)
   const assertDamaged = async () => {
@@ -175,7 +175,7 @@ const workspace = async ({ dir, session, todos, accounts }) => {
   sql(file, db => db.exec('PRAGMA user_version=99'))
   await assertDamaged()
   console.log(
-    'PASS Kotlin rejected foreign tables, wrong application ID and future schema without modifying them'
+    'PASS provider rejected foreign tables, wrong application ID and future schema without modifying them'
   )
 }
 
@@ -231,7 +231,7 @@ const notebook = async ({ dir, session, notes }) => {
   await session(async () => assert.equal((await board()).available, false))
   assert.deepEqual(readFileSync(file), original)
   console.log(
-    'PASS Kotlin Notes atomic upgrade, stale edit refusal, legacy write, trash, restore and future schema'
+    'PASS Notes atomic upgrade, stale edit refusal, legacy write, trash, restore and future schema'
   )
 }
 
