@@ -408,6 +408,11 @@ clients migrate.
 
 ### Compare two GitHub Actions runners
 
+For Exact 3, use the [unsigned Mac comparison](./exact/mac-release.md).
+It checks the complete executable, resources and permissions for each
+pilot. Keep the existing checks below for the web product and the
+pinned Exact 2 baseline.
+
 After publishing a reviewed revision, use **Pilot reproducibility** on
 `timeline`. Enter the full commit SHA and choose one target. The
 [manual workflow](../../../.github/workflows/pilot-compare.yml) starts

@@ -1,0 +1,74 @@
+name: Build one unsigned Exact 3 Mac pilot
+on:
+  workflow_call:
+    inputs:
+      product:
+        type: string
+        required: true
+      commit:
+        type: string
+        required: true
+    outputs:
+      digest:
+        description: Source, toolchain and unsigned bundle digest
+        value: ${{ jobs.sample.outputs.digest }}
+
+permissions:
+  contents: read
+
+jobs:
+  sample:
+    if: github.repository == 'vezham-labs/vx-fe-exact' && github.ref == 'refs/heads/timeline' && github.sha == inputs.commit && contains(fromJSON('["todos","notes"]'), inputs.product)
+    runs-on: ${{ vars.VX_IOS_RUNNER || 'xcode-27' }}
+    timeout-minutes: 90
+    outputs:
+      digest: ${{ steps.proof.outputs.digest }}
+    env:
+      EXACT3: ${{ github.workspace }}/exact3
+      EXACT_FEEDBACK: '0'
+      RUSTUP_TOOLCHAIN: 1.100.1
+      CARGO_INCREMENTAL: '0'
+      CARGO_BUILD_JOBS: '3'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: frontend
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: exact3
+          repository: expo/exact
+          ref: c4ad19469dad4a860ec2389223e894a86c683187
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: frontend/package.json
+          package-manager-cache: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version: '1.4.5'
+      - name: Prepare pinned native tools and locked inputs
+        working-directory: exact3
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$(uname -m)" != arm64 ]]; then exit 1; fi
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --component rust-src
+          bun install --frozen-lockfile --ignore-scripts
+          tools="$RUNNER_TEMP/exact-tools"
+          mkdir "$tools"
+          echo '{}' > "$tools/package.json"
+          bun add --cwd "$tools" --ignore-scripts --exact @esbuild/darwin-arm64@0.28.2 @typescript/typescript-darwin-arm64@7.0.2
+          cp -R "$tools/node_modules/@esbuild/darwin-arm64/bin" "$tools/bin"
+          cp -R "$tools/node_modules/@typescript/typescript-darwin-arm64/lib" "$tools/lib"
+          echo "EXACT_TS_TOOLS_DIR=$tools" >> "$GITHUB_ENV"
+          cargo fetch --locked --target aarch64-apple-darwin
+          RUSTC_BOOTSTRAP=1 cargo fetch --locked --manifest-path "$(rustc --print sysroot)/lib/rustlib/src/rust/library/Cargo.toml"
+          CARGO_PROFILE_DEV_DEBUG=0 cargo build --locked --offline --config 'profile.dev.package."*".opt-level=0' -p exact-cli --bin exact -p exact-js-ts-build --bin exact-ts-build
+      - name: Check the complete unsigned bundle
+        id: proof
+        working-directory: frontend
+        env:
+          PRODUCT: ${{ inputs.product }}
+        run: node vx/tools/release/exact3-mac.mjs "$PRODUCT"

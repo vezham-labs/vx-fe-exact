@@ -1,0 +1,115 @@
+# Compare unsigned Exact 3 Mac builds
+
+Use the [Exact 3 migration setup](./migration.md#run-the-local-pilot) and
+the [v1.0 release criteria](../rollout.md#10-release-and-roll-back-the-first-cohort).
+This check measures whether the entire unsigned app can be reproduced.
+It never uses a signing identity, installs an app, uploads a bundle or
+requests notarization.
+
+| Input   | Product                                 | Bundle ID                           | Local module       |
+| ------- | --------------------------------------- | ----------------------------------- | ------------------ |
+| `todos` | [Connected Todos](./connected-todos.md) | `app.vezham.todos.exact3.connected` | `local/todo-store` |
+| `notes` | [Notes](./notes.md)                     | `app.vezham.notes.exact3`           | `local/notebook`   |
+
+Both are pilots. Todos uses disposable local identities and a loopback service.
+Notes is local to each device. The comparison fixes the version to `1.0.0`
+and the build number to `1` as test inputs. These values do not authorize release.
+
+## Independent builds
+
+Once a reviewed revision is on `timeline`, run **Compare Exact 3 Mac releases**
+for each product. Enter the full frontend commit SHA. The
+[manual comparison](../../../../.github/workflows/exact3-mac-compare.yml)
+calls the [read-only worker](../../../../.github/workflows/exact3-mac-sample.yml)
+twice. Each job needs a fresh Apple silicon runner with the same macOS and
+Xcode versions. The worker uses the project's Mac runner selection. Confirm
+the two runner identities and retain both JSON reports with the job URLs.
+A skipped job, mismatched commit, missing result or different digest fails
+the comparison. Neither job needs signing credentials, registry credentials
+for the React product, a device nor a simulator.
+
+The existing [pilot workflow](../../../../.github/workflows/pilot-compare.yml)
+checks web assets and the pinned Exact 2 payloads. Keep its results separate.
+The new worker builds the actual Mac executable using Exact 3.
+
+## Rehearse locally
+
+Use clean checkouts. Start at the frontend root on Apple silicon. The
+[shared runner](../../../tools/native/exact3.mjs) verifies the Exact revision.
+Use the pinned Rust toolchain with `rust-src`, Bun, esbuild and TypeScript
+from the [setup](./migration.md#run-the-local-pilot). Set
+`EXACT_TS_TOOLS_DIR` to the directory containing `lib/tsc` and `bin/esbuild`.
+Release compilation also builds Rust's standard library. Prime its separate
+lockfile using the same fetch setting as the pinned Exact builder.
+
+```sh
+(
+  cd "$EXACT3" &&
+  cargo fetch --locked --target aarch64-apple-darwin &&
+  RUSTC_BOOTSTRAP=1 cargo fetch --locked --manifest-path "$(rustc --print sysroot)/lib/rustlib/src/rust/library/Cargo.toml"
+)
+pnpm nx run @vx:test:release --skipNxCache
+```
+
+Allow room for a fresh Swift cache, Rust intermediates and symbols. Run
+one sample at a time. Each invocation creates a temporary build directory,
+prints a JSON report, then removes that directory. `VX_MAC_REPORT` saves the
+report at a new absolute path. Use the same product in both commands.
+Replace `todos` with `notes` for the other pilot.
+
+```sh
+reports=$(mktemp -d)
+VX_MAC_REPORT="$reports/first.json" pnpm nx run @vx:sample-exact3-mac:todos --skipNxCache
+VX_MAC_REPORT="$reports/second.json" pnpm nx run @vx:sample-exact3-mac:todos --skipNxCache
+node - "$reports/first.json" "$reports/second.json" <<'JS'
+const assert = require('node:assert/strict')
+const [first, second] = process.argv.slice(2).map(file => require(file))
+assert.match(first.digest, /^[0-9a-f]{64}$/)
+assert.equal(first.digest, second.digest)
+console.log(first.product, first.commit, first.digest)
+JS
+```
+
+## Review the evidence
+
+The [sampler](../../../tools/release/exact3-mac.mjs) stages the same
+[inputs](../../../tools/native/exact3-stage.mjs) as the functional tests.
+It requests an offline, unsigned direct release and checks the app ID,
+version and architecture. On Apple silicon the [pinned linker settings](https://github.com/expo/exact/blob/c4ad19469dad4a860ec2389223e894a86c683187/apple/tool/src/build/swift_link/macos_release.rs#L69-L72)
+keep an embedded ad hoc linker signature even with `--unsigned`. The
+sampler requires this stamp and rejects a team signature, a provisioned
+bundle or a separate signature over the app resources. The
+[manifest](../../../tools/release/exact3-payload.mjs) covers every file
+in the app, using its relative path, permissions, length and SHA-256.
+It requires the compiled TypeScript, the correct plan digest, expected
+module operations and no extra grants. It rejects symbolic links.
+
+Compare the fields in order.
+
+1. Check the frontend commit, Exact revision, SDK build, OS build, compiler
+   versions, TypeScript tool hashes and dependency lockfiles.
+2. Check the staged input list and the hashes for each file.
+3. Inspect any differing app entries. Preserve the complete executable in
+   the comparison, including the Mach-O UUID and linker output. Investigate
+   mismatches before promotion.
+4. Keep the external dSYM archive digest with each report. That archive
+   lives outside the app and its digest does not enter the app comparison.
+
+A local repeat covers one workstation. Independent builds, release signing,
+performance budgets, rollback and owner approval remain separate gates.
+
+## Local evidence on 28 December 2026
+
+The connected Todos release plan passed on Apple silicon with Xcode
+27.2, Rust 1.100.1 and the pinned Exact 3 checkout. A clean export from
+`c95147b` matched all eight app inputs staged by the shared runner.
+The signature check accepted an arm64 linker stamp and rejected a
+signed development bundle. All 41 local release tests passed, including
+the eight Exact 3 checks for staging, manifests, signatures and workflow
+behavior.
+
+Free space fell below 575 MiB during the optimized Rust build. The local
+disk guard stopped the rehearsal before the app and symbols were produced.
+The guard was local to this rehearsal. Allow more space for a full run.
+There is no release digest to compare yet. The two independent jobs have
+not run. Keep the release gate open.

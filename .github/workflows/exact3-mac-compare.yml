@@ -1,0 +1,52 @@
+name: Compare Exact 3 Mac releases
+run-name: Compare unsigned ${{ inputs.product }} builds at ${{ github.sha }}
+on:
+  workflow_dispatch:
+    inputs:
+      product:
+        description: Exact 3 pilot
+        required: true
+        type: choice
+        options: [todos, notes]
+      commit:
+        description: Reviewed timeline SHA
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  first:
+    uses: ./.github/workflows/exact3-mac-sample.yml
+    with:
+      product: ${{ inputs.product }}
+      commit: ${{ inputs.commit }}
+  second:
+    uses: ./.github/workflows/exact3-mac-sample.yml
+    with:
+      product: ${{ inputs.product }}
+      commit: ${{ inputs.commit }}
+  compare:
+    if: always()
+    needs: [first, second]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require two matching unsigned bundles and toolchains
+        env:
+          FIRST_STATUS: ${{ needs.first.result }}
+          SECOND_STATUS: ${{ needs.second.result }}
+          FIRST: ${{ needs.first.outputs.digest }}
+          SECOND: ${{ needs.second.outputs.digest }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$FIRST_STATUS" != success || "$SECOND_STATUS" != success ]]; then
+            echo "Both unsigned builds must complete successfully" >&2
+            exit 1
+          fi
+          if [[ ! "$FIRST" =~ ^[a-f0-9]{64}$ || "$FIRST" != "$SECOND" ]]; then
+            echo "Missing or mismatched release digests" >&2
+            exit 1
+          fi
+          echo "Unsigned Exact 3 Mac match $FIRST" >> "$GITHUB_STEP_SUMMARY"

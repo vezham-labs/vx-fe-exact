@@ -40,6 +40,9 @@ renders Markdown natively. The browser module bundles the React
 [Markdown preview](../../../../packages/vx/react/src/markdown.tsx).
 It skips HTML and renders neither links nor remote images.
 
+For the full unsigned package comparison, use the [Mac release check](./mac-release.md)
+with the `notes` configuration.
+
 ## How recovery works
 
 - **Browser** — The [test](../../../../apps/notes-native/exact3/web-test.mjs)

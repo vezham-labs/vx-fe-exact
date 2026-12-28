@@ -208,6 +208,11 @@ a title, and misleading schema markers or generated scope keys. The
 invalid input retained its original bytes and produced no output file.
 The browser replay and restore checks passed again with these guards.
 
+A tenth regression check covers user tables such as `sqliteDrafts`. The
+converter ignores only SQLite's reserved `sqlite_` prefix. An unexpected
+table now stops both upgrade and rollback before any output is created.
+Both source files remained byte-identical in the test.
+
 ### Repeat on the shared Exact 3 runner
 
 The [workspace runner](../../../tools/native/exact3.mjs) now checks the
@@ -223,6 +228,17 @@ source export. The two local Mac development executables had the same
 size (46,033,888 bytes) but different SHA-256 digests. Treat this as
 functional verification only. Investigate the native build differences
 and compare release artifacts independently before promotion.
+
+After the staging refactor in `ef8aea2` and the schema check in
+`2db15f4`, all three uncached Nx targets passed again. The ten converter
+tests and eight browser scenarios passed. The rebuilt AppKit client
+completed 55 anonymous steps across 12 launches and 78 signed-in steps
+across ten launches. Both sets of five web files matched the clean
+export. The earlier Mac client used isolated, disposable stores for rollback.
+
+The [unsigned Mac release check](./mac-release.md) requires a full app
+comparison, including the executable. Keep this gate separate from the
+local development runs above.
 
 The separate in-memory browser test timed out once while Chrome was
 creating its first context during a concurrent build. Both engine cases

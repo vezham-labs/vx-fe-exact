@@ -1,0 +1,183 @@
+import assert from 'node:assert/strict'
+import { execFileSync, spawnSync } from 'node:child_process'
+import {
+  appendFileSync,
+  mkdtempSync,
+  realpathSync,
+  rmSync,
+  writeFileSync
+} from 'node:fs'
+import { tmpdir } from 'node:os'
+import { isAbsolute, join, resolve } from 'node:path'
+
+import { stageConnected, stageNotes } from '../native/exact3-stage.mjs'
+import { cli, env } from '../native/exact3.mjs'
+import {
+  apps,
+  digest,
+  manifest,
+  proofDigest,
+  verifyBuild,
+  verifyLinkerStamp
+} from './exact3-payload.mjs'
+
+const workspace = resolve(import.meta.dirname, '../../..')
+const exact = env.EXACT_ROOT
+const command = (program, ...args) =>
+  execFileSync(program, args, { env, encoding: 'utf8' }).trim()
+const revision = dir => {
+  const git = (...args) => command('git', '-C', dir, ...args)
+  assert.equal(git('status', '--porcelain'), '', 'Use a clean checkout: ' + dir)
+  return git('rev-parse', 'HEAD')
+}
+
+const versions = () => {
+  const tools = env.EXACT_TS_TOOLS_DIR
+  assert(tools, 'Install the pinned Exact TypeScript tools')
+  const tsc = join(tools, 'lib/tsc')
+  const esbuild = join(tools, 'bin/esbuild')
+  const standard = join(
+    command('rustc', '--print', 'sysroot'),
+    'lib/rustlib/src/rust/library/Cargo.lock'
+  )
+  const toolchain = {
+    exact: revision(exact),
+    node: process.version,
+    swift: command('xcrun', 'swiftc', '--version'),
+    xcode: command('xcodebuild', '-version'),
+    sdk: command('xcrun', '--sdk', 'macosx', '--show-sdk-build-version'),
+    mac: command('sw_vers', '-buildVersion'),
+    rust: command('rustc', '--version'),
+    cargo: command('cargo', '--version'),
+    bun: command('bun', '--version'),
+    esbuild: command(esbuild, '--version'),
+    typescript: command(tsc, '--version'),
+    esbuildDigest: digest(esbuild),
+    typescriptDigest: digest(tsc),
+    standardLock: digest(standard),
+    cargoLock: digest(join(exact, 'Cargo.lock')),
+    bunLock: digest(join(exact, 'bun.lock')),
+    pnpmLock: digest(join(workspace, 'pnpm-lock.yaml'))
+  }
+  assert.match(toolchain.rust, /^rustc 1\.100\.1 /)
+  assert.equal(toolchain.bun, '1.4.5')
+  assert.equal(toolchain.typescript, 'Version 7.0.2')
+  assert.equal(toolchain.esbuild, '0.28.2')
+  return toolchain
+}
+
+const verifyApp = (product, bundle) => {
+  const info = JSON.parse(
+    command(
+      'plutil',
+      '-convert',
+      'json',
+      '-o',
+      '-',
+      join(bundle, 'Contents/Info.plist')
+    )
+  )
+  const { id, executable } = apps[product]
+  assert.equal(info.CFBundleIdentifier, id)
+  assert.equal(info.CFBundleExecutable, executable)
+  assert.equal(info.CFBundleVersion, '1')
+  assert.equal(info.CFBundleShortVersionString, '1.0.0')
+  const binary = join(bundle, 'Contents/MacOS', executable)
+  assert.equal(command('xcrun', 'lipo', '-archs', binary), 'arm64')
+  const stamp = spawnSync('/usr/bin/codesign', ['-d', '--verbose=4', binary], {
+    env,
+    encoding: 'utf8'
+  })
+  if (stamp.error) throw stamp.error
+  assert.equal(stamp.status, 0, stamp.stderr)
+  verifyLinkerStamp(stamp.stderr)
+}
+
+const sample = (product, folder, commit) => {
+  const source = join(folder, 'source')
+  const output = join(folder, 'payload')
+  const toolchain = versions()
+  if (product === 'todos') stageConnected(source)
+  else stageNotes(source, false)
+  const inputs = manifest(source)
+  const args = [
+    'build',
+    'macos',
+    '--unsigned',
+    '--release',
+    '--version',
+    '1.0.0',
+    '--build-number',
+    '1',
+    '--out',
+    output,
+    '--json'
+  ]
+  const built = spawnSync(cli, args, {
+    env,
+    cwd: source,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'inherit']
+  })
+  if (built.error) throw built.error
+  if (built.status !== 0)
+    throw new Error('Unsigned Mac build failed: ' + built.stdout.slice(0, 3000))
+  const report = JSON.parse(built.stdout)
+  const payload = verifyBuild(product, output, report)
+  verifyApp(product, report.result.bundle)
+  assert.equal(revision(workspace), commit)
+  assert.equal(revision(exact), toolchain.exact)
+  const proof = { product, commit, toolchain, inputs, payload }
+  return {
+    ...proof,
+    digest: proofDigest(proof),
+    symbols: digest(report.result.dsym_archive)
+  }
+}
+
+const product = process.argv[2]
+assert(Object.hasOwn(apps, product), 'Expected todos or notes')
+assert.equal(process.platform, 'darwin')
+assert.equal(process.arch, 'arm64')
+const commit = revision(workspace)
+if (env.GITHUB_SHA) assert.equal(commit, env.GITHUB_SHA)
+const destination = env.VX_MAC_REPORT
+if (destination) assert(isAbsolute(destination))
+// vx-bot/NOTE: The developer shell can carry reduced optimization settings. Release samples use Exact's own shipping profile.
+for (const key of Object.keys(env)) {
+  if (
+    /^(CARGO_PROFILE_|CARGO_TARGET_|RUSTFLAGS$|CARGO_ENCODED_RUSTFLAGS$|RUSTC_WRAPPER$|RUSTC_WORKSPACE_WRAPPER$)/.test(
+      key
+    )
+  )
+    delete env[key]
+}
+Object.assign(env, {
+  CARGO_INCREMENTAL: '0',
+  CARGO_NET_OFFLINE: 'true',
+  SOURCE_DATE_EPOCH: command(
+    'git',
+    '-C',
+    workspace,
+    'show',
+    '-s',
+    '--format=%ct',
+    commit
+  ),
+  ZERO_AR_DATE: '1',
+  TZ: 'UTC',
+  LC_ALL: 'C'
+})
+const folder = realpathSync(
+  mkdtempSync(join(tmpdir(), 'vx-mac-' + product + '-'))
+)
+try {
+  const proof = sample(product, folder, commit)
+  const data = JSON.stringify(proof, null, 2) + '\n'
+  if (destination) writeFileSync(destination, data, { flag: 'wx', mode: 0o600 })
+  console.log(data)
+  if (env.GITHUB_OUTPUT)
+    appendFileSync(env.GITHUB_OUTPUT, 'digest=' + proof.digest + '\n')
+} finally {
+  rmSync(folder, { force: true, recursive: true })
+}

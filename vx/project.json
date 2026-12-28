@@ -253,8 +253,18 @@
         "storage": "tmp/local-registry/storage"
       }
     },
+    "sample-exact3-mac": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": { "forwardAllArgs": false },
+      "configurations": {
+        "todos": { "command": "node vx/tools/release/exact3-mac.mjs todos" },
+        "notes": { "command": "node vx/tools/release/exact3-mac.mjs notes" }
+      },
+      "defaultConfiguration": "todos"
+    },
     "test:release": {
-      "command": "tsx --test vx/tools/release/run-release.test.ts vx/tools/release/web-payload.test.mjs vx/tools/release/pilot-sample.test.mjs",
+      "command": "tsx --test vx/tools/release/run-release.test.ts vx/tools/release/web-payload.test.mjs vx/tools/release/pilot-sample.test.mjs vx/tools/release/exact3-payload.test.mjs",
       "cache": false
     }
   }

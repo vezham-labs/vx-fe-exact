@@ -7,6 +7,9 @@ the same behavior checks to evaluate an engine or renderer change.
 For the side-by-side port and its acceptance checks, see the [Exact 3 migration](./migration.md),
 [connected Todos](./connected-todos.md) and [Notes recovery](./notes.md).
 
+Use the [unsigned Mac build comparison](./mac-release.md) to verify
+the packaged pilot separately from the host automation tests.
+
 ## How Todos works today
 
 | Responsibility           | Files                                                                                                                                                                                       | How it works                                                                                                                           |
