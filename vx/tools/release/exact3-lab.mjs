@@ -94,7 +94,14 @@ export const validateApple = (product, info, arch, build, files) => {
     )
 }
 
-export const validateAndroid = (product, badging, xml, names) => {
+export const validateAndroid = (
+  product,
+  badging,
+  xml,
+  names,
+  profile = 'host-dev'
+) => {
+  assert(['host-dev', 'release'].includes(profile))
   assert.equal(
     badging.match(/^package: name='([^']+)'/m)?.[1],
     apps[product].id
@@ -110,7 +117,14 @@ export const validateAndroid = (product, badging, xml, names) => {
   const application = xml.match(/<application\b[^>]*>/)?.[0]
   assert(application)
   assert.doesNotMatch(application, /android:networkSecurityConfig=/)
-  if (product === 'todos') {
+  if (profile === 'release') {
+    assert.doesNotMatch(
+      application,
+      /android:(?:debuggable|testOnly|usesCleartextTraffic)="true"/
+    )
+    assert.doesNotMatch(xml, /android:networkSecurityConfig=/)
+  }
+  if (product === 'todos' && profile === 'host-dev') {
     assert.match(application, /android:usesCleartextTraffic="true"/)
     assert.match(xml, /android:name="android.permission.INTERNET"/)
   } else assert.doesNotMatch(application, /android:usesCleartextTraffic="true"/)
@@ -239,7 +253,13 @@ export const verifySqlite = (source, output, inputs) => {
   )
 }
 
-const android = (exec, product, args, output) => {
+export const buildAndroid = (
+  exec,
+  product,
+  args,
+  output,
+  profile = 'host-dev'
+) => {
   exec('sh', ...args)
   exec('apksigner', 'verify', '--verbose', output)
   verifyNativeModules(
@@ -252,7 +272,8 @@ const android = (exec, product, args, output) => {
     product,
     exec('aapt2', 'dump', 'badging', output),
     exec('apkanalyzer', 'manifest', 'print', output),
-    names
+    names,
+    profile
   )
 }
 
@@ -300,7 +321,7 @@ export const buildKit = ({
   let appSHA256, fixtureSHA256
   if (target === 'ios') appSHA256 = apple(exec, product, args, output, products)
   else {
-    android(exec, product, args, output)
+    buildAndroid(exec, product, args, output)
     verifySqlite(source, output, inputs)
     run(
       workspace,

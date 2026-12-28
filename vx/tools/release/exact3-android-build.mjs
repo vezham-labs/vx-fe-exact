@@ -1,0 +1,141 @@
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
+import { appendFileSync, realpathSync, writeFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+
+import { stageConnected, stageNotes } from '../native/exact3-stage.mjs'
+import { androidDigest, androidEntries } from './exact3-android-evidence.mjs'
+import { runInfo, serializeReport } from './exact3-evidence.mjs'
+import { kitRevision } from './exact3-kit.mjs'
+import { buildAndroid, labRun, verifySqlite } from './exact3-lab.mjs'
+import { digest, hash, manifest } from './exact3-payload.mjs'
+
+const workspace = resolve(import.meta.dirname, '../../..')
+export const releaseArgs = (source, output) => [
+  'android/hybrid/build.sh',
+  source,
+  '--out',
+  output,
+  '--profile',
+  'release',
+  '--core',
+  '--steps'
+]
+
+// vx-bot/NOTE: Use the pinned builder's disposable local signer. Never upload an APK or keystore.
+export const compareBuild = ({ root, product, inputs, env, cli }) => {
+  const {
+    EXACT_ROOT: exact,
+    VX_SLOT: slot,
+    GITHUB_SHA: commit,
+    ANDROID_HOME: sdk,
+    EXACT_TS_TOOLS_DIR: tools
+  } = env
+  const { bundle } = labRun(env, commit, product, 'android')
+  assert.equal(env.VX_TARGET, 'android')
+  assert.equal(env.RUNNER_ENVIRONMENT, 'github-hosted')
+  assert.equal(process.platform, 'linux')
+  assert.equal(process.arch, 'x64')
+  assert(env.RUNNER_NAME)
+  assert.equal(realpathSync(exact), join(env.GITHUB_WORKSPACE, 'exact3'))
+  assert.equal(realpathSync(workspace), join(env.GITHUB_WORKSPACE, 'frontend'))
+  const run = runInfo(env, slot, commit)
+  const exec = (tool, ...args) =>
+    execFileSync(tool, args, {
+      cwd: exact,
+      env: { ...env, EXACT_ANDROID_TOOLS: cli },
+      encoding: 'utf8',
+      maxBuffer: 4 * 1024 * 1024,
+      stdio: ['ignore', 'pipe', 'inherit']
+    }).trim()
+  const verify = () => {
+    for (const [directory, sha] of [
+      [workspace, commit],
+      [exact, kitRevision]
+    ]) {
+      assert.equal(exec('git', '-C', directory, 'rev-parse', 'HEAD'), sha)
+      assert.equal(
+        exec(
+          'git',
+          '-C',
+          directory,
+          'status',
+          '--porcelain',
+          '--untracked-files=no'
+        ),
+        ''
+      )
+    }
+  }
+  verify()
+  const platform = 'android-37.2',
+    buildTools = '37.0.0',
+    ndk = '27.1.12297006'
+  const bin = join(sdk, 'build-tools', buildTools)
+  const toolchain = {
+    exact: kitRevision,
+    platform,
+    buildTools,
+    ndk,
+    rust: exec('rustc', '--version'),
+    java: exec('javac', '-version'),
+    bun: exec('bun', '--version'),
+    node: process.version,
+    cargoLock: digest(join(exact, 'Cargo.lock')),
+    standardLock: digest(
+      join(
+        exec('rustc', '--print', 'sysroot'),
+        'lib/rustlib/src/rust/library/Cargo.lock'
+      )
+    ),
+    bunLock: digest(join(exact, 'bun.lock')),
+    libraries: digest(
+      join(workspace, 'vx/tools/native/exact3-android-libs.json')
+    ),
+    esbuild: digest(join(tools, 'bin/esbuild')),
+    tsc: digest(join(tools, 'lib/tsc')),
+    androidJar: digest(join(sdk, 'platforms', platform, 'android.jar')),
+    d8: digest(join(bin, 'lib/d8.jar')),
+    clang: digest(
+      join(sdk, 'ndk', ndk, 'toolchains/llvm/prebuilt/linux-x86_64/bin/clang')
+    ),
+    androidTool: digest(join(bin, 'aapt2'))
+  }
+  const source = join(root, product)
+  const stage = product === 'todos' ? stageConnected : stageNotes
+  stage(source, 'android')
+  assert.deepEqual(manifest(source), inputs)
+  const output = join(root, product + '.apk')
+  buildAndroid(exec, product, releaseArgs(source, output), output, 'release')
+  exec('zipalign', '-c', '-P', '16', '4', output)
+  verifySqlite(source, output, inputs)
+  verify()
+  const build = {
+    bundle,
+    profile: 'release',
+    cleartext: false,
+    abi: 'arm64-v8a',
+    tools: toolchain,
+    inputs,
+    entries: androidEntries(output)
+  }
+  const report = {
+    run,
+    commit,
+    product,
+    runner: hash(env.RUNNER_NAME),
+    buildId: randomUUID(),
+    apk: digest(output),
+    build,
+    digest: androidDigest(build)
+  }
+  const name = 'android-' + slot + '-' + product + '.json'
+  const body = serializeReport(report)
+  writeFileSync(join(env.RUNNER_TEMP, name), body, { flag: 'wx', mode: 0o600 })
+  appendFileSync(
+    env.GITHUB_OUTPUT,
+    product + '=' + JSON.stringify(report) + '\n'
+  )
+  console.log(name, 'SHA-256', hash(body))
+}

@@ -23,7 +23,9 @@ const [product, target, mode] = process.argv.slice(2)
 assert(target === 'ios' || target === 'android')
 assert(
   (process.argv.length === 4 ||
-    (process.argv.length === 5 && mode === '--hosted')) &&
+    (process.argv.length === 5 &&
+      (mode === '--hosted' ||
+        (target === 'android' && mode === '--compare')))) &&
     (product === 'todos' || product === 'notes')
 )
 const todos = product === 'todos'
@@ -90,6 +92,10 @@ try {
     'operations'
   )
   checkControls(source, dir, target, invoke)
+  if (mode === '--compare') {
+    const { compareBuild } = await import('../release/exact3-android-build.mjs')
+    compareBuild({ root, product, inputs, env, cli })
+  }
   if (mode === '--hosted')
     buildKit({ root, product, target, inputs, env, invoke, cli })
 } finally {
