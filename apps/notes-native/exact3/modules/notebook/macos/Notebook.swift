@@ -59,14 +59,26 @@ final class NotebookModule: ExactModule {
     guard version == "0" || version == "1", try query(db,"PRAGMA application_id") == "0" else {
       throw Failure.schema
     }
-    let tables = try query(db,"SELECT name FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name")
+    let tables = try query(db,"SELECT name FROM sqlite_schema WHERE type='table' AND name NOT GLOB 'sqlite_*' ORDER BY name")
     var current = ""
     if let name = tables {
-      let cols = try query(db,"SELECT group_concat(name) FROM pragma_table_xinfo('notebook')")
-      guard name == "notebook", cols == (version == "0" ? "id,body" : "id,body,revision"),
-            try query(db,"SELECT count(*) FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%'") == "1",
+      guard name == "notebook" else { throw Failure.schema }
+      // vx-bot/NOTE: Both the original key and a virtual revision are required for an older client to update only id and body.
+      let columns = try query(db, """
+        SELECT group_concat(signature, ',') FROM (
+          SELECT name || ':' || type || ':' || pk || ':' || hidden || ':' || "notnull" AS signature
+          FROM pragma_table_xinfo('notebook') ORDER BY cid
+        )
+        """)
+      let legacy = "id:INTEGER:1:0:0,body:TEXT:0:0:1"
+      guard columns == (version == "0" ? legacy : legacy + ",revision:INTEGER:0:2:0"),
+            try query(db,"SELECT count(*) FROM sqlite_schema WHERE type='table' AND name NOT GLOB 'sqlite_*'") == "1",
             try query(db,"SELECT count(*) FROM notebook WHERE id != 1 OR typeof(body) != 'text' OR length(body) = 0") == "0"
       else { throw Failure.schema }
+      if version == "1" {
+        guard try query(db, "SELECT count(*) FROM notebook WHERE revision IS NOT json_extract(body, '$.revision')") == "0"
+        else { throw Failure.schema }
+      }
       current = try query(db,"SELECT body FROM notebook WHERE id=1") ?? ""
     } else if version != "0" {
       throw Failure.schema
@@ -99,7 +111,9 @@ final class NotebookModule: ExactModule {
           """)
       }
       _ = try query(db, "INSERT INTO notebook(id,body) VALUES(1,?) ON CONFLICT(id) DO UPDATE SET body=excluded.body", args.next)
-      guard sqlite3_changes(db) == 1 else { throw Failure.storage }
+      guard sqlite3_changes(db) == 1,
+            try query(db, "SELECT count(*) FROM notebook WHERE id = 1 AND body = ? AND revision IS json_extract(body, '$.revision')", args.next) == "1"
+      else { throw Failure.storage }
       return true
     }
   }

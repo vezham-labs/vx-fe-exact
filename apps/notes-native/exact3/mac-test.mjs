@@ -82,7 +82,12 @@ const recovery = async (root, start) => {
   const source = fresh(root)
   const candidate = fresh(root)
   const before = await seed(source)
-  database(source, db => db.exec('PRAGMA wal_checkpoint(TRUNCATE)'), true)
+  const checkpoint = database(
+    source,
+    db => db.prepare('PRAGMA wal_checkpoint(TRUNCATE)').get(),
+    true
+  )
+  assert.equal(checkpoint.busy, 0)
   const bytes = readFileSync(source.file)
   copyFileSync(source.file, candidate.file)
   start(candidate, 'read-only', [], ['Schedule', 'Original'])
@@ -101,6 +106,12 @@ const recovery = async (root, start) => {
   )
   assert(!compact.texts.includes('All notes'))
   assert.deepEqual(state(candidate, 0), before)
+  // vx-bot/NOTE: A rejected first save must roll back the revision column and user_version in the same transaction.
+  const interrupted = fresh(root)
+  copyFileSync(source.file, interrupted.file)
+  skipWrite(interrupted)
+  rejectedDraft(start, interrupted, 'first-save')
+  assert.deepEqual(state(interrupted, 0), before)
   const body = 'Saved offline'
   start(
     candidate,
@@ -133,31 +144,47 @@ const recovery = async (root, start) => {
   console.log(
     'PASS legacy rollback, follow-up edit and untouched SQLite source'
   )
+  skipWrite(candidate)
+  rejectedDraft(start, candidate, 'skipped')
+  assert.deepEqual(state(candidate, 1), restored)
+  database(candidate, db => db.exec('PRAGMA user_version=2'), true)
+  unavailable(start, candidate, 'future')
+}
+
+const skipWrite = store =>
   database(
-    candidate,
+    store,
     db =>
       db.exec(
         'CREATE TRIGGER busy BEFORE UPDATE ON notebook BEGIN SELECT RAISE(IGNORE); END'
       ),
     true
   )
+
+const rejectedDraft = (start, store, label) =>
   start(
-    candidate,
-    'skipped',
+    store,
+    label,
     [...edit, 'type:body:Unsaved draft', 'press:save', 'wait-for:status:12000'],
     ['Could not save. Check the latest notes and try again.', 'Unsaved draft']
   )
-  assert.deepEqual(state(candidate, 1), restored)
-  database(candidate, db => db.exec('PRAGMA user_version=2'), true)
-  const future = readFileSync(candidate.file)
-  start(
-    candidate,
-    'future',
+
+const unavailable = (start, store, label) => {
+  const original = readFileSync(store.file)
+  const report = start(
+    store,
+    label,
     [],
     ['Cannot open local notes. Check storage and the app version.'],
     true
   )
-  assert.deepEqual(readFileSync(candidate.file), future)
+  assert(!report.texts.includes('No notes here yet.'))
+  assert.deepEqual(readFileSync(store.file), original)
+}
+const incompatible = (root, start, label, sql) => {
+  const store = fresh(root)
+  database(store, db => db.exec(sql), true)
+  unavailable(start, store, label)
 }
 
 export const macTest = async app => {
@@ -165,6 +192,18 @@ export const macTest = async app => {
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'vx-notes-mac-')))
   try {
     await recovery(root, start)
+    incompatible(
+      root,
+      start,
+      'foreign',
+      "CREATE TABLE sqliteDrafts (body TEXT); INSERT INTO sqliteDrafts VALUES ('Original')"
+    )
+    incompatible(
+      root,
+      start,
+      'ordinary-revision',
+      'CREATE TABLE notebook (id INTEGER PRIMARY KEY, body TEXT NOT NULL, revision INTEGER); PRAGMA user_version=1'
+    )
     const other = fresh(root)
     start(
       other,
