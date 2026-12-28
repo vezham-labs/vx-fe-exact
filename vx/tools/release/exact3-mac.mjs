@@ -6,6 +6,12 @@ import { isAbsolute, join, resolve } from 'node:path'
 
 import { stageConnected, stageNotes } from '../native/exact3-stage.mjs'
 import { cli, env } from '../native/exact3.mjs'
+import {
+  archiveOptions,
+  openRollback,
+  replayResult,
+  saveRollback
+} from './exact3-archive.mjs'
 import { runInfo, serializeReport } from './exact3-evidence.mjs'
 import {
   apps,
@@ -15,7 +21,12 @@ import {
   verifyLinkerStamp
 } from './exact3-payload.mjs'
 import { verifySymbols } from './exact3-symbols.mjs'
-import { createBuildRoot, stageInputs, withBuildMask } from './exact3-work.mjs'
+import {
+  copyForRecovery,
+  createBuildRoot,
+  stageInputs,
+  withBuildMask
+} from './exact3-work.mjs'
 
 const workspace = resolve(import.meta.dirname, '../../..')
 const exact = env.EXACT_ROOT
@@ -90,13 +101,17 @@ const verifyApp = (product, bundle) => {
   return binary
 }
 
+const stage = (product, source) => {
+  if (product === 'todos') stageConnected(source)
+  else stageNotes(source)
+  return stageInputs(source)
+}
+
 const sample = (product, folder, commit) => {
   const source = join(folder, 'source')
   const output = join(folder, 'payload')
   const toolchain = versions()
-  if (product === 'todos') stageConnected(source)
-  else stageNotes(source)
-  const inputs = stageInputs(source)
+  const inputs = stage(product, source)
   const args = [
     'build',
     'macos',
@@ -147,7 +162,9 @@ const sample = (product, folder, commit) => {
 const product = process.argv[2]
 const rollback = process.argv[3] === '--rollback'
 const measure = process.argv[3] === '--measure'
-const localCheck = measure || rollback
+const replay = process.argv[3] === '--replay'
+const localCheck = measure || rollback || replay
+const archive = archiveOptions(env, process.argv[3])
 assert(Object.hasOwn(apps, product), 'Expected todos or notes')
 assert(process.argv.length === 3 || (process.argv.length === 4 && localCheck))
 const localRunner = async () => {
@@ -221,16 +238,45 @@ Object.assign(env, {
   TZ: 'UTC',
   LC_ALL: 'C'
 })
+const retained = folder => {
+  const current = {
+    inputs: stage(product, join(folder, 'source')),
+    toolchain: versions(),
+    restore: digest(
+      product === 'todos'
+        ? join(env.TODO_RESTORE_MAC, 'Contents/MacOS/Connected Todos')
+        : join(env.NOTES_MAC_APP, 'Contents/MacOS/Vezham Notes')
+    ),
+    api: product === 'todos' ? digest(env.TODO_API_BIN) : undefined
+  }
+  const { bundle, proof } = openRollback(archive, product, current)
+  const path = payload(folder)
+  copyForRecovery(bundle, path, proof.payload)
+  verifyApp(product, path)
+  return proof
+}
+
+const payload = folder =>
+  join(folder, 'payload', apps[product].executable + '.app')
 const folder = createBuildRoot(product)
 try {
-  const proof = sample(product, folder, commit)
+  const proof = replay ? retained(folder) : sample(product, folder, commit)
+  let result = proof
   if (check) {
-    proof[measure ? 'performance' : 'rollback'] = await check(folder, proof)
+    const outcome = await check(folder, proof)
     assert.equal(revision(workspace), commit)
     assert.equal(revision(exact), proof.toolchain.exact)
+    if (replay) result = replayResult(proof, commit, outcome)
+    else {
+      proof[measure ? 'performance' : 'rollback'] = outcome
+      if (archive) {
+        const sha = saveRollback(archive.dir, payload(folder), proof)
+        console.log('Retained local rollback report SHA-256', sha)
+      }
+    }
   }
   if (run) proof.run = run
-  const data = serializeReport(proof)
+  const data = serializeReport(result)
   if (destination) writeFileSync(destination, data, { flag: 'wx', mode: 0o600 })
   console.log(data)
   if (run)

@@ -19,6 +19,12 @@ import {
   stageConnected,
   stageNotes
 } from '../native/exact3-stage.mjs'
+import {
+  archiveOptions,
+  openRollback,
+  replayResult,
+  saveRollback
+} from './exact3-archive.mjs'
 import { compare, runInfo, serializeReport } from './exact3-evidence.mjs'
 import {
   apps,
@@ -605,6 +611,128 @@ test('Notes requires all recovery probes in order, including the failed first sa
     rows.with(-1, { label: 'restore', steps: 0 })
   ])
     assert.throws(() => verifyNotesLaunches(invalid))
+})
+
+const archived = (t, product) => {
+  const proof = fromBuild(sampleReport(t, product), 'first')
+  const todo = product === 'todos'
+  const rollback = {
+    restore: hash('restore'),
+    ...(todo ? { api: hash('api'), suite: 'integrity' } : {}),
+    steps: todo ? 166 : 73,
+    launches: todo ? todoProbes() : noteProbes()
+  }
+  proof.rollback = rollback
+  const current = {
+    inputs: proof.inputs,
+    toolchain: proof.toolchain,
+    restore: rollback.restore,
+    api: rollback.api
+  }
+  const source = productFiles(t, product)
+  const dir = join(scratch(t), 'archive')
+  return { proof, current, dir, bundle: source.report.result.bundle }
+}
+
+test('retain only a verified local rollback and require its separately supplied digest before use', t => {
+  for (const product of ['todos', 'notes']) {
+    const { proof, current, dir, bundle } = archived(t, product)
+    const action = '--replay'
+    const write = { VX_MAC_ARCHIVE: dir }
+    assert.equal(archiveOptions({}, '--rollback'), undefined)
+    assert.equal(archiveOptions(write, '--rollback').dir, dir)
+    assert.throws(() => archiveOptions(write, action))
+    assert.throws(() => archiveOptions(write, '--measure'))
+    assert.throws(() =>
+      archiveOptions({ ...write, GITHUB_ACTIONS: 'true' }, '--rollback')
+    )
+    const expected = saveRollback(dir, bundle, proof)
+    const config = { ...write, VX_MAC_ARCHIVE_SHA256: expected }
+    assert.throws(() => archiveOptions(config, '--rollback'))
+    assert.throws(() => archiveOptions(write, action))
+    assert.throws(() =>
+      archiveOptions({ ...config, GITHUB_ACTIONS: 'true' }, action)
+    )
+    assert.throws(() => saveRollback(dir, bundle, proof))
+    const selected = archiveOptions(config, action)
+    const load = (change = {}) =>
+      openRollback(selected, product, { ...current, ...change })
+    const copy = load()
+    assert.deepEqual(copy.proof, proof)
+    assert.notEqual(copy.bundle, bundle)
+    assert.deepEqual(manifest(copy.bundle), proof.payload)
+    assert.throws(
+      () =>
+        openRollback(
+          { ...selected, expected: hash('other') },
+          product,
+          current
+        ),
+      /SHA-256/
+    )
+    assert.throws(() =>
+      openRollback(selected, product === 'todos' ? 'notes' : 'todos', current)
+    )
+    assert.throws(
+      () => load({ inputs: current.inputs.slice(1) }),
+      /inputs changed/
+    )
+    assert.throws(
+      () => load({ toolchain: { ...proof.toolchain, node: 'different' } }),
+      /toolchain changed/
+    )
+    assert.throws(() => load({ restore: hash('mismatch') }), /Restore client/)
+    assert.throws(() => load({ api: hash('mismatch') }), /Go fixture/)
+    writeFileSync(join(copy.bundle, 'Contents/Resources/plan.bin'), 'changed')
+    assert.throws(() => load(), /payload changed/)
+    writeFileSync(join(dir, 'rollback.json'), serializeReport(proof) + ' ')
+    assert.throws(() => load(), /SHA-256/)
+  }
+})
+
+test('a replay must exercise the entire previous sequence and cannot count as an independent build', t => {
+  for (const product of ['todos', 'notes']) {
+    const { proof, dir, bundle } = archived(t, product)
+    const { rollback } = proof
+    const replay = replayResult(
+      proof,
+      'd'.repeat(40),
+      structuredClone(rollback)
+    )
+    assert.equal(replay.originalBuildId, proof.buildId)
+    assert.equal(replay.rollbackFile, hash(serializeReport(proof)))
+    assert(!Object.hasOwn(replay, 'buildId'))
+    assert.throws(() => compare(product, proof.commit, proof, replay))
+    assert.throws(
+      () => replayResult(proof, proof.commit, { ...rollback, steps: 1 }),
+      /Recovery changed/
+    )
+    for (const change of [
+      { run: repoRun },
+      { rollback: undefined },
+      { symbolUuid: undefined },
+      { performance: {} },
+      { rollback: { ...rollback, launches: rollback.launches.slice(1) } }
+    ])
+      assert.throws(() => saveRollback(dir, bundle, { ...proof, ...change }))
+    writeFileSync(join(bundle, 'Contents/Resources/plan.bin'), 'changed')
+    assert.throws(() => saveRollback(dir, bundle, proof))
+    assert.equal(archiveOptions({ VX_MAC_ARCHIVE: dir }, '--rollback').dir, dir)
+  }
+})
+
+test('Nx replays run locally with caching and concurrent app execution disabled', () => {
+  for (const product of ['todos', 'notes']) {
+    const p = JSON.parse(
+      readFileSync(join(root, 'apps', product + '-native', 'package.json'))
+    )
+    const target = 'replay-exact3-release-rollback'
+    assert.deepEqual(p.nx.targets[target], { cache: false, parallelism: false })
+    assert.equal(
+      p.scripts[target],
+      'node ../../vx/tools/release/exact3-mac.mjs ' + product + ' --replay'
+    )
+  }
 })
 
 test('reject mixed, incomplete or inconsistent local rollback evidence for matching apps', t => {

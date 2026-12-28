@@ -129,6 +129,23 @@ const verifyRollback = (product, report) => {
   }
 }
 
+export const verifyLocalRollback = (product, proof) => {
+  assert(Object.hasOwn(apps, product))
+  assert.match(proof.commit, /^[a-f0-9]{40}$/)
+  assert(
+    !proof.run && !proof.performance && proof.rollback,
+    'Expected a local rollback build'
+  )
+  assert.match(
+    proof.symbolUuid,
+    /^[0-9A-F]{8}(?:-[0-9A-F]{4}){3}-[0-9A-F]{12}$/
+  )
+  if (proof.buildId !== undefined) assert.match(proof.buildId, buildId)
+  verify(proof, product, proof.commit)
+  verifyRollback(product, proof)
+  if (product === 'todos') assert.equal(proof.rollback.suite, 'integrity')
+}
+
 // vx-bot/NOTE: File paths and inodes change when a report is copied. Compare the IDs issued by the two builds before crediting a repeat.
 const checkBuilds = (first, second, hosted) => {
   if (

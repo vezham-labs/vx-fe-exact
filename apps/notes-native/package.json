@@ -14,6 +14,7 @@
     "measure-exact3-release": "node ../../vx/tools/release/exact3-mac.mjs notes --measure",
     "measure-exact3-web": "node exact3/run.mjs web --measure",
     "measure-mac": "node tools/measure.mjs",
+    "replay-exact3-release-rollback": "node ../../vx/tools/release/exact3-mac.mjs notes --replay",
     "test-android": "node ../../vx/tools/native/android.mjs test notes-native",
     "test-android-lab": "node ../../vx/tools/native/portable-android.mjs notes-native",
     "test-android-tools": "node --test ../../vx/tools/native/android.test.mjs ../../vx/tools/native/portable-android.test.mjs",
@@ -111,6 +112,10 @@
       },
       "test-portable-mac": {
         "cache": false
+      },
+      "replay-exact3-release-rollback": {
+        "cache": false,
+        "parallelism": false
       },
       "test-exact3-release-rollback": {
         "cache": false,
