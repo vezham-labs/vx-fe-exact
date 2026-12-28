@@ -6,7 +6,7 @@ Keep the existing Exact 2 checkout and launchers on hold at
 `539a36b928b688ac3ec1ad776ac3521ba900d3c0`. This is the tested baseline,
 95 commits before the local `exact2-final` tag. Do not update the sibling
 `exact` directory in place. Exact 3 has separate history. Use a sibling
-`exact3` checkout and isolated pilots under the existing Todos and Notes Nx projects.
+`exact3` checkout and isolated pilots under the existing Todos, Notes and Native Go Nx projects.
 The React app remains the web product. The Exact web build exercises the
 same Contract and TypeScript sources as the Mac port.
 
@@ -19,7 +19,7 @@ same Contract and TypeScript sources as the Mac port.
 | Contract          | The current view uses shapes, queued mutations and platform-dependent controls | Run the migration checklist, host-specific checks and the actual view on web and Mac. Retain keyboard entry, counts, editing, grouping and deletion.                              |
 | Installed storage | Connected Todos, Reminders and standalone Notes use `storage.sqlite`           | Keep existing stores intact. Test export and import on disposable copies, including unacknowledged operations and blocked edits. Require a working restore path before switching. |
 | Identity          | The lab adapter uses scoped Go requests and temporary credentials              | Prove the new request and credential interfaces on every host. Check expiry, cross-account reads, revoked membership and offline replay.                                          |
-| Native Go         | The compiler and reader expect `app.plan` and `app.hbc`                        | Version the preview protocol and qualify a new host separately. Keep the current kits and update channel isolated.                                                                |
+| Native Go         | The installed kits expect `app.plan` and `app.hbc`                             | Use the separate [Mac pilot](./native-go.md) for `plan.bin` and `app.ibc`. Keep mobile kits and their update channel isolated.                                                    |
 | Builds            | Our launchers use Exact 2 scripts. Release checks hash those payloads.         | Pin the compiler, replace packaging assumptions and run clean builds on independent runners before changing the default.                                                          |
 | App generator     | Vx Native CLI emits the existing template                                      | Keep the generator unchanged until the pilot works. Then generate a second product from the new template and run its tests.                                                       |
 
@@ -170,7 +170,7 @@ database. This Exact 3 revision ships no Exact 2 SQLite importer. Use the
 Compare exported rows, pending writes and blocked edits after import,
 then restore a copy under the old host and repeat the checks. Keep the
 [Native Go payload reader](../../../../apps-internals/native-go/tools/verify-shell.mjs)
-on its current revision until it can reject incompatible previews.
+on its current revision. The [protocol 3 Mac pilot](./native-go.md) uses its own identifier and reader.
 
 The [runner](../../../../apps/todos-native/exact3/run.mjs) checks the
 source revision and stages a fresh copy of the shared reducer from
@@ -225,6 +225,6 @@ the composer. The desktop runs used test data and isolated settings.
 The [connected rehearsal](./connected-todos.md) covers local upgrade and
 rollback with queued edits, including disposable signed-in sessions on
 web and macOS. Keep Exact 2 on hold. See the [installed pilot results](./mobile-lab.md#standalone-app-results-on-28-december-2026)
-for simulator coverage. Production identity integration, Native Go
+for simulator coverage. Production identity integration, mobile Native Go
 previews, distribution and a release rollback still need verification
 on Exact 3.

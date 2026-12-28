@@ -27,6 +27,11 @@ and release approval separately. The local test identities exercise
 workspace behavior. Real sign-in, secure session storage and an authorized
 tenant are still required.
 
+Use the isolated [Native Go Mac workflow](./exact/native-go.md) to review
+the Exact 3 renderer and preview payloads. The installed mobile kits still use
+protocol 2. Verify each new mobile reader with its own GitHub Actions build
+before changing the team's default workflow.
+
 ## Native Go launch checks
 
 Use the [simulator lab](./live-simulators.md) for mobile acceptance. Run the

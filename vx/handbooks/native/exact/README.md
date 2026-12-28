@@ -5,7 +5,7 @@ the shared TypeScript rules from the Todo reducer into both views, then use
 the same behavior checks to evaluate an engine or renderer change.
 
 For the side-by-side port and its acceptance checks, see the [Exact 3 migration](./migration.md),
-[connected Todos](./connected-todos.md), [Notes recovery](./notes.md),
+[Native Go on Mac](./native-go.md), [connected Todos](./connected-todos.md), [Notes recovery](./notes.md),
 [Android storage and sync](./android-providers.md) and the
 [standalone simulator workflow](./mobile-lab.md). See the
 [Apple simulator](./measure-ios-start.md) and [Android emulator](./measure-android-start.md)

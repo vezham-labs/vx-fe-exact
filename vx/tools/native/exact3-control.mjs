@@ -26,11 +26,12 @@ const request = async (path, command) => {
   }
 }
 
-const stop = async (child, exit, send) => {
+const stop = async (child, exit, send, foreground) => {
   if (child.exitCode === null && child.signalCode === null) {
     const deadline = setTimeout(() => {
       if (child.exitCode === null && child.signalCode === null)
-        process.kill(-child.pid, 'SIGKILL')
+        if (foreground) child.kill('SIGKILL')
+        else process.kill(-child.pid, 'SIGKILL')
     }, 5000)
     try {
       await send('close').catch(() => undefined)
@@ -56,20 +57,18 @@ export const withMacControl = async (
   )
   const report = join(folder, 'time.txt')
   const start = performance.now()
+  // vx-bot/NOTE: Keep a visible app in the task's process group so Ctrl+C
+  // also terminates it when Nx exits before the JavaScript cleanup handler.
   const child = spawn(
-    '/usr/bin/time',
+    foreground ? binary : '/usr/bin/time',
     [
-      '-l',
-      '-o',
-      report,
-      binary,
-      ...(foreground ? [] : ['--exact-background']),
+      ...(foreground ? [] : ['-l', '-o', report, binary, '--exact-background']),
       '--exact-control-socket',
       path
     ],
     {
       cwd: folder,
-      detached: true,
+      detached: !foreground,
       stdio: ['ignore', 'ignore', 'inherit'],
       env: {
         PATH: process.env.PATH,
@@ -119,9 +118,12 @@ export const withMacControl = async (
     }
     result = await run({ send, waitFor, start })
   } finally {
-    await stop(child, exit, send)
+    await stop(child, exit, send, foreground)
   }
+  if (foreground && ['SIGINT', 'SIGTERM', 'SIGHUP'].includes(child.signalCode))
+    return result
   assert.equal(child.exitCode, 0, 'Mac client failed')
+  if (foreground) return result
   const peak = readFileSync(report, 'utf8').match(
     /(\d+)\s+maximum resident set size/
   )

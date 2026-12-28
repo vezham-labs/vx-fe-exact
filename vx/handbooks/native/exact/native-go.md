@@ -1,0 +1,89 @@
+# Native Go on Exact 3 for macOS
+
+This private development host is for reviewing Todos and Notes on an Apple silicon Mac.
+The existing Native Go simulator kits and their pairing protocol remain on hold at Exact 2.
+The standalone [mobile results](./mobile-lab.md) cover different binaries.
+
+## Run a preview
+
+Use the pinned Exact 3 checkout, Rust toolchain, Xcode and TypeScript tools from the
+[Mac setup](./migration.md). Run these commands from the workspace root.
+
+```sh
+pnpm nx run native-go:test-exact3-mac --skipNxCache
+pnpm nx run native-go:dev-exact3-mac --output-style=stream
+VX_NATIVE_PROJECT=notes pnpm nx run native-go:dev-exact3-mac --output-style=stream
+```
+
+The first build stages a private archive under `apps-internals/native-go/target/exact3-mac`.
+It builds the upstream development template with text editor support and a local control
+extension. Cargo uses the existing offline dependencies. Keep the cache between runs.
+The default cache key includes the upstream revision, the Swift extension and the builder.
+A new native capability needs a reviewed host change and a fresh template.
+
+Edit the active project's `apps/<product>-native/exact3/app.contract` or
+`packages/vx/products/<product>/src/index.ts`. The watcher reloads the preview when its
+source changes. Every successful reload starts a fresh session. Use disposable data.
+In an interactive Mac terminal, type `todos` or `notes` and press Return to switch
+projects. Type `retry` to rebuild after a failure. Use `quit` to close the window,
+remove the session directory and return success to Nx. Ctrl+C interrupts the task
+and closes the app, but Nx can exit before temporary files are removed.
+For runs without a terminal, choose the initial project with `VX_NATIVE_PROJECT`.
+
+The [source adapter](../../../../apps-internals/native-go/tools/exact3/source.mjs)
+stages the offline Todos Contract and TypeScript provider. For Notes it keeps the
+shared reducer, UI and Mac formatting, and carries the notebook in Contract state.
+The preview has no SQLite module, account, network grant or access to the standalone
+apps' data. Use [connected Todos](./connected-todos.md) and [standalone Notes](./notes.md)
+for migration, persistence, offline and sync checks.
+
+## What the test verifies
+
+The worker and the Mac adapter pair on loopback after compilation. The adapter checks
+the response and places the selected plan and Ibex bytecode beside the private Unix
+control socket. Native Go checks the file, digest, project, protocol, engine and sequence.
+The Mac extension prepares the next view before it retires the previous session.
+
+The [test](../../../../apps-internals/native-go/tools/exact3/verify.mjs) edits only
+staged source copies. It checks the original Todos list, a changed Contract heading,
+a changed shared TypeScript reducer, Notes create, trash and restore, then returns to
+fresh Todos and Notes sessions. It checks the window identity, process ID, executable
+digest and template record. Refused input must leave the previous task usable.
+
+This local pairing path does not test a remote worker, QR scanning or a mobile reader.
+Keep the existing simulator targets separate until each platform can reject incompatible
+previews and switch projects in one process. Signed distribution and customer rollout
+remain outside this pilot.
+
+## Mac verification on 28 December 2026
+
+At `1cd49552` the Nx verification passed with task caching disabled on Apple silicon. The optimized
+run and a second warm run used the same template and executable hashes. Each run
+kept one process and one window through six replacements. Both rejected seven
+incompatible or replayed requests and kept the previous task visible after a
+Contract compilation error. The interactive launcher also switched Notes → Todos
+→ Notes and exited cleanly.
+
+After the terminal fix, the Nx development target accepted typed project names,
+retried the active project and exited successfully on `quit`. A final regression
+run took 17.5 seconds and reused the same executable and template through all six
+updates. Preparing the three edits took 2.03, 2.03 and 1.99 seconds.
+
+| Preparation step                     | Initial compiler | Optimized warm run |
+| ------------------------------------ | ---------------: | -----------------: |
+| Open Todos using the cached template |          98.08 s |             6.67 s |
+| Change the Contract heading          |          75.45 s |             2.70 s |
+| Change the shared TypeScript reducer |          68.26 s |             2.07 s |
+| Prepare Notes                        |          75.66 s |             2.00 s |
+
+These are individual local measurements of compilation and packaging. They exclude
+time for the watcher, transfer and rendering. The full warm Nx test took 17.6 seconds
+and the preview process peaked at about 101 MiB. The compiler change required a
+one-time 78-second native rebuild on an existing Rust cache. A clean setup also
+builds Rust dependencies. Allow several gigabytes for the private checkout and cache.
+
+The builder uses the pinned Rust binaries directly so Exact can validate the cached
+template. It enables optimization for the existing checksum dependencies and keeps
+the archive, signature and payload checks. To use a different private cache, set
+`VX_NATIVE_GO_CACHE` to an empty directory owned by your account with mode `0700`.
+Choose a new directory when the pinned revision or host extensions change.

@@ -7,6 +7,8 @@ Exact revision, host binary or preview protocol.
 
 The [Exact 3 pilot](./exact/migration.md) uses a separate checkout
 at `c4ad19469dad4a860ec2389223e894a86c683187` and separate app IDs.
+The [Native Go Mac pilot](./exact/native-go.md) uses `app.vezham.native.go.exact3`
+and preview protocol 3 over loopback. The installed mobile kits still require protocol 2.
 The [connected client](./exact/connected-todos.md#signed-in-workspace-recovery)
 uses `app.vezham.todos.exact3.connected` on Mac. Its disposable session
 and restore checks cover [two offline queues across web and Mac](./exact/connected-todos.md#two-accounts-across-mac-and-web).

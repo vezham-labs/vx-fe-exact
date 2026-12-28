@@ -1,9 +1,27 @@
+import { openSync } from 'node:fs'
 import { createInterface } from 'node:readline'
 import { setTimeout as delay } from 'node:timers/promises'
+import { ReadStream } from 'node:tty'
 
 import { withPreview } from './session.mjs'
 import { sources } from './source.mjs'
 import { digest } from './transport.mjs'
+
+// vx-bot/NOTE: Nx streams output but leaves the child on a pipe. Read commands
+// from the foreground task's controlling terminal where one is available.
+const commandInput = () => {
+  if (
+    process.stdin.isTTY ||
+    process.env.NX_TASK_TARGET_TARGET !== 'dev-exact3-mac'
+  )
+    return process.stdin
+  try {
+    return new ReadStream(openSync('/dev/tty', 'r'))
+  } catch (error) {
+    if (!['ENXIO', 'ENODEV', 'ENOENT'].includes(error.code)) throw error
+    return process.stdin
+  }
+}
 
 let project = process.env.VX_NATIVE_PROJECT || 'todos'
 let done = false
@@ -12,6 +30,7 @@ const stop = () => {
 }
 process.on('SIGINT', stop)
 process.on('SIGTERM', stop)
+process.on('SIGHUP', stop)
 const fingerprint = files => digest(JSON.stringify(files))
 
 await withPreview(
@@ -22,7 +41,8 @@ await withPreview(
       '· Type todos, notes, retry or quit. Each reload resets the preview.'
     )
     let last = fingerprint(initial)
-    const input = createInterface({ input: process.stdin })
+    const stream = commandInput()
+    const input = createInterface({ input: stream, terminal: false })
     input.on('SIGINT', stop)
     input.on('line', line => {
       const value = line.trim()
@@ -63,6 +83,7 @@ await withPreview(
       }
     } finally {
       input.close()
+      if (stream !== process.stdin) stream.destroy()
     }
   },
   { foreground: true, project }
