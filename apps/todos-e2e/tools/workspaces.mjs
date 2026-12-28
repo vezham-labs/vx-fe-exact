@@ -27,7 +27,7 @@ const add = async (page, title) => {
   await button(page, 'Add').click()
   await expect(task(page, title)).toBeVisible()
 }
-const rows = page =>
+export const workspaceRows = page =>
   page.evaluate(
     () =>
       new Promise((resolve, reject) => {
@@ -194,7 +194,8 @@ export const verifyBrowser = async ({ browser, origin, lab }) => {
   await enter(page, bob)
   await expect(page.getByRole('listitem')).toHaveCount(0)
   assert.equal(
-    (await rows(page)).find(r => r.scope.workspaceId === 'north')?.queue.length,
+    (await workspaceRows(page)).find(r => r.scope.workspaceId === 'north')
+      ?.queue.length,
     1
   )
   console.log(
@@ -210,7 +211,7 @@ export const verifyBrowser = async ({ browser, origin, lab }) => {
   await leave(page)
   await enter(page, bob)
   await expect(task(page, 'Private queue')).toBeVisible()
-  const books = await rows(page)
+  const books = await workspaceRows(page)
   assert.equal(books.length, 3)
   assert(books.every(s => s.cursor === 1 && s.queue.length === 0))
   assert(!/ticket|Bearer |[a-f0-9]{64}/.test(JSON.stringify(books)))
@@ -276,7 +277,7 @@ export const measureCatchUp = async ({ browser, origin, lab, mac }) => {
     await add(page, title)
     return page.getByRole('listitem').count()
   })
-  assert.equal((await rows(page))[0].queue.length, 68)
+  assert.equal((await workspaceRows(page))[0].queue.length, 68)
   const host = await mac.start(true)
   try {
     const account = await host.act('bob-north')
@@ -294,7 +295,7 @@ export const measureCatchUp = async ({ browser, origin, lab, mac }) => {
     await context.setOffline(false)
     await expect(status(page)).toHaveText('Up to date', { timeout: 45000 })
     const webMs = Math.round(performance.now() - start)
-    const [flushed] = await rows(page)
+    const [flushed] = await workspaceRows(page)
     assert.equal(flushed.cursor, 68)
     assert.equal(flushed.queue.length, 0)
 
@@ -316,7 +317,7 @@ export const measureCatchUp = async ({ browser, origin, lab, mac }) => {
     await expect(page.getByRole('listitem')).toHaveCount(101)
     await synced(page)
     const pullMs = Math.round(performance.now() - pull)
-    const [merged] = await rows(page)
+    const [merged] = await workspaceRows(page)
     assert.equal(merged.cursor, 101)
     assert.equal(merged.queue.length, 0)
     assert.deepEqual(
@@ -363,7 +364,7 @@ export const verifyWorkspaceRollback = async ({
     console.log('Loaded connected web payload', release.normalized)
   }
   const own = async page =>
-    (await rows(page)).find(
+    (await workspaceRows(page)).find(
       row =>
         row.scope.accountId === 'alice' && row.scope.workspaceId === 'north'
     )
