@@ -417,8 +417,9 @@ at `8733be38` matched the Go schema at `436aef2` without changing the
 shared client. The frontend QA command in `09a16be8` passed locally
 with the backend path unavailable. Both local Go suites and 44 shared
 tests passed. The signed-in test also covered the title limit and
-a two-page feed of 101 changes. Hosted QA, real tenant sign-in and
-mobile authorization checks remain open.
+a two-page feed of 101 changes. [Hosted QA](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52304124788)
+passed on `50372792`. Real tenant sign-in and mobile authorization
+checks remain open.
 
 Keep generating clients from the Go API schema. Before v0.9 closes, use
 the real Vezham sign-in flow against a test tenant. Store tokens in the platform
@@ -508,7 +509,8 @@ The [closed-copy check](./exact/mobile-lab.md#rehearse-notes-with-closed-sqlite-
 passed 30 steps across five AppKit launches on the development client.
 The same five checkpoints passed on the JVM and in Swift on macOS.
 Both Apple providers linked for arm64 iOS Simulator at `b2af5cf2`.
-Repeat the checkpoints with each standalone mobile build.
+Use the [iOS Simulator session](./exact/mobile-lab.md#verify-the-installed-notes-app-on-ios-simulator)
+and repeat the checkpoints with each standalone mobile build.
 Record the UI checks, OS and build digest separately for each target.
 
 ### Optimized Mac rollback
@@ -532,9 +534,9 @@ also verified that a failed import leaves both workspaces untouched.
 The [current Notes web checks](./exact/notes.md#current-header-check)
 passed. The archived Mac app failed the source check before launch,
 and a fresh compilation stopped for disk space. The current development
-app passed all 73 steps at `9447766a`. Repeat the optimized Notes
-build and recovery with the new header. Independent build comparisons
-remain open for both products.
+app passed all 73 steps at `9447766a`. The new optimized Notes build
+at `69a18011` then passed all 73 steps. [Replays on the published revision](./exact/mac-release.md#current-notes-header-and-both-optimized-mac-replays)
+passed 239 steps across 42 launches on one Mac.
 
 The [protected Notes workflow](./exact/mac-release.md#compare-two-builds-and-test-recovery-on-the-first)
 pairs an optimized recovery run and a second independent build of the
@@ -579,7 +581,7 @@ All matched. The release tests rejected changed content, a different
 revision, incorrect grants, missing products, skipped jobs and blank digests.
 The same eight file checks passed again on `0cc77ca` after the Notes storage
 changes. The local comparison used the same cached compiler for both copies.
-The new hosted workflow remains unverified until a published run succeeds.
+Keep those older native checks separate from the Exact 3 comparisons.
 
 ### Web build comparison
 
@@ -616,11 +618,13 @@ On 26 December 2026 the Todos production build at `6d4b368` and a
 fresh source export of that revision produced the same normalized digest
 (`94bd0cae95a9`, 50 files). Both builds used the same Mac and installed
 dependencies. The 11 web payload and pilot comparison tests passed.
-Independent GitHub runners are still required for release evidence.
+The later hosted comparison used separate GitHub runners.
 
 For release evidence, follow the [fresh checkout procedure](./web-release.md#rehearse-on-one-mac).
 At `d5ae5114` both local builds matched the 96 normalized files from the
-previous browser tests. Independent hosted builds remain open.
+previous browser tests. On 28 December 2026 [two independent hosted builds](./web-release.md#verified-hosted-comparison-on-28-december-2026)
+matched all 96 normalized files at `50372792`. Both downloaded report
+hashes matched the job log.
 
 For a quick comparison of two sets of assets in one checkout, start at
 the frontend root with pinned tools and dependencies. Keep both copies
@@ -704,8 +708,8 @@ install with scripts disabled. The private package's install step
 normally downloads its CSS. For this rehearsal the second checkout
 used the locally installed HeroUI Pro React 1.0.0-beta.11 files. All
 538 package file hashes matched. This verifies reuse of one prepared
-dependency on the same Mac. A fresh authenticated install on the
-independent runners remains open.
+dependency on the same Mac. The independent [hosted comparison](./web-release.md#verified-hosted-comparison-on-28-december-2026)
+later passed with fresh dependency installs.
 
 The [web sampler](../../../vx/tools/release/pilot-sample.mjs) checked
 app identities, manifests, workspace and installed lockfiles. Only

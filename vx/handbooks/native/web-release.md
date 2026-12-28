@@ -88,5 +88,24 @@ The two local reports remain outside Git at
 
 The local release suite passed all 84 tests. The tests exercised
 workflow wiring, replayed reports, mismatched builds, stale files,
-missing reports and mixed attempts. The hosted run and independent
-runner verification remain open.
+missing reports and mixed attempts.
+
+## Verified hosted comparison on 28 December 2026
+
+[Run 52304182725](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52304182725),
+attempt 1, checked `503727921e495ecbe08e03a6e6c84494b8b783f4` on
+GitHub runners 1000003378 and 1000003379. A third runner compared the
+reports. Running the same verifier on both downloaded reports reproduced
+the logged digest and both report hashes. The 50 Todos and 46 Notes
+files have the same normalized product hashes as the local table above.
+
+| Evidence      | SHA-256                                                            |
+| ------------- | ------------------------------------------------------------------ |
+| Hosted build  | `d220c36b106e8c1da065cbe703827535acfa6b8e3e9637e42c02bc155b016021` |
+| First report  | `66a9b45f45c4eab05a7366183f891d98a76ab0fe323e6d43a4d4581d3225ab56` |
+| Second report | `a0a7964af2605c474180b29aaef10fa78b3068b8b94c574a465ee063aaf6affc` |
+
+The local review copies are `web/first.json` and `web/second.json`
+under `dist/release/503727921e495ecbe08e03a6e6c84494b8b783f4/`.
+This comparison covers the React production assets. Repeat it for any
+new release candidate. The Exact hosts have separate checks.

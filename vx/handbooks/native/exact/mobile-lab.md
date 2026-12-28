@@ -7,8 +7,7 @@ access tokens, test profiles and database files out of build inputs.
 
 ## Local checks on 28 December 2026
 
-The workflow at `f18bd9b` is local. No run has produced a simulator
-package. The [connected Todos recovery results](./connected-todos.md#check-task-controls-across-hosts)
+The workflow first reached `timeline` at `50372792`. The [connected Todos recovery results](./connected-todos.md#check-task-controls-across-hosts)
 cover web and AppKit. They do not qualify mobile storage or networking.
 
 | Check         | Result                                                                                                                                                                                         |
@@ -43,7 +42,18 @@ The four mobile compiler and Contract targets passed separately.
 No app was installed. UIKit, Android rendering, application lifecycle
 and the packaged network settings still require lab runs.
 
-## After publication is approved
+## Start a hosted run
+
+The mini verified the private Go companion and the separate lab tools
+over mutual TLS. The staged iOS inputs matched the expected counts of
+seven for Todos and eight for Notes. This only checks preparation.
+For Android, `e026213f` adds a second HTTPS route for Maven Central
+artifacts. Each download must pass the original SHA-256 pin. The Kotlin
+2.2.21 compiler matched byte for byte across both sources in local tests.
+
+Keep `use_macos_26` off for Xcode 27 SDK testing. Turn it on for
+an Apple compatibility build when the primary queue is busy. This only
+changes the current run. Use the current SDK build for Duo fold coverage.
 
 1. Review the published `timeline` commit and the Exact 3 pin
    `c4ad19469dad4a860ec2389223e894a86c683187`. Select **Build an Exact 3 simulator pilot**
@@ -236,6 +246,39 @@ on screen. Record launches and UI observations separately. A mismatch or
 early EOF ends the check without a pass. Keep the private directory for
 inspection and use a new run for any retry.
 
+### Verify the installed Notes app on iOS Simulator
+
+Use the reviewed checkout that matches the build. On the mini, Node 24
+can run the [session](../../../../apps/notes-native/exact3/mobile-session-ios.mjs)
+directly with the files in that checkout. No package install is needed.
+Set the three variables from [Verify the download](#verify-the-download).
+Check the available devices, assign the dedicated simulator UDID to
+`EXACT_SIM` and boot just that device. Use `iphone` for iPhone 17 Pro,
+`ipad` for iPad Pro 11-inch M5 or `duo` for the dedicated foldable.
+Inspect the installed apps first. Preserve any installation that belongs
+to another session. Install the verified simulator app only on the
+dedicated target and leave the app closed.
+
+```sh
+export VX_LAB_FAMILY=iphone
+export EXACT_SIM
+export VX_NOTES_IOS_REPORT="$(mktemp -d)/notes-ios.json"
+node apps/notes-native/exact3/mobile-session-ios.mjs
+```
+
+In a configured Nx workspace, the equivalent target is
+`pnpm nx run notes-native:test-exact3-lab-ios --skipNxCache`.
+The runner checks the staged source hashes and compares the installed
+app's files with the fingerprint recorded by the builder. It starts
+five fresh processes with isolated SQLite copies. On the three edit
+prompts, save the specified body once, move the pinned note to Trash,
+then restore it from Trash. Wait for each prompt before interacting.
+
+A passing report ties the observed initial labels, launches and closed
+SQLite copies to the selected device and build. Save a separate record
+of visual layout, accessibility and Duo folding. The display-link
+measurement alone cannot establish the time a user waits to edit.
+
 ### Repeat the Notes checks on macOS
 
 Use the [verified development app](./notes.md#reproduce-the-checks).
@@ -267,8 +310,8 @@ verified Todos rollback, lost acknowledgements, owner-only replay,
 workspace isolation and revocation against the local Go fixture.
 This run used temporary build storage and started with 1,126 MiB free.
 The lowest observed value was 840 MiB. These measurements describe the
-provider check alone. The current optimized app and mobile UI checks
-remain open.
+provider check alone. The [optimized Mac app](./mac-release.md#current-notes-header-and-both-optimized-mac-replays)
+subsequently passed recovery. Record mobile UI results separately.
 
 ## Lab acceptance still required
 

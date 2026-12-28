@@ -423,6 +423,28 @@ predates the updated header. All 94 release-tooling tests passed. The
 workflow tests used fixtures. The hosted workflow has yet to run with
 the private asset and the current source. The development app’s 30-step check remains separate.
 
+### Current Notes header and both optimized Mac replays
+
+The clean Notes build at `69a18011` passed 73 steps in 12 launches,
+including recovery with the earlier client. Keep the original archive
+report hash `00d64a1f0a64cb560afcd7874a10e027391d3cf9a74ab1839f546eca37b4b6cc`
+with that build. A clean checkout of `50372792` verified the original
+inputs, toolchain and unsigned payload before replaying each archive.
+The Mac used isolated working copies and disposable data.
+
+| Product | Original revision | Steps | Launches | Replay report SHA-256                                              |
+| ------- | ----------------- | ----: | -------: | ------------------------------------------------------------------ |
+| Todos   | `106f0d33`        |   166 |       30 | `3488383e96c0fd1d90d51724a408f87807b68bb2402e4101eab1dad4d9921ddb` |
+| Notes   | `69a18011`        |    73 |       12 | `bd1d0fbd7e421e468618913d18a590fc8ff3e460c285e941f46462b6f2d7c223` |
+
+The replay reports are in
+`dist/release/503727921e495ecbe08e03a6e6c84494b8b783f4/mac/`.
+Keep these results separate from the two fresh hosted builds and the
+protected recovery job. Use the same image for both comparison slots.
+The optional `use_macos_26` input selects a compatibility run on
+GitHub's Apple silicon macOS 26 image. Leaving it off preserves the
+configured runner and the Xcode 27 default.
+
 ## Replay a local rollback without compiling
 
 Use this option after test or handbook changes on a Mac with limited
