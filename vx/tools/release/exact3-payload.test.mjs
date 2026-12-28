@@ -279,3 +279,19 @@ test('only accepts the Apple silicon linker stamp without a signing team', () =>
   ])
     assert.throws(() => verifyLinkerStamp(bad))
 })
+
+test('stage the same guarded Todo delete action for the Mac swipe and both buttons', t => {
+  const view = web => {
+    const dir = scratch(t)
+    stageConnected(dir, web)
+    return readFileSync(join(dir, 'app.contract'), 'utf8')
+  }
+  const action =
+    'change(task.id, task.version, task.operation, true, task.done) disabled=(task.locked || busy)'
+  const browser = view(true)
+  const mac = view(false)
+  assert(browser.includes('button "Delete" press=' + action))
+  assert(!browser.includes(' delete='))
+  assert.equal(mac.replace(' delete=' + action, ''), browser)
+  assert.notEqual(mac, browser)
+})

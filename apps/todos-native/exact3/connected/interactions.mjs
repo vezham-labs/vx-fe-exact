@@ -34,11 +34,10 @@ export const exerciseWeb = async page => {
     const results = []
     const frame = () => new Promise(requestAnimationFrame)
     const top = list.scrollTop
-    const distance = (list.scrollHeight - list.clientHeight) / 60
     let previous = await frame()
     for (let i = 1; i <= 60; i++) {
       const old = list.scrollTop
-      list.scrollTop = i * distance
+      list.scrollTop = ((list.scrollHeight - list.clientHeight) * i) / 60
       const now = await frame()
       if (list.scrollTop <= old) throw new Error('No scroll movement')
       results.push(now - previous)
@@ -86,18 +85,25 @@ export const exerciseMac = async ({ send, waitFor }) => {
   assert(
     rect.viewportHeight > 0 && rect.contentHeight > 4 * rect.viewportHeight
   )
-  const distance = (rect.contentHeight - rect.viewportHeight) / 60
+  let last = rect
   const scroll = []
   let y = rect.offsetY
   for (let i = 1; i <= 60; i++) {
     const start = performance.now()
-    await send('scroll', { testId, offset: distance * i })
+    await send('scroll', {
+      testId,
+      offset: ((last.contentHeight - last.viewportHeight) * i) / 60
+    })
     scroll.push(performance.now() - start)
-    const { offsetY } = await layout()
+    last = await layout()
+    const { offsetY } = last
     assert(offsetY > y, 'No Mac scroll movement')
     y = offsetY
   }
-  assert(Math.abs(y - distance * 60) < 2, 'Mac list did not reach end')
+  assert(
+    Math.abs(y - (last.contentHeight - last.viewportHeight)) < 2,
+    'Mac list did not reach end'
+  )
   await send('scroll', { testId, offset: 0 })
   const edits = []
   let text = ''

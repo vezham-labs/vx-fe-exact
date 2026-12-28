@@ -3,12 +3,17 @@ import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
 const workspace = resolve(import.meta.dirname, '../../..')
-export const stageConnected = dir => {
+export const stageConnected = (dir, web = false) => {
   const source = join(workspace, 'apps/todos-native/exact3/connected')
   const rules = join(workspace, 'packages/vx/products/todos/src/connected.ts')
   mkdirSync(dir, { recursive: true })
-  for (const name of ['app.contract', 'app.json'])
-    copyFileSync(join(source, name), join(dir, name))
+  copyFileSync(join(source, 'app.json'), join(dir, 'app.json'))
+  // vx-bot/NOTE: Apple accepts row swipe actions. The browser retains the same visible Delete button.
+  const view = readFileSync(join(source, 'app.contract'), 'utf8')
+  const swipe =
+    ' delete=change(task.id, task.version, task.operation, true, task.done) disabled=(task.locked || busy)'
+  assert.equal(view.split(swipe).length, 2)
+  writeFileSync(join(dir, 'app.contract'), web ? view.replace(swipe, '') : view)
   for (const name of [
     'module.contract',
     'macos/TodoStore.swift',

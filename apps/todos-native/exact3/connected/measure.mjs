@@ -21,6 +21,7 @@ import {
 import { macBinary } from './mac-test.mjs'
 import { readDatabase, writeDatabase } from './migrate.mjs'
 import { confirmRecovery, snapshot } from './recovery.mjs'
+import { editLast, visitMac, visitWeb } from './visit.mjs'
 import { exportWeb } from './web-copy.mjs'
 
 const count = (all, pending, revision) =>
@@ -72,7 +73,7 @@ const webClient = async (browser, origin, start) => {
     assert.equal(data.queue.length, 68)
     return data.queue
   }
-  return { page, read, queue, sync, pickerMs, processMs }
+  return { page, read, wait, queue, sync, pickerMs, processMs }
 }
 
 const macClient = async (host, database) => {
@@ -195,7 +196,7 @@ const grow = async ({ accounts, origin }) => {
   return added
 }
 
-const largeList = async (lab, web, mac, host) => {
+const largeList = async (lab, web, mac) => {
   const added = await grow(lab)
   const pull = async client => {
     const offset = lab.network.pulls.length
@@ -219,25 +220,16 @@ const largeList = async (lab, web, mac, host) => {
   const desktop = mac.read()
   for (const [id, entry] of Object.entries(browser.rows))
     assert.deepEqual(desktop.rows[id].row, entry.row)
-  const expected = new Set(
-    Object.values(browser.rows).map(({ row }) => row.title)
+  const expected = new Map(
+    Object.entries(browser.rows).map(([id, { row }]) => [id, row.title])
   )
-  assert.equal(expected.size, 1000)
-  const titles = await web.page
-    .locator('[data-testid^="title-"]')
-    .allTextContents()
-  assert.equal(titles.length, 1000)
-  assert.deepEqual(new Set(titles), expected)
-  const { texts } = await host.send('show')
-  const rendered = texts.filter(text => expected.has(text))
-  assert.equal(rendered.length, 1000)
-  assert.deepEqual(new Set(rendered), expected)
+  assert.equal(new Set(expected.values()).size, 1000)
   assert.equal(lab.accounts.operations.length, 1000)
   assert.equal(new Set(lab.accounts.operations).size, 1000)
   console.log(
     'PASS both Exact 3 clients fetched nine pages and stored 1,000 tasks'
   )
-  return { webMs, macMs }
+  return { pages: { webMs, macMs }, expected }
 }
 
 export const measure = async (folder, lab, app) => {
@@ -259,11 +251,22 @@ export const measure = async (folder, lab, app) => {
       async host => {
         const mac = await macClient(host, database)
         const times = await recover(folder, lab, web, mac)
-        const pages = await largeList(lab, web, mac, host)
+        const { pages, expected } = await largeList(lab, web, mac)
         memory.push(await browserMemory(cdp))
         const webInteraction = await exerciseWeb(web.page)
         memory.push(await browserMemory(cdp))
         const macInteraction = await exerciseMac(host)
+        const { view_count } = await host.send('metrics')
+        assert(view_count > 0)
+        macInteraction.views = view_count
+        webInteraction.peakMounted = await visitWeb(web.page, expected)
+        macInteraction.peakMounted = await visitMac(host, expected)
+        console.log('PASS all 1,000 rendered titles and task IDs on both hosts')
+        await editLast(expected, web, mac, host)
+        assert.equal(lab.accounts.operations.length, 1000)
+        console.log(
+          'PASS both hosts completed and deleted the last task after scrolling'
+        )
         const { transport } = await host.send('metrics')
         if (transport) assert.deepEqual(transport.violations, [])
         return {

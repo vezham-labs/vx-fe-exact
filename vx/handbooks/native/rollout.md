@@ -406,6 +406,15 @@ promotion, restore the last compatible package and renderer set, and verify it
 against the current service. Keep previous API versions usable while installed
 clients migrate.
 
+### Exact 3 performance evidence
+
+On 28 December 2026 [three local runs](./exact/measure-todos.md) of
+connected Todos recovered 101 queued edits without duplicate writes.
+Both clients fetched nine further pages and rendered all 1,000 tasks.
+The report records launch, sync, scroll, input and memory measurements
+for Chromium and AppKit. Keep these development numbers separate from
+approved release budgets and mobile results.
+
 ### Compare two GitHub Actions runners
 
 For Exact 3, use the [unsigned Mac comparison](./exact/mac-release.md).

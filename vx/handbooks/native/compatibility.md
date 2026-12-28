@@ -9,7 +9,9 @@ The [Exact 3 pilot](./exact/migration.md) uses a separate checkout
 at `c4ad19469dad4a860ec2389223e894a86c683187` and separate app IDs.
 The [connected client](./exact/connected-todos.md#signed-in-workspace-recovery)
 uses `app.vezham.todos.exact3.connected` on Mac. Its disposable session
-and restore checks cover web and Mac. [Notes](./exact/notes.md) uses
+and restore checks cover web and Mac. [Local performance checks](./exact/measure-todos.md)
+also cover offline replay and a 1,000-task list on these two hosts.
+[Notes](./exact/notes.md) uses
 `app.vezham.notes.exact3` on Mac and a disposable origin for browser
 recovery. Both pilots share the [toolchain check](../../../vx/tools/native/exact3.mjs).
 The table below still applies to

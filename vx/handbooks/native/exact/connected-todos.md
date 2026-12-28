@@ -79,6 +79,13 @@ The test runner sets both. Starting the development binary by itself
 does not select an installed user database. The web module calls relative
 API URLs. Its database is scoped to the test origin.
 
+## Measure sync and long lists
+
+The [Exact 3 performance rehearsal](./measure-todos.md) checks two accounts,
+101 offline edits, repeated sync and a 1,000-task list. The migration
+target now runs ten converter tests and three recovery checks that
+reject inconsistent data even when the client counts match.
+
 ## Convert and roll back a disposable copy
 
 Stop all writers. Use a consistent SQLite backup. Do not copy only the

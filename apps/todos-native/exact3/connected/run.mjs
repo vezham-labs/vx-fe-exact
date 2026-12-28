@@ -39,7 +39,7 @@ export const connected = async ({ target, cli, env, invoke }) => {
     )
   const web = join(root, 'web')
   const site = join(web, 'dist')
-  stageConnected(web)
+  stageConnected(web, true)
   assert.equal(invoke(web, 'check', 'check', 'web').result.ok, true)
   execFileSync(cli, ['--static-web', 'build', '.', '--out', site], {
     env,

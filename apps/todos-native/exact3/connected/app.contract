@@ -97,19 +97,22 @@ component ConnectedTodos:
             button "Add" press=add disabled=(busy || draft.trim() == "") buttonStyle="filled" testId="add"
           text `${data.remaining} left · ${data.queued} queued · revision ${data.cursor}` testId="count" role="status"
           text (busy ? "Working…" : message) testId="message"
-          column gap=12 flex=1 min-height=0 overflow-y="auto" testId="tasks":
-            for review in data.reviews key=review.id:
-              column gap=6:
-                text "Review changes" font-weight=600
-                text `Yours: ${review.local}`
-                text `Shared: ${review.shared}`
-                button "Discard local changes" press=discard(review.id, review.operation, review.version) disabled=busy testId=`discard-${review.id}`
-            for task in data.items key=task.id:
-              row gap=10 align-items="center" min-height=42:
-                input type="checkbox" checked=task.done disabled=(task.locked || busy) change=change(task.id, task.version, task.operation, false) aria-label=task.title testId=`toggle-${task.id}`
-                text task.title flex=1 min-width=0 text-decoration=(task.done ? "line-through" : "none") testId=`title-${task.id}`
-                button "Delete" press=change(task.id, task.version, task.operation, true, task.done) disabled=(task.locked || busy) destructive=true testId=`remove-${task.id}`
-            if data.items.length == 0 && data.reviews.length == 0:
-              text "Your list is clear." testId="empty"
+          if data.reviews.length > 0:
+            column gap=12 max-height=170 min-height=0 overflow-y="auto" testId="reviews":
+              for review in data.reviews key=review.id:
+                column gap=6:
+                  text "Review changes" font-weight=600
+                  text `Yours: ${review.local}`
+                  text `Shared: ${review.shared}`
+                  button "Discard local changes" press=discard(review.id, review.operation, review.version) disabled=busy testId=`discard-${review.id}`
+          if data.items.length > 0:
+            list flex=1 min-height=0 virtualized=true estimated-item-height=54 testId="tasks":
+              for task in data.items key=task.id:
+                row gap=10 align-items="center" min-height=42 margin-bottom=12 delete=change(task.id, task.version, task.operation, true, task.done) disabled=(task.locked || busy):
+                  input type="checkbox" checked=task.done disabled=(task.locked || busy) change=change(task.id, task.version, task.operation, false) aria-label=task.title testId=`toggle-${task.id}`
+                  text task.title flex=1 min-width=0 text-decoration=(task.done ? "line-through" : "none") testId=`title-${task.id}`
+                  button "Delete" press=change(task.id, task.version, task.operation, true, task.done) disabled=(task.locked || busy) destructive=true testId=`remove-${task.id}`
+          if data.items.length == 0 && data.reviews.length == 0:
+            text "Your list is clear." testId="empty"
           if !busy:
             text "Local workspace" testId="ready"
