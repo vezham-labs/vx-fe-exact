@@ -1,0 +1,77 @@
+import assert from 'node:assert/strict'
+
+import { p95 } from '../native/browser-measure.mjs'
+
+// vx-bot/NOTE: Each client goes first twice. Four runs per app show variation without claiming a tail distribution for startup.
+export const schedule = [
+  'notes',
+  'todos',
+  'todos',
+  'notes',
+  'notes',
+  'todos',
+  'todos',
+  'notes'
+]
+export const checkLayout = ({ nodes, width, height }, testId) => {
+  assert.equal(nodes.length, 1, testId)
+  const node = nodes[0]
+  assert.equal(node.testId, testId)
+  assert.equal(node.hidden, false, testId)
+  assert(
+    [node.width, node.height, width, height].every(
+      n => Number.isFinite(n) && n > 0
+    ),
+    testId
+  )
+  assert(
+    node.x < width &&
+      node.y < height &&
+      node.x + node.width > 0 &&
+      node.y + node.height > 0,
+    testId
+  )
+}
+
+export const summarize = rows => {
+  assert.deepEqual(
+    rows.map(row => row.client),
+    schedule,
+    'Expected four complete rounds'
+  )
+  const keys = [
+    'frameMs',
+    'controlMs',
+    'editorMs',
+    'firstInputMs',
+    'inputP95Ms',
+    'peakRssBytes'
+  ]
+  const samples = rows.map(row => {
+    assert.equal(row.edits.length, 20, 'Incomplete input sequence')
+    const sample = { ...row, inputP95Ms: p95(row.edits) }
+    assert(
+      keys.every(key => Number.isFinite(sample[key]) && sample[key] > 0),
+      'Invalid measurement'
+    )
+    assert(Number.isSafeInteger(sample.peakRssBytes))
+    assert(
+      row.controlMs <= row.editorMs &&
+        row.editorMs <= row.firstInputMs &&
+        row.frameMs <= row.firstInputMs,
+      'Inconsistent timing'
+    )
+    return sample
+  })
+  const summary = client =>
+    Object.fromEntries(
+      keys.map(key => {
+        const values = samples
+          .filter(row => row.client === client)
+          .map(row => row[key])
+          .sort((a, b) => a - b)
+        return [key, (values[1] + values[2]) / 2]
+      })
+    )
+  return { todos: summary('todos'), notes: summary('notes') }
+}

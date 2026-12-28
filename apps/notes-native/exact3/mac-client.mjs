@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-export const notesClient = (app, release, launches) => {
+export const notesBinary = app => {
   execFileSync('codesign', ['--verify', '--deep', '--strict', app])
   const property = name =>
     execFileSync(
@@ -13,7 +13,11 @@ export const notesClient = (app, release, launches) => {
     ).trim()
   assert.equal(property('CFBundleIdentifier'), 'app.vezham.notes.exact3')
   assert.equal(property('CFBundleExecutable'), 'VezhamNotes')
-  const binary = join(app, 'Contents/MacOS', 'VezhamNotes')
+  return join(app, 'Contents/MacOS', 'VezhamNotes')
+}
+
+export const notesClient = (app, release, launches) => {
+  const binary = notesBinary(app)
   return (store, label, actions, present, unavailable = false) => {
     const dir = mkdtempSync(join(store.home, label + '-'))
     const path = join(dir, 'probe.json')
