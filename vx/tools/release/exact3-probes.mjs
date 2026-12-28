@@ -23,12 +23,21 @@ export const verifyNotesLaunches = launches => {
   return launches.reduce((total, probe) => total + probe.steps, 0)
 }
 
-// vx-bot/NOTE: Only saved reports from before the two-account handoff use the shorter suite. New builds always exercise both queues.
-export const verifyTodoLaunches = (launches, { archived = false } = {}) => {
+// vx-bot/NOTE: New runs include storage failures and both queues. Only the report reader selects an older sequence.
+export const verifyTodoLaunches = (launches, suite = 'storage') => {
+  assert(['storage', 'handoff', 'original'].includes(suite))
   const profile = (signed, probes) =>
     probes.map(([label, steps]) => ({ signed, label, steps }))
   const expected = [
     ...profile(false, [
+      ...(suite === 'storage'
+        ? [
+            ['foreign-table', 3],
+            ['ordinary-scope', 3],
+            ['trailing-data', 3],
+            ['invalid-utf8', 3]
+          ]
+        : []),
       ['upgraded', 3],
       ['lost', 5],
       ['retry', 5],
@@ -53,7 +62,7 @@ export const verifyTodoLaunches = (launches, { archived = false } = {}) => {
       ['locked', 3],
       ['resume', 7],
       ['restart', 7],
-      ...(!archived
+      ...(suite !== 'original'
         ? [
             ['browser-resume', 7],
             ['browser-restart', 7]

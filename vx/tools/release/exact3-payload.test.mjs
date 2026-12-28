@@ -512,13 +512,14 @@ const noteProbes = () => {
 }
 const todoProbes = () => {
   const names =
-    'upgraded lost retry complete upload delete-stale conflict keep-shared save-offline offline-restart resume restart north-offline switch south denied-403 denied-401 deadline unconfirmed locked resume restart browser-resume browser-restart'
+    'foreign-table ordinary-scope trailing-data invalid-utf8 upgraded lost retry complete upload delete-stale conflict keep-shared save-offline offline-restart resume restart north-offline switch south denied-403 denied-401 deadline unconfirmed locked resume restart browser-resume browser-restart'
   const steps = [
-    3, 5, 5, 4, 5, 4, 5, 4, 5, 5, 5, 5, 11, 12, 11, 7, 7, 6, 7, 3, 7, 7, 7, 7
+    3, 3, 3, 3, 3, 5, 5, 4, 5, 4, 5, 4, 5, 5, 5, 5, 11, 12, 11, 7, 7, 6, 7, 3,
+    7, 7, 7, 7
   ]
   return names
     .split(' ')
-    .map((label, i) => ({ label, signed: i >= 12, steps: steps[i] }))
+    .map((label, i) => ({ label, signed: i >= 16, steps: steps[i] }))
 }
 
 test('Notes requires all recovery probes in order, including the failed first save', () => {
@@ -539,14 +540,31 @@ test('reject mixed, incomplete or inconsistent local rollback evidence for match
     const todo = product === 'todos'
     const rollback = {
       restore: hash('previous client'),
-      ...(todo ? { api: hash('api'), suite: 'handoff' } : {}),
-      steps: todo ? 147 : 73,
+      ...(todo ? { api: hash('api'), suite: 'storage' } : {}),
+      steps: todo ? 159 : 73,
       launches: todo ? todoProbes() : noteProbes()
     }
     const row = { ...proof, rollback }
     const check = (a, b) => compare(product, proof.commit, a, b)
     assert.equal(check(row, structuredClone(row)), proof.digest)
     assert.throws(() => check(row, proof), /Missing rollback/)
+    if (todo) {
+      const prior = {
+        ...rollback,
+        steps: 147,
+        launches: rollback.launches.slice(4)
+      }
+      const archived = { ...proof, rollback: { ...prior, suite: 'handoff' } }
+      assert.equal(check(archived, structuredClone(archived)), proof.digest)
+      for (const bad of [
+        prior,
+        { ...rollback, suite: 'handoff' },
+        { ...rollback, suite: undefined }
+      ]) {
+        const damaged = { ...proof, rollback: bad }
+        assert.throws(() => check(damaged, damaged))
+      }
+    }
     for (const change of [
       { restore: hash('other client') },
       { api: hash('another API') },
@@ -558,7 +576,7 @@ test('reject mixed, incomplete or inconsistent local rollback evidence for match
     for (const change of [
       { restore: 'bad' },
       { steps: 5 },
-      { steps: todo ? 133 : 59, launches: rollback.launches.slice(0, -2) },
+      { steps: todo ? 145 : 59, launches: rollback.launches.slice(0, -2) },
       {
         steps: rollback.steps - 1,
         launches: rollback.launches.with(0, {

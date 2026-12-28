@@ -122,10 +122,8 @@ const inspect = db => {
     [['table', 'snapshots']],
     'Unexpected database objects'
   )
-  const columns = db
-    .prepare('PRAGMA table_xinfo(snapshots)')
-    .all()
-    .map(c => [c.name, c.type, c.pk, c.hidden])
+  const info = db.prepare('PRAGMA table_xinfo(snapshots)').all()
+  const columns = info.map(c => [c.name, c.type, c.pk, c.hidden])
   assert.deepEqual(
     columns,
     [
@@ -136,7 +134,7 @@ const inspect = db => {
     'Unsupported columns'
   )
   assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check, 'ok')
-  if (version === 2)
+  if (version === 2) {
     assert.equal(
       db
         .prepare(
@@ -146,6 +144,12 @@ const inspect = db => {
       1,
       'Expected a strict Todos table'
     )
+    assert.deepEqual(
+      info.map(c => c.notnull),
+      [1, 1, 0],
+      'Unsupported column constraints'
+    )
+  }
   if (version)
     assert.equal(
       db

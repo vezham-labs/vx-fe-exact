@@ -242,6 +242,25 @@ test('reject schema markers on non-strict tables and mismatched generated keys',
   }
 })
 
+test('rollback rejects a nullable body even on a marked strict store', t => {
+  const { current, restore, dir } = files(t)
+  const db = new DatabaseSync(current)
+  try {
+    db.exec(
+      'PRAGMA application_id=1448621107; PRAGMA user_version=2; CREATE TABLE snapshots(id TEXT PRIMARY KEY, body TEXT, scope_key TEXT AS (id)) STRICT'
+    )
+  } finally {
+    db.close()
+  }
+  const original = readFileSync(current)
+  assert.throws(
+    () => migrate(current, restore, 'rollback'),
+    /column constraints/
+  )
+  assert.deepEqual(readFileSync(current), original)
+  assert.deepEqual(readdirSync(dir), ['candidate'])
+})
+
 test('refuse unrelated user tables with names that resemble SQLite internals', t => {
   const { dir, legacy, current, restore } = files(t)
   for (const [source, version, direction] of [

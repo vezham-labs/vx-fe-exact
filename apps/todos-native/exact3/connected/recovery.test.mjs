@@ -99,17 +99,29 @@ test('require the anonymous and signed-in rollback probes in order', () => {
     signed: index >= 12,
     steps: sizes[index]
   }))
-  assert.equal(verifyTodoLaunches(rows), 147)
-  assert.equal(verifyTodoLaunches(rows.slice(0, -2), { archived: true }), 133)
+  assert.equal(verifyTodoLaunches(rows, 'handoff'), 147)
+  assert.equal(verifyTodoLaunches(rows.slice(0, -2), 'original'), 133)
+  const storage = [
+    'foreign-table',
+    'ordinary-scope',
+    'trailing-data',
+    'invalid-utf8'
+  ].map(label => ({ label, signed: false, steps: 3 }))
+  const current = [...storage, ...rows]
+  assert.equal(verifyTodoLaunches(current), 159)
+  assert.throws(() => verifyTodoLaunches(rows))
+  assert.throws(() => verifyTodoLaunches(current, 'handoff'))
   for (const bad of [
     [],
-    rows.slice(1),
-    rows.with(0, { ...rows[0], steps: 4 }).with(1, { ...rows[1], steps: 4 }),
-    rows.slice(0, -2),
-    rows.toReversed(),
-    [...rows, rows[0]],
-    rows.with(5, { ...rows[5], steps: 0 }),
-    rows.with(-1, { ...rows.at(-1), signed: false })
+    current.slice(1),
+    current
+      .with(0, { ...current[0], steps: 4 })
+      .with(1, { ...current[1], steps: 2 }),
+    current.slice(0, -2),
+    current.toReversed(),
+    [...current, current[0]],
+    current.with(5, { ...current[5], steps: 0 }),
+    current.with(-1, { ...current.at(-1), signed: false })
   ]) {
     assert.throws(() => verifyTodoLaunches(bad))
   }

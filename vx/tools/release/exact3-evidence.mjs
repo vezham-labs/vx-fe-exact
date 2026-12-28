@@ -110,9 +110,9 @@ const verifyRollback = (product, report) => {
   assert.match(restore, sha)
   if (product === 'todos') {
     assert.match(api, sha)
-    assert(suite === undefined || suite === 'handoff')
-    const archived = suite === undefined && launches.length === 22
-    assert.equal(steps, verifyTodoLaunches(launches, { archived }))
+    assert(suite === undefined || suite === 'handoff' || suite === 'storage')
+    const sequence = suite ?? (launches.length === 22 ? 'original' : 'handoff')
+    assert.equal(steps, verifyTodoLaunches(launches, sequence))
   } else {
     assert.equal(suite, undefined)
     assert.equal(api, undefined)

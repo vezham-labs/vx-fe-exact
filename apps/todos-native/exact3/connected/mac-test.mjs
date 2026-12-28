@@ -1,8 +1,9 @@
 import { chromium, expect } from '@playwright/test'
 import assert from 'node:assert/strict'
 import { execFile, execFileSync } from 'node:child_process'
-import { mkdtempSync, readFileSync } from 'node:fs'
+import { copyFileSync, mkdtempSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
 import { promisify } from 'node:util'
 
 import { legacyMac } from './legacy.mjs'
@@ -45,7 +46,8 @@ export const driver = (app, folder, lab, releaseLog) => {
   ) => {
     const dir = mkdtempSync(join(folder, label + '-'))
     const path = join(dir, 'probe.json')
-    const ready = 'wait-for:ready:15000'
+    const ready =
+      end === 'error' ? 'wait-for:error:15000' : 'wait-for:ready:15000'
     const steps = [
       signed ? 'wait-for:signed-out:15000' : ready,
       ...presses,
@@ -94,8 +96,57 @@ export const driver = (app, folder, lab, releaseLog) => {
       assert.doesNotMatch(JSON.stringify(report.texts), /Bearer |[a-f0-9]{64}/i)
     releaseLog?.push({ signed, label, steps: report.script.steps })
     console.log('PASS AppKit', label, report.script.steps, 'steps')
+    if (end === 'error') return
     return signed ? readDatabase(database).entries : read(database)
   }
+}
+
+// vx-bot/NOTE: A file can change after migration. Exercise the native provider directly, without passing these copies back through the converter first.
+const damagedStore = async (start, folder, source, label, corrupt) => {
+  const file = join(folder, label + '.sqlite')
+  copyFileSync(source, file)
+  const db = new DatabaseSync(file)
+  try {
+    db.exec('PRAGMA ignore_check_constraints=ON')
+    corrupt(db)
+  } finally {
+    db.close()
+  }
+  const before = readFileSync(file)
+  await start(
+    file,
+    label,
+    [],
+    ['Local storage unavailable. Check the database and reopen.', 'Reload'],
+    ['Native draft', 'Shared tasks', 'Sync'],
+    'error'
+  )
+  assert.deepEqual(readFileSync(file), before)
+}
+
+const checkStorage = async (start, folder, source) => {
+  const check = (label, corrupt) =>
+    damagedStore(start, folder, source, label, corrupt)
+  await check('foreign-table', db =>
+    db.exec('CREATE TABLE sqliteDrafts(id TEXT)')
+  )
+  await check('ordinary-scope', db => {
+    db.exec(
+      'ALTER TABLE snapshots RENAME TO old; CREATE TABLE snapshots(id TEXT PRIMARY KEY, body TEXT NOT NULL, scope_key TEXT) STRICT; INSERT INTO snapshots SELECT * FROM old; DROP TABLE old'
+    )
+  })
+  await check('trailing-data', db =>
+    db.exec("UPDATE snapshots SET body=CAST(body || x'00616263' AS TEXT)")
+  )
+  await check('invalid-utf8', db => {
+    const bytes = Buffer.from(
+      db.prepare('SELECT body FROM snapshots').get().body
+    )
+    const offset = bytes.indexOf('Native draft')
+    assert(offset > 0)
+    bytes[offset] = 255
+    db.prepare('UPDATE snapshots SET body=CAST(? AS TEXT)').run(bytes)
+  })
 }
 
 export const macTest = async (folder, lab, app, releaseLog) => {
@@ -104,6 +155,7 @@ export const macTest = async (folder, lab, app, releaseLog) => {
   const original = readFileSync(legacy)
   const current = join(folder, 'candidate.sqlite')
   const state = validate(migrate(legacy, current, 'upgrade').entries[0])
+  await checkStorage(start, folder, current)
   const draft = state.queue[0]
   const id = draft.resource_id
   const act = (label, steps, texts) => start(current, label, steps, texts)
