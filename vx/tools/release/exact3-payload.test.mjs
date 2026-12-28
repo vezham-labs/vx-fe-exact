@@ -585,14 +585,14 @@ const noteProbes = () => {
 }
 const todoProbes = () => {
   const names =
-    'foreign-table ordinary-scope trailing-data invalid-utf8 upgraded lost retry complete upload delete-stale conflict keep-shared save-offline offline-restart resume restart north-offline invalid-proof switch south denied-403 denied-401 deadline unconfirmed locked resume restart browser-resume browser-restart'
+    'foreign-table ordinary-scope trailing-data invalid-utf8 duplicate-operation upgraded lost retry complete upload delete-stale conflict keep-shared save-offline offline-restart resume restart north-offline invalid-proof switch south denied-403 denied-401 deadline unconfirmed locked resume restart browser-resume browser-restart'
   const steps = [
-    3, 3, 3, 3, 3, 5, 5, 4, 5, 4, 5, 4, 5, 5, 5, 5, 11, 4, 12, 11, 7, 7, 6, 7,
-    3, 7, 7, 7, 7
+    3, 3, 3, 3, 3, 3, 5, 5, 4, 5, 4, 5, 4, 5, 5, 5, 5, 11, 4, 12, 11, 7, 7, 6,
+    7, 3, 7, 7, 7, 7
   ]
   return names
     .split(' ')
-    .map((label, i) => ({ label, signed: i >= 16, steps: steps[i] }))
+    .map((label, i) => ({ label, signed: i >= 17, steps: steps[i] }))
 }
 
 test('Notes requires all recovery probes in order, including the failed first save', () => {
@@ -613,8 +613,8 @@ test('reject mixed, incomplete or inconsistent local rollback evidence for match
     const todo = product === 'todos'
     const rollback = {
       restore: hash('previous client'),
-      ...(todo ? { api: hash('api'), suite: 'admission' } : {}),
-      steps: todo ? 163 : 73,
+      ...(todo ? { api: hash('api'), suite: 'integrity' } : {}),
+      steps: todo ? 166 : 73,
       launches: todo ? todoProbes() : noteProbes()
     }
     const row = { ...proof, rollback }
@@ -633,11 +633,36 @@ test('reject mixed, incomplete or inconsistent local rollback evidence for match
     assert.equal(check(row, structuredClone(row)), proof.digest)
     assert.throws(() => check(row, proof), /Missing rollback/)
     if (todo) {
+      const admission = {
+        ...rollback,
+        suite: 'admission',
+        steps: 163,
+        launches: rollback.launches.filter(
+          probe => probe.label !== 'duplicate-operation'
+        )
+      }
+      const before = { ...proof, rollback: admission }
+      assert.equal(historical(before), proof.digest)
+      assert.throws(() => check(before, structuredClone(before)))
+      const legacy = {
+        ...before,
+        inputs: proof.inputs.map(input =>
+          input.file === 'connected.ts'
+            ? {
+                ...input,
+                sha256:
+                  'e66c25c81b2e396b9408352a49ffcb0dac5dfc0780110453d0ae1981850c17e2'
+              }
+            : input
+        )
+      }
+      legacy.digest = proofDigest(legacy)
+      assert.equal(check(legacy, structuredClone(legacy)), legacy.digest)
       const storage = {
         ...rollback,
         suite: 'storage',
         steps: 159,
-        launches: rollback.launches.filter(
+        launches: admission.launches.filter(
           probe => probe.label !== 'invalid-proof'
         )
       }
@@ -674,7 +699,7 @@ test('reject mixed, incomplete or inconsistent local rollback evidence for match
     for (const change of [
       { restore: 'bad' },
       { steps: 5 },
-      { steps: todo ? 145 : 59, launches: rollback.launches.slice(0, -2) },
+      { steps: todo ? 152 : 59, launches: rollback.launches.slice(0, -2) },
       {
         steps: rollback.steps - 1,
         launches: rollback.launches.with(0, {

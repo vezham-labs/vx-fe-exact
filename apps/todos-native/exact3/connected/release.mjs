@@ -25,7 +25,7 @@ export const recoverRelease = (folder, proof) =>
     })
     assert.deepEqual(fixtures(), baseline)
     const steps = verifyTodoLaunches(launches)
-    return { ...baseline, suite: 'admission', steps, launches }
+    return { ...baseline, suite: 'integrity', steps, launches }
   })
 
 export const measureRelease = (folder, proof) =>

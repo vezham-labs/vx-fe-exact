@@ -112,8 +112,14 @@ const verifyRollback = (product, report) => {
   assert.match(restore, sha)
   if (product === 'todos') {
     assert.match(api, sha)
-    if (report.buildId) assert.equal(suite, 'admission')
-    else assert([undefined, 'handoff', 'storage', 'admission'].includes(suite))
+    if (report.buildId) {
+      // vx-bot/NOTE: Read the older admission reports only for the archived pre-validation Todos source.
+      const previous =
+        report.inputs.find(row => row.file === 'connected.ts')?.sha256 ===
+        'e66c25c81b2e396b9408352a49ffcb0dac5dfc0780110453d0ae1981850c17e2'
+      assert.equal(suite, previous ? 'admission' : 'integrity')
+    } else
+      assert([undefined, 'handoff', 'storage', 'admission'].includes(suite))
     const sequence = suite ?? (launches.length === 22 ? 'original' : 'handoff')
     assert.equal(steps, verifyTodoLaunches(launches, sequence))
   } else {

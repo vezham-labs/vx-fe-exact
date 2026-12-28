@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { promisify } from 'node:util'
 
+import { duplicateOperation } from './damaged.mjs'
 import { legacyMac } from './legacy.mjs'
 import { migrate, readDatabase, validate } from './migrate.mjs'
 
@@ -146,6 +147,13 @@ const checkStorage = async (start, folder, source) => {
     assert(offset > 0)
     bytes[offset] = 255
     db.prepare('UPDATE snapshots SET body=CAST(? AS TEXT)').run(bytes)
+  })
+  await check('duplicate-operation', db => {
+    const entry = db.prepare('SELECT id,body FROM snapshots').get()
+    db.prepare('UPDATE snapshots SET body=? WHERE id=?').run(
+      duplicateOperation(entry),
+      entry.id
+    )
   })
 }
 

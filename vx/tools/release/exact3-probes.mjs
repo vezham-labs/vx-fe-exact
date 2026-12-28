@@ -24,13 +24,16 @@ export const verifyNotesLaunches = launches => {
 }
 
 // vx-bot/NOTE: New runs require the invalid access page, storage failures and both queues. Only the report reader selects an older sequence.
-export const verifyTodoLaunches = (launches, suite = 'admission') => {
-  assert(['admission', 'storage', 'handoff', 'original'].includes(suite))
+export const verifyTodoLaunches = (launches, suite = 'integrity') => {
+  assert(
+    ['integrity', 'admission', 'storage', 'handoff', 'original'].includes(suite)
+  )
+  const checksAccess = suite === 'integrity' || suite === 'admission'
   const profile = (signed, probes) =>
     probes.map(([label, steps]) => ({ signed, label, steps }))
   const expected = [
     ...profile(false, [
-      ...(suite === 'admission' || suite === 'storage'
+      ...(checksAccess || suite === 'storage'
         ? [
             ['foreign-table', 3],
             ['ordinary-scope', 3],
@@ -38,6 +41,7 @@ export const verifyTodoLaunches = (launches, suite = 'admission') => {
             ['invalid-utf8', 3]
           ]
         : []),
+      ...(suite === 'integrity' ? [['duplicate-operation', 3]] : []),
       ['upgraded', 3],
       ['lost', 5],
       ['retry', 5],
@@ -53,7 +57,7 @@ export const verifyTodoLaunches = (launches, suite = 'admission') => {
     ]),
     ...profile(true, [
       ['north-offline', 11],
-      ...(suite === 'admission' ? [['invalid-proof', 4]] : []),
+      ...(checksAccess ? [['invalid-proof', 4]] : []),
       ['switch', 12],
       ['south', 11],
       ['denied-403', 7],
