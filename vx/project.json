@@ -263,6 +263,23 @@
       },
       "defaultConfiguration": "todos"
     },
+    "prepare:exact3-android": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "node vx/tools/native/exact3-android-libs.mjs",
+        "forwardAllArgs": false
+      },
+      "configurations": {
+        "jvm": {
+          "command": "node vx/tools/native/exact3-android-libs.mjs --jvm"
+        }
+      }
+    },
+    "test:exact3-providers": {
+      "command": "node vx/tools/native/host-tests/jvm.mjs",
+      "cache": false
+    },
     "test:release": {
       "command": "tsx --test vx/tools/release/run-release.test.ts vx/tools/release/web-payload.test.mjs vx/tools/release/pilot-sample.test.mjs vx/tools/release/exact3-payload.test.mjs vx/tools/release/exact3-symbols.test.mjs",
       "cache": false

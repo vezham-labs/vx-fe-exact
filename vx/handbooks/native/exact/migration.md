@@ -48,7 +48,7 @@ pnpm nx run todos-native:check-exact3-ios --skipNxCache
 pnpm nx run notes-native:check-exact3-ios --skipNxCache
 ```
 
-The [runner](../../../tools/native/exact3-ios.mjs) stages each app in
+The [runner](../../../tools/native/exact3-mobile.mjs) stages each app in
 a new temporary directory for iPhone and iPad with iOS 17 as the minimum.
 It reuses the Mac Swift source under `apple/`, excludes browser providers
 and removes its own copy on exit. The checks cover three separate things.

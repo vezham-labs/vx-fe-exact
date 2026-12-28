@@ -6,7 +6,8 @@
     "build-android-ci": "node ../../vx/tools/native/android.mjs ci notes-native",
     "build-ios-ci": "node ../../vx/tools/native/ios.mjs simulator",
     "build-mac": "./exact.mjs mac",
-    "check-exact3-ios": "node ../../vx/tools/native/exact3-ios.mjs notes",
+    "check-exact3-android": "node ../../vx/tools/native/exact3-mobile.mjs notes android",
+    "check-exact3-ios": "node ../../vx/tools/native/exact3-mobile.mjs notes ios",
     "check-native": "./exact.mjs contract types app.contract -o app.contract.d.ts && tsc -b tsconfig.json",
     "dev": "node ../../apps-internals/native-go/tools/dev.mjs",
     "mac": "./exact.mjs mac --run",
@@ -41,6 +42,9 @@
       "@vx/react"
     ],
     "targets": {
+      "check-exact3-android": {
+        "cache": false
+      },
       "check-exact3-ios": {
         "cache": false
       },

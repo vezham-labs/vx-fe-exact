@@ -62,9 +62,9 @@ export const verifyLinkerStamp = details => {
   assert.doesNotMatch(details, /^Authority=/m)
 }
 
-export const verifyAppleModules = (product, host, metadata) => {
+export const verifyNativeModules = (product, host, metadata) => {
   assert(Object.hasOwn(apps, product))
-  assert(host === 'macos' || host === 'ios')
+  assert(['macos', 'ios', 'android'].includes(host))
   const { id, provider, operations } = apps[product]
   const { surface, grants, implementations, target } = metadata
   assert.equal(target, host)
@@ -136,7 +136,7 @@ export const verifyBuild = (product, output, report) => {
   requireFile('Info.plist')
   requireFile('Resources/app.ibc')
   const metadata = requireFile('Resources/ExactModules.json')
-  verifyAppleModules(
+  verifyNativeModules(
     product,
     'macos',
     JSON.parse(readFileSync(join(bundle, metadata.file), 'utf8'))

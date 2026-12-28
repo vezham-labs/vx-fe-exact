@@ -1,0 +1,80 @@
+{
+  "kotlin-compiler-embeddable-2.2.21.jar": {
+    "group": "org.jetbrains.kotlin",
+    "artifact": "kotlin-compiler-embeddable",
+    "version": "2.2.21",
+    "sha256": "9588fa696ac5507af764fd5660df6894185e12704ec1bc3f5cb772af4987f295"
+  },
+  "kotlin-stdlib-2.2.21.jar": {
+    "group": "org.jetbrains.kotlin",
+    "artifact": "kotlin-stdlib",
+    "version": "2.2.21",
+    "sha256": "6558a3d233da56a20934b32159f9db5f86ed5816ef098f78a2c223dc6abb79dd"
+  },
+  "kotlin-reflect-1.6.10.jar": {
+    "group": "org.jetbrains.kotlin",
+    "artifact": "kotlin-reflect",
+    "version": "1.6.10",
+    "sha256": "3277ac102ae17aad10a55abec75ff5696c8d109790396434b496e75087854203"
+  },
+  "kotlin-daemon-embeddable-2.2.21.jar": {
+    "group": "org.jetbrains.kotlin",
+    "artifact": "kotlin-daemon-embeddable",
+    "version": "2.2.21",
+    "sha256": "91c0673c22e44b054ae0314d323860ebe1f3aff3f0ebc74fff82c4733dde09be"
+  },
+  "kotlin-script-runtime-2.2.21.jar": {
+    "group": "org.jetbrains.kotlin",
+    "artifact": "kotlin-script-runtime",
+    "version": "2.2.21",
+    "sha256": "2b1519b427b514d1536c1b425674b03fe914af637924028e9959c6625442df51"
+  },
+  "kotlinx-coroutines-core-jvm-1.8.0.jar": {
+    "group": "org.jetbrains.kotlinx",
+    "artifact": "kotlinx-coroutines-core-jvm",
+    "version": "1.8.0",
+    "sha256": "9860906a1937490bf5f3b06d2f0e10ef451e65b95b269f22daf68a3d1f5065c5"
+  },
+  "annotations-13.0.jar": {
+    "group": "org.jetbrains",
+    "artifact": "annotations",
+    "version": "13.0",
+    "sha256": "ace2a10dc8e2d5fd34925ecac03e4988b2c0f851650c94b8cef49ba1bd111478"
+  },
+  "android-all-6.0.1_r3-robolectric-r1.jar": {
+    "group": "org.robolectric",
+    "artifact": "android-all",
+    "version": "6.0.1_r3-robolectric-r1",
+    "sha256": "a2d84271c5f033b1d082741a02f37a2d043120c0c09e5854e97ece9c3bb11d31"
+  },
+  "annotation-jvm-1.9.1.jar": {
+    "group": "androidx.annotation",
+    "artifact": "annotation-jvm",
+    "version": "1.9.1",
+    "sha256": "1e343917ebf27ba96fe4dc52b1cad7fd32b738fbc6355bb6cd5b3b305d7212d0"
+  },
+  "sqlite-android-2.6.2.aar": {
+    "group": "androidx.sqlite",
+    "artifact": "sqlite-android",
+    "version": "2.6.2",
+    "sha256": "514f8de4f7bdba2fa8d748d2b22fdcdfb623bd3770a667bf0adc0ad259f03ed2"
+  },
+  "sqlite-bundled-android-2.6.2.aar": {
+    "group": "androidx.sqlite",
+    "artifact": "sqlite-bundled-android",
+    "version": "2.6.2",
+    "sha256": "156a1fb3a89a18620c5aacc57b340897e5a5d7efed202eda7b0972ddc551a9df"
+  },
+  "sqlite-jvm-2.6.2.jar": {
+    "group": "androidx.sqlite",
+    "artifact": "sqlite-jvm",
+    "version": "2.6.2",
+    "sha256": "53b050b80e666228a12a0ae72d49531b3d69615ba8fb62733f697f8fdc7fd6f3"
+  },
+  "sqlite-bundled-jvm-2.6.2.jar": {
+    "group": "androidx.sqlite",
+    "artifact": "sqlite-bundled-jvm",
+    "version": "2.6.2",
+    "sha256": "e61efb0647288b486e595950724cc53c4f15eeeca03ce2184751d02de3cfaa17"
+  }
+}

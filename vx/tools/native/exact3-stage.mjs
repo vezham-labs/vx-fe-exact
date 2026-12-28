@@ -2,22 +2,49 @@ import assert from 'node:assert/strict'
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
+import {
+  androidContributions,
+  androidLibraries,
+  library
+} from './exact3-android-libs.mjs'
+
 const workspace = resolve(import.meta.dirname, '../../..')
 const ios = { ios: { minimumOS: '17.0', deviceFamily: ['iphone', 'ipad'] } }
 
+const setMobileHost = (target, app) => {
+  if (target === 'ios') app.host = ios
+  if (target === 'android') {
+    app.host = { android: { applicationId: app.app.id, minSdkVersion: 31 } }
+    assert.equal(app.android, undefined)
+    app.android = { contributions: androidContributions }
+  }
+}
+
+const kotlin = (source, dir, folder, file) => {
+  const path = join('modules', folder, 'android')
+  mkdirSync(join(dir, path), { recursive: true })
+  copyFileSync(
+    join(workspace, 'packages/vx/native/exact3/android/PilotStore.kt'),
+    join(dir, path, 'PilotStore.kt')
+  )
+  copyFileSync(join(source, path, file), join(dir, path, file))
+  for (const name of androidLibraries)
+    writeFileSync(join(dir, path, name), library(name), { flag: 'wx' })
+}
+
 export const stageConnected = (dir, target = 'macos') => {
-  assert(['web', 'macos', 'ios'].includes(target))
+  assert(['web', 'macos', 'ios', 'android'].includes(target))
   const web = target === 'web'
   const source = join(workspace, 'apps/todos-native/exact3/connected')
   const rules = join(workspace, 'packages/vx/products/todos/src/connected.ts')
   mkdirSync(dir, { recursive: true })
   const manifest = join(source, 'app.json')
-  if (target === 'ios') {
+  if (target === 'ios' || target === 'android') {
     const app = JSON.parse(readFileSync(manifest, 'utf8'))
-    app.host = ios
+    setMobileHost(target, app)
     writeFileSync(join(dir, 'app.json'), JSON.stringify(app))
   } else copyFileSync(manifest, join(dir, 'app.json'))
-  // vx-bot/NOTE: Apple accepts row swipe actions. The browser retains the same visible Delete button.
+  // vx-bot/NOTE: The native hosts accept row swipe actions. The browser retains the same visible Delete button.
   const view = readFileSync(join(source, 'app.contract'), 'utf8')
   const swipe =
     ' delete=change(task.id, task.version, task.operation, true, task.done) disabled=(task.locked || busy)'
@@ -30,7 +57,9 @@ export const stageConnected = (dir, target = 'macos') => {
     copyFileSync(join(source, store, name), file)
   }
   copy('module.contract')
-  if (target === 'ios') copy('macos/TodoStore.swift', 'apple/TodoStore.swift')
+  if (target === 'android') kotlin(source, dir, 'todo-store', 'TodoStore.kt')
+  else if (target === 'ios')
+    copy('macos/TodoStore.swift', 'apple/TodoStore.swift')
   else {
     copy('macos/TodoStore.swift')
     copy('web/index.mjs')
@@ -52,7 +81,7 @@ export const stageConnected = (dir, target = 'macos') => {
 }
 
 export const stageNotes = (dir, target = 'macos') => {
-  assert(['web', 'macos', 'ios'].includes(target))
+  assert(['web', 'macos', 'ios', 'android'].includes(target))
   const web = target === 'web'
   const source = join(workspace, 'apps/notes-native/exact3')
   const stage = (name, data) => {
@@ -62,7 +91,7 @@ export const stageNotes = (dir, target = 'macos') => {
   }
   const read = name => readFileSync(join(source, name), 'utf8')
   const manifest = JSON.parse(read('app.json'))
-  if (target === 'ios') manifest.host = ios
+  if (target === 'ios' || target === 'android') setMobileHost(target, manifest)
   if (!web)
     manifest.packages = manifest.packages.filter(
       name => name !== 'local/note-preview'
@@ -83,11 +112,19 @@ export const stageNotes = (dir, target = 'macos') => {
     'preview.contract',
     read(web ? 'preview.contract' : 'preview.macos.contract')
   )
-  // vx-bot/NOTE: Only the Apple host accepts a row swipe. Both hosts render a Move to Trash button.
+  // vx-bot/NOTE: The native hosts accept row swipes. Both hosts render a Move to Trash button.
   const swipe = ' delete=update(n, "trash") disabled=(locked || n.trashed)'
   const view = read('app.contract')
   assert.equal(view.split(swipe).length, 2)
   stage('app.contract', web ? view.replace(swipe, '') : view)
+  if (target === 'android') {
+    stage(
+      'modules/notebook/module.contract',
+      read('modules/notebook/module.contract')
+    )
+    kotlin(source, dir, 'notebook', 'Notebook.kt')
+    return
+  }
   for (const file of [
     'modules/notebook/module.contract',
     web

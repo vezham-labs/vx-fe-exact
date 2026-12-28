@@ -25,9 +25,9 @@ import {
   hash,
   manifest,
   proofDigest,
-  verifyAppleModules,
   verifyBuild,
-  verifyLinkerStamp
+  verifyLinkerStamp,
+  verifyNativeModules
 } from './exact3-payload.mjs'
 import { verifyNotesLaunches } from './exact3-probes.mjs'
 import { withRecoveryCopy } from './exact3-recovery.mjs'
@@ -743,7 +743,7 @@ for (const product of ['todos', 'notes']) {
     product + ' rejects unexpected iOS providers, metadata or operations',
     t => {
       const { metadata } = productFiles(t, product)
-      const check = input => verifyAppleModules(product, 'ios', input)
+      const check = input => verifyNativeModules(product, 'ios', input)
       assert.throws(() => check(metadata))
       const data = { ...metadata, target: 'ios' }
       check(data)
@@ -809,4 +809,37 @@ test('rejects missing, wrong-target and unexercised hostless control cases', t =
   ]) {
     assert.throws(() => run(cases))
   }
+})
+
+test('verify the Android operation list independently from the Apple metadata', t => {
+  for (const product of ['todos', 'notes']) {
+    const { metadata } = productFiles(t, product)
+    const verify = data => verifyNativeModules(product, 'android', data)
+    assert.throws(() => verify(metadata))
+    metadata.target = 'android'
+    verify(metadata)
+    assert.throws(() => verify({ ...metadata, grants: ['unknown'] }))
+    metadata.surface.entries.pop()
+    assert.throws(() => verify(metadata))
+  }
+})
+
+test('refuse a substituted Android library without downloading or overwriting it', t => {
+  const dir = scratch(t)
+  const name = 'sqlite-android-2.6.2.aar'
+  const jar = join(dir, name)
+  const bytes = Buffer.from('damaged cache')
+  writeFileSync(jar, bytes)
+  const attempt = spawnSync(
+    process.execPath,
+    [join(root, 'vx/tools/native/exact3-android-libs.mjs')],
+    {
+      env: { ...process.env, VX_EXACT3_LIBS: dir, PATH: dir },
+      encoding: 'utf8'
+    }
+  )
+  assert.equal(attempt.status, 1)
+  assert.match(attempt.stderr, /Unexpected library digest for sqlite-android/)
+  assert.deepEqual(readFileSync(jar), bytes)
+  assert.equal(manifest(dir).length, 1)
 })
