@@ -40,17 +40,53 @@ pnpm nx run-many -p todos-native notes-native -t check-exact3-ios check-exact3-a
    checks the simulator signature. The Android job uses a disposable debug
    key and checks the APK signature, API level, CPU architecture and SQLite
    bytes. Both check the packaged Exact module receipt and application ID.
-4. Download the artifact for the chosen run **and attempt** to the lab Mac
-   within three days. Match `build.json` to the Actions run, commit, product,
-   platform and Exact pin. Compare its `sha256` to `shasum -a 256 simulator.zip`
-   or `shasum -a 256 emulator.apk` after extracting the outer artifact.
-   Stop on any mismatch. The receipt identifies a build and says nothing
-   about a successful launch.
+4. After a successful upload, download the artifact for the chosen run
+   **and attempt** within three days. Extract the outer archive into an
+   empty folder. [Verify the download](#verify-the-download) before
+   unpacking the inner ZIP or installing the APK.
 
 | Pilot | Bundle or package ID                | Lab storage and transport                                                                                |
 | ----- | ----------------------------------- | -------------------------------------------------------------------------------------------------------- |
 | Todos | `app.vezham.todos.exact3.connected` | Use a migrated schema-2 copy and a disposable loopback Go fixture. Only this APK permits cleartext HTTP. |
 | Notes | `app.vezham.notes.exact3`           | Use a separate scratch store. Keep cleartext disabled.                                                   |
+
+## Verify the download
+
+Use the **Exact 3 simulator package** summary from the successful
+`vezham-labs/vx-fe-exact` job on `timeline`. Confirm the product,
+target, run ID, attempt and full reviewed commit in `VX_KIT_NAME`.
+Take `VX_KIT_RECEIPT_SHA256` from that same summary. Keep the summary
+separate from the downloaded files. A checksum computed only from the
+local receipt cannot detect replacement of both files.
+
+On `vezham-lab-mini` use Node 24 and a [reviewed copy of the verifier](../../../tools/release/exact3-kit.mjs)
+from the selected source revision. Transfer this one file separately
+through Rex if the lab has no checkout. It requires no pnpm install,
+SDK, simulator or network connection.
+
+```sh
+# Set VX_KIT_NAME and VX_KIT_RECEIPT_SHA256 from the reviewed job summary first.
+export VX_KIT_DIR="/absolute/path/to/extracted-artifact"
+node /path/to/reviewed/exact3-kit.mjs
+```
+
+In a prepared checkout, run `pnpm nx run @vx:verify-exact3-kit` with
+those same three variables. The target always reads the actual files.
+Expect `Verified package only` with the bundle ID, filename and package
+SHA-256. The command checks the receipt digest, build identity, Exact
+pin, platform provider and package bytes. It rejects extra entries and
+symbolic links. Stop on failure and compare the run and attempt before
+downloading a fresh copy. Keep the verified files unchanged through
+installation.
+
+At `8d330bdc` all 76 release tests passed. Local ZIP fixtures exercised
+the real staged manifests for Todos (7 iOS inputs and 11 Android inputs)
+and Notes (8 and 12). Both Android fixtures included the pinned arm64
+SQLite library. The Nx command passed on the Todos Android fixture.
+The standalone checks rejected a changed package even when its local
+receipt was replaced. The fixtures contained no app executable.
+A successful check establishes that the files match the reviewed job.
+Record installation, launch and recovery separately.
 
 ## Lab acceptance still required
 

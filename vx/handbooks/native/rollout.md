@@ -21,8 +21,10 @@ At `81f6a56` the [Android providers](./exact/android-providers.md)
 passed SQLite recovery on the JVM using the shared TypeScript adapters.
 All four Exact 3 mobile compiler and Contract checks passed locally.
 The [Exact 3 simulator workflow](./exact/mobile-lab.md) at `f18bd9b`
-passed local validation. Both products still need hosted packages and
-recovery tests in the lab. Keep Exact 2 on hold.
+passed local validation. The [download check](./exact/mobile-lab.md#verify-the-download)
+at `8d330bdc` passed local fixture tests for both apps on iOS and
+Android. Both products still need hosted packages and recovery tests
+in the lab. Keep Exact 2 on hold.
 
 ## Native Go launch checks
 
