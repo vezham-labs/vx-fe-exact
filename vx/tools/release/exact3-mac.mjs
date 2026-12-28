@@ -163,8 +163,10 @@ const product = process.argv[2]
 const rollback = process.argv[3] === '--rollback'
 const measure = process.argv[3] === '--measure'
 const replay = process.argv[3] === '--replay'
-const localCheck = measure || rollback || replay
-const archive = archiveOptions(env, process.argv[3])
+const lab = process.argv[3] === '--lab'
+if (lab) assert.equal(product, 'todos')
+const localCheck = measure || rollback || replay || lab
+const archive = archiveOptions(env, lab ? '--replay' : process.argv[3])
 assert(Object.hasOwn(apps, product), 'Expected todos or notes')
 assert(process.argv.length === 3 || (process.argv.length === 4 && localCheck))
 const localRunner = async () => {
@@ -199,6 +201,10 @@ const localRunner = async () => {
   )
   realpathSync(env.TODO_API_BIN)
   realpathSync(env.TODO_RESTORE_MAC)
+  if (lab)
+    return (
+      await import('../../../apps/todos-native/exact3/connected/mobile-mac.mjs')
+    ).verifyLab
   return (
     await import('../../../apps/todos-native/exact3/connected/release.mjs')
   ).recoverRelease
@@ -260,13 +266,23 @@ const payload = folder =>
   join(folder, 'payload', apps[product].executable + '.app')
 const folder = createBuildRoot(product)
 try {
-  const proof = replay ? retained(folder) : sample(product, folder, commit)
+  const proof =
+    replay || lab ? retained(folder) : sample(product, folder, commit)
   let result = proof
   if (check) {
     const outcome = await check(folder, proof)
     assert.equal(revision(workspace), commit)
     assert.equal(revision(exact), proof.toolchain.exact)
-    if (replay) result = replayResult(proof, commit, outcome)
+    if (lab) {
+      result = {
+        kind: 'mac-lab-rehearsal',
+        product,
+        commit: proof.commit,
+        verifiedAt: commit,
+        rollbackFile: archive.expected,
+        ...outcome
+      }
+    } else if (replay) result = replayResult(proof, commit, outcome)
     else {
       proof[measure ? 'performance' : 'rollback'] = outcome
       if (archive) {
