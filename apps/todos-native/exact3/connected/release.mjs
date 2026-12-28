@@ -27,3 +27,15 @@ export const recoverRelease = (folder, proof) =>
     const steps = verifyTodoLaunches(launches)
     return { ...baseline, suite: 'admission', steps, launches }
   })
+
+export const measureRelease = (folder, proof) =>
+  withRecoveryCopy(folder, proof, 'todos', copy =>
+    connected({
+      target: 'connected-measure-release',
+      measureRoot: join(folder, 'measurement'),
+      cli,
+      env,
+      invoke,
+      releaseApp: copy
+    })
+  )

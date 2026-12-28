@@ -3,30 +3,10 @@ import { spawnSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 
+import { verifyProbe } from '../../../vx/tools/native/exact3-script.mjs'
 import { withRecoveryCopy } from '../../../vx/tools/release/exact3-recovery.mjs'
 import { database, state } from '../tools/store.mjs'
 import { keys, sampleSeries } from './measure.mjs'
-
-export const verifyProbe = (report, steps, resourceUsage) => {
-  const { script } = report
-  assert(!Object.hasOwn(report, 'transport'))
-  assert.deepEqual(script.missed, [])
-  assert.equal(script.steps, steps.length)
-  assert.equal(script.timing, 'host')
-  assert(
-    [script.median_ms, script.p95_ms, script.max_ms].every(
-      n => Number.isFinite(n) && n >= 0
-    )
-  )
-  assert(script.median_ms <= script.p95_ms && script.p95_ms <= script.max_ms)
-  const match = resourceUsage.match(
-    /^\s*(\d+)\s+maximum resident set size\s*$/m
-  )
-  assert(match, 'Missing process RSS from /usr/bin/time')
-  const peakRssBytes = Number(match[1])
-  assert(Number.isSafeInteger(peakRssBytes) && peakRssBytes > 0)
-  return peakRssBytes
-}
 
 const probe = (binary, store, steps) => {
   const dir = mkdtempSync(join(store.home, 'run-'))

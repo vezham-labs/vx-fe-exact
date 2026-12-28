@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { p95 } from '../../../vx/tools/native/browser-measure.mjs'
-import { verifyProbe } from './measure-mac.mjs'
+import { verifyProbe } from '../../../vx/tools/native/exact3-script.mjs'
 import { fixture, keys, sampleSeries } from './measure.mjs'
 
 test('one edited note increments the revision and preserves every other record', () => {

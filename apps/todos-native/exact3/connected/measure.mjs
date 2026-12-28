@@ -30,7 +30,7 @@ const offline = 'Sync unavailable. Changes remain on this device.'
 const more = 'More changes available. Sync again.'
 const done = 'Sync finished.'
 
-const webClient = async (browser, origin, start) => {
+export const webClient = async (browser, origin, start) => {
   const page = await browser.newPage({
     serviceWorkers: 'block',
     viewport: { width: 780, height: 640 }
@@ -116,10 +116,13 @@ const retry = async (network, client) => {
     assert(performance.now() < until, 'Retry never reached the Go service')
     await delay(10)
   }
-  assert.deepEqual(network.pulls.slice(before), ['101'])
+  assert.deepEqual(
+    network.pulls.slice(before),
+    client.reopens ? ['0', '101'] : ['101']
+  )
 }
 
-const recover = async (folder, { accounts, network }, web, mac) => {
+export const recover = async (folder, { accounts, network }, web, mac) => {
   accounts.online(false)
   const queued = [...(await web.queue()), ...(await mac.queue())]
   assert.equal(accounts.operations.length, 0)
@@ -199,7 +202,7 @@ const grow = async ({ accounts, origin }) => {
   return added
 }
 
-const largeList = async (lab, web, mac, nextPull) => {
+export const largeList = async (lab, web, mac, nextPull) => {
   const added = await grow(lab)
   // vx-bot/NOTE: The clients take turns using one ordered request log. The next pull must begin where the previous one finished.
   const pull = async (client, offset) => {
@@ -207,16 +210,15 @@ const largeList = async (lab, web, mac, nextPull) => {
     const start = performance.now()
     await client.sync(count(1000, 0, 1000), done)
     const ms = elapsed(start)
-    assert.deepEqual(
-      lab.network.pulls.slice(offset),
-      Array.from({ length: 9 }, (_, i) => String(101 + i * 100))
-    )
+    const cursors = Array.from({ length: 9 }, (_, i) => String(101 + i * 100))
+    if (client.reopens) cursors.unshift('0')
+    assert.deepEqual(lab.network.pulls.slice(offset), cursors)
     const state = await client.read()
     assert.equal(Object.keys(state.rows).length, 1000)
     assert.equal(state.cursor, 1000)
     assert.deepEqual(state.queue, [])
     for (const [id, item] of added) assert.deepEqual(state.rows[id].row, item)
-    return { ms, state, next: offset + 9 }
+    return { ms, state, next: offset + cursors.length }
   }
   const { ms: webMs, state: browser, next } = await pull(web, nextPull)
   const { ms: macMs, state: desktop } = await pull(mac, next)

@@ -146,12 +146,22 @@ const sample = (product, folder, commit) => {
 
 const product = process.argv[2]
 const rollback = process.argv[3] === '--rollback'
-const measure = product === 'notes' && process.argv[3] === '--measure'
+const measure = process.argv[3] === '--measure'
 const localCheck = measure || rollback
 assert(Object.hasOwn(apps, product), 'Expected todos or notes')
 assert(process.argv.length === 3 || (process.argv.length === 4 && localCheck))
 const localRunner = async () => {
   assert(env.GITHUB_ACTIONS !== 'true', 'Use the local Mac verification target')
+  if (measure && product === 'todos') {
+    assert(
+      env.TODO_API_BIN && isAbsolute(env.TODO_API_BIN),
+      'Set TODO_API_BIN to the local Go fixture'
+    )
+    realpathSync(env.TODO_API_BIN)
+    return (
+      await import('../../../apps/todos-native/exact3/connected/release.mjs')
+    ).measureRelease
+  }
   if (measure) {
     const { measureRelease } =
       await import('../../../apps/notes-native/exact3/measure-mac.mjs')

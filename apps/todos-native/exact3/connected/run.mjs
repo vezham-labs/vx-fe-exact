@@ -17,15 +17,24 @@ import { workspaceWeb } from './workspace-web.mjs'
 const source = import.meta.dirname
 const workspace = resolve(source, '../../../..')
 const react = join(workspace, 'apps/todos/.output/public')
-export const connected = async ({ target, cli, env, invoke, releaseApp }) => {
-  const measuring = target === 'connected-measure'
-  const release = target === 'connected-release'
+export const connected = async ({
+  target,
+  cli,
+  env,
+  invoke,
+  releaseApp,
+  measureRoot
+}) => {
+  const optimized = target === 'connected-measure-release'
+  assert.equal(optimized, Boolean(measureRoot))
+  const measuring = target === 'connected-measure' || optimized
+  const release = target === 'connected-release' || optimized
   assert.equal(release, Boolean(releaseApp))
   const native = measuring || release || target === 'connected-macos'
   assert(native || target === 'connected-web')
-  const root = resolve(source, '../../target/exact3', target)
+  const root = measureRoot ?? resolve(source, '../../target/exact3', target)
   const report = join(root, 'performance.json')
-  if (measuring) rmSync(report, { force: true })
+  if (measuring && !optimized) rmSync(report, { force: true })
   assert(
     process.env.TODO_API_BIN,
     'Set TODO_API_BIN to the loopback Go fixture'
@@ -81,6 +90,10 @@ export const connected = async ({ target, cli, env, invoke, releaseApp }) => {
     } finally {
       rmSync(folder, { recursive: true, force: true })
     }
+  }
+  if (optimized) {
+    const { sampleOptimized } = await import('./measure-release.mjs')
+    return sampleOptimized(site, verify)
   }
   if (measuring) {
     const { sample } = await import('./measure.mjs')
