@@ -32,10 +32,19 @@ internal class Sql(private val db: SQLiteConnection) {
         }
 }
 
+// vx-bot/NOTE: Android aliases the app root. Resolve only that root before SQLite checks the remaining path.
+internal fun databaseFile(noBackup: File, name: String): File {
+    require(name == "notes.sqlite" || name == "todos.sqlite")
+    val root = checkNotNull(noBackup.parentFile).canonicalFile
+    val directory = File(root, noBackup.name)
+    check(directory.isDirectory && directory.canonicalFile == directory)
+    return File(directory, name)
+}
+
 // API 31 ships SQLite 3.32. Use one pinned driver for STRICT tables and JSON generated columns.
 internal class Store(private val file: File) {
     constructor(context: ExactModuleContext, name: String) :
-        this(File(checkNotNull(context.androidContext).noBackupFilesDir, name))
+        this(databaseFile(checkNotNull(context.androidContext).noBackupFilesDir, name))
 
     fun <T> transaction(block: (Sql) -> T): T {
         val flags = SQLITE_OPEN_READWRITE or SQLITE_OPEN_CREATE or SQLITE_OPEN_NOFOLLOW

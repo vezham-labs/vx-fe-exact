@@ -4,6 +4,8 @@ import exact.android.ExactModuleContext
 import exact.local.notebook.*
 import exact.local.todo_store.*
 import java.io.File
+import java.nio.file.Files
+import java.nio.file.Paths
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.Continuation
@@ -88,8 +90,34 @@ private fun exerciseLeases(dir: File) {
     check(runCatching { client.profile() }.isFailure)
 }
 
+private fun exerciseDatabasePaths(parent: File) {
+    val dir = File(Files.createTempDirectory(Paths.get(parent.path), "paths-").toString())
+    val root = File(dir.canonicalFile, "real-app")
+    val data = File(root, "no_backup")
+    check(data.mkdirs())
+    val alias = File(dir, "android-app")
+    Files.createSymbolicLink(Paths.get(alias.path), Paths.get(root.path))
+    val backup = File(alias, "no_backup")
+    val db = databaseFile(backup, "notes.sqlite")
+    check(db == File(data, "notes.sqlite"))
+    check(Store(db).transaction { it.empty() })
+    check(db.isFile)
+    check(runCatching { databaseFile(backup, "../notes.sqlite") }.isFailure)
+    val link = File(data, "todos.sqlite")
+    Files.createSymbolicLink(Paths.get(link.path), Paths.get(db.path))
+    val original = db.readBytes()
+    val linked = databaseFile(backup, "todos.sqlite")
+    check(linked == link)
+    check(runCatching { Store(linked).transaction { it.empty() } }.isFailure)
+    check(original.contentEquals(db.readBytes()))
+    val redirect = File(root, "redirect")
+    Files.createSymbolicLink(Paths.get(redirect.path), Paths.get(data.path))
+    check(runCatching { databaseFile(redirect, "notes.sqlite") }.isFailure)
+}
+
 fun main(args: Array<String>) {
     val dir = File(args[0])
+    exerciseDatabasePaths(dir)
     exerciseLeases(dir)
     val client = Loopback(args[1].toInt())
     val todos = TodoStore(Store(File(dir, "todos.sqlite")), client::send) { System.nanoTime() / 1000000L }

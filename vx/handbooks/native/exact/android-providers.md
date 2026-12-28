@@ -55,8 +55,13 @@ require 3.37. The pilot pins [AndroidX SQLite 2.6.2](https://developer.android.c
 to keep one schema on older and newer devices. Only the Arm64
 `libsqliteJni.so` entry is declared in the staged manifest. The
 [shared driver](../../../../packages/vx/native/exact3/android/PilotStore.kt)
-keeps each app's database in its own `noBackupFilesDir`. It refuses
-symbolic links and opens a fresh connection for each transaction.
+keeps each app's database in its own `noBackupFilesDir`. Android can
+expose the app root through `/data/user/0` while SQLite resolves it under
+`/data/data`. The first emulator run returned `SQLITE_CANTOPEN` (14)
+for the alias. The same packaged driver opened the canonical path.
+Resolve only the app root, reject a redirected storage directory and
+keep `SQLITE_OPEN_NOFOLLOW` on each database open. Each transaction
+uses a fresh connection.
 
 | Product                                                                                                   | Storage                                              | Behavior                                                                                                                                                                                                                                                 |
 | --------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
