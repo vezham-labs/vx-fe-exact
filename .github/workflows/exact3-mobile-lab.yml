@@ -1,0 +1,70 @@
+name: Build an Exact 3 simulator pilot
+run-name: Exact 3 lab · ${{ inputs.product }} · ${{ inputs.target }} · ${{ github.sha }}
+on:
+  workflow_dispatch:
+    inputs:
+      product:
+        description: Standalone pilot
+        type: choice
+        options: [todos, notes]
+        required: true
+      target:
+        description: Lab platform
+        type: choice
+        options: [ios, android]
+        required: true
+      commit:
+        description: Full reviewed timeline commit
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  lab:
+    if: github.repository == 'vezham-labs/vx-fe-exact' && github.ref == 'refs/heads/timeline' && github.sha == inputs.commit && (inputs.product == 'todos' || inputs.product == 'notes') && (inputs.target == 'ios' || inputs.target == 'android')
+    runs-on: ${{ inputs.target == 'ios' && (vars.VX_IOS_RUNNER || 'xcode-27') || 'ubuntu-24.04' }}
+    timeout-minutes: 110
+    env:
+      VX_PRODUCT: ${{ inputs.product }}
+      VX_TARGET: ${{ inputs.target }}
+      VX_COMMIT: ${{ inputs.commit }}
+      EXACT3: ${{ github.workspace }}/exact3
+      EXACT_FEEDBACK: '0'
+      RUSTUP_TOOLCHAIN: 1.100.1
+      CARGO_INCREMENTAL: '0'
+      CARGO_BUILD_JOBS: '3'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: frontend
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: exact3
+          repository: expo/exact
+          ref: c4ad19469dad4a860ec2389223e894a86c683187
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: frontend/package.json
+          package-manager-cache: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version: '1.4.5'
+      - name: Prepare pinned Exact 3 tools
+        working-directory: frontend
+        run: bash vx/tools/native/prepare-exact3-lab.sh
+      - name: Check staged controls and build one standalone lab app
+        working-directory: frontend
+        run: node vx/tools/native/exact3-mobile.mjs "$VX_PRODUCT" "$VX_TARGET" --hosted
+      - name: Keep only the verified simulator package and its receipt
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: exact3-${{ inputs.product }}-${{ inputs.target }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.sha }}
+          path: ${{ runner.temp }}/exact3-kit/
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0

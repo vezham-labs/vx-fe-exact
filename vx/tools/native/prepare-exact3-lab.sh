@@ -1,0 +1,82 @@
+#!/bin/bash
+set -euo pipefail
+
+# Invoked by the manual lab workflow only. Keep both checkouts independent.
+test "${GITHUB_ACTIONS:-}" = true
+test "$GITHUB_EVENT_NAME" = workflow_dispatch
+test "$GITHUB_REF" = refs/heads/timeline
+test "$GITHUB_REPOSITORY" = vezham-labs/vx-fe-exact
+test "$GITHUB_SHA" = "$VX_COMMIT"
+test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+
+case "$VX_TARGET" in
+  ios)
+    test "$(uname -sm)" = 'Darwin arm64'
+    platform=darwin-arm64
+    target=aarch64-apple-ios-sim
+    extra=(-p exact-apple-tool --bin exact-apple-tool)
+    xcrun --sdk iphonesimulator --show-sdk-version
+    ;;
+  android)
+    test "$(uname -sm)" = 'Linux x86_64'
+    platform=linux-x64
+    target=aarch64-linux-android
+    extra=()
+    export JAVA_HOME="${JAVA_HOME_21_X64:?Use the hosted JDK 21}"
+    export PATH="$JAVA_HOME/bin:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+    sdkmanager "platforms;android-37.2" "build-tools;37.0.0" "ndk;27.1.12297006"
+
+    # The pinned builder selects the newest local tools. Show it only the selected versions.
+    sdk="$RUNNER_TEMP/lab-sdk"
+    mkdir -p "$sdk"/{platforms,build-tools,ndk}
+    for entry in platforms/android-37.2 build-tools/37.0.0 ndk/27.1.12297006 cmdline-tools platform-tools; do
+      test -d "$ANDROID_HOME/$entry"
+      ln -s "$ANDROID_HOME/$entry" "$sdk/$entry"
+    done
+    export VX_EXACT3_LIBS="$RUNNER_TEMP/lab-deps"
+    node vx/tools/native/exact3-android-libs.mjs --builder
+    launcher="$RUNNER_TEMP/lab-kotlinc"
+    cat > "$launcher" <<'KOTLIN'
+#!/bin/bash
+set -euo pipefail
+if [[ "${1:-}" == -J-Xmx1G ]]; then shift; fi
+exec "$JAVA_HOME/bin/java" -Xmx1536m -cp "$VX_EXACT3_LIBS/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler "$@"
+KOTLIN
+    chmod 700 "$launcher"
+    "$launcher" -version -no-stdlib -no-reflect
+    stdlib="$VX_EXACT3_LIBS/kotlin-stdlib-2.2.21.jar"
+    test -f "$stdlib"
+    {
+      echo "JAVA_HOME=$JAVA_HOME"
+      echo "KOTLINC=$launcher"
+      echo "KOTLIN_STDLIB=$stdlib"
+      echo "VX_EXACT3_LIBS=$VX_EXACT3_LIBS"
+      echo "ANDROID_HOME=$sdk"
+      echo "ANDROID_SDK_ROOT=$sdk"
+      echo "ANDROID_NDK_HOME=$sdk/ndk/27.1.12297006"
+    } >> "$GITHUB_ENV"
+    {
+      echo "$JAVA_HOME/bin"
+      echo "$sdk/cmdline-tools/latest/bin"
+      echo "$sdk/build-tools/37.0.0"
+    } >> "$GITHUB_PATH"
+    ;;
+  *) exit 2 ;;
+esac
+
+cd "$EXACT3"
+rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --component rust-src --target "$target"
+bun install --frozen-lockfile --ignore-scripts
+tools="$RUNNER_TEMP/exact-tools"
+mkdir "$tools"
+echo '{}' > "$tools/package.json"
+bun add --cwd "$tools" --ignore-scripts --exact "@esbuild/$platform@0.28.2" "@typescript/typescript-$platform@7.0.2"
+cp -R "$tools/node_modules/@esbuild/$platform/bin" "$tools/bin"
+cp -R "$tools/node_modules/@typescript/typescript-$platform/lib" "$tools/lib"
+echo "EXACT_TS_TOOLS_DIR=$tools" >> "$GITHUB_ENV"
+host=$(rustc -vV | awk '/^host:/ {print $2}')
+cargo fetch --locked --target "$host" --target "$target"
+RUSTC_BOOTSTRAP=1 cargo fetch --locked --manifest-path "$(rustc --print sysroot)/lib/rustlib/src/rust/library/Cargo.toml"
+CARGO_PROFILE_DEV_DEBUG=0 cargo build --locked --offline --config 'profile.dev.package."*".opt-level=0' \
+  -p exact-cli --bin exact -p exact-js-ts-build --bin exact-ts-build ${extra[@]+"${extra[@]}"}
+git diff --exit-code -- Cargo.lock bun.lock

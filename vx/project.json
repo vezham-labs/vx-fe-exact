@@ -281,7 +281,7 @@
       "cache": false
     },
     "test:release": {
-      "command": "tsx --test vx/tools/release/run-release.test.ts vx/tools/release/web-payload.test.mjs vx/tools/release/pilot-sample.test.mjs vx/tools/release/exact3-payload.test.mjs vx/tools/release/exact3-symbols.test.mjs",
+      "command": "tsx --test vx/tools/release/run-release.test.ts vx/tools/release/web-payload.test.mjs vx/tools/release/pilot-sample.test.mjs vx/tools/release/exact3-payload.test.mjs vx/tools/release/exact3-symbols.test.mjs vx/tools/release/exact3-lab.test.mjs",
       "cache": false
     }
   }

@@ -1,0 +1,253 @@
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
+import { basename, join, resolve } from 'node:path'
+
+import { androidContributions } from '../native/exact3-android-libs.mjs'
+import { stageConnected, stageNotes } from '../native/exact3-stage.mjs'
+import {
+  apps,
+  digest,
+  hash,
+  manifest,
+  verifyNativeModules
+} from './exact3-payload.mjs'
+
+const workspace = resolve(import.meta.dirname, '../../..')
+const run = (cwd, env, tool, ...args) =>
+  execFileSync(tool, args, {
+    cwd,
+    env,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'inherit'],
+    maxBuffer: 4 * 1024 * 1024
+  }).trim()
+
+export const validatePlan = (product, target, plan) => {
+  assert(Object.hasOwn(apps, product))
+  assert.equal(plan.target, target)
+  assert.equal(plan.profile, 'direct')
+  assert.equal(plan.release, false)
+  assert.equal(plan.distributable, false)
+  if (target === 'ios') {
+    assert.equal(plan.sdk, 'simulator')
+    assert.equal(plan.flavor, 'development')
+    assert.equal(plan.module_link, true)
+    assert.equal(plan.build_mode, 'local-xcode')
+    assert.equal(plan.host.target, 'aarch64-apple-ios-sim')
+    assert.equal(plan.host.part, 'ios-sim-host')
+    assert.deepEqual(plan.grants, ['module.' + apps[product].provider])
+    assert.match(plan.plan_digest, /^[a-f0-9]{64}$/)
+    return
+  }
+  assert.equal(target, 'android')
+  assert.equal(plan.format, 'apk')
+  assert.deepEqual(plan.blockers, [])
+  assert.equal(plan.state, 'prepared')
+  assert.equal(plan.build_mode, 'local-android-sdk')
+}
+
+export const labRun = (env, commit, product, target) => {
+  assert.equal(env.GITHUB_ACTIONS, 'true')
+  assert.equal(env.GITHUB_REPOSITORY, 'vezham-labs/vx-fe-exact')
+  assert.equal(env.GITHUB_REF, 'refs/heads/timeline')
+  assert.equal(env.GITHUB_EVENT_NAME, 'workflow_dispatch')
+  assert.match(commit, /^[a-f0-9]{40}$/)
+  assert.equal(env.GITHUB_SHA, commit)
+  assert.equal(env.VX_COMMIT, commit)
+  assert(Object.hasOwn(apps, product))
+  assert(['ios', 'android'].includes(target))
+  const { GITHUB_RUN_ID: id, GITHUB_RUN_ATTEMPT: attempt } = env
+  for (const value of [id, attempt]) assert.match(value, /^[1-9]\d*$/)
+  return { id, attempt, commit, product, target, bundle: apps[product].id }
+}
+
+export const validateApple = (product, info, arch, build, files) => {
+  assert.equal(info.CFBundleIdentifier, apps[product].id)
+  assert.equal(info.MinimumOSVersion, '17.0')
+  assert.deepEqual(info.UIDeviceFamily, [1, 2])
+  assert.equal(arch, 'arm64')
+  assert.match(build, /^\s*platform\s+IOSSIMULATOR\s*$/m)
+  assert(!files.some(row => row.file.endsWith('.mobileprovision')))
+  for (const name of ['hello.plan', 'app.ibc', info.CFBundleExecutable])
+    assert(
+      files.some(row => row.file === name && row.size > 0),
+      name
+    )
+}
+
+export const validateAndroid = (product, badging, xml, names) => {
+  assert.equal(
+    badging.match(/^package: name='([^']+)'/m)?.[1],
+    apps[product].id
+  )
+  assert.match(badging, /^sdkVersion:\s*'31'/m)
+  assert.match(badging, /^native-code:\s*'arm64-v8a'\s*$/m)
+  const application = xml.match(/<application\b[^>]*>/)?.[0]
+  assert(application)
+  assert.doesNotMatch(application, /android:networkSecurityConfig=/)
+  if (product === 'todos') {
+    assert.match(application, /android:usesCleartextTraffic="true"/)
+    assert.match(xml, /android:name="android.permission.INTERNET"/)
+  } else assert.doesNotMatch(application, /android:usesCleartextTraffic="true"/)
+  assert.equal(new Set(names).size, names.length)
+  for (const file of [
+    'assets/app.plan',
+    'assets/app.ibc',
+    'classes.dex',
+    'lib/arm64-v8a/libexact_android.so',
+    'lib/arm64-v8a/libsqliteJni.so'
+  ])
+    assert(names.includes(file), file)
+}
+
+export const buildArgs = (product, target, source, output) => {
+  assert(Object.hasOwn(apps, product))
+  if (target === 'ios')
+    return [
+      'build',
+      'simulator',
+      'core',
+      '--manifest-id',
+      '--app',
+      join(source, 'app.contract')
+    ]
+  assert.equal(target, 'android')
+  return [
+    'android/hybrid/build.sh',
+    source,
+    '--out',
+    output,
+    '--profile',
+    'host-dev',
+    '--core',
+    '--steps',
+    ...(product === 'todos' ? ['--allow-cleartext'] : [])
+  ]
+}
+
+const apple = (exec, product, args, output) => {
+  const report = JSON.parse(exec('target/debug/exact-apple-tool', ...args))
+  assert.equal(report.verdict, 'pass')
+  assert.deepEqual(report.findings, [])
+  const { bundle, identifier, executable } = report.result
+  assert.equal(report.exit_code, 0)
+  assert.equal(identifier, apps[product].id)
+  assert(bundle.endsWith('.app'))
+  const info = JSON.parse(
+    exec('plutil', '-convert', 'json', '-o', '-', join(bundle, 'Info.plist'))
+  )
+  assert.equal(basename(info.CFBundleExecutable), info.CFBundleExecutable)
+  assert.equal(resolve(executable), resolve(bundle, info.CFBundleExecutable))
+  verifyNativeModules(
+    product,
+    'ios',
+    JSON.parse(readFileSync(join(bundle, 'ExactModules.json'), 'utf8'))
+  )
+  const files = manifest(bundle)
+  validateApple(
+    product,
+    info,
+    exec('xcrun', 'lipo', '-archs', executable),
+    exec('xcrun', 'vtool', '-show-build', executable),
+    files
+  )
+  exec('codesign', '--verify', '--strict', bundle)
+  exec('ditto', '-c', '-k', '--keepParent', '--norsrc', bundle, output)
+}
+
+// vx-bot/NOTE: Compare bytes with the staged, digest-checked AAR. An APK entry with the right name alone is insufficient.
+export const verifySqlite = (source, output, inputs) => {
+  const [[aar, [entry]]] = Object.entries(androidContributions)
+  const selected = inputs.filter(row => row.file.endsWith('/' + aar))
+  assert.equal(selected.length, 1)
+  const original = join(source, selected[0].file)
+  assert.equal(digest(original), selected[0].sha256)
+  const extract = (file, path) =>
+    hash(
+      execFileSync('unzip', ['-p', file, path], { maxBuffer: 4 * 1024 * 1024 })
+    )
+  const expected = extract(original, entry)
+  assert.equal(
+    extract(output, 'lib/arm64-v8a/libsqliteJni.so'),
+    expected,
+    'SQLite library changed in APK'
+  )
+}
+
+const android = (exec, product, args, output) => {
+  exec('sh', ...args)
+  exec('apksigner', 'verify', '--verbose', output)
+  verifyNativeModules(
+    product,
+    'android',
+    JSON.parse(exec('unzip', '-p', output, 'assets/ExactModules.json'))
+  )
+  const names = exec('unzip', '-Z1', output).split('\n')
+  validateAndroid(
+    product,
+    exec('aapt2', 'dump', 'badging', output),
+    exec('apkanalyzer', 'manifest', 'print', output),
+    names
+  )
+}
+
+// vx-bot/NOTE: Only the hosted job receives build arguments. Restage to exclude the check reports and test fixtures.
+export const buildKit = ({
+  root,
+  product,
+  target,
+  inputs,
+  env,
+  invoke,
+  cli
+}) => {
+  const git = dir => run(dir, env, 'git', 'rev-parse', 'HEAD')
+  const identity = labRun(env, git(workspace), product, target)
+  const exact = env.EXACT_ROOT
+  assert.equal(
+    run(workspace, env, 'git', 'status', '--porcelain', '--untracked-files=no'),
+    ''
+  )
+  const source = join(root, product)
+  const stage = product === 'todos' ? stageConnected : stageNotes
+  stage(source, target)
+  assert.deepEqual(manifest(source), inputs)
+  const { result: plan } = invoke(
+    source,
+    'plan',
+    'build',
+    target,
+    ...(target === 'ios' ? ['--sdk', 'simulator'] : []),
+    '--plan'
+  )
+  unlinkSync(join(source, 'plan.json'))
+  assert.deepEqual(manifest(source), inputs)
+  validatePlan(product, target, plan)
+  const dir = join(env.RUNNER_TEMP, 'exact3-kit')
+  mkdirSync(dir)
+  const file = target === 'ios' ? 'simulator.zip' : 'emulator.apk'
+  const output = join(dir, file)
+  const args = buildArgs(product, target, source, output)
+  const buildEnv = { ...env, EXACT_ANDROID_TOOLS: cli }
+  const exec = (...argv) => run(exact, buildEnv, ...argv)
+  if (target === 'ios') apple(exec, product, args, output)
+  else {
+    android(exec, product, args, output)
+    verifySqlite(source, output, inputs)
+  }
+  const proof = {
+    ...identity,
+    exact: git(exact),
+    purpose: 'lab-only',
+    inputs,
+    file,
+    sha256: digest(output)
+  }
+  writeFileSync(
+    join(dir, 'build.json'),
+    JSON.stringify(proof, null, 2) + '\n',
+    { flag: 'wx' }
+  )
+  console.log('Packaged', identity.bundle, file, proof.sha256)
+}

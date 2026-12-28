@@ -1,0 +1,235 @@
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { test } from 'node:test'
+import { parse } from 'yaml'
+
+import {
+  buildArgs,
+  labRun,
+  validateAndroid,
+  validateApple,
+  validatePlan
+} from './exact3-lab.mjs'
+import { apps, hash } from './exact3-payload.mjs'
+
+const root = resolve(import.meta.dirname, '../../..')
+const read = file => readFileSync(resolve(root, file), 'utf8')
+const commit = 'a'.repeat(40)
+
+test('the simulator lab accepts only a matching manual timeline run', () => {
+  const env = {
+    GITHUB_ACTIONS: 'true',
+    GITHUB_REPOSITORY: 'vezham-labs/vx-fe-exact',
+    GITHUB_EVENT_NAME: 'workflow_dispatch',
+    GITHUB_REF: 'refs/heads/timeline',
+    GITHUB_SHA: commit,
+    VX_COMMIT: commit,
+    GITHUB_RUN_ID: '4242',
+    GITHUB_RUN_ATTEMPT: '2'
+  }
+  const run = (input, product = 'todos', target = 'ios') =>
+    labRun(input, commit, product, target)
+  assert.equal(run(env).bundle, apps.todos.id)
+  assert.equal(run(env, 'notes', 'android').attempt, '2')
+  for (const delta of [
+    { GITHUB_ACTIONS: '' },
+    { GITHUB_EVENT_NAME: 'pull_request' },
+    { GITHUB_REPOSITORY: 'fork/other' },
+    { GITHUB_SHA: 'b'.repeat(40) },
+    { VX_COMMIT: 'a'.repeat(8) },
+    { GITHUB_REF: 'refs/heads/demo' },
+    { GITHUB_RUN_ID: '00' },
+    { GITHUB_RUN_ATTEMPT: '0' }
+  ])
+    assert.throws(() => run({ ...env, ...delta }))
+  assert.throws(() => run(env, 'constructor'))
+  assert.throws(() => run(env, 'todos', 'device'))
+})
+
+test('manual mobile workflow pins Exact 3 and limits output to one lab kit', () => {
+  const text = read('.github/workflows/exact3-mobile-lab.yml')
+  const w = parse(text)
+  assert.deepEqual(Object.keys(w.on), ['workflow_dispatch'])
+  assert.deepEqual(w.permissions, { contents: 'read' })
+  const { product, target, commit: revision } = w.on.workflow_dispatch.inputs
+  assert.deepEqual(product.options, ['todos', 'notes'])
+  assert.deepEqual(target.options, ['ios', 'android'])
+  for (const value of [product, target, revision])
+    assert.equal(value.required, true)
+  const job = w.jobs.lab
+  assert.match(job.if, /github\.sha == inputs\.commit/)
+  assert.match(job.if, /refs\/heads\/timeline/)
+  assert.doesNotMatch(text, /secrets\.|pull_request|testflight|exact2/i)
+  for (const step of job.steps) {
+    if (step.uses) assert.match(step.uses, /@[0-9a-f]{40}$/)
+    if (step.run) execFileSync('bash', ['-n', '-c', step.run])
+  }
+  const [fe, exact] = job.steps
+  for (const step of [fe, exact])
+    assert.equal(step.with['persist-credentials'], false)
+  assert.equal(fe.with.ref, '${{ github.sha }}')
+  assert.equal(exact.with.repository, 'expo/exact')
+  assert.match(exact.with.ref, /^[a-f0-9]{40}$/)
+  assert(read('vx/tools/native/exact3.mjs').includes(exact.with.ref))
+  const [prepare, build, upload] = job.steps.slice(-3)
+  assert.equal(prepare.run, 'bash vx/tools/native/prepare-exact3-lab.sh')
+  execFileSync('bash', ['-n', resolve(root, prepare.run.slice(5))])
+  assert.equal(
+    build.run,
+    'node vx/tools/native/exact3-mobile.mjs "$VX_PRODUCT" "$VX_TARGET" --hosted'
+  )
+  assert.match(upload.uses, /^actions\/upload-artifact@/)
+  assert.equal(upload.with.path, '${{ runner.temp }}/exact3-kit/')
+  assert.equal(upload.with['if-no-files-found'], 'error')
+  assert.equal(upload.with['retention-days'], 3)
+})
+
+const direct = { release: false, profile: 'direct', distributable: false }
+for (const [product, app] of Object.entries(apps)) {
+  test(
+    product +
+      ' requires a simulator module link and a complete dual-family app',
+    () => {
+      const plan = {
+        ...direct,
+        target: 'ios',
+        sdk: 'simulator',
+        flavor: 'development',
+        module_link: true,
+        build_mode: 'local-xcode',
+        plan_digest: hash('app'),
+        grants: ['module.' + app.provider],
+        host: { target: 'aarch64-apple-ios-sim', part: 'ios-sim-host' }
+      }
+      const check = delta => validatePlan(product, 'ios', { ...plan, ...delta })
+      check({})
+      for (const delta of [
+        { sdk: 'device' },
+        { module_link: false },
+        { release: true },
+        { grants: [] },
+        { host: { target: 'aarch64-apple-ios' } },
+        { distributable: true }
+      ])
+        assert.throws(() => check(delta))
+      assert.deepEqual(buildArgs(product, 'ios', 'src', 'unused'), [
+        'build',
+        'simulator',
+        'core',
+        '--manifest-id',
+        '--app',
+        'src/app.contract'
+      ])
+      const info = {
+        CFBundleIdentifier: app.id,
+        CFBundleExecutable: 'pilot',
+        MinimumOSVersion: '17.0',
+        UIDeviceFamily: [1, 2]
+      }
+      const files = ['pilot', 'hello.plan', 'app.ibc'].map(file => ({
+        file,
+        size: 1
+      }))
+      const verify = (
+        delta = {},
+        arch = 'arm64',
+        platform = 'IOSSIMULATOR',
+        rows = files
+      ) =>
+        validateApple(
+          product,
+          { ...info, ...delta },
+          arch,
+          '  platform ' + platform + '\n   minos 17.0',
+          rows
+        )
+      verify()
+      assert.throws(() => verify({ CFBundleIdentifier: 'app.vezham.todos' }))
+      assert.throws(() => verify({ UIDeviceFamily: [1] }))
+      assert.throws(() => verify({}, 'x86_64'))
+      assert.throws(() => verify({}, 'arm64', 'IOS'))
+      assert.throws(() =>
+        verify({}, 'arm64', 'IOSSIMULATOR', files.slice(0, 2))
+      )
+      assert.throws(() =>
+        verify({}, 'arm64', 'IOSSIMULATOR', [
+          ...files,
+          { file: 'embedded.mobileprovision' }
+        ])
+      )
+    }
+  )
+
+  test(
+    product + ' rejects a blocked Android plan or an incompatible emulator APK',
+    () => {
+      const plan = {
+        ...direct,
+        target: 'android',
+        format: 'apk',
+        state: 'prepared',
+        build_mode: 'local-android-sdk',
+        blockers: []
+      }
+      validatePlan(product, 'android', plan)
+      for (const delta of [
+        { state: 'blocked' },
+        { blockers: ['SDK missing'] },
+        { format: 'aab' },
+        { release: true },
+        { build_mode: null }
+      ])
+        assert.throws(() =>
+          validatePlan(product, 'android', { ...plan, ...delta })
+        )
+      const http = product === 'todos'
+      const args = buildArgs(product, 'android', 'src', 'lab.apk')
+      assert.equal(args.includes('--allow-cleartext'), http)
+      assert(
+        args.includes('--core') &&
+          args.includes('host-dev') &&
+          !args.includes('--all-features')
+      )
+      const badging =
+        "package: name='" +
+        app.id +
+        "' versionCode='1'\nsdkVersion:'31'\nnative-code: 'arm64-v8a'"
+      const xml =
+        '<manifest><uses-permission android:name="android.permission.INTERNET"/><application android:usesCleartextTraffic="' +
+        http +
+        '"/></manifest>'
+      const names = [
+        'assets/app.plan',
+        'assets/app.ibc',
+        'classes.dex',
+        'lib/arm64-v8a/libexact_android.so',
+        'lib/arm64-v8a/libsqliteJni.so'
+      ]
+      const verify = (badge = badging, data = xml, rows = names) =>
+        validateAndroid(product, badge, data, rows)
+      verify()
+      for (const other of [
+        badging.replace(app.id, 'other'),
+        badging.replace('31', '29'),
+        badging.replace('arm64-v8a', 'x86_64')
+      ])
+        assert.throws(() => verify(other))
+      assert.throws(() =>
+        verify(badging, xml.replace(String(http), String(!http)))
+      )
+      assert.throws(() =>
+        verify(
+          badging,
+          xml.replace(
+            '<application',
+            '<application android:networkSecurityConfig="any"'
+          )
+        )
+      )
+      assert.throws(() => verify(badging, xml, names.slice(0, -1)))
+      assert.throws(() => verify(badging, xml, [...names, 'classes.dex']))
+    }
+  )
+}

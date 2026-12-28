@@ -10,14 +10,21 @@ import {
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
-import { apps, verifyNativeModules } from '../release/exact3-payload.mjs'
+import { buildKit } from '../release/exact3-lab.mjs'
+import {
+  apps,
+  manifest,
+  verifyNativeModules
+} from '../release/exact3-payload.mjs'
 import { checkControls, stageConnected, stageNotes } from './exact3-stage.mjs'
-import { env, invoke } from './exact3.mjs'
+import { cli, env, invoke } from './exact3.mjs'
 
-const [product, target] = process.argv.slice(2)
+const [product, target, mode] = process.argv.slice(2)
 assert(target === 'ios' || target === 'android')
 assert(
-  process.argv.length === 4 && (product === 'todos' || product === 'notes')
+  (process.argv.length === 4 ||
+    (process.argv.length === 5 && mode === '--hosted')) &&
+    (product === 'todos' || product === 'notes')
 )
 const todos = product === 'todos'
 const source = resolve(
@@ -31,6 +38,7 @@ const dir = join(root, 'app')
 try {
   const stage = todos ? stageConnected : stageNotes
   stage(dir, target)
+  const inputs = manifest(dir)
   if (target === 'android') {
     // vx-bot/NOTE: Android looks for the driver under bin even if the pinned CLI already places it on PATH. Only link private tool paths.
     const tools = env.EXACT_TS_TOOLS_DIR
@@ -82,6 +90,8 @@ try {
     'operations'
   )
   checkControls(source, dir, target, invoke)
+  if (mode === '--hosted')
+    buildKit({ root, product, target, inputs, env, invoke, cli })
 } finally {
   rmSync(root, { recursive: true, force: true })
 }

@@ -45,10 +45,17 @@ export const testJars = () =>
 if (import.meta.main) {
   assert(
     process.argv.length === 2 ||
-      (process.argv.length === 3 && process.argv[2] === '--jvm')
+      (process.argv.length === 3 &&
+        ['--jvm', '--builder'].includes(process.argv[2]))
   )
-  const names =
-    process.argv[2] === '--jvm' ? Object.keys(pins) : androidLibraries
+  const names = new Set(androidLibraries)
+  for (const [name, { group }] of Object.entries(pins)) {
+    if (
+      process.argv[2] === '--jvm' ||
+      (process.argv[2] === '--builder' && group.startsWith('org.jetbrains'))
+    )
+      names.add(name)
+  }
   for (const name of names) {
     const file = path(name)
     if (existsSync(file)) library(name)
