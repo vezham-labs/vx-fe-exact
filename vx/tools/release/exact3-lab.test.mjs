@@ -217,7 +217,7 @@ for (const [product, app] of Object.entries(apps)) {
       const badging =
         "package: name='" +
         app.id +
-        "' versionCode='1'\nsdkVersion:'31'\nnative-code: 'arm64-v8a'"
+        "' versionCode='1'\nminSdkVersion:'31'\ntargetSdkVersion:'36'\nnative-code: 'arm64-v8a'"
       const xml =
         '<manifest><uses-permission android:name="android.permission.INTERNET"/><application android:usesCleartextTraffic="' +
         http +
@@ -232,7 +232,11 @@ for (const [product, app] of Object.entries(apps)) {
       const verify = (badge = badging, data = xml, rows = names) =>
         validateAndroid(product, badge, data, rows)
       verify()
+      verify(badging.replace('minSdkVersion:', 'sdkVersion:'))
       for (const other of [
+        badging + "\nsdkVersion:'29'",
+        badging.replace('minSdkVersion:', 'unknown:'),
+        badging.replace("targetSdkVersion:'36'", "targetSdkVersion:'35'"),
         badging.replace(app.id, 'other'),
         badging.replace('31', '29'),
         badging.replace('arm64-v8a', 'x86_64')

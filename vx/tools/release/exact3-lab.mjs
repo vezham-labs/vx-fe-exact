@@ -90,7 +90,13 @@ export const validateAndroid = (product, badging, xml, names) => {
     badging.match(/^package: name='([^']+)'/m)?.[1],
     apps[product].id
   )
-  assert.match(badging, /^sdkVersion:\s*'31'/m)
+  // vx-bot/NOTE: AAPT2 37 writes minSdkVersion. Older versions use sdkVersion for the same field.
+  const minimum = badging
+    .split(/\r?\n/)
+    .filter(line => /^(?:minSdkVersion|sdkVersion):/.test(line))
+  assert.equal(minimum.length, 1, 'Expected one Android minimum SDK')
+  assert.match(minimum[0], /^(?:minSdkVersion|sdkVersion):\s*'31'\s*$/)
+  assert.match(badging, /^targetSdkVersion:\s*'36'\s*$/m)
   assert.match(badging, /^native-code:\s*'arm64-v8a'\s*$/m)
   const application = xml.match(/<application\b[^>]*>/)?.[0]
   assert(application)
@@ -307,6 +313,8 @@ export const buildKit = ({
     JSON.stringify(proof, null, 2) + '\n',
     { flag: 'wx' }
   )
-  appendFileSync(env.GITHUB_STEP_SUMMARY, kitSummary(dir, proof))
+  const summary = kitSummary(dir, proof)
+  appendFileSync(env.GITHUB_STEP_SUMMARY, summary)
+  console.log(summary)
   console.log('Packaged', identity.bundle, file, proof.sha256)
 }

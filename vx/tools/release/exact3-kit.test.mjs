@@ -4,6 +4,7 @@ import {
   copyFileSync,
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   renameSync,
   rmSync,
   symlinkSync,
@@ -11,8 +12,11 @@ import {
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
 import { test } from 'node:test'
+import { gunzipSync } from 'node:zlib'
 
+import { fixtureTransfer } from '../native/android-fixture/transfer.mjs'
 import { stageConnected, stageNotes } from '../native/exact3-stage.mjs'
 import { kitName, kitRevision, kitSummary, verifyKit } from './exact3-kit.mjs'
 import { apps, digest, hash, manifest } from './exact3-payload.mjs'
@@ -199,4 +203,72 @@ test('Android recovery requires a distinct verified test-only package', t => {
     '-n',
     join(import.meta.dirname, '../native/android-fixture/package-fixture.sh')
   ])
+})
+
+test('Android seed and capture are bound to one emulator and both installed packages', t => {
+  const { root, dir, name, sha, proof } = fixture(t, 'notes', 'android')
+  const file = join(root, 'input.sqlite')
+  const db = new DatabaseSync(file)
+  db.exec('CREATE TABLE notes (body TEXT) STRICT')
+  db.close()
+  const expected = Buffer.from(digest(file), 'hex').toString('base64url')
+  const out = join(root, 'result.sqlite')
+  const serial = 'emulator-5584'
+  const options = {
+    VX_KIT_DIR: dir,
+    VX_KIT_NAME: name,
+    VX_KIT_RECEIPT_SHA256: sha,
+    VX_ANDROID_SERIAL: serial,
+    VX_FIXTURE_RUN: 'e'.repeat(32)
+  }
+  let seed,
+    previous,
+    fixtureHash = proof.fixtureSHA256,
+    running = false,
+    calls = 0
+  const command = (flag, pin, tool, ...args) => {
+    assert.equal(pin, serial)
+    assert.equal(flag, '-s')
+    if (tool === 'emu') return 'Medium_Phone_API_36.1'
+    assert.equal(tool, 'shell')
+    if (args[0] === 'getprop') {
+      if (args[1].endsWith('abilist')) return 'arm64-v8a'
+      return args[1].endsWith('sdk') ? '36' : '1'
+    }
+    if (args[0] === 'ps') return running ? proof.bundle : 'NAME'
+    if (args[0] === 'pm') return 'package:/data/app/' + args[2] + '/base.apk'
+    if (args[0] === 'sha256sum')
+      return args[1].includes('.fixture/') ? fixtureHash : proof.sha256
+    assert.equal(
+      args.at(-1),
+      proof.bundle + '.fixture/app.vezham.lab.PilotTest'
+    )
+    calls++
+    if (args.includes('seed')) seed = args[args.indexOf('seed') + 1]
+    if (args.includes('previous')) previous = args[args.indexOf('previous') + 1]
+    return (
+      'INSTRUMENTATION_RESULT: fixture=' +
+      (args.includes('seed') ? expected : seed) +
+      '\nINSTRUMENTATION_CODE: -1'
+    )
+  }
+  const client = fixtureTransfer(options, command)
+  assert.throws(() =>
+    fixtureTransfer({ ...options, VX_ANDROID_SERIAL: 'physical' }, command)
+  )
+  client.seed(file)
+  assert.deepEqual(
+    gunzipSync(Buffer.from(seed, 'base64url')),
+    readFileSync(file)
+  )
+  client.capture(out)
+  assert.equal(digest(out), digest(file))
+  client.seed(file, out)
+  assert.equal(previous, expected)
+  running = true
+  assert.throws(() => client.seed(file), /Close the lab app/)
+  running = false
+  fixtureHash = 'a'.repeat(64)
+  assert.throws(() => client.capture(out), /APK changed/)
+  assert.equal(calls, 3)
 })

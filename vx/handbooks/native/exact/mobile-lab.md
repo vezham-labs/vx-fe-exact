@@ -114,6 +114,33 @@ receipt was replaced. The fixtures contained no app executable.
 A successful check establishes that the files match the reviewed job.
 Record installation, launch and recovery separately.
 
+## Transfer closed SQLite files on Android
+
+Use a fresh, disposable, read-only instance of `Medium_Phone_API_36.1`.
+Confirm that neither the pilot nor its `.fixture` package is installed.
+Select that emulator's serial in `VX_ANDROID_SERIAL` and keep the three
+verified kit variables above. Set a new owner ID per pilot and keep it
+for the session. Use synthetic lab data only.
+
+```sh
+export VX_FIXTURE_RUN="$(node -p 'require("node:crypto").randomBytes(16).toString("hex")')"
+adb -s "$VX_ANDROID_SERIAL" install "$VX_KIT_DIR/emulator.apk"
+adb -s "$VX_ANDROID_SERIAL" install -t "$VX_KIT_DIR/fixture.apk"
+client=vx/tools/native/android-fixture/transfer.mjs
+node "$client" seed "$input"
+```
+
+The second APK is a test-only instrumentation package signed with the
+same disposable key. It works with the non-debuggable pilot. The
+[transfer client](../../../tools/native/android-fixture/transfer.mjs)
+checks both installed APKs against the verified receipt. Stop the pilot
+before each transfer. Use `node "$client" capture "$output"` for a new
+export path. To replace this session's database, use
+`node "$client" seed "$next_input" "$output"` with the last closed export.
+The fixture rejects another owner, unexpected current contents, open
+journals and oversized copies. Preserve failures for inspection. Never
+install the fixture on a physical device or include it in a release.
+
 ## Rehearse Todos with a private Go service
 
 Use one disposable database and one local session per run. Keep the
@@ -157,8 +184,8 @@ session's app or database.
   resolved path and `SIMCTL_CHILD_VX_TODO_PORT` with the printed port on
   each `xcrun simctl launch`. Switch to another fresh path for the restore.
 - On the Android emulator, the disposable installation uses
-  `noBackupFilesDir/todos.sqlite`. Use a separate clean test installation
-  for the restore. Forward only the selected emulator's port with
+  `noBackupFilesDir/todos.sqlite`. Use the [transfer client](#transfer-closed-sqlite-files-on-android)
+  for the seed, exports and restore. Forward only the selected emulator's port with
   `adb -s "$serial" reverse --no-rebind tcp:48786 "tcp:$port"`.
   Remove only the mapping this run created when finished.
 
