@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
 import {
   copyFileSync,
   mkdtempSync,
@@ -11,62 +10,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { database, fresh, run, state } from '../tools/notebook.mjs'
+import { notesClient } from './mac-client.mjs'
 
-const client = (app, release, launches) => {
-  execFileSync('codesign', ['--verify', '--deep', '--strict', app])
-  const property = name =>
-    execFileSync(
-      'plutil',
-      ['-extract', name, 'raw', '-o', '-', join(app, 'Contents/Info.plist')],
-      { encoding: 'utf8' }
-    ).trim()
-  assert.equal(property('CFBundleIdentifier'), 'app.vezham.notes.exact3')
-  assert.equal(property('CFBundleExecutable'), 'VezhamNotes')
-  const binary = join(app, 'Contents/MacOS', 'VezhamNotes')
-  return (store, label, actions, present, unavailable = false) => {
-    const dir = mkdtempSync(join(store.home, label + '-'))
-    const path = join(dir, 'probe.json')
-    const ready = unavailable ? 'wait-for:count:15000' : 'wait-for:ready:15000'
-    const steps = [ready, ...actions, 'wait:300', ready]
-    execFileSync(
-      binary,
-      [
-        '--exact-background',
-        '--exact-settings-dir',
-        join(dir, 'settings'),
-        '--exact-probe',
-        path,
-        '--exact-exit-after-probe',
-        '--exact-snapshot-png',
-        join(dir, 'view.png'),
-        '--exact-script',
-        steps.join(';')
-      ],
-      {
-        timeout: 60000,
-        env: {
-          PATH: process.env.PATH,
-          HOME: dir,
-          TMPDIR: dir,
-          VX_NOTES_DATABASE: store.file,
-          EXACT_FEEDBACK: '0'
-        }
-      }
-    )
-    const report = JSON.parse(readFileSync(path, 'utf8'))
-    assert.deepEqual(report.script.missed, [])
-    assert.equal(report.script.steps, steps.length)
-    // vx-bot/NOTE: The offline release plan omits the development transport probe.
-    if (release) assert(!Object.hasOwn(report, 'transport'))
-    else assert.deepEqual(report.transport.violations, [])
-    const displayed = new Set(report.texts)
-    for (const text of present)
-      assert(displayed.has(text), label + ': ' + JSON.stringify(report.texts))
-    launches.push({ label, steps: report.script.steps })
-    console.log('PASS AppKit', label, steps.length, 'steps')
-    return report
-  }
-}
 const seed = async store => {
   await run(store, undefined, async ({ tap, type, props }) => {
     await tap('new')
@@ -193,7 +138,7 @@ const incompatible = (root, start, label, sql) => {
 
 export const macTest = async (app, { release = false } = {}) => {
   const launches = []
-  const start = client(app, release, launches)
+  const start = notesClient(app, release, launches)
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'vx-notes-mac-')))
   try {
     await recovery(root, start)

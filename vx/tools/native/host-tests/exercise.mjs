@@ -1,8 +1,19 @@
 import assert from 'node:assert/strict'
-import { readFileSync, renameSync, writeFileSync } from 'node:fs'
+import {
+  constants,
+  copyFileSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  writeFileSync
+} from 'node:fs'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 
+import {
+  notebookIdentity,
+  rehearseNotes
+} from '../../../../apps/notes-native/exact3/mobile-session.mjs'
 import {
   migrate,
   readDatabase
@@ -235,7 +246,62 @@ const notebook = async ({ dir, session, notes }) => {
   )
 }
 
+const notebookTransfer = async ({ dir, session, notes }) => {
+  const file = join(dir, 'notes.sqlite')
+  const exchange = join(dir, 'notes-exports')
+  mkdirSync(exchange)
+  // vx-bot/NOTE: Each session ends before the closed database moves. Keep the earlier incompatible fixture separate.
+  notebookIdentity(file)
+  renameSync(file, join(dir, 'previous-notes.sqlite'))
+  await rehearseNotes(
+    exchange,
+    async ({ source, output, name, title, body }) => {
+      copyFileSync(source, file, constants.COPYFILE_EXCL)
+      await session(async () => {
+        const group =
+          name === 'restored' ? 'trash' : name === 'trashed' ? 'pinned' : 'all'
+        const view = await notes.readNotes('', group)
+        if (name === 'refused') {
+          assert.equal(view.available, false)
+          assert.deepEqual(view.items, [])
+          return
+        }
+        assert.equal(view.available, true)
+        assert.equal(view.items.length, 1)
+        const [note] = view.items
+        assert.equal(note.title, title)
+        if (name === 'opened') assert.equal(note.body, 'Original')
+        else if (name === 'edited')
+          saved(
+            await notes.saveNote(
+              note.id,
+              note.version,
+              title,
+              body,
+              note.folder
+            )
+          )
+        else {
+          assert.equal(note.body, body)
+          assert.equal(note.pinned, true)
+          saved(
+            await notes.changeNote(
+              note.id,
+              note.version,
+              name === 'trashed' ? 'trash' : 'restore'
+            )
+          )
+        }
+      })
+      notebookIdentity(file)
+      renameSync(file, output)
+    }
+  )
+  console.log('PASS Notes five closed exports across fresh provider sessions')
+}
+
 export const exercise = async fixtures => {
   await workspace(fixtures)
   await notebook(fixtures)
+  await notebookTransfer(fixtures)
 }
