@@ -482,6 +482,23 @@ The optional `use_macos_26` input selects a compatibility run on
 GitHub's Apple silicon macOS 26 image. Leaving it off preserves the
 configured runner and the Xcode 27 default.
 
+### Replay after the Notes comparison change
+
+On 29 December 2026, a clean checkout of `ca0b72ae` replayed the same
+archives with the same verified toolchain, fixtures and staged inputs.
+The 166 Todos steps in 30 launches and 73 Notes steps in 12 launches
+matched the earlier reports. Only the verifying Git revision changed.
+The signed-out restart, interrupted SQLite conversion, workspace
+isolation and lost-reply retry checks all passed with disposable data.
+
+| Product | Replay report SHA-256                                              |
+| ------- | ------------------------------------------------------------------ |
+| Todos   | `7193597da6463e059b4bab4f849616dcdbbd4c46f7f22a315d16c5847d87295e` |
+| Notes   | `87ab2d95671013cbbb148b8fe3f6e7ad0862b8453dcc114c9f50931aa5ec5369` |
+
+An independent hosted Mac build comparison and distribution signing
+rehearsal remain open.
+
 ## Replay a local rollback without compiling
 
 Use this option after test or handbook changes on a Mac with limited

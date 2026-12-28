@@ -129,3 +129,49 @@ the combined digest and both report hashes from the comparison log.
 The Todos digest also matches the local [typing and rollback checks](./exact/measure-web-list.md).
 Build IDs differ by design. Keep these normalized results separate from
 signed native packages and repeat after changing product inputs.
+
+## Keyboard fixes on 29 December 2026
+
+[Run 52394429541](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52394429541)
+built `e236744bf21e91eb4c70ec5d45d1c3e5d895afa9` twice, attempt 1.
+A third runner compared both reports. Local verification matched the ZIP
+hashes, comparison output and both normalized production sites.
+
+| Evidence        | SHA-256                                                            |
+| --------------- | ------------------------------------------------------------------ |
+| Hosted build    | `d5245b47e1b52be1443783b940335454236759a0be7f67fe0cef8ec11d66f7d0` |
+| First report    | `0837168a98d2dba8e7ced205cf1a139ed69e17e1ee919312deeaebe311db269f` |
+| Second report   | `32a46910cff72e28448d9493ded8761134f85a8ec8223039bfbb584ffa25b190` |
+| Todos, 50 files | `36699388a128541f4a543734fe8f7db207e70b6d059d1f5037f3c504fde04f5d` |
+| Notes, 46 files | `24886c3f0bf96b6f51fdb8b789e9132cf6edc00742e91b22a5f56db95aadf884` |
+
+Run the [Todos](../../../apps/todos-e2e/src/app.test.ts) and
+[Notes](../../../apps/notes-e2e/src/app.test.ts) browser cases together.
+
+```sh
+V_IS_DEBUG=false NODE_ENV=production RAYON_NUM_THREADS=1 \
+  pnpm nx run-many -t e2e -p notes-e2e,todos-e2e --skipNxCache --parallel=2
+```
+
+The local matrix passed all 28 Todos cases and 21 Notes cases. Keyboard
+deletion focuses the next task, the previous task at the end of a list or
+the empty list's input. The note editor focuses the title on entry. Saving
+returns focus to Edit. Cancelling returns focus to New note or Edit.
+Separate keyboard runs at widths of 1,366 and 320 CSS pixels also passed
+with reduced motion. The narrow runs used forced colors. These checks
+cover keyboard operation. A screen reader and visual contrast review
+remain open.
+
+The [Todos rollback](./connected-todos.md) retained an unsent edit,
+kept it private across workspace and account changes and retried the
+original operation exactly once after a lost reply. The [Notes rollback](./notes.md#rehearse-notes-recovery)
+preserved an offline edit and pin at revision 3 and left a future notebook
+format untouched.
+
+| Product | Test                                                                      | Observed median                                                                                           |
+| ------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Todos   | [Three 1,000-task runs](./exact/measure-web-list.md)                      | 30.4 ms input p95, 33.5 ms scrolling p95, 943 ms pull and 2,121 ms catch-up                               |
+| Notes   | [Four 1,000-note runs per build](./notes.md#compare-two-notes-web-builds) | 852.5 ms current and 877 ms restore to list readiness, 31 ms current input p95 and 17 ms scroll frame p95 |
+
+Use these measurements as local observations. Set release budgets with
+the product owners before expanding the pilot.

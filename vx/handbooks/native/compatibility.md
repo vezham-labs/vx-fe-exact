@@ -42,7 +42,10 @@ verified empty profiles across both React and Exact 3 clients.
 The [two fresh React builds](./web-release.md#local-comparison-on-28-december-2026)
 at `d5ae5114` matched the previously exercised assets after route time
 normalization. At `50372792` the [independent web builds](./web-release.md#verified-hosted-comparison-on-28-december-2026)
-matched across 50 Todos files and 46 Notes files.
+matched across 50 Todos files and 46 Notes files. After the
+[keyboard fixes](./web-release.md#keyboard-fixes-on-29-december-2026)
+at `e236744b`, two independent builders matched again. The new digests
+matched the local browser and rollback checks.
 
 The [local rollback replay](./exact/mac-release.md#replay-a-local-rollback-without-compiling)
 at `a04b7b5b` verified the current Todos inputs. It refused the older
@@ -51,7 +54,8 @@ development app](./exact/notes.md#current-header-check) at `9447766a`
 passed 73 steps in 12 launches. The [optimized Notes build](./exact/mac-release.md#current-notes-header-and-both-optimized-mac-replays)
 at `69a18011` passed the same suite after the header change. Replays
 on `50372792` passed 239 rollback steps across 42 launches on one
-Mac. Keep [independent Mac comparisons](./exact/mac-release.md#hosted-samples-on-28-december-2026)
+Mac. A [fresh replay](./exact/mac-release.md#replay-after-the-notes-comparison-change)
+at `ca0b72ae` reproduced those results. Keep [independent Mac comparisons](./exact/mac-release.md#hosted-samples-on-28-december-2026)
 separate from local replays.
 
 The [iOS checks](./exact/migration.md#check-the-ios-controls-locally)
@@ -63,7 +67,9 @@ identify each build source and its tested OS versions. The [hosted kits](./exact
 used `c656e4ae` for Notes on iOS and `ef1d3153` for Todos on iOS
 and both Android apps. All 44 recovery launches and both Duo fold
 runs passed. Minimum OS verification remains open.
-Both pilots share the [toolchain check](../../../vx/tools/native/exact3.mjs).
+See the [Android release comparison](./exact/android-compare.md)
+for the separate release-profile builds. Both pilots share the
+[toolchain check](../../../vx/tools/native/exact3.mjs).
 The table below still applies to
 the frozen Exact 2 baseline, mobile kits and live preview protocol.
 

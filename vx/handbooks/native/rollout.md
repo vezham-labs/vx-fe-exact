@@ -616,7 +616,21 @@ The same eight file checks passed again on `0cc77ca` after the Notes storage
 changes. The local comparison used the same cached compiler for both copies.
 Keep those older native checks separate from the Exact 3 comparisons.
 
+### Android build comparison
+
+The [Android release comparison](./exact/android-compare.md#verified-comparison-on-29-december-2026)
+at `ca16eb36` matched all 11 APK members for each standalone product
+on independent GitHub runners. Keep
+the four reports with their workflow, revision and attempt. The
+emulator kits exercise recovery with a separate build profile.
+
 ### Web build comparison
+
+The [keyboard fixes](./web-release.md#keyboard-fixes-on-29-december-2026)
+at `e236744b` passed 49 browser cases and repeat builds on independent
+workers. The restored Todos client replayed its pending operation once.
+Use the [Notes comparison](./notes.md#compare-two-notes-web-builds)
+to check 1,000-note performance and restore compatibility.
 
 Type-check before packaging. The React preset can copy existing Vite
 output into the deployment directory. Keep declarations in `out-tsc/app`
