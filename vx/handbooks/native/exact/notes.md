@@ -123,6 +123,13 @@ change. The [local replay command](./mac-release.md#replay-a-local-rollback-with
 refused it before launch. The fresh Mac build stopped for disk space,
 so the 73-step result above applies only to the earlier source.
 
+At `9447766a` the cached **development** app matched all eight staged
+inputs, including the current header. The signature, plan, module and
+Contract control passed verification. AppKit passed 73 steps in 12
+launches against disposable notebooks. The rollback client read the
+converted copy and the original SQLite bytes were unchanged. A fresh
+optimized build with this header still needs its own recovery run.
+
 On web, the Contract control and all four recovery checks passed with
 the updated header. The compact draft survived resizing. The browser
 saved offline, rolled back to React, upgraded again and preserved the

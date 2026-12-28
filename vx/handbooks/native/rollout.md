@@ -386,6 +386,13 @@ clients left damaged records intact and sent no API requests for those
 cases. The [Mac rollback run](./exact/mac-release.md#todos-queue-integrity)
 passed 166 steps across 30 launches. These runs used disposable data.
 
+At `66d3ba03` the [React sign-in checks](./connected-todos.md#leave-during-sign-in)
+verified that leaving North during sign-in released its grant and
+preserved the next South draft. The [updated handoff](./exact/connected-todos.md#repeat-the-handoff-after-a-sign-in-change)
+passed all 23 migration and recovery tests, 13 Exact web checks, the
+signed-in PWA rollback and 166 optimized Mac steps across 30 launches.
+These checks used local identities and the archived Mac binary.
+
 Keep generating clients from the Go API schema. Before v0.9 closes, use
 the real Vezham sign-in flow against a test tenant. Store tokens in the platform
 credential store. Scope the data store, cursors and pending operations to
@@ -478,9 +485,10 @@ The [browser transfer tests](./exact/connected-todos.md#check-a-browser-transfer
 also verified that a failed import leaves both workspaces untouched.
 The [current Notes web checks](./exact/notes.md#current-header-check)
 passed. The archived Mac app failed the source check before launch,
-and a fresh compilation stopped for disk space. Build the current
-Notes Contract and rehearse recovery again. Independent build
-comparisons remain open for both products.
+and a fresh compilation stopped for disk space. The current development
+app passed all 73 steps at `9447766a`. Repeat the optimized Notes
+build and recovery with the new header. Independent build comparisons
+remain open for both products.
 
 ### Compare two GitHub Actions runners
 

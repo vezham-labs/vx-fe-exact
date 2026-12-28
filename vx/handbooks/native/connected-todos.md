@@ -441,6 +441,27 @@ server ticket valid until expiry. A fresh sign-in can issue a new test grant
 after simulated revocation. The real identity provider must determine who
 can sign in and when access can be restored.
 
+### Leave during sign-in
+
+The [React workspace test](../../../apps/todos-e2e/tools/workspaces.mjs)
+pauses Alice's North sign-in twice, once after the broker issues a
+ticket and once during the first read. In each case it leaves the
+workspace screen, opens South and types a draft before releasing the
+response. Run `pnpm nx run todos-e2e:test-workspaces --skipNxCache`
+with the local service settings above.
+
+Before `66d3ba03` both cases left a North grant active. The
+[workspace screen](../../../apps/todos/src/pages/connected/index.tsx)
+now cancels reads when the user navigates away. It lets ticket issuance
+finish so it can return a late ticket to the broker. The test confirmed
+that a late ticket caused no North read, and a read already in progress
+caused no further reads. Only South retained access. Sync preserved
+the South draft and sign-out left zero grants.
+
+This check covers navigation within a connected tab. If the browser
+closes or loses the network before returning a ticket, the broker's
+expiry still limits its lifetime.
+
 ### Results on 23 December 2026
 
 The generated client matched the Go schema at `436aef2`. The test suite

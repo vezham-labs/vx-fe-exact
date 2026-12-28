@@ -30,8 +30,10 @@ used that same Mac application payload and the Exact 3 web client.
 
 The [local rollback replay](./exact/mac-release.md#replay-a-local-rollback-without-compiling)
 at `a04b7b5b` verified the current Todos inputs. It refused the older
-Notes build after the Contract header changed. A fresh Notes build and
-rollback are required for the current source.
+Notes build after the Contract header changed. The [current Notes
+development app](./exact/notes.md#current-header-check) at `9447766a`
+passed 73 steps in 12 launches. The optimized Notes build and rollback
+with the updated header remain open.
 
 The [iOS checks](./exact/migration.md#check-the-ios-controls-locally)
 passed locally at `b4b17a2` for both pilots. At `81f6a56` both pilots

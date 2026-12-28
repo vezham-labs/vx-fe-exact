@@ -228,6 +228,23 @@ The independent cases ran concurrently at `9dd84ee5`. All 13 checks
 passed again. The workspace audit passed and React Doctor reported
 zero errors and zero warnings.
 
+### Repeat the handoff after a sign-in change
+
+On 28 December 2026 at `66d3ba03` all 23 migration and recovery tests
+and all 13 Exact web checks passed with the updated React client.
+The [workspace navigation tests](../connected-todos.md#leave-during-sign-in)
+passed before the handoff. In a separate [PWA rollback](../connected-todos.md#recover-a-signed-in-workspace)
+to `4ee77cd`, only the owner could replay the queued edit. The restored
+client retried the original operation once and upgrading again sent no
+new write. The candidate and restored web payloads had normalized digest
+prefixes `df699a97bf98` and `a7bc8c76b42e` respectively.
+
+The [local Mac replay](./mac-release.md#replay-a-local-rollback-without-compiling)
+matched all eight staged inputs to the optimized `106f0d33` app. It
+passed 166 steps across 30 launches. Both private queues survived
+SQLite rollback and each owner replayed only their own edits. This
+reused the verified binary. Independent compilation remains open.
+
 ## Recognize a damaged store
 
 A successful conversion checks a particular file at a particular time.
