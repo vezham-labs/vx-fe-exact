@@ -528,6 +528,12 @@ app passed all 73 steps at `9447766a`. Repeat the optimized Notes
 build and recovery with the new header. Independent build comparisons
 remain open for both products.
 
+The [protected Notes workflow](./exact/mac-release.md#compare-two-builds-and-test-recovery-on-the-first)
+pairs an optimized recovery run and a second independent build of the
+same revision. The local check exercised the archived optimized app.
+Require a matching pair of hosted reports for the current revision
+before accepting the hosted Notes rollback.
+
 ### Compare two GitHub Actions runners
 
 For Exact 3, use the [unsigned Mac comparison](./exact/mac-release.md).

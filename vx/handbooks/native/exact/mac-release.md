@@ -314,7 +314,7 @@ with the previous client. A successful build-only sample carries no
 rollback evidence.
 
 For either product, review the build digest and the separate rollback
-result. If either report includes rollback data, the comparison requires
+result. For the local command, rollback data in either report requires
 two local reports with matching launch records and matching fixture
 hashes. The [probe verifier](../../../tools/release/exact3-probes.mjs)
 checks the ordered labels and step counts for each report. The current
@@ -323,8 +323,105 @@ including `duplicate-operation` and `invalid-proof`. Archived reports
 retain their own sequences of 29 (`admission`), 28 (`storage`),
 24 (`handoff`) or 22 (original) launches.
 The verifier rejects a missing check, a changed order or a mix of
-build-only and rollback reports. The workflow keeps its independent
-unsigned comparison separate from these local checks.
+build-only and rollback reports. The regular build comparison stays separate from local recovery.
+
+## Compare two builds and test recovery on the first
+
+The [Notes recovery workflow](../../../../.github/workflows/exact3-notes-rollback.yml)
+builds the same unsigned app twice. The first build must recover a notebook
+after a write from the earlier client. This manual workflow is separate from the
+credential-free [Mac comparison](#independent-builds). It needs no simulator,
+Apple signing identity, tenant or running development Mac.
+
+### Prepare the private client
+
+Use the cached development app already verified in the [local Notes
+rollback](#rehearse-a-notes-release-rollback). Select it with
+`NOTES_MAC_APP`. Only the known client with the pinned manifest and
+signature passes. From the frontend root on macOS run the following
+commands to create a private directory outside the checkout.
+
+```sh
+private=$(mktemp -d)
+node vx/tools/release/exact3-notes-restore.mjs pack "$private/transfer"
+```
+
+The [packer](../../../tools/release/exact3-notes-restore.mjs) creates
+`transfer/notes-restore.gz` and prints its SHA-256. Keep the original digest
+with the release review. Check a round trip locally with the printed digest
+in `VX_NOTES_PACKAGE_SHA256`. Opening requires a fresh destination under
+`transfer`. The gzip stream contains only the concatenated file contents.
+The [pinned manifest](../../../tools/release/exact3-notes-client.json)
+supplies the file names, permissions, byte counts and hashes. The reader
+limits output to 74,284,840 bytes and checks every file before writing it.
+Use the helper for extraction.
+
+```sh
+node vx/tools/release/exact3-notes-restore.mjs open "$private/transfer"
+```
+
+After approval, use the **private** `vezham-labs/vx-native-builds` repository
+to store this single package as a release asset named `notes-restore.gz` under
+the tag `notes-restore-mac-v0`. Keep it out of the public repository and
+its artifacts. No job builds or publishes the previous client.
+
+### Configure the protected job
+
+Before dispatch, restrict the [GitHub environment](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments)
+`exact3-notes-recovery` to the `timeline` branch in `vx-fe-exact` and set a required
+reviewer for the workflow, revision and tool pins. Configure these values
+only in that environment.
+
+| Name                      | Purpose                                                                                                                                                                    |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `VX_NOTES_RESTORE_READ`   | Environment secret with read access to the contents of the private build repository only. The first job uses it in the download step before checking out any project code. |
+| `VX_NOTES_PACKAGE_SHA256` | Environment variable containing the separately reviewed lowercase digest of the package. A replacement package needs its own review.                                       |
+
+The first job uses a GitHub-hosted `xcode-27` runner. Configure the second
+job to use the same image through `VX_IOS_RUNNER` or leave that variable
+unset. Keep the lab mini available for QA. Only the first job obtains the
+client. Review every action and script on the first runner before granting
+access to the client. Neither job uploads an app, database or private package.
+
+### Verify the results
+
+After publishing the reviewed workflow, choose `timeline` and enter its
+full commit SHA. The first job checks that the source repository for the
+asset is private, verifies the package before extraction, then checks the
+signature, executable and all 13 files against the reviewed client.
+It exercises a temporary ad hoc copy of the new optimized build and checks
+the pinned client again after recovery. The second job independently
+builds the same source without the restore asset.
+
+Download `exact3-first.json` and `exact3-second.json` within 14 days.
+Compare both file digests to the original job summary and confirm the
+two jobs used independent runners. Run the following command to repeat the comparison locally.
+
+```sh
+node vx/tools/release/exact3-notes-pair.mjs "$reviewed_sha" \
+  "$reports/exact3-first.json" "$reports/exact3-second.json"
+```
+
+The [comparison](../../../tools/release/exact3-notes-pair.mjs) requires
+the same commit, run and attempt, distinct build IDs, identical toolchains,
+inputs, unsigned payloads and executable UUIDs. The first report
+must carry all 73 recovery steps in the expected order across 12 launches.
+The second is a build-only report. A failed job requires rerunning both.
+A local archive, an earlier workflow attempt and an incomplete set of
+probes cannot qualify a pair.
+
+### Local verification on 28 December 2026
+
+At `07a5f48b` the local package round trip verified the pinned 13-file
+manifest and rejected a wrong digest, an occupied destination and a
+modified client. Two packages with matching outer digests tested bad
+component bytes and output one byte over the limit. Both failed without
+leaving a partial app. The same recovery function used by the protected job
+passed 73 steps across 12 launches with the archived `ba7ef177` optimized
+app. It preserved the unsigned payload and original notebook. That app
+predates the updated header. All 94 release-tooling tests passed. The
+workflow tests used fixtures. The hosted workflow has yet to run with
+the private asset and the current source. The development app’s 30-step check remains separate.
 
 ## Replay a local rollback without compiling
 

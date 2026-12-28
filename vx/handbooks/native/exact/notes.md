@@ -138,6 +138,11 @@ pin. Competing drafts, Trash, restore and rejection of a future schema
 also passed. All 46 React production files matched the `837e4f68`
 manifest before and after the run.
 
+For hosted verification of the optimized app, use the [protected
+Notes workflow](./mac-release.md#compare-two-builds-and-test-recovery-on-the-first).
+It requires the reviewed private restore client and a separate build
+of the same source.
+
 ## Check the lab handoff
 
 Follow the [closed-copy rehearsal](./mobile-lab.md#rehearse-notes-with-closed-sqlite-copies)
