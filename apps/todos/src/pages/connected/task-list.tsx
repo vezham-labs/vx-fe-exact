@@ -50,11 +50,15 @@ export const TaskList = ({
         <p>Open this preview from the local Todo server.</p>
       </section>
     )
-  if (status === 'upgrade')
+  if (status === 'upgrade' || status === 'storage')
     return (
       <section className="todos">
         <h1>My tasks</h1>
-        <p role="alert">{labels.upgrade}</p>
+        <div className="connected__sync">
+          <p role={status === 'upgrade' ? 'alert' : 'status'}>
+            {labels[status]}
+          </p>
+        </div>
         {entry && <p>{entry}</p>}
         {draft && <p>{draft.title}</p>}
       </section>

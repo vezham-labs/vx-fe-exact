@@ -12,6 +12,7 @@ import {
   newDraft,
   openDraft,
   pendingWrites,
+  readTodoSnapshot,
   referenceScope,
   referenceService,
   saveDraft,
@@ -57,7 +58,7 @@ const open = (state: TodoSnapshot) => {
 const first = (state: TodoSnapshot) => pendingWrites(state, scope)[0]
 const restart = (state: TodoSnapshot): TodoSnapshot => {
   const stored = JSON.stringify(state)
-  const restored: TodoSnapshot = JSON.parse(stored)
+  const restored = readTodoSnapshot(JSON.parse(stored), state.scope)
   expect(restored.scope).toEqual(state.scope)
   expect(restored.cursor).toBe(state.cursor)
   return restored
@@ -455,5 +456,82 @@ describe('Loopback transport', () => {
     await expect(transport(422, {}).mutate(write)).resolves.toEqual({
       status: 422
     })
+  })
+})
+
+describe('stored Todo snapshots', () => {
+  it('rejects repeated IDs even across different tasks and confirmed receipts', () => {
+    const state = queued(empty, draft)
+    const body = first(state).body
+    const other = { ...body, resource_id: uuid(2) }
+    const saved = settleWrite(state, first(state), { status: 200, row })
+    for (const damaged of [
+      { ...state, queue: [body, other] },
+      { ...saved, queue: [other] }
+    ]) {
+      expect(() => readTodoSnapshot(damaged, scope)).toThrow(
+        'Repeated operation'
+      )
+    }
+    expect(readTodoSnapshot(state, scope)).toBe(state)
+    expect(readTodoSnapshot(saved, scope)).toBe(saved)
+  })
+
+  it('validates the entire pending chain before returning earlier valid edits', () => {
+    const created = queued(empty, draft)
+    const state = queued(created, { ...open(created), done: true }, 11)
+    const initial = first(state).body
+    const update = state.queue[1]
+    if (!update) throw new Error('Missing second edit')
+    for (const damaged of [
+      { ...update, version: 4, base_version: 3 },
+      { ...update, client_created_at: '2026-02-30T00:00:00Z' },
+      { ...update, client_created_at: '2026-01-01T00:00:00Z' },
+      { ...update, title: ' ' },
+      { ...update, extra: 'not part of the mutation' },
+      { ...update, done: 1 }
+    ])
+      expect(() =>
+        readTodoSnapshot({ ...state, queue: [initial, damaged] }, scope)
+      ).toThrow()
+    expect(() =>
+      readTodoSnapshot(
+        { ...state, queue: [{ ...initial, deleted: true }, update] },
+        scope
+      )
+    ).toThrow()
+    expect(() =>
+      readTodoSnapshot({ ...state, queue: [update] }, scope)
+    ).toThrow()
+    expect(readTodoSnapshot(state, scope)).toBe(state)
+  })
+
+  it('preserves a local conflict while rejecting wrong owners, orphaned rejections and invalid rows', () => {
+    const state = queued(empty, draft)
+    const remote = { ...row, version: 2, title: 'Remote' }
+    const conflict = settleWrite(state, first(state), {
+      status: 409,
+      current: remote
+    })
+    expect(readTodoSnapshot(conflict, scope)).toBe(conflict)
+    expect(() =>
+      readTodoSnapshot(conflict, { ...scope, accountId: 'bob' })
+    ).toThrow()
+    expect(() =>
+      readTodoSnapshot(conflict, { ...scope, workspaceId: 'other' })
+    ).toThrow()
+    for (const bad of [
+      null,
+      undefined,
+      { ...empty, cursor: -1 },
+      { ...empty, blocked: { [id]: 409 } },
+      { ...state, blocked: { [id]: 404 } },
+      { ...state, rows: { [uuid(2)]: { row } } },
+      {
+        ...state,
+        rows: { [id]: { row: { ...row, server_created_at: 'invalid' } } }
+      }
+    ])
+      expect(() => readTodoSnapshot(bad, scope)).toThrow()
   })
 })

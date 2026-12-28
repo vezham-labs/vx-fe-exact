@@ -57,6 +57,7 @@ const indexById = <T>(entries: ById<T>) => new Map(Object.entries(entries))
 
 const checkId = (id: string) => {
   if (
+    typeof id !== 'string' ||
     !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(id)
   )
     throw new Error('Expected a lowercase UUID')
@@ -468,12 +469,12 @@ export const referenceScope: TodoScope = Object.freeze({
   workspaceId: 'disposable'
 })
 
-const wireRow = (value: unknown): TodoRow => {
-  if (!value || typeof value !== 'object') throw new Error('Missing Todo')
-  const item = value as TodoRow
+const record = (value: unknown) =>
+  value !== null && typeof value === 'object' && !Array.isArray(value)
+
+const checkRow = (item: TodoRow) => {
   if (
-    Object.keys(item).length !== 7 ||
-    typeof item.resource_id !== 'string' ||
+    !record(item) ||
     typeof item.title !== 'string' ||
     !item.title.trim() ||
     [...item.title].length > 200 ||
@@ -481,13 +482,102 @@ const wireRow = (value: unknown): TodoRow => {
     typeof item.done !== 'boolean' ||
     typeof item.deleted !== 'boolean' ||
     !validTime(item.client_created_at) ||
-    !validTime(item.server_created_at) ||
+    (item.server_created_at !== undefined &&
+      !validTime(item.server_created_at)) ||
     !Number.isSafeInteger(item.version) ||
     item.version < 1
   )
     throw new Error('Invalid Todo response')
   checkId(item.resource_id)
+}
+
+const wireRow = (value: unknown): TodoRow => {
+  const item = value as TodoRow
+  checkRow(item)
+  if (item.server_created_at === undefined || Object.keys(item).length !== 7)
+    throw new Error('Invalid Todo response')
   return item
+}
+
+// vx-bot/NOTE: A sync may replay any queued edit. Check the entire snapshot before exposing even the first task.
+const confirmRows = (state: TodoSnapshot, accept: (id: string) => void) => {
+  const saved = new Map<string, TodoRow>()
+  for (const [key, entry] of Object.entries(state.rows)) {
+    if (!entry || !record(entry)) throw new Error('Missing confirmed task')
+    const { row, operationId } = entry
+    checkRow(row)
+    if (key !== row.resource_id) throw new Error('Mismatched confirmed task')
+    if (operationId !== undefined) accept(operationId)
+    saved.set(key, row)
+  }
+  return saved
+}
+
+const checkQueue = (
+  state: TodoSnapshot,
+  saved: Map<string, TodoRow>,
+  accept: (id: string) => void
+) => {
+  const tails = new Map<string, TodoMutation>()
+  for (const task of state.queue) {
+    checkRow(task)
+    accept(task.operation_id)
+    const prior = tails.get(task.resource_id)
+    if (
+      Object.keys(task).length !== 8 ||
+      task.server_created_at !== undefined ||
+      !Number.isSafeInteger(task.base_version) ||
+      task.base_version < 0 ||
+      task.version !== task.base_version + 1
+    )
+      throw new Error('Invalid queued edit')
+    // vx-bot/NOTE: A newer remote version can arrive while a local edit is pending or blocked.
+    if (prior) {
+      if (
+        prior.deleted ||
+        prior.version !== task.base_version ||
+        prior.client_created_at !== task.client_created_at
+      )
+        throw new Error('Invalid operation chain')
+    } else if (task.base_version > (saved.get(task.resource_id)?.version ?? 0))
+      throw new Error('Missing confirmed version')
+    tails.set(task.resource_id, task)
+  }
+  for (const [key, reason] of Object.entries(state.blocked)) {
+    if (!tails.has(key) || (reason !== 400 && reason !== 409 && reason !== 422))
+      throw new Error('Invalid blocked edit')
+  }
+}
+
+export const readTodoSnapshot = (
+  value: unknown,
+  scope: TodoScope
+): TodoSnapshot => {
+  const state = value as TodoSnapshot
+  if (
+    !record(state) ||
+    !record(state.scope) ||
+    typeof state.scope.accountId !== 'string' ||
+    !state.scope.accountId.trim() ||
+    typeof state.scope.workspaceId !== 'string' ||
+    !state.scope.workspaceId.trim() ||
+    !record(state.rows) ||
+    !record(state.blocked) ||
+    !Array.isArray(state.queue) ||
+    !Number.isSafeInteger(state.cursor) ||
+    state.cursor < 0
+  )
+    throw new Error('Invalid Todo snapshot')
+  checkScope(state, scope)
+  const ids = new Set<string>()
+  const accept = (id: string) => {
+    checkId(id)
+    if (ids.has(id)) throw new Error('Repeated operation')
+    ids.add(id)
+  }
+  const saved = confirmRows(state, accept)
+  checkQueue(state, saved, accept)
+  return state
 }
 
 export const referenceService = (request: TodoHttp): TodoService =>

@@ -42,6 +42,11 @@ export const connect = async (
       if (!active) return
       close()
       status('upgrade')
+    },
+    () => {
+      if (!active) return
+      close()
+      status('storage')
     }
   )
 

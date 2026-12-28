@@ -14,92 +14,17 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 
-const application = 1448621107
-const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/
-const natural = n => Number.isSafeInteger(n) && n >= 0
-const record = x => x !== null && typeof x === 'object' && !Array.isArray(x)
-const text = x => typeof x === 'string' && x.trim().length > 0
-const checkRow = row => {
-  assert(
-    record(row) && text(row.resource_id) && uuid.test(row.resource_id),
-    'Invalid task id'
-  )
-  assert(
-    text(row.title) && [...row.title].length <= 200 && row.title.isWellFormed(),
-    'Invalid task title'
-  )
-  assert(
-    typeof row.deleted === 'boolean' && typeof row.done === 'boolean',
-    'Invalid task flags'
-  )
-  assert(
-    text(row.client_created_at) &&
-      Number.isFinite(Date.parse(row.client_created_at)),
-    'Invalid task timestamp'
-  )
-  assert(natural(row.version) && row.version > 0, 'Invalid task version')
-}
+import { readTodoSnapshot } from '../../../../packages/vx/products/todos/src/connected.ts'
 
-// vx-bot/NOTE: Validate before opening the destination. A blocked edit can lag a newer remote version.
+const application = 1448621107
+
+// vx-bot/NOTE: Validate the same bytes as the running clients, then bind the row to its canonical SQLite key.
 export const validate = ({ id, body }) => {
-  assert(text(body), 'Missing snapshot')
-  const state = JSON.parse(body)
-  assert(record(state) && record(state.scope), 'Invalid snapshot')
-  const { scope, rows, queue, blocked, cursor } = state
-  assert(
-    text(scope.accountId) &&
-      text(scope.workspaceId) &&
-      id === JSON.stringify([scope.accountId, scope.workspaceId]),
-    'Scope mismatch'
-  )
-  assert(
-    record(rows) && Array.isArray(queue) && record(blocked) && natural(cursor),
-    'Invalid snapshot structure'
-  )
-  const operations = new Set()
-  const accept = op => {
-    assert(
-      text(op) && uuid.test(op) && !operations.has(op),
-      'Invalid or repeated operation'
-    )
-    operations.add(op)
-  }
-  for (const [key, entry] of Object.entries(rows)) {
-    checkRow(entry.row)
-    assert.equal(entry.row.resource_id, key)
-    if (entry.operationId !== undefined) accept(entry.operationId)
-  }
-  const tails = new Map()
-  for (const task of queue) {
-    checkRow(task)
-    accept(task.operation_id)
-    const previous = tails.get(task.resource_id)
-    assert(
-      natural(task.base_version) && task.version === task.base_version + 1,
-      'Invalid queued revision'
-    )
-    if (previous) {
-      assert(
-        !previous.deleted &&
-          previous.version === task.base_version &&
-          previous.client_created_at === task.client_created_at,
-        'Invalid operation chain'
-      )
-    } else {
-      const saved = rows[task.resource_id]?.row
-      assert(
-        task.base_version <= (saved?.version ?? 0),
-        'Missing confirmed version'
-      )
-    }
-    tails.set(task.resource_id, task)
-  }
-  for (const [key, reason] of Object.entries(blocked)) {
-    assert(
-      tails.has(key) && [400, 409, 422].includes(reason),
-      'Invalid blocked edit'
-    )
-  }
+  assert(typeof body === 'string' && body.trim(), 'Missing snapshot')
+  const value = JSON.parse(body)
+  const state = readTodoSnapshot(value, value?.scope)
+  const { accountId, workspaceId } = state.scope
+  assert.equal(id, JSON.stringify([accountId, workspaceId]), 'Scope mismatch')
   return state
 }
 

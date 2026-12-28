@@ -17,6 +17,7 @@ import {
   emptySnapshot,
   newDraft,
   openDraft,
+  readTodoSnapshot,
   referenceService,
   saveDraft,
   syncTodos,
@@ -48,7 +49,7 @@ const openStore = (user: Profile): TodoStore => {
   const epoch = user.epoch
   const key = JSON.stringify([scope.accountId, scope.workspaceId])
   const decode = (body: string): TodoSnapshot =>
-    body ? JSON.parse(body) : emptySnapshot(scope)
+    body ? readTodoSnapshot(JSON.parse(body), scope) : emptySnapshot(scope)
   return {
     read: async () => decode(await lookup({ key, epoch })),
     update: async transform => {
@@ -57,7 +58,12 @@ const openStore = (user: Profile): TodoStore => {
       const after = transform(before)
       if (
         before !== after &&
-        !(await commit({ key, epoch, previous, next: JSON.stringify(after) }))
+        !(await commit({
+          key,
+          epoch,
+          previous,
+          next: JSON.stringify(readTodoSnapshot(after, scope))
+        }))
       )
         throw new Error('Local list changed')
     }

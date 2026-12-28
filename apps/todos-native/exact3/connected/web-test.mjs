@@ -2,6 +2,7 @@ import { chromium, expect } from '@playwright/test'
 import assert from 'node:assert/strict'
 import { join } from 'node:path'
 
+import { checkDamagedBrowser } from './damaged.mjs'
 import { migrate, validate, writeDatabase } from './migrate.mjs'
 import { exportWeb, importWeb } from './web-copy.mjs'
 
@@ -34,46 +35,6 @@ const counts = (page, left, queued, cursor) =>
     { timeout }
   )
 
-// vx-bot/NOTE: Write an invalid value directly so the importer's validation cannot mask a provider regression.
-const rawSnapshot = async ({ key, value, write }) => {
-  const db = await new Promise((resolve, reject) => {
-    const request = indexedDB.open('vx.todos.exact3', 1)
-    request.onupgradeneeded = () =>
-      request.result.createObjectStore('snapshots')
-    request.onsuccess = () => resolve(request.result)
-    request.onerror = () => reject(request.error)
-  })
-  try {
-    return await new Promise((resolve, reject) => {
-      const tx = db.transaction('snapshots', write ? 'readwrite' : 'readonly')
-      const store = tx.objectStore('snapshots')
-      if (write) store.put(value, key)
-      const rows = store.getAll(key)
-      tx.oncomplete = () => resolve(rows.result)
-      tx.onabort = () => reject(tx.error)
-    })
-  } finally {
-    db.close()
-  }
-}
-const checkDamaged = async (browser, lab, key, value) => {
-  const context = await browser.newContext({ serviceWorkers: 'block' })
-  try {
-    const page = await context.newPage()
-    await page.goto(lab.origin + '/empty')
-    assert.deepEqual(
-      await page.evaluate(rawSnapshot, { key, value, write: true }),
-      [value]
-    )
-    await page.goto(lab.origin + '/reference')
-    await expect(page.getByTestId('error')).toBeVisible({ timeout })
-    await expect(page.getByTestId('sync')).toHaveCount(0)
-    await expect(page.getByTestId('new-todo')).toHaveCount(0)
-    assert.deepEqual(await page.evaluate(rawSnapshot, { key }), [value])
-  } finally {
-    await context.close()
-  }
-}
 export const webTest = async (folder, lab) => {
   const browser = await chromium.launch({
     executablePath: process.env.CHROME || undefined
@@ -93,11 +54,7 @@ export const webTest = async (folder, lab) => {
     await prior.context().close()
     writeDatabase(file('legacy'), previous, 1)
     const current = migrate(file('legacy'), file('candidate'), 'upgrade')
-    await checkDamaged(browser, lab, current.entries[0].id, '')
-    await checkDamaged(browser, lab, current.entries[0].id, null)
-    console.log(
-      'PASS invalid IndexedDB snapshots stay unchanged and cannot sync'
-    )
+    await checkDamagedBrowser(browser, lab, current.entries[0])
     const page = await open(browser, lab, current.entries)
     await counts(page, 1, 1, 0)
     assert.deepEqual(await get(page), before)

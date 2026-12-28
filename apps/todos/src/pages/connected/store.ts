@@ -2,7 +2,8 @@ import {
   type TodoScope,
   type TodoSnapshot,
   type TodoStore,
-  emptySnapshot
+  emptySnapshot,
+  readTodoSnapshot
 } from '@vx/todos/connected'
 
 import { openDatabase } from './database'
@@ -11,13 +12,22 @@ import { openDatabase } from './database'
 export const openTodoStore = async (
   scope: TodoScope,
   changed: () => void,
-  retire: () => void
+  retire: () => void,
+  invalid: () => void
 ) => {
   const key = JSON.stringify([scope.accountId, scope.workspaceId])
   let closed = false
   const db = await openDatabase(retire)
   const channel = new BroadcastChannel('todos:' + key)
   channel.onmessage = changed
+  const checked = (value: unknown) => {
+    try {
+      return readTodoSnapshot(value, scope)
+    } catch (error) {
+      invalid()
+      throw error
+    }
+  }
   const transact = (transform?: (previous: TodoSnapshot) => TodoSnapshot) =>
     new Promise<TodoSnapshot>((resolve, reject) => {
       const tx = db.transaction(
@@ -25,7 +35,8 @@ export const openTodoStore = async (
         transform ? 'readwrite' : 'readonly'
       )
       const table = tx.objectStore('snapshots')
-      const request = table.get(key)
+      // vx-bot/NOTE: A missing key starts an empty workspace. A present null or undefined value must stop sync.
+      const request = table.openCursor(key)
       let next: TodoSnapshot
       let written = false
       tx.onabort = () => reject(tx.error ?? new Error('Local save failed'))
@@ -35,20 +46,12 @@ export const openTodoStore = async (
       }
       request.onsuccess = () => {
         try {
-          const current: TodoSnapshot = request.result ?? emptySnapshot(scope)
-          if (
-            current.scope.accountId !== scope.accountId ||
-            current.scope.workspaceId !== scope.workspaceId
-          )
-            throw new Error('Wrong Todo scope')
+          const current = request.result
+            ? checked(request.result.value)
+            : emptySnapshot(scope)
           next = transform ? transform(current) : current
           if (next !== current) {
-            if (
-              next.scope.accountId !== scope.accountId ||
-              next.scope.workspaceId !== scope.workspaceId
-            )
-              throw new Error('Wrong Todo scope')
-            table.put(next, key)
+            table.put(checked(next), key)
             written = true
           }
         } catch (error) {

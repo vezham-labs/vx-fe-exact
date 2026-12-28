@@ -1,3 +1,5 @@
+import { readTodoSnapshot } from '@vx/todos/connected'
+
 // vx-bot/NOTE: Keep the original keys and rows usable by the restore client.
 const addScopeIndex = (open: IDBOpenDBRequest, version: number) => {
   const tx = open.transaction
@@ -26,14 +28,11 @@ const addScopeIndex = (open: IDBOpenDBRequest, version: number) => {
   rows.onsuccess = () => {
     const row = rows.result
     if (!row) return
-    const { accountId, workspaceId } = row.value?.scope ?? {}
-    if (
-      typeof accountId !== 'string' ||
-      !accountId.trim() ||
-      typeof workspaceId !== 'string' ||
-      !workspaceId.trim() ||
-      row.key !== JSON.stringify([accountId, workspaceId])
-    ) {
+    try {
+      const { scope } = readTodoSnapshot(row.value, row.value?.scope)
+      if (row.key !== JSON.stringify([scope.accountId, scope.workspaceId]))
+        throw new Error('Wrong Todo scope')
+    } catch {
       tx.abort()
       return
     }
