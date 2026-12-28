@@ -117,3 +117,23 @@ seven refusals and an invalid Contract compilation. The repository passed 64
 host tests and 132 release tests locally. Apple simulator verification of the
 Exact 3 Native Go reader is still open. Keep distribution and the cohort rollout
 on hold.
+
+## Shared pairing regression on 29 December 2026
+
+After the iOS target joined the pairing service at `e20ad926`, one Android
+attempt stopped when UI Automator returned no app nodes after a field tap.
+It produced no pass report. The observer at `f25e6705` checks ownership,
+foreground and PID before every capture and again after finding app nodes.
+It permits at most four reads when the tree is missing. Input actions and
+preview requests run once. A failed command or changed foreground stops the test.
+
+On the same GitHub-built APK, a fresh session passed all six changes in one
+process. The initial screen and six subsequent observations matched the first
+run's labels and counts. Each run recorded 11 screen digests and eight refusals.
+The worker confirmed emulator shutdown. The repeat report has SHA-256
+`49e11a0fd8065967ce31671c81e75130385f37049050d5b156959dd00c184c08`.
+
+The Mac rerun reused the same AppKit executable and template and passed
+six changes, seven refusals and an invalid Contract compilation. All 71
+local host tests passed. [Hosted QA](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52377528313)
+passed on `e20ad926` before the observer change.

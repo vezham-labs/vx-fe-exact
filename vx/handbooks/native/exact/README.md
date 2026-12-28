@@ -5,7 +5,8 @@ the shared TypeScript rules from the Todo reducer into both views, then use
 the same behavior checks to evaluate an engine or renderer change.
 
 For the side-by-side port and its acceptance checks, see the [Exact 3 migration](./migration.md),
-[Native Go on Mac](./native-go.md), [Native Go on Android Emulator](./native-go-android.md), [connected Todos](./connected-todos.md), [Notes recovery](./notes.md),
+[Native Go on Mac](./native-go.md), [Native Go on Android Emulator](./native-go-android.md),
+[Native Go on iOS Simulator](./native-go-ios.md), [connected Todos](./connected-todos.md), [Notes recovery](./notes.md),
 [Android storage and sync](./android-providers.md) and the
 [standalone simulator workflow](./mobile-lab.md). See the
 [Apple simulator](./measure-ios-start.md) and [Android emulator](./measure-android-start.md)
@@ -66,10 +67,12 @@ and iPad (A16) Simulator. Both simulators used a longer driver connection timeou
 Run simulators one at a time on constrained machines. See the [run guide](../../../../apps/todos/README.md#tests)
 for commands. A build checks compilation. Record a behavior pass only after driving the app.
 
-The [Native Go simulator lab](../live-simulators.md) separately verified the
-trusted Android fixture and live Todos edits on the emulator. The standalone
-Android app, iPhone Duo folds, physical devices, persistence and cross-device
-sync remain unverified.
+The [original Native Go lab](../live-simulators.md) verified live Todos edits
+on the emulator. For Exact 3, use the [Android preview results](./native-go-android.md)
+and the [iOS preview procedure](./native-go-ios.md). The
+[standalone app results](./mobile-lab.md) cover separate installed clients,
+including Android storage and Duo folds. Physical devices and production
+cross-device sync remain outside these checks.
 
 ## Native project configuration
 

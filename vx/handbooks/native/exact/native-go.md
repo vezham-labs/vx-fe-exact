@@ -1,7 +1,8 @@
 # Native Go on Exact 3 for macOS
 
 This private development host is for reviewing Todos and Notes on an Apple silicon Mac.
-The [Android emulator check](./native-go-android.md) uses its own Exact 3 host and authenticated lab link.
+The [Android emulator](./native-go-android.md) and [iOS Simulator](./native-go-ios.md)
+checks use separate Exact 3 hosts and an authenticated lab link.
 The installed protocol 2 kits remain on hold at Exact 2.
 The standalone [mobile results](./mobile-lab.md) cover different binaries.
 
@@ -76,7 +77,8 @@ state. The [Contract test](../../../../apps/todos-native/exact3/controls.test.co
 uses fixed replies to verify completion, reopening, remaining counts and the
 edit and save locks. Android, web and macOS keep their checkbox.
 
-This target checks source compatibility and the Contract engine. Testing the
+This target checks source compatibility, the Contract engine and the Swift
+reader with six compiled payloads and 72 invalid requests. Testing the
 Native Go reader on iPhone, iPad and Duo still requires a hosted simulator build
 and a same-process preview run on each target. Standalone results cover separate
 binaries. Keep mobile distribution on hold.
