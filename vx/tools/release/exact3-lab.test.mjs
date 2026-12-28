@@ -13,6 +13,7 @@ import { resolve } from 'node:path'
 import { test } from 'node:test'
 import { parse } from 'yaml'
 
+import { downloadLibrary } from '../native/exact3-android-libs.mjs'
 import { kitRevision } from './exact3-kit.mjs'
 import {
   buildArgs,
@@ -279,4 +280,44 @@ test('simulator builder only packages one real bundle from the isolated build di
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
+})
+
+test('Android downloads keep the same pin on every route and exclude unlisted coordinates', t => {
+  const warnings = t.mock.method(console, 'warn', () => undefined)
+  const routes = []
+  const bad = url => {
+    routes.push(new URL(url))
+    return Buffer.from('wrong artifact')
+  }
+  const jar = 'kotlin-compiler-embeddable-2.2.21.jar'
+  assert.throws(
+    () => downloadLibrary(jar, bad),
+    error =>
+      error instanceof AggregateError &&
+      error.errors.length === 2 &&
+      error.errors.every(
+        item =>
+          item.expected === error.errors[0].expected &&
+          /Unexpected library digest/.test(item.message)
+      )
+  )
+  assert.deepEqual(
+    routes.map(url => url.origin),
+    [
+      'https://repo.maven.apache.org',
+      'https://maven-central.storage-download.googleapis.com'
+    ]
+  )
+  assert.equal(routes[0].pathname, routes[1].pathname)
+  assert.throws(
+    () => downloadLibrary('sqlite-android-2.6.2.aar', bad),
+    /No verified download/
+  )
+  assert.equal(routes[2].origin, 'https://dl.google.com')
+  assert.throws(
+    () => downloadLibrary('../' + jar, bad),
+    /Unknown Android dependency/
+  )
+  assert.equal(routes.length, 3)
+  assert.equal(warnings.mock.callCount(), 3)
 })

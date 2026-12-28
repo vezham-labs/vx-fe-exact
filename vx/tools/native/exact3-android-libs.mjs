@@ -41,6 +41,53 @@ export const testJars = () =>
       return path(name)
     })
 
+const fetchBytes = url =>
+  execFileSync(
+    'curl',
+    [
+      '-q',
+      '-fsSL',
+      '--proto',
+      '=https',
+      '--max-redirs',
+      '3',
+      '--retry',
+      '2',
+      '--max-time',
+      '150',
+      url
+    ],
+    { maxBuffer: 100 * 1024 * 1024 }
+  )
+
+// vx-bot/NOTE: A mirror can change the route, never the accepted bytes. Leave a mismatched local cache untouched.
+export const downloadLibrary = (name, fetch = fetchBytes) => {
+  assert(Object.hasOwn(pins, name), 'Unknown Android dependency')
+  const { group, artifact, version } = pins[name]
+  const suffix = [group.replaceAll('.', '/'), artifact, version, name].join('/')
+  const sources = group.startsWith('androidx.')
+    ? ['https://dl.google.com/dl/android/maven2']
+    : [
+        'https://repo.maven.apache.org/maven2',
+        'https://maven-central.storage-download.googleapis.com/maven2'
+      ]
+  const failures = []
+  for (const base of sources) {
+    try {
+      return verify(fetch(base + '/' + suffix), name)
+    } catch (error) {
+      failures.push(error)
+      console.warn(
+        'Rejected download',
+        name,
+        base,
+        error.actual ?? error.code ?? 'unavailable'
+      )
+    }
+  }
+  throw new AggregateError(failures, 'No verified download for ' + name)
+}
+
 // vx-bot/NOTE: Downloads only happen on the explicit prepare target. Staging and tests run offline.
 if (import.meta.main) {
   assert(
@@ -60,24 +107,9 @@ if (import.meta.main) {
     const file = path(name)
     if (existsSync(file)) library(name)
     else {
-      const { group, artifact, version } = pins[name]
-      const base = group.startsWith('androidx.')
-        ? 'https://dl.google.com/dl/android/maven2'
-        : 'https://repo.maven.apache.org/maven2'
-      const url = [
-        base,
-        group.replaceAll('.', '/'),
-        artifact,
-        version,
-        name
-      ].join('/')
-      const bytes = execFileSync(
-        'curl',
-        ['-q', '-fsS', '--retry', '2', '--max-time', '150', url],
-        { maxBuffer: 100 * 1024 * 1024 }
-      )
+      const bytes = downloadLibrary(name)
       mkdirSync(process.env.VX_EXACT3_LIBS, { recursive: true, mode: 0o700 })
-      writeFileSync(file, verify(bytes, name), { flag: 'wx', mode: 0o600 })
+      writeFileSync(file, bytes, { flag: 'wx', mode: 0o600 })
     }
     console.log('Verified', name)
   }
