@@ -1,0 +1,77 @@
+import assert from 'node:assert/strict'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+
+const workspace = resolve(import.meta.dirname, '../../../..')
+const source = path => readFileSync(join(workspace, path), 'utf8')
+const shell = {
+  name: 'Vezham Native Go',
+  app: { id: 'app.vezham.native.go.exact3', name: 'Vezham Native Go' },
+  host: { macos: { minimumOS: '14.0', window: { width: 900, height: 700 } } }
+}
+
+export const edit = (text, from, to, count = 1) => {
+  assert.equal(
+    text.split(from).length - 1,
+    count,
+    'Unexpected preview source near ' + from
+  )
+  return text.replaceAll(from, to)
+}
+
+export const sessionNotes = contract => {
+  // vx-bot/NOTE: Preview never opens the standalone app's database. Each successful mutation
+  // returns the next snapshot to Contract, which refreshes its dependent query.
+  for (const [from, to, count] of [
+    ['type Result = {', 'type Result = {\n  snapshot: string,'],
+    ['component Notes:', 'component Notes:\n  state notebook = ""'],
+    ['readNotes(query, group)', 'readNotes(notebook, query, group)'],
+    [' refreshes library', '', 2],
+    ['send saved = saveNote(', 'send saved = saveNote(notebook, ', 2],
+    ['send changed = changeNote(', 'send changed = changeNote(notebook, '],
+    [
+      'action afterSave:',
+      'action afterSave:\n    notebook = match saved { case some(r) => r.snapshot, case none => notebook }'
+    ],
+    [
+      'action afterChange:',
+      'action afterChange:\n    notebook = match changed { case some(r) => r.snapshot, case none => notebook }'
+    ]
+  ])
+    contract = edit(contract, from, to, count)
+  return contract
+}
+
+export const sources = project => {
+  assert(['todos', 'notes'].includes(project), 'Unknown Exact 3 preview')
+  const app = 'apps/' + project + '-native/exact3/'
+  const contract = source(app + 'app.contract')
+  const core = source('packages/vx/products/' + project + '/src/index.ts')
+  const config = { 'app.json': JSON.stringify(shell) }
+  if (project === 'todos')
+    return {
+      ...config,
+      'app.contract': contract,
+      'app.ts': edit(source(app + 'app.ts'), "'@vx/todos'", "'./todo-core'"),
+      'todo-core.ts': core
+    }
+  return {
+    ...config,
+    'app.contract': sessionNotes(contract),
+    'app.ts': readFileSync(
+      join(import.meta.dirname, 'notes.ts.template'),
+      'utf8'
+    ),
+    'notes.ts': core,
+    'ui.contract': source('packages/vx/native/exact3/index.contract'),
+    'preview.contract': source(app + 'preview.macos.contract')
+  }
+}
+
+export const stage = (dir, files) => {
+  mkdirSync(dir, { mode: 0o700 })
+  for (const [name, data] of Object.entries(files)) {
+    assert(/^[a-z-]+\.(contract|ts|json)$/.test(name))
+    writeFileSync(join(dir, name), data, { flag: 'wx', mode: 0o600 })
+  }
+}

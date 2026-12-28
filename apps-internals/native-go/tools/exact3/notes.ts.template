@@ -1,0 +1,32 @@
+import { type Change, board, change, emptyBook, restoreBook } from './notes'
+
+// Each Exact call may use a different runtime. Keep the notebook in this Contract session.
+const decode = (snapshot: string) =>
+  snapshot ? restoreBook(JSON.parse(snapshot)) : emptyBook()
+
+export const readNotes = (snapshot: string, query: string, group: string) =>
+  board(decode(snapshot), query, group)
+
+const update = (snapshot: string, command: Change) => {
+  const result = change(decode(snapshot), command)
+  return {
+    saved: result.saved,
+    message: result.message,
+    snapshot: JSON.stringify(result.book)
+  }
+}
+
+export const saveNote = (
+  snapshot: string,
+  id: number,
+  version: number,
+  title: string,
+  body: string,
+  folder: string
+) => update(snapshot, { kind: 'save', draft: { id, version, title, body, folder } })
+
+export const changeNote = (snapshot: string, id: number, version: number, kind: string) => {
+  if (kind !== 'pin' && kind !== 'trash' && kind !== 'restore')
+    throw new Error('Invalid change')
+  return update(snapshot, { kind, id, version })
+}
