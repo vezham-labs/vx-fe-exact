@@ -1,11 +1,15 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import {
+  chmodSync,
   copyFileSync,
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   readdirSync,
   rmSync,
+  statSync,
+  utimesSync,
   writeFileSync
 } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -13,6 +17,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 
 import { verifySymbols } from './exact3-symbols.mjs'
+import { createBuildRoot, stageInputs, withBuildMask } from './exact3-work.mjs'
 
 test(
   'match real arm64 symbols to the final executable and reject a different build',
@@ -60,3 +65,58 @@ test(
     assert(!readdirSync(dir).some(path => path.startsWith('symbols-')))
   }
 )
+
+test('private release roots, staged file modes and compiled bytes stay stable across temp locations', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'vx-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const parent = join(dir, 'é')
+  mkdirSync(parent)
+  const first = createBuildRoot('todos', dir)
+  const second = createBuildRoot('todos', parent)
+  assert.notEqual(first, second)
+  const contents = 'int main(void) {return 0;}\n'
+  const stages = [first, second].map((root, i) => {
+    assert.equal(Buffer.byteLength(root), 96)
+    assert.equal(statSync(root).mode & 0o777, 0o700)
+    const file = join(root, 'main.c')
+    writeFileSync(file, contents)
+    chmodSync(file, i ? 0o644 : 0o600)
+    return stageInputs(root)
+  })
+  assert.equal(stages[0][0].mode, 0o644)
+  assert.deepEqual(stages[0], stages[1])
+  const saved = process.umask()
+  assert.throws(
+    () =>
+      withBuildMask(() => {
+        throw new Error('interrupted')
+      }),
+    /interrupted/
+  )
+  assert.equal(process.umask(), saved)
+  if (process.platform !== 'darwin' || process.arch !== 'arm64') return
+  const object = join(dir, 'same.o')
+  execFileSync('xcrun', [
+    'clang',
+    '-c',
+    '-g',
+    join(first, 'main.c'),
+    '-o',
+    object
+  ])
+  const link = root => {
+    const input = join(root, 'same.o')
+    const output = join(root, 'binary')
+    copyFileSync(object, input)
+    utimesSync(input, 1700000000, 1700000000)
+    withBuildMask(() =>
+      execFileSync('xcrun', ['clang', '-g', input, '-o', output], {
+        env: { ...process.env, ZERO_AR_DATE: '1', TMPDIR: root }
+      })
+    )
+    execFileSync('xcrun', ['strip', '-S', '-x', output])
+    return readFileSync(output)
+  }
+  assert.deepEqual(link(first), link(second))
+  assert.equal(process.umask(), saved)
+})

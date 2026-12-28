@@ -61,7 +61,15 @@ The new worker builds the actual Mac executable using Exact 3.
 
 ## Rehearse locally
 
-Use clean checkouts. Start at the frontend root on Apple silicon. The
+Use clean checkouts. Start at the frontend root on Apple silicon.
+The [build helper](../../../tools/release/exact3-work.mjs) creates a unique
+private staging directory under the resolved temporary directory. It keeps
+the full path at 96 bytes so object file paths have a consistent length
+at link time. Choose a short `TMPDIR` on a volume with room for compilation.
+The helper sets the eight private source copies to mode `0644` and runs
+the compiler with umask `022`. The staging directory is mode `0700` and
+the caller's mask is restored before the recovery test. No app output
+is rewritten to make it match. The
 [shared runner](../../../tools/native/exact3.mjs) verifies the Exact revision.
 Use the pinned Rust toolchain with `rust-src`, Bun, esbuild and TypeScript
 from the [setup](./migration.md#run-the-local-pilot). Set
@@ -215,3 +223,26 @@ Both used this Mac, the same local Exact checkout and the same compiler
 tools. This establishes a local match across a resumed and a clean build.
 The two independent runner jobs, Notes release comparison, distribution
 and release approval remain open.
+
+### Different temporary paths exposed a mismatch
+
+On 28 December 2026 two full runs of
+`todos-native:test-exact3-release-rollback` at `aa22764` each passed all
+133 AppKit steps in 22 launches. The Go executable, cached restore binary,
+anonymous and signed-in probe records, input modes, input contents, build
+tools and four resources matched. **The two executables differed.** The
+comparison correctly failed. Do not use that revision for promotion.
+
+| Build directory length | Executable SHA-256                                                 | arm64 UUID                             |
+| ---------------------- | ------------------------------------------------------------------ | -------------------------------------- |
+| 73 bytes               | `45f825497290ca4466ccb82ad3f77140ad9d1b259699450468aceb5a5f18ab92` | `8F606E86-9F72-3A5C-86CE-EC9A8F01F018` |
+| 64 bytes               | `3530cea669f103dd508a79480aa081f194c67faa3123e6a9f89742c8ead2d4dc` | `593644CF-69CC-3ED0-A18D-851D2F25507F` |
+
+A separate Xcode experiment linked the same object file eight times
+with the same timestamps. Four short paths produced identical stripped
+executables. Four paths nine bytes longer also matched each other but
+produced a different UUID and hash. Both sets used the same release
+environment. A [real linker regression test](../../../tools/release/exact3-symbols.test.mjs)
+now varies the parent path and input permissions. It compares all linked
+bytes after the normal strip step. The final executable, UUID and embedded
+linker signature all remain in the full app comparison.

@@ -1,13 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
-import {
-  appendFileSync,
-  mkdtempSync,
-  realpathSync,
-  rmSync,
-  writeFileSync
-} from 'node:fs'
-import { tmpdir } from 'node:os'
+import { appendFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { isAbsolute, join, resolve } from 'node:path'
 
 import { stageConnected, stageNotes } from '../native/exact3-stage.mjs'
@@ -16,12 +9,12 @@ import { runInfo, serializeReport } from './exact3-evidence.mjs'
 import {
   apps,
   digest,
-  manifest,
   proofDigest,
   verifyBuild,
   verifyLinkerStamp
 } from './exact3-payload.mjs'
 import { verifySymbols } from './exact3-symbols.mjs'
+import { createBuildRoot, stageInputs, withBuildMask } from './exact3-work.mjs'
 
 const workspace = resolve(import.meta.dirname, '../../..')
 const exact = env.EXACT_ROOT
@@ -102,7 +95,7 @@ const sample = (product, folder, commit) => {
   const toolchain = versions()
   if (product === 'todos') stageConnected(source)
   else stageNotes(source, false)
-  const inputs = manifest(source)
+  const inputs = stageInputs(source)
   const args = [
     'build',
     'macos',
@@ -116,12 +109,14 @@ const sample = (product, folder, commit) => {
     output,
     '--json'
   ]
-  const built = spawnSync(cli, args, {
-    env,
-    cwd: source,
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'inherit']
-  })
+  const built = withBuildMask(() =>
+    spawnSync(cli, args, {
+      env: { ...env, TMPDIR: folder },
+      cwd: source,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'inherit']
+    })
+  )
   if (built.error) throw built.error
   if (built.status !== 0)
     throw new Error('Unsigned Mac build failed: ' + built.stdout.slice(0, 3000))
@@ -190,9 +185,7 @@ Object.assign(env, {
   TZ: 'UTC',
   LC_ALL: 'C'
 })
-const folder = realpathSync(
-  mkdtempSync(join(tmpdir(), 'vx-mac-' + product + '-'))
-)
+const folder = createBuildRoot(product)
 try {
   const proof = sample(product, folder, commit)
   if (rollback) {
