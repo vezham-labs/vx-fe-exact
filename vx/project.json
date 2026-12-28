@@ -319,6 +319,11 @@
       "cache": false,
       "parallelism": false
     },
+    "measure:ios-draft": {
+      "command": "node vx/tools/release/ios-draft-lab.mjs",
+      "parallelism": false,
+      "cache": false
+    },
     "verify:ios-draft": {
       "command": "node vx/tools/release/ios-draft.mjs",
       "cache": false

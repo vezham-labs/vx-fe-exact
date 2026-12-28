@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { test } from 'node:test'
 
 import { hash } from './exact3-payload.mjs'
+import { draftTrace, observerDigest } from './ios-draft-lab.mjs'
 import { checkViewport, draftStats } from './ios-draft.mjs'
 
 const series = () => {
@@ -120,4 +124,24 @@ test('use separate launch and folded window evidence on Duo', () => {
   assert.throws(() =>
     checkViewport([0, 38, 382, 644], window, [0, 38, 382, 644], window)
   )
+})
+
+test('the observer filters the lab log, requires one readback and rejects failed tests', () => {
+  const { trace, method, split, width, height } = series().rows[0]
+  const stdout = ['Other runner details', ...trace].join('\n')
+  assert.deepEqual(draftTrace(stdout, method), { trace, split, width, height })
+  assert.throws(() => draftTrace(stdout.replace('passed', 'failed'), method))
+  assert.throws(() => draftTrace(stdout + '\n' + stdout, method))
+  assert.throws(() => draftTrace(stdout, 'testBeginTodos'))
+})
+
+test('pin the test instructions as well as the observer executable', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'vx-observer-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const path = join(dir, 'Observe.xctestrun')
+  writeFileSync(path, 'selected test')
+  writeFileSync(join(dir, 'Observe'), 'test binary')
+  const original = observerDigest(dir)
+  writeFileSync(path, 'other test')
+  assert.notEqual(observerDigest(dir), original)
 })
