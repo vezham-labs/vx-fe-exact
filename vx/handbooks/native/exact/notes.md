@@ -44,6 +44,14 @@ For the full unsigned package comparison, use the [Mac release check](./mac-rele
 with the `notes` configuration. To test recovery on the optimized binary
 as well, follow the [Notes release rollback procedure](./mac-release.md#rehearse-a-notes-release-rollback).
 
+## Large notebooks
+
+Follow the [Notes measurement procedure](./measure-notes.md) for
+1,000-note runs in Chromium and on the optimized Mac app. It verifies
+the complete saved notebook after reopening and records timing and
+memory separately for each host. Use the targets above for compatibility
+with earlier clients.
+
 ## How recovery works
 
 - **Browser** — The [test](../../../../apps/notes-native/exact3/web-test.mjs)

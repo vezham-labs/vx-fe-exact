@@ -419,6 +419,12 @@ display another 899 tasks fell from 4,594 to 326 ms. The p95 for large
 scroll commands increased. Keep fast-scroll profiling open for optimized
 builds. These development results do not establish approved budgets.
 
+On 28 December 2026 [Notes measurements](./exact/measure-notes.md)
+at `0dc8543` covered three 1,000-note runs each in Chromium and on the
+optimized Mac client. Both hosts retained every note after saving and
+reopening. Mac timings cover host dispatch. End-to-end input latency,
+controlled cold starts, mobile results and owner-approved limits remain open.
+
 ### Optimized Mac rollback
 
 On 28 December 2026 [two clean optimized Todos builds](./exact/mac-release.md#two-clean-builds-with-rollback)

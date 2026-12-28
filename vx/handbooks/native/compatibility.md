@@ -20,6 +20,8 @@ silicon with Xcode 27.2 and disposable accounts.
 `app.vezham.notes.exact3` on Mac and a disposable origin for browser
 recovery. Its [two clean optimized builds](./exact/mac-release.md#two-clean-notes-builds)
 matched locally and each passed 73 steps in 12 launches.
+The [1,000-note measurements](./exact/measure-notes.md) at `0dc8543`
+used that same Mac application payload and the Exact 3 web client.
 Both pilots share the [toolchain check](../../../vx/tools/native/exact3.mjs).
 The table below still applies to
 the frozen Exact 2 baseline, mobile kits and live preview protocol.
