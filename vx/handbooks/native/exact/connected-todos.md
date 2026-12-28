@@ -469,6 +469,21 @@ account. The 401 and 403 cases check that the old session stops and a new
 sign-in is required. They do not establish production identity policy,
 token renewal or removal of local data from a shared device.
 
+### Recheck access during sync
+
+Run the [broker tests](../connected-todos.md#when-access-ends-during-sync)
+alongside the host checks when changing the session lifecycle. Expiry
+before dispatch and revocation after Go commits a write can both leave
+an edit in the queue. The owner should retry with the same operation ID.
+
+On 28 December 2026 at `d766130d`, the client check against the Go schema,
+44 shared TypeScript tests and 28 migration and recovery tests passed.
+Chromium passed 15 Exact 3 checks and 13 React checks. The
+[optimized Mac replay](./mac-release.md#replay-a-local-rollback-without-compiling)
+used the verified archive from `106f0d33`. It passed 166 steps across
+30 launches, including the browser handoff, rollback and restart.
+This run reused the binary and exercised disposable local accounts.
+
 ### Validate access before showing cached tasks
 
 On sign-in the [shared client](../../../../packages/vx/products/todos/src/connected.ts)

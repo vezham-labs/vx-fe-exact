@@ -462,6 +462,30 @@ This check covers navigation within a connected tab. If the browser
 closes or loses the network before returning a ticket, the broker's
 expiry still limits its lifetime.
 
+### When access ends during sync
+
+Run `node --test vx/tools/native/workspace-fixture.test.mjs` from the
+frontend root. The [five broker tests](../../../vx/tools/native/workspace-fixture.test.mjs)
+use a controlled clock and simulated Go responses. They check access
+after the last upload chunk and after reading the upstream reply.
+
+| When access ends                              | Expected result                                                                                                                             |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| During upload                                 | An expired ticket returns HTTP 401. Go receives no write.                                                                                   |
+| While waiting for a feed, receipt or conflict | The broker returns an empty HTTP 401 for a closed session or HTTP 403 for lost membership. Even an upstream 409 can contain a private task. |
+| Before the next login                         | A fresh ticket applies only to the selected account and workspace. The previous ticket stays invalid.                                       |
+
+A missing receipt leaves the outcome uncertain. Keep the queued payload
+and operation ID. Once the owner signs back into the same workspace,
+retry that operation so Go can return an existing receipt.
+
+A separate loopback run at `d766130d` split one HTTP request across the
+ticket deadline. Before the fix, the service accepted the late write.
+After the fix, the cursor stayed at zero until the owner retried. The
+retry produced one task at revision 1. Revoking access during each of
+the three reply types also withheld the private body. The service still
+had one task and one change after the retries.
+
 ### Results on 23 December 2026
 
 The generated client matched the Go schema at `436aef2`. The test suite

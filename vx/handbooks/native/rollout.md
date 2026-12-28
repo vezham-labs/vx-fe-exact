@@ -401,6 +401,12 @@ Both web and macOS recovered a rollback and a subsequent upgrade.
 The original files stayed intact. A lost acknowledgement caused one
 retry with the same operation ID and no duplicate change.
 
+At `d766130d` the [delayed sync checks](./connected-todos.md#when-access-ends-during-sync)
+confirmed that an upload finishing after expiry never reached Go.
+The [web and Mac replay](./exact/connected-todos.md#recheck-access-during-sync)
+preserved pending edits across rollback. Repeat the timing cases with
+the real identity provider before closing v0.9.
+
 Keep generating clients from the Go API schema. Before v0.9 closes, use
 the real Vezham sign-in flow against a test tenant. Store tokens in the platform
 credential store. Scope the data store, cursors and pending operations to
