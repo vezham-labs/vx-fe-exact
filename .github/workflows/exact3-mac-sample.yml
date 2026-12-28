@@ -5,24 +5,27 @@ on:
       product:
         type: string
         required: true
+      slot:
+        type: string
+        required: true
       commit:
         type: string
         required: true
     outputs:
-      digest:
-        description: Source, toolchain and unsigned bundle digest
-        value: ${{ jobs.sample.outputs.digest }}
+      report:
+        description: Complete unsigned build report for this workflow attempt
+        value: ${{ jobs.sample.outputs.report }}
 
 permissions:
   contents: read
 
 jobs:
   sample:
-    if: github.repository == 'vezham-labs/vx-fe-exact' && github.ref == 'refs/heads/timeline' && github.sha == inputs.commit && contains(fromJSON('["todos","notes"]'), inputs.product)
+    if: github.repository == 'vezham-labs/vx-fe-exact' && github.ref == 'refs/heads/timeline' && github.sha == inputs.commit && contains(fromJSON('["first","second"]'), inputs.slot) && contains(fromJSON('["todos","notes"]'), inputs.product)
     runs-on: ${{ vars.VX_IOS_RUNNER || 'xcode-27' }}
     timeout-minutes: 90
     outputs:
-      digest: ${{ steps.proof.outputs.digest }}
+      report: ${{ steps.proof.outputs.report }}
     env:
       EXACT3: ${{ github.workspace }}/exact3
       EXACT_FEEDBACK: '0'
@@ -70,5 +73,15 @@ jobs:
         id: proof
         working-directory: frontend
         env:
+          VX_MAC_SLOT: ${{ inputs.slot }}
+          VX_MAC_REPORT: ${{ runner.temp }}/exact3-${{ inputs.slot }}.json
           PRODUCT: ${{ inputs.product }}
         run: node vx/tools/release/exact3-mac.mjs "$PRODUCT"
+
+      - name: Retain only the unsigned build report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: exact3-mac-${{ inputs.product }}-${{ inputs.slot }}-${{ github.run_attempt }}-${{ github.sha }}
+          path: ${{ runner.temp }}/exact3-${{ inputs.slot }}.json
+          if-no-files-found: error
+          retention-days: 14

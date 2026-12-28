@@ -12,6 +12,7 @@ import { isAbsolute, join, resolve } from 'node:path'
 
 import { stageConnected, stageNotes } from '../native/exact3-stage.mjs'
 import { cli, env } from '../native/exact3.mjs'
+import { runInfo, serializeReport } from './exact3-evidence.mjs'
 import {
   apps,
   digest,
@@ -140,7 +141,10 @@ assert(Object.hasOwn(apps, product), 'Expected todos or notes')
 assert.equal(process.platform, 'darwin')
 assert.equal(process.arch, 'arm64')
 const commit = revision(workspace)
-if (env.GITHUB_SHA) assert.equal(commit, env.GITHUB_SHA)
+const run =
+  env.GITHUB_ACTIONS === 'true'
+    ? runInfo(env, env.VX_MAC_SLOT, commit)
+    : undefined
 const destination = env.VX_MAC_REPORT
 if (destination) assert(isAbsolute(destination))
 // vx-bot/NOTE: The developer shell can carry reduced optimization settings. Release samples use Exact's own shipping profile.
@@ -173,11 +177,12 @@ const folder = realpathSync(
 )
 try {
   const proof = sample(product, folder, commit)
-  const data = JSON.stringify(proof, null, 2) + '\n'
+  if (run) proof.run = run
+  const data = serializeReport(proof)
   if (destination) writeFileSync(destination, data, { flag: 'wx', mode: 0o600 })
   console.log(data)
-  if (env.GITHUB_OUTPUT)
-    appendFileSync(env.GITHUB_OUTPUT, 'digest=' + proof.digest + '\n')
+  if (run)
+    appendFileSync(env.GITHUB_OUTPUT, 'report=' + JSON.stringify(proof) + '\n')
 } finally {
   rmSync(folder, { force: true, recursive: true })
 }

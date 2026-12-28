@@ -24,9 +24,36 @@ calls the [read-only worker](../../../../.github/workflows/exact3-mac-sample.yml
 twice. Each job needs a fresh Apple silicon runner with the same macOS and
 Xcode versions. The worker uses the project's Mac runner selection. Confirm
 the two runner identities and retain both JSON reports with the job URLs.
-A skipped job, mismatched commit, missing result or different digest fails
-the comparison. Neither job needs signing credentials, registry credentials
-for the React product, a device nor a simulator.
+The two jobs must run in the same workflow attempt. Rerun both jobs after a
+failure. A skipped job, old attempt, duplicate slot or mismatched commit
+fails the comparison. Neither job needs signing credentials, registry
+credentials for the React product, a device nor a simulator.
+
+Each successful worker retains one JSON report for 14 days. The artifact
+name includes the product, slot, attempt and frontend SHA. Only the report
+is uploaded. The Mac app, symbols and project files stay on the runner.
+Download both artifacts and extract `exact3-first.json` and
+`exact3-second.json` together. Compare their SHA-256 values with the job
+summary and keep both files with the review record.
+
+The [comparison tool](../../../tools/release/exact3-evidence.mjs) checks
+the requested product, revision, tool versions, dependency locks, eight
+staged inputs and the app manifest. It recomputes each build digest before
+comparing the two payloads. The workflow also checks the repository, branch,
+run ID and attempt. The two slot names identify jobs. Review the runner
+details separately to confirm they used independent machines.
+
+To review saved reports offline, use the reviewed frontend SHA and the
+directory containing the two extracted files.
+
+```sh
+node vx/tools/release/exact3-evidence.mjs todos "$reviewed_sha" \
+  "$reports/exact3-first.json" "$reports/exact3-second.json"
+```
+
+The offline command checks the reports against each other and the supplied
+revision. Compare its two JSON hashes with the original job summary before
+relying on downloaded files.
 
 The existing [pilot workflow](../../../../.github/workflows/pilot-compare.yml)
 checks web assets and the pinned Exact 2 payloads. Keep its results separate.
@@ -61,13 +88,8 @@ Replace `todos` with `notes` for the other pilot.
 reports=$(mktemp -d)
 VX_MAC_REPORT="$reports/first.json" pnpm nx run @vx:sample-exact3-mac:todos --skipNxCache
 VX_MAC_REPORT="$reports/second.json" pnpm nx run @vx:sample-exact3-mac:todos --skipNxCache
-node - "$reports/first.json" "$reports/second.json" <<'JS'
-const assert = require('node:assert/strict')
-const [first, second] = process.argv.slice(2).map(file => require(file))
-assert.match(first.digest, /^[0-9a-f]{64}$/)
-assert.equal(first.digest, second.digest)
-console.log(first.product, first.commit, first.digest)
-JS
+node vx/tools/release/exact3-evidence.mjs todos "$(git rev-parse HEAD)" \
+  "$reports/first.json" "$reports/second.json"
 ```
 
 ## Review the evidence

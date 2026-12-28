@@ -15,6 +15,7 @@ import { test } from 'node:test'
 import { parse } from 'yaml'
 
 import { stageConnected, stageNotes } from '../native/exact3-stage.mjs'
+import { compare, runInfo, serializeReport } from './exact3-evidence.mjs'
 import {
   apps,
   hash,
@@ -195,6 +196,133 @@ test('app content, permissions, toolchain, inputs and revision all affect the pr
   assert.notEqual(stamp(), initial)
 })
 
+const repoRun = {
+  GITHUB_REPOSITORY: 'vezham-labs/vx-fe-exact',
+  GITHUB_REF: 'refs/heads/timeline',
+  GITHUB_RUN_ID: '4123456',
+  GITHUB_RUN_ATTEMPT: '3',
+  GITHUB_SHA: 'b'.repeat(40)
+}
+
+const sampleReport = (t, product) => {
+  const dir = scratch(t)
+  if (product === 'notes') stageNotes(dir, false)
+  else stageConnected(dir)
+  const toolchain = {
+    exact: 'c'.repeat(40),
+    sdk: 'SDK',
+    node: 'Node',
+    xcode: 'Xcode',
+    swift: 'Swift',
+    mac: 'Darwin',
+    rust: 'Rust',
+    cargo: 'Cargo',
+    bun: 'Bun',
+    esbuild: 'esbuild',
+    typescript: 'TypeScript',
+    standardLock: hash('std'),
+    cargoLock: hash('rust'),
+    bunLock: hash('bun'),
+    pnpmLock: hash('pnpm'),
+    typescriptDigest: hash('ts'),
+    esbuildDigest: hash('es')
+  }
+  const record = {
+    product,
+    commit: repoRun.GITHUB_SHA,
+    toolchain,
+    inputs: manifest(dir),
+    payload: productFiles(t, product).check(),
+    symbols: hash('symbols')
+  }
+  return { ...record, digest: proofDigest(record) }
+}
+
+test('verify both saved report bodies and their workflow attempt independently of the unsigned digest', t => {
+  for (const product of ['notes', 'todos']) {
+    const local = sampleReport(t, product)
+    const commit = local.commit
+    const first = { ...local, run: runInfo(repoRun, 'first', commit) }
+    const second = {
+      ...local,
+      run: runInfo(repoRun, 'second', commit),
+      symbols: hash('second dSYM')
+    }
+    const check = (a, b, env) => compare(product, commit, a, b, env)
+    assert.equal(check(first, second, repoRun), local.digest)
+    assert.equal(check(first, second), local.digest)
+    assert.equal(check(local, local), local.digest)
+    assert.throws(() => check(first, first))
+    assert.throws(() => check(first, local))
+    assert.throws(() => check(local, local, repoRun))
+    for (const patch of [
+      { GITHUB_SHA: '0'.repeat(40) },
+      { GITHUB_REPOSITORY: 'different' },
+      { GITHUB_RUN_ATTEMPT: '4' },
+      { GITHUB_RUN_ID: '712' },
+      { GITHUB_REF: 'refs/heads/other' }
+    ])
+      assert.throws(() => check(first, second, { ...repoRun, ...patch }))
+    for (const patch of [
+      { symbols: '' },
+      { digest: hash('different') },
+      { inputs: [] },
+      { toolchain: { ...local.toolchain, sdk: 'changed' } },
+      { payload: local.payload.slice(1) },
+      { run: { ...second.run, attempt: '2' } }
+    ])
+      assert.throws(() => check(first, { ...second, ...patch }))
+    const change = structuredClone(second)
+    change.payload[0].sha256 = hash('changed')
+    change.digest = proofDigest(change)
+    assert.throws(() => check(first, change))
+    for (const section of ['inputs', 'payload']) {
+      for (const { file } of local[section]) {
+        const incomplete = structuredClone(local)
+        incomplete[section] = incomplete[section].filter(
+          item => item.file !== file
+        )
+        incomplete.digest = proofDigest(incomplete)
+        assert.throws(() => check(incomplete, incomplete), /Missing or empty/)
+      }
+    }
+    const invalid = structuredClone(local)
+    invalid.payload.find(item => item.file.includes('/MacOS/')).mode = 0o644
+    invalid.digest = proofDigest(invalid)
+    assert.throws(() => check(invalid, invalid), /Missing executable bit/)
+  }
+})
+
+test('local comparison requires separate unmodified report files for the requested release', t => {
+  const dir = scratch(t)
+  const a = join(dir, 'first.json')
+  const b = join(dir, 'second.json')
+  const data = sampleReport(t, 'todos')
+  const run = (product, commit, other) =>
+    spawnSync(
+      process.execPath,
+      [
+        join(import.meta.dirname, 'exact3-evidence.mjs'),
+        product,
+        commit,
+        a,
+        other
+      ],
+      { encoding: 'utf8', env: { GITHUB_ACTIONS: 'false' } }
+    )
+  writeFileSync(a, serializeReport(data))
+  writeFileSync(b, serializeReport(data))
+  assert.notEqual(run('todos', data.commit, a).status, 0)
+  assert.notEqual(run('notes', data.commit, b).status, 0)
+  assert.notEqual(run('todos', 'f'.repeat(40), b).status, 0)
+  const good = run('todos', data.commit, b)
+  assert.equal(good.status, 0, good.stderr)
+  assert(good.stdout.includes(data.digest))
+  assert(good.stdout.includes(hash(readFileSync(b))))
+  writeFileSync(b, JSON.stringify(data))
+  assert.notEqual(run('todos', data.commit, b).status, 0)
+})
+
 test('two independent read-only jobs must return matching complete reports', t => {
   const workflow = name =>
     parse(
@@ -225,7 +353,7 @@ test('two independent read-only jobs must return matching complete reports', t =
   assert(
     readFileSync(join(root, 'vx/tools/native/exact3.mjs'), 'utf8').includes(pin)
   )
-  for (const step of sample.steps) {
+  for (const step of [...sample.steps, ...parent.jobs.compare.steps]) {
     if (step.uses) assert.match(step.uses, /@[0-9a-f]{40}$/)
     if (step.run)
       assert.equal(
@@ -234,36 +362,77 @@ test('two independent read-only jobs must return matching complete reports', t =
         0
       )
   }
-  const { compare } = parent.jobs
-  assert.deepEqual(compare.needs, ['first', 'second'])
-  assert.equal(compare.if, 'always()')
-  const file = join(scratch(t), 'report')
-  const digest = 'd'.repeat(64)
+  const { compare: job } = parent.jobs
+  assert.deepEqual(job.needs, ['first', 'second'])
+  assert.equal(job.if, 'always()')
+  for (const slot of ['first', 'second'])
+    assert.equal(parent.jobs[slot].with.slot, slot)
+  assert.equal(
+    child.on.workflow_call.outputs.report.value,
+    '${{ jobs.sample.outputs.report }}'
+  )
+  assert.equal(sample.outputs.report, '${{ steps.proof.outputs.report }}')
+  const worker = sample.steps.find(step => step.id === 'proof')
+  const upload = sample.steps.at(-1)
+  assert.match(upload.uses, /^actions\/upload-artifact@/)
+  assert.equal(upload.with.path, worker.env.VX_MAC_REPORT)
+  assert.equal(
+    upload.with.path,
+    '${{ runner.temp }}/exact3-${{ inputs.slot }}.json'
+  )
+  assert.equal(upload.with['if-no-files-found'], 'error')
+  assert(upload.with.name.includes('${{ inputs.slot }}'))
+  assert(upload.with.name.includes('${{ github.run_attempt }}'))
+  const step = job.steps.at(-1)
+  const file = join(scratch(t), 'comparison')
+  const data = sampleReport(t, 'todos')
+  const record = (slot, patch = {}) =>
+    JSON.stringify({
+      ...data,
+      run: runInfo(repoRun, slot, data.commit),
+      ...patch
+    })
+  assert.equal(step.env.FIRST, '${{ needs.first.outputs.report }}')
+  assert.equal(step.env.SECOND, '${{ needs.second.outputs.report }}')
   const run = changes =>
-    spawnSync(
-      '/bin/bash',
-      ['--noprofile', '--norc', '-c', compare.steps[0].run],
-      {
-        env: {
-          GITHUB_STEP_SUMMARY: file,
-          FIRST_STATUS: 'success',
-          SECOND_STATUS: 'success',
-          FIRST: digest,
-          SECOND: digest,
-          ...changes
-        }
+    spawnSync('/bin/bash', ['--noprofile', '--norc', '-c', step.run], {
+      cwd: root,
+      encoding: 'utf8',
+      env: {
+        ...repoRun,
+        PATH: process.env.PATH,
+        GITHUB_ACTIONS: 'true',
+        GITHUB_STEP_SUMMARY: file,
+        PRODUCT: data.product,
+        COMMIT: data.commit,
+        FIRST_STATUS: 'success',
+        SECOND_STATUS: 'success',
+        FIRST: record('first'),
+        SECOND: record('second'),
+        ...changes
       }
-    ).status
+    })
   for (const bad of [
     { FIRST: '' },
-    { SECOND: 'a'.repeat(64) },
+    { SECOND: record('first') },
     { FIRST_STATUS: 'skipped' },
     { SECOND_STATUS: 'failure' },
-    { FIRST: 'no', SECOND: 'no' }
+    { FIRST: 'no', SECOND: 'no' },
+    { GITHUB_RUN_ATTEMPT: '4' },
+    { SECOND: record('second', { payload: [] }) },
+    {
+      SECOND: record('second', {
+        run: { ...JSON.parse(record('second')).run, attempt: '2' }
+      })
+    }
   ])
-    assert.notEqual(run(bad), 0)
-  assert.equal(run({}), 0)
-  assert.match(readFileSync(file, 'utf8'), new RegExp(digest))
+    assert.notEqual(run(bad).status, 0)
+  const good = run({})
+  assert.equal(good.status, 0, good.stderr)
+  const result = readFileSync(file, 'utf8')
+  assert(result.includes(data.digest))
+  for (const slot of ['first', 'second'])
+    assert(result.includes(hash(serializeReport(JSON.parse(record(slot))))))
 })
 
 test('only accepts the Apple silicon linker stamp without a signing team', () => {

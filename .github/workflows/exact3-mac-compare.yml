@@ -20,11 +20,13 @@ jobs:
   first:
     uses: ./.github/workflows/exact3-mac-sample.yml
     with:
+      slot: first
       product: ${{ inputs.product }}
       commit: ${{ inputs.commit }}
   second:
     uses: ./.github/workflows/exact3-mac-sample.yml
     with:
+      slot: second
       product: ${{ inputs.product }}
       commit: ${{ inputs.commit }}
   compare:
@@ -32,21 +34,20 @@ jobs:
     needs: [first, second]
     runs-on: ubuntu-24.04
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: package.json
+          package-manager-cache: false
       - name: Require two matching unsigned bundles and toolchains
         env:
+          PRODUCT: ${{ inputs.product }}
+          COMMIT: ${{ inputs.commit }}
           FIRST_STATUS: ${{ needs.first.result }}
           SECOND_STATUS: ${{ needs.second.result }}
-          FIRST: ${{ needs.first.outputs.digest }}
-          SECOND: ${{ needs.second.outputs.digest }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [[ "$FIRST_STATUS" != success || "$SECOND_STATUS" != success ]]; then
-            echo "Both unsigned builds must complete successfully" >&2
-            exit 1
-          fi
-          if [[ ! "$FIRST" =~ ^[a-f0-9]{64}$ || "$FIRST" != "$SECOND" ]]; then
-            echo "Missing or mismatched release digests" >&2
-            exit 1
-          fi
-          echo "Unsigned Exact 3 Mac match $FIRST" >> "$GITHUB_STEP_SUMMARY"
+          FIRST: ${{ needs.first.outputs.report }}
+          SECOND: ${{ needs.second.outputs.report }}
+        run: node vx/tools/release/exact3-evidence.mjs "$PRODUCT" "$COMMIT"
