@@ -117,6 +117,26 @@ emulator runs exposed two issues that the JVM checks missed.
   and a linked database. Both Android Contract checks and the shared
   provider suite passed after the change.
 
+### Android emulator recovery after both fixes
+
+The corrected [Notes](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52320417991)
+and [Todos](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52322258542)
+packages at `ef1d3153` ran on the dedicated Android 16 emulator
+(API 36, arm64). The lab checked the archive, receipt, app and companion
+signatures, and the packaged SQLite driver before exercising the UI.
+Each checkpoint used a fresh process and a closed database copy.
+
+- Notes passed five launches. Opening, editing, moving to Trash and
+  restoring reached revision 5. Refusing a newer schema left the bytes
+  unchanged.
+- Todos passed six launches. A queued edit survived an unacknowledged
+  write. A second member and another workspace saw their own state.
+  Replaying the edit and reopening the app left one receipt and cursor 1
+  for two attempts against the loopback Go fixture.
+
+Use the linked builds when reviewing the evidence. A second successful
+build for the same revision has its own receipt and disposable signing key.
+
 ## Start a hosted run
 
 The mini verified the private Go companion and the separate lab tools
