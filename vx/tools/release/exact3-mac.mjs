@@ -137,20 +137,27 @@ const sample = (product, folder, commit) => {
 
 const product = process.argv[2]
 const rollback = process.argv[3] === '--rollback'
-assert(
-  process.argv.length === 3 ||
-    (process.argv.length === 4 && rollback && product === 'todos')
-)
-if (rollback) {
+assert(Object.hasOwn(apps, product), 'Expected todos or notes')
+assert(process.argv.length === 3 || (process.argv.length === 4 && rollback))
+const localRecovery = async () => {
   assert(env.GITHUB_ACTIONS !== 'true', 'Use the local recovery target')
+  if (product === 'notes') {
+    assert(
+      env.NOTES_MAC_APP && isAbsolute(env.NOTES_MAC_APP),
+      'Set NOTES_MAC_APP to a trusted cached Notes client'
+    )
+    realpathSync(env.NOTES_MAC_APP)
+    return import('../../../apps/notes-native/exact3/release.mjs')
+  }
   assert(
     env.TODO_API_BIN && env.TODO_RESTORE_MAC,
     'Set TODO_API_BIN and TODO_RESTORE_MAC for release recovery'
   )
   realpathSync(env.TODO_API_BIN)
   realpathSync(env.TODO_RESTORE_MAC)
+  return import('../../../apps/todos-native/exact3/connected/release.mjs')
 }
-assert(Object.hasOwn(apps, product), 'Expected todos or notes')
+const recovery = rollback ? await localRecovery() : undefined
 assert.equal(process.platform, 'darwin')
 assert.equal(process.arch, 'arm64')
 const commit = revision(workspace)
@@ -188,10 +195,8 @@ Object.assign(env, {
 const folder = createBuildRoot(product)
 try {
   const proof = sample(product, folder, commit)
-  if (rollback) {
-    const { recoverRelease } =
-      await import('../../../apps/todos-native/exact3/connected/release.mjs')
-    proof.rollback = await recoverRelease(folder, proof)
+  if (recovery) {
+    proof.rollback = await recovery.recoverRelease(folder, proof)
     assert.equal(revision(workspace), commit)
     assert.equal(revision(exact), proof.toolchain.exact)
   }

@@ -102,6 +102,29 @@ const verify = (report, product, commit) => {
   assert.equal(proofDigest(report), report.digest, 'Report digest mismatch')
 }
 
+// vx-bot/NOTE: Rollback runs use local fixtures outside the build digest. Compare them separately so matching binaries cannot hide different tests or restore clients.
+const verifyRollback = (product, report) => {
+  assert(!report.run, 'Rollback reports must be local')
+  const { restore, api, steps, launches } = report.rollback
+  assert.match(restore, sha)
+  if (product === 'todos') assert.match(api, sha)
+  else assert.equal(api, undefined)
+  assert(Array.isArray(launches) && launches.length > 0)
+  const seen = new Set()
+  let total = 0
+  for (const launch of launches) {
+    if (product === 'todos') assert.equal(typeof launch.signed, 'boolean')
+    else assert.equal(launch.signed, undefined)
+    assert.match(launch.label, /^[a-z][a-z0-9-]*$/)
+    const key = JSON.stringify([launch.signed, launch.label])
+    assert(!seen.has(key), 'Duplicate launch')
+    seen.add(key)
+    assert(Number.isSafeInteger(launch.steps) && launch.steps > 0)
+    total += launch.steps
+  }
+  assert.equal(steps, total)
+}
+
 export const compare = (product, commit, first, second, env) => {
   assert(Object.hasOwn(apps, product))
   assert.match(commit, /^[a-f0-9]{40}$/)
@@ -130,6 +153,21 @@ export const compare = (product, commit, first, second, env) => {
       /^[0-9A-F]{8}(?:-[0-9A-F]{4}){3}-[0-9A-F]{12}$/
     )
     assert.equal(first.symbolUuid, second.symbolUuid)
+  }
+  if (reports.some(report => Object.hasOwn(report, 'rollback'))) {
+    assert(
+      !env && !run && first.symbolUuid,
+      'Expected local symbol-checked recovery reports'
+    )
+    for (const report of reports) {
+      assert(report.rollback, 'Missing rollback evidence')
+      verifyRollback(product, report)
+    }
+    assert.deepEqual(
+      first.rollback,
+      second.rollback,
+      'Different rollback results'
+    )
   }
   assert.equal(first.digest, second.digest)
   return first.digest
@@ -171,6 +209,15 @@ if (import.meta.main) {
   const lines = [
     'Unsigned Exact 3 Mac match for ' + product + ' at ' + commit,
     'Build SHA-256 ' + digest,
+    ...(reports[0].rollback
+      ? [
+          'Matching rollback results for ' +
+            reports[0].rollback.launches.length +
+            ' launches and ' +
+            reports[0].rollback.steps +
+            ' steps'
+        ]
+      : []),
     ...reports.map(
       (report, i) => slots[i] + ' JSON SHA-256 ' + hash(serializeReport(report))
     )

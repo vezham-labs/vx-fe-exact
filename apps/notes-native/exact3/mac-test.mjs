@@ -12,7 +12,7 @@ import { join } from 'node:path'
 
 import { database, fresh, run, state } from '../tools/notebook.mjs'
 
-const client = app => {
+const client = (app, release, launches) => {
   execFileSync('codesign', ['--verify', '--deep', '--strict', app])
   const property = name =>
     execFileSync(
@@ -21,7 +21,8 @@ const client = app => {
       { encoding: 'utf8' }
     ).trim()
   assert.equal(property('CFBundleIdentifier'), 'app.vezham.notes.exact3')
-  const binary = join(app, 'Contents/MacOS', property('CFBundleExecutable'))
+  assert.equal(property('CFBundleExecutable'), 'VezhamNotes')
+  const binary = join(app, 'Contents/MacOS', 'VezhamNotes')
   return (store, label, actions, present, unavailable = false) => {
     const dir = mkdtempSync(join(store.home, label + '-'))
     const path = join(dir, 'probe.json')
@@ -55,10 +56,13 @@ const client = app => {
     const report = JSON.parse(readFileSync(path, 'utf8'))
     assert.deepEqual(report.script.missed, [])
     assert.equal(report.script.steps, steps.length)
-    assert.deepEqual(report.transport.violations, [])
+    // vx-bot/NOTE: The offline release plan omits the development transport probe.
+    if (release) assert(!Object.hasOwn(report, 'transport'))
+    else assert.deepEqual(report.transport.violations, [])
     const displayed = new Set(report.texts)
     for (const text of present)
       assert(displayed.has(text), label + ': ' + JSON.stringify(report.texts))
+    launches.push({ label, steps: report.script.steps })
     console.log('PASS AppKit', label, steps.length, 'steps')
     return report
   }
@@ -187,8 +191,9 @@ const incompatible = (root, start, label, sql) => {
   unavailable(start, store, label)
 }
 
-export const macTest = async app => {
-  const start = client(app)
+export const macTest = async (app, { release = false } = {}) => {
+  const launches = []
+  const start = client(app, release, launches)
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'vx-notes-mac-')))
   try {
     await recovery(root, start)
@@ -240,6 +245,7 @@ export const macTest = async app => {
       ['1 note', 'Fresh']
     )
     assert.equal(state(other, 1).items[0].trashed, false)
+    return launches
   } finally {
     rmSync(root, { recursive: true, force: true })
   }

@@ -14,6 +14,7 @@ import { join, resolve } from 'node:path'
 import { test } from 'node:test'
 import { parse } from 'yaml'
 
+import { verifyNotesLaunches } from '../../../apps/notes-native/exact3/recovery.mjs'
 import { stageConnected, stageNotes } from '../native/exact3-stage.mjs'
 import { compare, runInfo, serializeReport } from './exact3-evidence.mjs'
 import {
@@ -24,6 +25,7 @@ import {
   verifyBuild,
   verifyLinkerStamp
 } from './exact3-payload.mjs'
+import { withRecoveryCopy } from './exact3-recovery.mjs'
 import { copyForRecovery } from './exact3-work.mjs'
 
 const root = resolve(import.meta.dirname, '../../..')
@@ -498,4 +500,77 @@ test('a restrictive calling mask preserves every mode in the private rollback co
   } finally {
     process.umask(saved)
   }
+})
+
+test('Notes requires all recovery probes in order, including the failed first save', () => {
+  const labels =
+    'read-only compact first-save upgrade resume skipped future foreign ordinary-revision create trash restore'.split(
+      ' '
+    )
+  const sizes = [3, 9, 8, 8, 5, 8, 3, 3, 3, 9, 5, 9]
+  const rows = labels.map((label, i) => ({ label, steps: sizes[i] }))
+  assert.equal(verifyNotesLaunches(rows), 73)
+  for (const invalid of [
+    rows.slice(1),
+    rows.toReversed(),
+    rows.with(2, rows[1]),
+    rows.with(-1, { label: 'restore', steps: 0 })
+  ])
+    assert.throws(() => verifyNotesLaunches(invalid))
+})
+
+test('reject mixed, incomplete or inconsistent local rollback evidence for matching apps', t => {
+  for (const product of ['notes', 'todos']) {
+    const proof = sampleReport(t, product)
+    const todo = product === 'todos'
+    const rollback = {
+      restore: hash('previous client'),
+      ...(todo ? { api: hash('api') } : {}),
+      steps: 6,
+      launches: ['upgrade', 'restore'].map(label => ({
+        label,
+        steps: 3,
+        ...(todo ? { signed: false } : {})
+      }))
+    }
+    const row = { ...proof, rollback }
+    const check = (a, b) => compare(product, proof.commit, a, b)
+    assert.equal(check(row, structuredClone(row)), proof.digest)
+    assert.throws(() => check(row, proof), /Missing rollback/)
+    for (const change of [
+      { restore: hash('other client') },
+      { api: hash('another API') },
+      { launches: rollback.launches.toReversed() }
+    ])
+      assert.throws(() =>
+        check(row, { ...proof, rollback: { ...rollback, ...change } })
+      )
+    for (const change of [
+      { restore: 'bad' },
+      { steps: 5 },
+      { launches: [] },
+      { launches: [rollback.launches[0], rollback.launches[0]] }
+    ]) {
+      const bad = { ...proof, rollback: { ...rollback, ...change } }
+      assert.throws(() => check(bad, bad))
+    }
+  }
+})
+
+test('reject the wrong product and mismatched build digest before signing a local copy', async t => {
+  const proof = sampleReport(t, 'notes')
+  const root = scratch(t)
+  let ran = false
+  const run = () => {
+    ran = true
+  }
+  await assert.rejects(
+    withRecoveryCopy(root, proof, 'todos', run),
+    assert.AssertionError
+  )
+  await assert.rejects(
+    withRecoveryCopy(root, { ...proof, digest: hash('other') }, 'notes', run),
+    assert.AssertionError
+  )
+  assert.equal(ran, false)
 })
