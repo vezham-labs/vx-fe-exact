@@ -48,6 +48,22 @@ describe('local workspace session', () => {
     expect(send).toHaveBeenLastCalledWith(start + '/end', expect.anything())
     expect(JSON.stringify(user)).not.toContain(lease.ticket)
   })
+  it.each([
+    { ...page, cursor: -1 },
+    { ...page, cursor: 1 },
+    { ...page, more: true },
+    { ...page, unknown: 'unexpected' }
+  ])('ends the ticket if the first feed page is invalid: %j', async invalid => {
+    const send = vi.fn(async (path: string) =>
+      response(path === start ? lease : invalid)
+    )
+    await expect(signInLab(scope, send)).rejects.toThrow('Invalid Todo')
+    expect(send.mock.calls.map(([path]) => path)).toEqual([
+      start,
+      feed,
+      start + '/end'
+    ])
+  })
   it('expires a session before reading queued work', async () => {
     vi.useFakeTimers()
     const session = await signInLab(scope, async path =>
@@ -94,7 +110,15 @@ describe('local workspace session', () => {
       if (path.endsWith('/mutations')) {
         began()
         await pending
-        return response(saved.state.queue[0])
+        return response({
+          resource_id: draft.resourceId,
+          title: 'Queued',
+          done: false,
+          deleted: false,
+          version: 1,
+          client_created_at: draft.createdAt,
+          server_created_at: new Date().toISOString()
+        })
       }
       return response(path === start ? lease : page)
     })

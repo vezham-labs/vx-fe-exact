@@ -443,6 +443,12 @@ describe('Loopback transport', () => {
     }
     const write = { ...first(queued(empty, draft)), scope: referenceScope }
     await expect(transport(409, {}).mutate(write)).rejects.toThrow('conflict')
+    await expect(
+      transport(409, { current: row, unexpected: true }).mutate(write)
+    ).rejects.toThrow('conflict')
+    await expect(
+      transport(409, { current: row }).mutate(write)
+    ).resolves.toEqual({ status: 409, current: row })
     await expect(transport(503, {}).mutate(write)).rejects.toThrow(
       'unavailable'
     )

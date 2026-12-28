@@ -89,19 +89,30 @@ export const visibleTodos = (state: TodoSnapshot, scope: TodoScope) => {
   return { items, remaining: items.filter(row => !row.done).length }
 }
 
+// vx-bot/NOTE: Go emits RFC3339Nano. Reject impossible dates before a host can normalize them.
+const validTime = (value: unknown) => {
+  if (
+    typeof value !== 'string' ||
+    !/^\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/.test(
+      value
+    )
+  )
+    return false
+  const month = Number(value.slice(5, 7))
+  const day = Number(value.slice(8, 10))
+  if (month !== 2) return day < 31 || ![4, 6, 9, 11].includes(month)
+  const year = Number(value.slice(0, 4))
+  const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0)
+  return day <= (leap ? 29 : 28)
+}
+
 export const newDraft = (
   scope: TodoScope,
   resourceId: string,
   createdAt: string
 ): TodoDraft => {
   checkId(resourceId)
-  if (
-    !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)$/.test(
-      createdAt
-    ) ||
-    !Number.isFinite(Date.parse(createdAt))
-  )
-    throw new Error('Invalid Todo creation time')
+  if (!validTime(createdAt)) throw new Error('Invalid Todo creation time')
   return {
     scope: { ...scope },
     resourceId,
@@ -266,6 +277,7 @@ export const settleWrite = (
     if (
       row.resource_id !== id ||
       row.version !== head.version ||
+      row.client_created_at !== head.client_created_at ||
       row.title !== head.title ||
       row.done !== head.done ||
       row.deleted !== head.deleted
@@ -360,6 +372,17 @@ export const discardReviewed = (
   return discardRejected(state, { scope, body })
 }
 
+// vx-bot/NOTE: A sign-in checks the first page without applying it to a local store.
+const checkPageCursor = (after: number, page: ChangePage) => {
+  if (
+    !Number.isSafeInteger(page.cursor) ||
+    (page.items.length
+      ? page.cursor - after < page.items.length
+      : page.more || page.cursor !== after)
+  )
+    throw new Error('Invalid Todo feed cursor')
+}
+
 export const applyChanges = (
   state: TodoSnapshot,
   scope: TodoScope,
@@ -368,14 +391,8 @@ export const applyChanges = (
 ): TodoSnapshot => {
   checkScope(state, scope)
   if (after < state.cursor) return state
-  if (
-    after !== state.cursor ||
-    !Number.isSafeInteger(page.cursor) ||
-    (page.items.length
-      ? page.cursor - after < page.items.length
-      : page.more || page.cursor !== after)
-  )
-    throw new Error('Invalid Todo feed cursor')
+  if (after !== state.cursor) throw new Error('Invalid Todo feed cursor')
+  checkPageCursor(after, page)
   if (!page.items.length) return state
   const rows = indexById(state.rows)
   for (const row of page.items) merge(rows, row)
@@ -455,14 +472,16 @@ const wireRow = (value: unknown): TodoRow => {
   if (!value || typeof value !== 'object') throw new Error('Missing Todo')
   const item = value as TodoRow
   if (
+    Object.keys(item).length !== 7 ||
     typeof item.resource_id !== 'string' ||
     typeof item.title !== 'string' ||
     !item.title.trim() ||
     [...item.title].length > 200 ||
+    /[\ud800-\udfff]/u.test(item.title) ||
     typeof item.done !== 'boolean' ||
     typeof item.deleted !== 'boolean' ||
-    typeof item.client_created_at !== 'string' ||
-    !Number.isFinite(Date.parse(item.client_created_at)) ||
+    !validTime(item.client_created_at) ||
+    !validTime(item.server_created_at) ||
     !Number.isSafeInteger(item.version) ||
     item.version < 1
   )
@@ -513,7 +532,12 @@ export const workspaceService = (
       if (status === 400 || status === 422) return { status }
       if (status === 409) {
         const body = await response.json()
-        if (!body || typeof body !== 'object' || !('current' in body))
+        if (
+          !body ||
+          typeof body !== 'object' ||
+          Object.keys(body).length !== 1 ||
+          !('current' in body)
+        )
           throw new Error('Invalid Todo conflict')
         return { status, current: wireRow(body.current) }
       }
@@ -533,9 +557,10 @@ export const workspaceService = (
         !Array.isArray(page.items) ||
         typeof page.more !== 'boolean' ||
         page.items.length > 100 ||
-        !Number.isSafeInteger(page.cursor)
+        Object.keys(page).length !== 3
       )
         throw new Error('Invalid Todo page')
+      checkPageCursor(after, page)
       return { ...page, items: page.items.map(wireRow) }
     }
   }
