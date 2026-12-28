@@ -1,0 +1,77 @@
+  private let previewID = "app.vezham.native.go.exact3"
+  private var labels = [[String]]()
+  private var frames = [String]()
+
+  @MainActor private func sample(_ app: XCUIApplication, _ first: String, _ second: String) {
+    var pair = [String]()
+    for value in [first, second] {
+      let matches = app.descendants(matching: .any).matching(
+        NSPredicate(format: "label == %@ OR label BEGINSWITH %@", value, value + ", "))
+      XCTAssertTrue(matches.firstMatch.waitForExistence(timeout: 8), value)
+      XCTAssertTrue(app.windows.firstMatch.frame.intersects(matches.firstMatch.frame), value)
+      let observed = matches.firstMatch.label
+      XCTAssertTrue(observed == value || observed.hasPrefix(value + ", "))
+      pair.append(String(observed.prefix(value.count)))
+    }
+    labels.append(pair)
+    let bytes = XCUIScreen.main.screenshot().pngRepresentation
+    frames.append(SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined())
+  }
+
+  @MainActor private func finish(_ app: XCUIApplication) throws {
+    let frame = app.windows.firstMatch.frame
+    XCTAssertTrue(frame.width > 0 && frame.height > 0)
+    let report: [String: Any] = [
+      "labels": labels, "screens": frames, "width": Int(frame.width), "height": Int(frame.height),
+    ]
+    let bytes = try JSONSerialization.data(withJSONObject: report, options: [.sortedKeys])
+    print("VX_GO_UI " + String(decoding: bytes, as: UTF8.self))
+  }
+
+  @MainActor private func insert(_ app: XCUIApplication, _ text: String, notes: Bool) {
+    let field =
+      notes
+      ? app.textFields.matching(
+        NSPredicate(
+          format: "identifier == 'title' OR label == 'Title' OR placeholderValue == 'Title'")
+      ).firstMatch : app.textFields.firstMatch
+    XCTAssertTrue(field.waitForExistence(timeout: 6))
+    field.tap()
+    field.typeText(text)
+    XCTAssertEqual(field.value as? String, text)
+  }
+
+  @MainActor private func todos(_ heading: String, _ saved: String?) throws {
+    let app = active(previewID)
+    sample(app, heading, "0 items left")
+    if let saved {
+      insert(app, "Desk", notes: false)
+      press(app, "add", "Add")
+      sample(app, saved, "1 item left")
+    }
+    try finish(app)
+  }
+
+  @MainActor private func notes(_ add: Bool) throws {
+    let app = active(previewID)
+    sample(app, "Vezham Notes", "0 notes")
+    if add {
+      press(app, "new", "New note")
+      insert(app, "Note One", notes: true)
+      press(app, "save", "Save")
+      sample(app, "Note One", "1 note")
+    }
+    try finish(app)
+  }
+
+  @MainActor func testEmptyNotes() throws { try notes(false) }
+  @MainActor func testFirstTodo() throws { try todos("My tasks", "Desk") }
+  @MainActor func testContract() throws { try todos("Review tasks", "Desk") }
+  @MainActor func testReducer() throws { try todos("Review tasks", "Team Desk") }
+  @MainActor func testAddNote() throws { try notes(true) }
+  @MainActor func testEmptyTodos() throws { try todos("My tasks", nil) }
+  @MainActor func testPreserved() throws {
+    let app = active(previewID)
+    sample(app, "Desk", "1 item left")
+    try finish(app)
+  }
