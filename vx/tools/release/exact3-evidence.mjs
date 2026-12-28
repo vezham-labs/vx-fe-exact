@@ -5,6 +5,8 @@ import { apps, hash, proofDigest } from './exact3-payload.mjs'
 import { verifyNotesLaunches, verifyTodoLaunches } from './exact3-probes.mjs'
 
 const sha = /^[0-9a-f]{64}$/
+const buildId =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
 const project = 'vezham-labs/vx-fe-exact'
 const slots = ['first', 'second']
 
@@ -110,7 +112,8 @@ const verifyRollback = (product, report) => {
   assert.match(restore, sha)
   if (product === 'todos') {
     assert.match(api, sha)
-    assert([undefined, 'handoff', 'storage', 'admission'].includes(suite))
+    if (report.buildId) assert.equal(suite, 'admission')
+    else assert([undefined, 'handoff', 'storage', 'admission'].includes(suite))
     const sequence = suite ?? (launches.length === 22 ? 'original' : 'handoff')
     assert.equal(steps, verifyTodoLaunches(launches, sequence))
   } else {
@@ -118,6 +121,26 @@ const verifyRollback = (product, report) => {
     assert.equal(api, undefined)
     assert.equal(steps, verifyNotesLaunches(launches))
   }
+}
+
+// vx-bot/NOTE: File paths and inodes change when a report is copied. Compare the IDs issued by the two builds before crediting a repeat.
+const checkBuilds = (first, second, hosted) => {
+  if (
+    !hosted &&
+    !Object.hasOwn(first, 'buildId') &&
+    !Object.hasOwn(second, 'buildId')
+  ) {
+    // vx-bot/NOTE: Older local reports could differ only in their external symbol ZIPs.
+    assert.notEqual(
+      first.symbols,
+      second.symbols,
+      'Expected two separate builds'
+    )
+    return
+  }
+  assert.match(first.buildId, buildId)
+  assert.match(second.buildId, buildId)
+  assert.notEqual(first.buildId, second.buildId, 'Expected two separate builds')
 }
 
 export const compare = (product, commit, first, second, env) => {
@@ -140,6 +163,7 @@ export const compare = (product, commit, first, second, env) => {
   if (
     env ||
     run ||
+    first.buildId !== undefined ||
     first.symbolUuid !== undefined ||
     second.symbolUuid !== undefined
   ) {
@@ -165,6 +189,7 @@ export const compare = (product, commit, first, second, env) => {
     )
   }
   assert.equal(first.digest, second.digest)
+  checkBuilds(first, second, env || run)
   return first.digest
 }
 
@@ -204,6 +229,9 @@ if (import.meta.main) {
   const lines = [
     'Unsigned Exact 3 Mac match for ' + product + ' at ' + commit,
     'Build SHA-256 ' + digest,
+    reports[0].buildId
+      ? 'Build IDs ' + reports.map(report => report.buildId).join(' and ')
+      : 'Archived local comparison. These reports predate build IDs.',
     ...(reports[0].rollback
       ? [
           'Matching rollback results for ' +

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
 import { appendFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { isAbsolute, join, resolve } from 'node:path'
 
@@ -135,6 +136,8 @@ const sample = (product, folder, commit) => {
   const proof = { product, commit, toolchain, inputs, payload }
   return {
     ...proof,
+    // vx-bot/NOTE: The invocation ID belongs to the report. It must not change the reproducible app or its digest.
+    buildId: randomUUID(),
     digest: proofDigest(proof),
     symbolUuid,
     symbols: digest(report.result.dsym_archive)

@@ -207,6 +207,15 @@ const repoRun = {
   GITHUB_SHA: 'b'.repeat(40)
 }
 
+const builds = {
+  first: 'fcfb9348-69da-42b4-9ff1-8e833829085a',
+  second: '2e5aa2f1-faf2-45e6-b854-e822438b3009'
+}
+const fromBuild = (report, slot) => ({
+  ...report,
+  buildId: builds[slot]
+})
+
 const sampleReport = (t, product) => {
   const dir = scratch(t)
   if (product === 'notes') stageNotes(dir, false)
@@ -246,18 +255,24 @@ test('verify both saved report bodies and their workflow attempt independently o
   for (const product of ['notes', 'todos']) {
     const local = sampleReport(t, product)
     const commit = local.commit
-    const first = { ...local, run: runInfo(repoRun, 'first', commit) }
+    const first = {
+      ...fromBuild(local, 'first'),
+      run: runInfo(repoRun, 'first', commit)
+    }
     const second = {
-      ...local,
+      ...fromBuild(local, 'second'),
       run: runInfo(repoRun, 'second', commit),
       symbols: hash('second dSYM')
     }
     const check = (a, b, env) => compare(product, commit, a, b, env)
     assert.equal(check(first, second, repoRun), local.digest)
     assert.equal(check(first, second), local.digest)
-    assert.equal(check(local, local), local.digest)
+    assert.throws(() => check(local, structuredClone(local)), /separate builds/)
     const previous = { ...local, symbolUuid: undefined }
-    assert.equal(check(previous, previous), local.digest)
+    assert.equal(
+      check(previous, { ...previous, symbols: hash('legacy dSYM') }),
+      local.digest
+    )
     assert.throws(() =>
       check(
         { ...first, symbolUuid: undefined },
@@ -278,6 +293,8 @@ test('verify both saved report bodies and their workflow attempt independently o
       assert.throws(() => check(first, second, { ...repoRun, ...patch }))
     for (const patch of [
       { symbols: '' },
+      { buildId: first.buildId },
+      { buildId: undefined },
       { symbolUuid: undefined },
       { symbolUuid: '093644CF-69CC-3ED0-A18D-851D2F25507F' },
       { digest: hash('different') },
@@ -308,6 +325,37 @@ test('verify both saved report bodies and their workflow attempt independently o
   }
 })
 
+test('local samples need distinct build IDs even if the symbols or test details differ', t => {
+  const base = sampleReport(t, 'todos')
+  const check = (a, b) => compare('todos', base.commit, a, b)
+  const first = fromBuild(base, 'first')
+  const second = fromBuild(base, 'second')
+  assert.equal(check(first, second), base.digest)
+  assert.throws(
+    () => check(first, { ...first, symbols: hash('different ZIP') }),
+    /separate builds/
+  )
+  for (const buildId of [
+    undefined,
+    null,
+    '',
+    builds.second.toUpperCase(),
+    'abc',
+    123
+  ]) {
+    assert.throws(() => check(first, { ...second, buildId }))
+    assert.throws(() => check({ ...first, buildId }, second))
+  }
+  assert.throws(() => check(first, base))
+  assert.throws(() => check(base, second))
+  assert.throws(() =>
+    check(
+      { ...first, symbolUuid: undefined },
+      { ...second, symbolUuid: undefined }
+    )
+  )
+})
+
 test('local comparison requires separate unmodified report files for the requested release', t => {
   const dir = scratch(t)
   const a = join(dir, 'first.json')
@@ -327,6 +375,15 @@ test('local comparison requires separate unmodified report files for the request
     )
   writeFileSync(a, serializeReport(data))
   writeFileSync(b, serializeReport(data))
+  assert.notEqual(run('todos', data.commit, b).status, 0)
+  writeFileSync(b, serializeReport({ ...data, symbols: hash('second dSYM') }))
+  const old = run('todos', data.commit, b)
+  assert.equal(old.status, 0, old.stderr)
+  assert.match(old.stdout, /Archived/)
+  writeFileSync(a, serializeReport(fromBuild(data, 'first')))
+  writeFileSync(b, readFileSync(a))
+  assert.notEqual(run('todos', data.commit, b).status, 0)
+  writeFileSync(b, serializeReport(fromBuild(data, 'second')))
   assert.notEqual(run('todos', data.commit, a).status, 0)
   assert.notEqual(run('notes', data.commit, b).status, 0)
   assert.notEqual(run('todos', 'f'.repeat(40), b).status, 0)
@@ -334,7 +391,8 @@ test('local comparison requires separate unmodified report files for the request
   assert.equal(good.status, 0, good.stderr)
   assert(good.stdout.includes(data.digest))
   assert(good.stdout.includes(hash(readFileSync(b))))
-  writeFileSync(b, JSON.stringify(data))
+  for (const id of Object.values(builds)) assert(good.stdout.includes(id))
+  writeFileSync(b, JSON.stringify(fromBuild(data, 'second')))
   assert.notEqual(run('todos', data.commit, b).status, 0)
 })
 
@@ -403,7 +461,7 @@ test('two independent read-only jobs must return matching complete reports', t =
   const data = sampleReport(t, 'todos')
   const record = (slot, patch = {}) =>
     JSON.stringify({
-      ...data,
+      ...fromBuild(data, slot),
       run: runInfo(repoRun, slot, data.commit),
       ...patch
     })
@@ -430,6 +488,14 @@ test('two independent read-only jobs must return matching complete reports', t =
   for (const bad of [
     { FIRST: '' },
     { SECOND: record('first') },
+    { SECOND: record('second', { buildId: builds.first }) },
+    {
+      FIRST: record('first', { buildId: undefined }),
+      SECOND: record('second', {
+        buildId: undefined,
+        symbols: hash('another archive')
+      })
+    },
     { FIRST_STATUS: 'skipped' },
     { SECOND_STATUS: 'failure' },
     { FIRST: 'no', SECOND: 'no' },
@@ -545,7 +611,18 @@ test('reject mixed, incomplete or inconsistent local rollback evidence for match
       launches: todo ? todoProbes() : noteProbes()
     }
     const row = { ...proof, rollback }
-    const check = (a, b) => compare(product, proof.commit, a, b)
+    const check = (a, b) =>
+      compare(
+        product,
+        proof.commit,
+        fromBuild(a, 'first'),
+        fromBuild(b, 'second')
+      )
+    const historical = a =>
+      compare(product, proof.commit, a, {
+        ...a,
+        symbols: hash('second archive')
+      })
     assert.equal(check(row, structuredClone(row)), proof.digest)
     assert.throws(() => check(row, proof), /Missing rollback/)
     if (todo) {
@@ -558,14 +635,16 @@ test('reject mixed, incomplete or inconsistent local rollback evidence for match
         )
       }
       const older = { ...proof, rollback: storage }
-      assert.equal(check(older, structuredClone(older)), proof.digest)
+      assert.equal(historical(older), proof.digest)
+      assert.throws(() => check(older, structuredClone(older)))
       const prior = {
         ...rollback,
         steps: 147,
         launches: storage.launches.slice(4)
       }
       const archived = { ...proof, rollback: { ...prior, suite: 'handoff' } }
-      assert.equal(check(archived, structuredClone(archived)), proof.digest)
+      assert.equal(historical(archived), proof.digest)
+      assert.throws(() => check(archived, structuredClone(archived)))
       for (const bad of [
         prior,
         { ...storage, suite: 'admission' },
@@ -574,7 +653,7 @@ test('reject mixed, incomplete or inconsistent local rollback evidence for match
         { ...rollback, suite: undefined }
       ]) {
         const damaged = { ...proof, rollback: bad }
-        assert.throws(() => check(damaged, damaged))
+        assert.throws(() => historical(damaged))
       }
     }
     for (const change of [
