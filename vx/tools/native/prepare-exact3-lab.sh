@@ -65,7 +65,8 @@ KOTLIN
 esac
 
 cd "$EXACT3"
-rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --component rust-src --target "$target"
+# The CLI bundles Exact’s Markdown reader even for Apple and Android targets.
+rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --component rust-src --target "wasm32-unknown-unknown,$target"
 bun install --frozen-lockfile --ignore-scripts
 tools="$RUNNER_TEMP/exact-tools"
 mkdir "$tools"

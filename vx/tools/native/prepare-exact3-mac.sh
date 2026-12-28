@@ -2,7 +2,8 @@
 # Shared by the two Mac builds and the protected Notes recovery job.
 set -euo pipefail
 if [[ "$(uname -m)" != arm64 ]]; then exit 1; fi
-rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --component rust-src
+# The CLI bundles Exact’s Markdown reader even for Apple and Android targets.
+rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --component rust-src --target wasm32-unknown-unknown
 bun install --frozen-lockfile --ignore-scripts
 tools="$RUNNER_TEMP/exact-tools"
 mkdir "$tools"

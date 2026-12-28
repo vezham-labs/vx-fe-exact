@@ -328,3 +328,25 @@ test('Android downloads keep the same pin on every route and exclude unlisted co
   assert.equal(routes.length, 3)
   assert.equal(warnings.mock.callCount(), 3)
 })
+
+test('both clean builders install the CLI Markdown reader target alongside the requested platform', () => {
+  for (const kind of ['lab', 'mac']) {
+    const script = read('vx/tools/native/prepare-exact3-' + kind + '.sh')
+    const install = script
+      .split('\n')
+      .find(line => line.startsWith('rustup toolchain install '))
+    assert(install && script.indexOf(install) < script.indexOf('cargo build'))
+    assert(install.includes('--component rust-src'))
+    assert(
+      install.endsWith(
+        kind === 'lab'
+          ? '--target "wasm32-unknown-unknown,$target"'
+          : '--target wasm32-unknown-unknown'
+      )
+    )
+    if (kind === 'lab') {
+      assert(script.includes('target=aarch64-apple-ios-sim'))
+      assert(script.includes('target=aarch64-linux-android'))
+    }
+  }
+})
