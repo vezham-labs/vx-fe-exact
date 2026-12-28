@@ -9,12 +9,18 @@ import { setTimeout as wait } from 'node:timers/promises'
 
 import { workspaceFixture } from '../../../../vx/tools/native/workspace-fixture.mjs'
 
-const listen = async server => {
-  server.listen(0, '127.0.0.1')
+const listen = async (server, port = 0) => {
+  server.listen(port, '127.0.0.1')
   await once(server, 'listening')
   return 'http://127.0.0.1:' + server.address().port
 }
-export const startLab = async (folder, web, react, signed = false) => {
+export const startLab = async (
+  folder,
+  web,
+  react,
+  signed = false,
+  { brokerPort = 0 } = {}
+) => {
   const accounts = signed ? workspaceFixture(folder) : undefined
   const binary = realpathSync(process.env.TODO_API_BIN)
   const reservation = createServer()
@@ -177,7 +183,7 @@ export const startLab = async (folder, web, react, signed = false) => {
       await wait(100)
     }
     assert(await ready(), 'Go access mode mismatch')
-    origin = await listen(site)
+    origin = await listen(site, brokerPort)
     return {
       origin,
       port: String(site.address().port),

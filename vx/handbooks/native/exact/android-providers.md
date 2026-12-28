@@ -94,8 +94,10 @@ Use the [standalone simulator workflow](./mobile-lab.md) to build the
 Exact 3 APKs from the staged sources on a hosted runner.
 The existing Exact 2 workflows and installed Native Go kits stay on hold.
 For the disposable Todos build, verify that Exact's development-only HTTP
-setting is enabled and forward the emulator's port 48786 to the broker's
-actual loopback port with `adb reverse`. Remove only the mapping created
+setting is enabled and run `node "$scripts/mobile-session.mjs" --android`.
+Use `adb -s "$serial" reverse --no-rebind tcp:48786 tcp:48786` so the
+HTTP Host matches the private broker. A busy port must stop the session.
+Remove only the mapping created
 for this test. Never ship the lab transport or its cleartext setting.
 
 Verify the APK package names, packaged native library and generated module

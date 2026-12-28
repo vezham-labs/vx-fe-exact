@@ -167,7 +167,9 @@ ditto -x -k "$zip" "$lab"
 cd "$lab/todos-lab"
 scripts=apps/todos-native/exact3/connected
 shasum -a 256 "$scripts/todo-api"
-node "$scripts/mobile-session.mjs"
+# Run one session at a time. Use the second command only for Android.
+node "$scripts/mobile-session.mjs"            # iOS Simulator
+# node "$scripts/mobile-session.mjs" --android
 ```
 
 The [session](../../../../apps/todos-native/exact3/connected/mobile-session.mjs)
@@ -185,8 +187,11 @@ session's app or database.
   each `xcrun simctl launch`. Switch to another fresh path for the restore.
 - On the Android emulator, the disposable installation uses
   `noBackupFilesDir/todos.sqlite`. Use the [transfer client](#transfer-closed-sqlite-files-on-android)
-  for the seed, exports and restore. Forward only the selected emulator's port with
-  `adb -s "$serial" reverse --no-rebind tcp:48786 "tcp:$port"`.
+  for the seed, exports and restore. Start the helper with `--android` and
+  confirm it printed port `48786`. ADB preserves the HTTP Host header.
+  Forwarding to a random port causes the broker to reject sign-in.
+  If the port is busy, leave the other session alone and retry later.
+  Run `adb -s "$serial" reverse --no-rebind tcp:48786 tcp:48786`.
   Remove only the mapping this run created when finished.
 
 At each checkpoint, copy the closed working database into `exchange`

@@ -11,7 +11,17 @@ import {
   saveDraft
 } from '../../../../packages/vx/products/todos/src/connected.ts'
 import { readDatabase, writeDatabase } from './migrate.mjs'
-import { rehearse } from './mobile-session.mjs'
+import { mobileOptions, rehearse } from './mobile-session.mjs'
+
+test('only the Android session pins the loopback port to the emulator Host', () => {
+  assert.deepEqual(mobileOptions([]), { brokerPort: 0 })
+  assert.deepEqual(mobileOptions(['--android']), { brokerPort: 48786 })
+  for (const args of [['--port', '1234'], ['--android', '1234'], ['android']])
+    assert.throws(
+      () => mobileOptions(args),
+      /Expected no arguments or --android/
+    )
+})
 
 const scenario = (t, steps) => {
   const exchange = mkdtempSync(join(tmpdir(), 'vx-stopped-todos-'))

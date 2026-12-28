@@ -97,7 +97,14 @@ export const rehearse = async (lab, exchange, lines, send) => {
   return { edit, owner: final.alice }
 }
 
-const session = async (input, send) => {
+// vx-bot/NOTE: adb reverse preserves the emulator's HTTP Host. Bind the same loopback port on both sides.
+export const mobileOptions = args => {
+  if (!args.length) return { brokerPort: 0 }
+  assert.deepEqual(args, ['--android'], 'Expected no arguments or --android')
+  return { brokerPort: 48786 }
+}
+
+const session = async (input, send, options) => {
   const lines = input[Symbol.asyncIterator]()
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'vx-private-api-')))
   try {
@@ -106,7 +113,7 @@ const session = async (input, send) => {
     const exchange = realpathSync(
       mkdtempSync(join(tmpdir(), 'vx-todo-copies-'))
     )
-    const lab = await startLab(root, site, site, true)
+    const lab = await startLab(root, site, site, true, options)
     let result
     try {
       result = await rehearse(lab, exchange, lines, send)
@@ -134,11 +141,19 @@ if (import.meta.main) {
   process.once('SIGTERM', close)
   let step = 'startup'
   try {
-    await session(input, event => {
-      step = event.next
-      console.log(JSON.stringify(event))
-    })
-  } catch {
+    await session(
+      input,
+      event => {
+        step = event.next
+        console.log(JSON.stringify(event))
+      },
+      mobileOptions(process.argv.slice(2))
+    )
+  } catch (error) {
+    if (error.code === 'EADDRINUSE')
+      console.error(
+        'The loopback port is in use. Leave the other session running and retry later.'
+      )
     console.error(
       'Stopped at ' +
         step +
