@@ -268,7 +268,7 @@ export const simulatorKit = (tmp, product, options, exec = run) => {
         frameEvidence(tree, expected, forbidden, start, Date.now())
       )
       owns()
-      if (interact) await interact(work, owns)
+      if (interact) await interact(work, owns, pid)
       owns()
       launches.push({ label, pid, ...frame })
     } finally {

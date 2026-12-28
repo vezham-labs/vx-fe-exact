@@ -301,6 +301,15 @@
       "command": "node vx/tools/native/host-tests/jvm.mjs",
       "cache": false
     },
+    "verify:ios-start": {
+      "command": "node vx/tools/release/ios-start.mjs --verify",
+      "cache": false
+    },
+    "measure:ios-start": {
+      "command": "node vx/tools/release/ios-start.mjs",
+      "parallelism": false,
+      "cache": false
+    },
     "measure:mac-start-release": {
       "command": "node vx/tools/release/mac-start.mjs --release",
       "parallelism": false,
@@ -317,7 +326,7 @@
       "cache": false
     },
     "test:release": {
-      "command": "tsx --test vx/tools/release/run-release.test.ts vx/tools/release/web-payload.test.mjs vx/tools/release/web-start.test.mjs vx/tools/release/mac-start.test.mjs apps/notes-native/exact3/mobile-session.test.mjs vx/tools/release/web-evidence.test.mjs vx/tools/release/pilot-sample.test.mjs vx/tools/release/exact3-payload.test.mjs vx/tools/release/exact3-notes-pair.test.mjs vx/tools/release/exact3-symbols.test.mjs vx/tools/release/exact3-lab.test.mjs vx/tools/release/exact3-kit.test.mjs",
+      "command": "tsx --test vx/tools/release/run-release.test.ts vx/tools/release/web-payload.test.mjs vx/tools/release/web-start.test.mjs vx/tools/release/mac-start.test.mjs vx/tools/release/ios-start.test.mjs apps/notes-native/exact3/mobile-session.test.mjs vx/tools/release/web-evidence.test.mjs vx/tools/release/pilot-sample.test.mjs vx/tools/release/exact3-payload.test.mjs vx/tools/release/exact3-notes-pair.test.mjs vx/tools/release/exact3-symbols.test.mjs vx/tools/release/exact3-lab.test.mjs vx/tools/release/exact3-kit.test.mjs",
       "cache": false
     }
   }

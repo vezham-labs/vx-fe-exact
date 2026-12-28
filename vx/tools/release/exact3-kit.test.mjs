@@ -22,6 +22,7 @@ import { stageConnected, stageNotes } from '../native/exact3-stage.mjs'
 import { kitName, kitRevision, kitSummary, verifyKit } from './exact3-kit.mjs'
 import { verifyMobileReports } from './exact3-mobile-evidence.mjs'
 import { apps, digest, hash, manifest } from './exact3-payload.mjs'
+import { startupStats, verifyIOSStart } from './ios-start.mjs'
 
 const fixture = (t, product = 'todos', target = 'ios') => {
   const root = mkdtempSync(join(tmpdir(), 'vx-kit-'))
@@ -413,6 +414,43 @@ test('Apple evidence requires all three recovery suites and the same Duo across 
   }
   save('fold', fold)
   assert.deepEqual(verify(), { name, recoveryLaunches: 15, foldRuns: 1 })
+  const env = {
+    VX_KIT_DIR: dir,
+    VX_KIT_NAME: name,
+    VX_KIT_RECEIPT_SHA256: sha,
+    VX_LAB_REPORTS: root,
+    VX_LAB_FAMILY: 'iphone',
+    VX_NOTES_SEED_SHA256: copies.seed
+  }
+  const launches = Array.from({ length: 6 }, (_, i) => ({
+    ...sample(i ? 'repeat-' + i : 'first', i + 100),
+    rssKiB: 1024,
+    revision: 2,
+    mainStallMs: 0,
+    pendingFrames: 0,
+    viewport: [0, 0, 380, 644]
+  }))
+  const startup = {
+    ...phone,
+    launches,
+    stats: startupStats(launches),
+    kind: 'ios-startup',
+    start: new Date().toISOString(),
+    product: 'notes',
+    settleMs: 20000,
+    seedSHA256: copies.seed
+  }
+  assert.equal(verifyIOSStart(env, startup).launches, 6)
+  for (const delta of [
+    { device: duo },
+    { kind: 'recovery' },
+    { fingerprint: hash('bad') },
+    { settleMs: 0 },
+    { stats: { ...startup.stats, firstMs: 0 } },
+    { seedSHA256: hash('wrong') }
+  ])
+    assert.throws(() => verifyIOSStart(env, { ...startup, ...delta }))
+
   for (const delta of [
     { poses: poses.slice(1) },
     { poses: poses.map(p => ({ ...p, split: false })) },
