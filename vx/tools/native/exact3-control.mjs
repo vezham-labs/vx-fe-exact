@@ -42,7 +42,13 @@ const stop = async (child, exit, send) => {
   await exit
 }
 
-export const withMacControl = async (folder, binary, extra, run) => {
+export const withMacControl = async (
+  folder,
+  binary,
+  extra,
+  run,
+  { foreground = false } = {}
+) => {
   const path = join(folder, 'control')
   assert(
     Buffer.byteLength(path) < 104,
@@ -57,7 +63,7 @@ export const withMacControl = async (folder, binary, extra, run) => {
       '-o',
       report,
       binary,
-      '--exact-background',
+      ...(foreground ? [] : ['--exact-background']),
       '--exact-control-socket',
       path
     ],

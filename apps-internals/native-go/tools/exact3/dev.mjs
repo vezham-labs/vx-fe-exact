@@ -1,0 +1,69 @@
+import { createInterface } from 'node:readline'
+import { setTimeout as delay } from 'node:timers/promises'
+
+import { withPreview } from './session.mjs'
+import { sources } from './source.mjs'
+import { digest } from './transport.mjs'
+
+let project = process.env.VX_NATIVE_PROJECT || 'todos'
+let done = false
+const stop = () => {
+  done = true
+}
+process.on('SIGINT', stop)
+process.on('SIGTERM', stop)
+const fingerprint = files => digest(JSON.stringify(files))
+
+await withPreview(
+  async ({ initial, build, publish, send }) => {
+    console.log(
+      'Native Go opened',
+      project,
+      '· Type todos, notes, retry or quit. Each reload resets the preview.'
+    )
+    let last = fingerprint(initial)
+    const input = createInterface({ input: process.stdin })
+    input.on('SIGINT', stop)
+    input.on('line', line => {
+      const value = line.trim()
+      if (value === 'quit') stop()
+      else if (value === 'retry') last = ''
+      else if (value === 'todos' || value === 'notes') project = value
+      else console.log('Choose todos, notes, retry or quit.')
+    })
+    try {
+      while (!done) {
+        await delay(700)
+        if (done) break
+        try {
+          await send('vx-status')
+        } catch (error) {
+          if (['ENOENT', 'ECONNREFUSED', 'ECONNRESET'].includes(error.code))
+            break
+          throw error
+        }
+        let files
+        try {
+          files = sources(project)
+          const id = fingerprint(files)
+          if (last === id) continue
+          last = id
+          console.log('Preparing', project)
+          const compiled = build(files)
+          await publish(project, compiled)
+          console.log('Reloaded', project, '·', id.slice(0, 12))
+        } catch (error) {
+          if (!files && last === 'invalid') continue
+          if (!files) last = 'invalid'
+          console.error(
+            'Preview failed. Fix the source and save or type retry.',
+            error.message
+          )
+        }
+      }
+    } finally {
+      input.close()
+    }
+  },
+  { foreground: true, project }
+)

@@ -13,6 +13,7 @@
     "check-native": "./exact.mjs contract types app.contract -o app.contract.d.ts && tsc -p tsconfig.json --noEmit",
     "check-release-store": "node tools/release.mjs check",
     "dev": "node tools/dev.mjs",
+    "dev-exact3-mac": "node tools/exact3/dev.mjs",
     "fetch-adhoc": "node tools/release.mjs fetch",
     "inventory": "node tools/inventory.mjs",
     "lab": "node tools/lab/server.mjs",
@@ -26,6 +27,7 @@
     "test-cli": "node tools/verify-cli.mjs",
     "test-connected-reports": "node ../../vx/tools/native/connected-evidence.mjs",
     "test-device": "node tools/verify-device.mjs",
+    "test-exact3-mac": "node tools/exact3/verify.mjs",
     "test-generator": "node tools/verify-generator.mjs",
     "test-host": "node --test tools/*.test.mjs",
     "test-ios-artifact": "node dist/ios/verify.mjs",
@@ -180,6 +182,15 @@
       },
       "test-generator": {
         "cache": false
+      },
+      "test-exact3-mac": {
+        "cache": false,
+        "parallelism": false
+      },
+      "dev-exact3-mac": {
+        "cache": false,
+        "parallelism": false,
+        "continuous": true
       }
     }
   }

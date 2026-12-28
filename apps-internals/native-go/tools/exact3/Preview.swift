@@ -1,0 +1,93 @@
+// Vezham Native Go. Compiled only into the private development host.
+import CryptoKit
+
+private struct PreviewInput: Decodable {
+  let version: Int
+  let engine: String
+  let project: String
+  let generation: Int
+  let plan: Data
+  let ibc: Data
+}
+
+extension MacControlServer {
+  private func readPreview() -> Data? {
+    let fd = open(socketPath + ".preview", O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK)
+    guard fd >= 0 else { return nil }
+    let file = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+    defer { try? file.close() }
+    var info = stat()
+    guard fstat(fd, &info) == 0, info.st_uid == geteuid(),
+      info.st_mode & S_IFMT == S_IFREG, info.st_mode & 0o077 == 0,
+      info.st_size > 0, info.st_size <= 4_194_304,
+      let data = try? file.read(upToCount: Int(info.st_size) + 1),
+      data.count == info.st_size else { return nil }
+    return data
+  }
+
+  @MainActor fileprivate func previewStatus(_ view: SessionView) -> [String: Any] {
+    guard let window = view.window as? ExactWindow, window.sessionView === view,
+      view.controlServerStorage === self, view.session != nil,
+      view.isPrimaryWindow, Bundle.main.bundleIdentifier == "app.vezham.native.go.exact3"
+    else { return Self.failure("Preview inactive") }
+    if !previewStarted {
+      previewWindow = window
+      previewStarted = true
+    }
+    guard window === previewWindow else { return Self.failure("Preview window changed") }
+    return ["ok": true, "pid": Int(getpid()), "generation": previewGeneration, "host": previewID]
+  }
+
+  @MainActor fileprivate func preview(_ old: SessionView, _ cmd: [String: Any]) -> [String: Any] {
+    guard let app = NSApp.delegate as? ExactMacAppDelegate,
+      let window = old.window as? ExactWindow,
+      window === previewWindow, window.sessionView === old, old.controlServerStorage === self,
+      old.session != nil, old.isPrimaryWindow, trace == nil,
+      let data = readPreview(),
+      let digest = cmd["digest"] as? String,
+      SHA256.hash(data: data).map({ String(format: "%02x", $0) }).joined() == digest,
+      let next = try? JSONDecoder().decode(PreviewInput.self, from: data),
+      next.version == 3, next.engine == "c4ad19469dad4a860ec2389223e894a86c683187",
+      next.project == (cmd["project"] as? String),
+      ["todos", "notes"].contains(next.project), next.generation == previewGeneration + 1,
+      !next.plan.isEmpty, !next.ibc.isEmpty, let handle = createMacExactApp(next.plan)
+    else { return Self.failure("Incompatible preview") }
+
+    let candidate = SessionView(planData: next.plan, startURL: "/", frame: old.bounds,
+      appHandle: handle, sessionId: 1, isPrimary: true, rooted: true)
+    candidate.autoresizingMask = [.width, .height]
+    let previous = app.macDeliveryIbc
+    app.pinBytecode(next.ibc)
+    // Prepare the next session offscreen. Keep the old view and worker until it can render.
+    candidate.preparingPreview = true
+    candidate.controlServerStorage = self
+    if startMacCalls(candidate, next.plan) { candidate.bootIfNeeded() }
+    candidate.preparingPreview = false
+    guard candidate.session != nil, !candidate.previewRefused, candidate.snapshot != nil else {
+      candidate.controlServerStorage = nil
+      if let previous { app.pinBytecode(previous) }
+      candidate.teardownForTermination()
+      destroyMacExactApp(handle)
+      return Self.failure("Cannot prepare preview")
+    }
+    window.makeFirstResponder(nil)
+    old.controlServerStorage = nil
+    old.teardownForTermination()
+    let discarded = app.appHandle
+    app.appHandle = handle
+    app.planData = next.plan
+    app.replacePrimarySession(candidate)
+    host = candidate
+    placeMacPage(window, candidate)
+    window.sessionView = candidate
+    window.initialFirstResponder = candidate
+    registerAppWindow(app, window, sessionId: 1)
+    installMacWorkspace(window, candidate)
+    if let discarded { destroyMacExactApp(discarded) }
+    window.layoutIfNeeded()
+    publishWindowPage(candidate)
+    previewGeneration = next.generation
+    return ["ok": true, "pid": Int(getpid()), "project": next.project, "generation": previewGeneration,
+      "digest": digest, "host": previewID, "retired": old.session == nil]
+  }
+}
