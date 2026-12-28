@@ -1,0 +1,80 @@
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import {
+  chmodSync,
+  copyFileSync,
+  linkSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync
+} from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, isAbsolute, join, resolve } from 'node:path'
+
+const root = resolve(import.meta.dirname, '../../../..')
+const directory = 'apps/todos-native/exact3/connected/'
+const archiveFiles = [
+  'packages/vx/products/todos/src/connected.ts',
+  'vx/tools/native/workspace-fixture.mjs',
+  ...['lab', 'migrate', 'recovery', 'mobile-session'].map(
+    name => directory + name + '.mjs'
+  )
+]
+const sha = path =>
+  createHash('sha256').update(readFileSync(path)).digest('hex')
+
+// vx-bot/NOTE: This private companion never goes into the mobile artifact. No generated data or environment files are included.
+export const packLab = (dir, binary) => {
+  assert(binary && isAbsolute(binary), 'Use an absolute TODO_API_BIN path')
+  assert(lstatSync(binary).isFile())
+  const arch = execFileSync('xcrun', ['lipo', '-archs', binary], {
+    encoding: 'utf8'
+  })
+  assert(
+    arch.trim().split(/\s+/).includes('arm64'),
+    'Expected an Apple silicon Go fixture'
+  )
+  const file = join(dir, 'todos-lab.zip')
+  const staging = mkdtempSync(join(dir, 'sources-'))
+  const archive = join(staging, 'lab.zip')
+  const service = directory + 'todo-api'
+  const files = [...archiveFiles, service]
+  try {
+    for (const name of files) {
+      const destination = join(staging, name)
+      mkdirSync(dirname(destination), { recursive: true, mode: 0o700 })
+      const source = name === service ? binary : join(root, name)
+      assert(lstatSync(source).isFile())
+      copyFileSync(source, destination)
+      chmodSync(destination, name === service ? 0o700 : 0o600)
+      assert.equal(sha(destination), sha(source))
+    }
+    execFileSync('/usr/bin/zip', ['-q', '-X', archive, ...files], {
+      cwd: staging
+    })
+    chmodSync(archive, 0o600)
+    const names = execFileSync('/usr/bin/unzip', ['-Z1', archive], {
+      encoding: 'utf8'
+    })
+    assert.deepEqual(names.trim().split('\n'), files)
+    linkSync(archive, file)
+    return { file, sha256: sha(file), api: sha(join(staging, service)) }
+  } finally {
+    rmSync(staging, { recursive: true, force: true })
+  }
+}
+
+if (import.meta.main) {
+  process.umask(0o077)
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'vx-private-todos-')))
+  try {
+    console.log(JSON.stringify(packLab(dir, process.env.TODO_API_BIN), null, 2))
+  } catch (error) {
+    rmSync(dir, { recursive: true, force: true })
+    throw error
+  }
+}

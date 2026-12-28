@@ -26,6 +26,8 @@ export const workspaceFixture = folder => {
   let dropped = false
   let corruptPage = false
   let offline = false
+  let offlineWrites = 0
+  let lostReplies = 0
   const write = () => {
     const grants = []
     for (const [sha256, lease] of leases) {
@@ -73,7 +75,10 @@ export const workspaceFixture = folder => {
         req.headers['content-type']?.split(';')[0] !== 'application/json')
     )
       return res.writeHead(403).end()
-    if (offline) return res.writeHead(503).end()
+    if (offline) {
+      if (req.method === 'POST' && path.endsWith('/mutations')) offlineWrites++
+      return res.writeHead(503).end()
+    }
     if (req.method === 'POST' && path === route) {
       write()
       return login(req, res)
@@ -135,6 +140,7 @@ export const workspaceFixture = folder => {
     }
     if (dropped && mutation) {
       dropped = false
+      lostReplies++
       return res.writeHead(503).end()
     }
     res.writeHead(result.status, {
@@ -147,6 +153,12 @@ export const workspaceFixture = folder => {
     issue,
     serve,
     operations,
+    get offlineWrites() {
+      return offlineWrites
+    },
+    get lostReplies() {
+      return lostReplies
+    },
     invalidateNextFirstPage: () => {
       assert(!corruptPage)
       corruptPage = true
