@@ -1,6 +1,7 @@
+import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
-import { extname, join, resolve } from 'node:path'
+import { extname, isAbsolute, join, resolve } from 'node:path'
 
 import { webPayload } from '../../../vx/tools/release/web-payload.mjs'
 
@@ -29,6 +30,22 @@ export const loadSite = (
 
   return { assets, normalized }
 }
+
+export const loadRestore = current => {
+  const previous = process.env.NOTES_RESTORE_WEB
+  assert(
+    previous && isAbsolute(previous),
+    'Set NOTES_RESTORE_WEB to the previous trusted public directory'
+  )
+  const restore = loadSite(previous)
+  assert.notEqual(
+    restore.normalized,
+    current.normalized,
+    'Supply different Notes clients'
+  )
+  return restore
+}
+
 export const serveNotes = initial => {
   let assets = initial.assets
   // vx-bot/NOTE: Use one disposable loopback origin. Seed only its empty test page, before loading any app code.

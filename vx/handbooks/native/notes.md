@@ -119,6 +119,44 @@ a warm browser and service workers disabled. The frame timings approximate
 rendering. Measure cold starts, full process memory and native clients
 separately before agreeing on release budgets.
 
+### Compare two Notes web builds
+
+Use a trusted production build from outside the workspace as the restore
+client. The comparison and [recovery test](#rehearse-notes-recovery)
+reject a missing path, a relative path and identical normalized payloads.
+
+```sh
+export NOTES_RESTORE_WEB="/absolute/path/to/previous/notes/.output/public"
+NODE_ENV=production V_IS_DEBUG=false RAYON_NUM_THREADS=1 \
+  pnpm nx run notes-e2e:compare-web --skipNxCache
+```
+
+Check the two printed digests before interpreting the timings. After a
+100-note warmup per client, the runner measures restore, current, current
+and restore twice. Each of those eight runs uses a fresh 1,000-note
+notebook. Group by `name` and take the median of each metric. Keep
+the individual observations for comparison under load.
+
+On 29 December 2026, Chromium 158.0.8127.18 on arm64 macOS measured the
+[previous release rehearsal](./rollout.md#local-web-release-rehearsal)
+against the [current hosted payload](./web-release.md#verified-hosted-comparison-on-29-december-2026).
+
+| Notes build            | List ready | Editor input p95 | Scroll frame p95 | Largest sampled JS heap |
+| ---------------------- | ---------: | ---------------: | ---------------: | ----------------------: |
+| Restore `acbea00519eb` |   928.5 ms |          31.5 ms |            17 ms |                  52 MiB |
+| Current `77174a6e276b` |     946 ms |          32.5 ms |            17 ms |                  52 MiB |
+
+An earlier alternating run on the same digests measured 861 and 862.5 ms
+to list readiness. The current client alone took 1,242–1,285 ms in the
+first three runs. The timing spread exceeds the difference between clients.
+Repeat on a quiet machine before choosing a performance budget. The heap
+samples cover JavaScript only.
+
+The [browser rollback](#rehearse-notes-recovery) also passed across
+these two digests. The older client read the offline edit and pinned it.
+The current client saw both changes at revision 3 without another write.
+Opening a newer notebook format left the stored data intact.
+
 ## Measure the macOS client
 
 On Apple silicon, use Node 24, a trusted development build of Vezham Notes

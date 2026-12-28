@@ -3,11 +3,13 @@ import assert from 'node:assert/strict'
 import { once } from 'node:events'
 
 import { seedBook, workshop } from './fixture.mjs'
-import { loadSite, serveNotes } from './site.mjs'
+import { loadRestore, loadSite, serveNotes } from './site.mjs'
 
 const current = loadSite()
 const { normalized } = current
-const { site } = serveNotes(current)
+const compare = process.argv.includes('--compare')
+const restore = compare ? loadRestore(current) : undefined
+const { site, select } = serveNotes(current)
 
 const instrument = () => {
   const heap = []
@@ -123,8 +125,24 @@ try {
     process.platform,
     process.arch
   )
-  for (const count of [100, 1000, 1000, 1000])
-    console.log(JSON.stringify(await measure(browser, origin, count)))
+  if (restore) {
+    console.log('Restore', restore.normalized)
+    const clients = { restore, current }
+    for (const client of Object.values(clients)) {
+      select(client)
+      await measure(browser, origin, 100)
+    }
+    // vx-bot/NOTE: Balance run order and warm both clients before collecting samples.
+    const order = ['restore', 'current', 'current', 'restore']
+    for (const name of [...order, ...order]) {
+      select(clients[name])
+      const sample = await measure(browser, origin, 1000)
+      console.log(JSON.stringify({ name, ...sample }))
+    }
+  } else {
+    for (const count of [100, 1000, 1000, 1000])
+      console.log(JSON.stringify(await measure(browser, origin, count)))
+  }
 } finally {
   await browser?.close()
   site.close()

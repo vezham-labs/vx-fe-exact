@@ -1,23 +1,13 @@
 import { chromium, expect } from '@playwright/test'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
-import { isAbsolute } from 'node:path'
 import { test } from 'node:test'
 
-import { loadSite, serveNotes, stored } from './site.mjs'
+import { loadRestore, loadSite, serveNotes, stored } from './site.mjs'
 
-const previous = process.env.NOTES_RESTORE_WEB
-assert(
-  previous && isAbsolute(previous),
-  'Set NOTES_RESTORE_WEB to the previous trusted public directory'
-)
-const restore = loadSite(previous)
 const current = loadSite()
-assert.notEqual(
-  restore.normalized,
-  current.normalized,
-  'Supply different Notes clients'
-)
+const restore = loadRestore(current)
+
 test('recover edited notes across a browser rollback without losing newer data', async () => {
   const { site, select } = serveNotes(restore)
   let browser

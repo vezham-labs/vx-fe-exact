@@ -14,6 +14,11 @@
       "dependsOn": ["^build"],
       "command": "node apps/notes-e2e/tools/rollback.mjs"
     },
+    "compare-web": {
+      "cache": false,
+      "dependsOn": ["^build"],
+      "command": "node apps/notes-e2e/tools/measure.mjs --compare"
+    },
     "measure-web": {
       "cache": false,
       "dependsOn": ["^build"],
