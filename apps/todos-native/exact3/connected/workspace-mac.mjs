@@ -68,22 +68,20 @@ export const workspaceMac = async (folder, lab, app, releaseLog) => {
   )
   assert.equal(accounts.operations.length, 1)
 
-  for (const status of [403, 401]) {
+  const checkDenial = async (status, message) => {
     network.afterProof = fixture => fixture.revoke('alice', status)
     const denied = await act(
       'denied-' + status,
       [...north, ...sync],
-      [
-        'Choose a workspace',
-        status === 403
-          ? 'Workspace access removed.'
-          : 'Session ended. Sign in again.'
-      ],
+      ['Choose a workspace', message],
       hidden,
       'signed-out'
     )
     assert.deepEqual(inspect(denied), initial)
   }
+  // vx-bot/NOTE: Each check consumes the next proof callback for the same account and SQLite queue.
+  await checkDenial(403, 'Workspace access removed.')
+  await checkDenial(401, 'Session ended. Sign in again.')
   accounts.lifetime(3000)
   const expired = await act(
     'deadline',

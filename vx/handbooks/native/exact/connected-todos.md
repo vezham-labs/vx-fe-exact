@@ -75,9 +75,13 @@ and private temporary directories. They stop their own services and remove
 their test stores on exit. The first Swift module build can require a
 separate native host build even after the in-memory pilot passes.
 
-The Mac executable expects `VX_TODO_DATABASE` to be an absolute path to
-the migrated copy. `VX_TODO_PORT` selects a loopback port above 1023.
-The test runner sets both. Starting the development binary by itself
+The Mac executable expects `VX_TODO_DATABASE` to be the resolved absolute
+path to the migrated copy. The Swift module opens SQLite with
+`SQLITE_OPEN_NOFOLLOW`. The runner resolves the private directory before
+launching the app. For a manual probe, resolve the whole path with
+`realpath`, including a possible `/var` or `/tmp` alias.
+`VX_TODO_PORT` selects a loopback port above 1023. The test runner sets
+both. Starting the development binary by itself
 does not select an installed user database. The web module calls relative
 API URLs. Its database is scoped to the test origin.
 
@@ -85,7 +89,7 @@ API URLs. Its database is scoped to the test origin.
 
 The [Exact 3 performance rehearsal](./measure-todos.md) checks two accounts,
 101 offline edits, repeated sync and a 1,000-task list. The migration
-target now runs ten converter tests, three recovery checks that reject
+target now runs sixteen converter tests, three recovery checks that reject
 inconsistent data even when client counts match and an ordered launch
 check for the optimized Mac rollback.
 
@@ -99,9 +103,13 @@ verifies the task ID and both base versions in each queue.
 
 ## Convert and roll back a disposable copy
 
-Stop all writers. Use a consistent SQLite backup. Do not copy only the
-main file while writes are still in a WAL. Keep the source and every output
-under a private local directory. Do not commit databases or browser state.
+Close all clients and keep them stopped until the copy finishes. Use a
+consistent SQLite backup in a private local directory. Keep journals,
+write-ahead logs and shared-memory files together with their original
+database. If any remain, let the owning client recover the store and
+produce a clean backup before retrying. Deleting a journal or copying
+only the main file can lose committed changes. Keep databases and
+browser state out of Git.
 
 ```sh
 tool=apps/todos-native/exact3/connected/migrate.mjs
@@ -118,10 +126,14 @@ blocked edits. It creates a new sibling file in a transaction, reopens it
 for verification, compares every stored body and refuses to overwrite
 an existing destination.
 
-Use an unused destination name. The converter also refuses a name with
-a leftover SQLite journal, WAL or shared-memory file. Choose a fresh
-path and keep those files with their original store for recovery. On
-macOS the new file is private to its owner (mode `0600`) from creation.
+Use a regular source file with a single link and a fresh destination.
+The converter rejects a journal, WAL or shared-memory file at either
+path. It opens a private snapshot so SQLite can create any required
+WAL files away from the original. It checks the source's file identity,
+size and timestamps after copying and again just before publishing.
+A change aborts the transfer. These checks cannot lock out a writer
+that starts later. Keep the clients closed. On macOS the new file is
+private to its owner (mode `0600`) from creation.
 The converter checks the source bytes for UTF-8 loss before parsing a
 snapshot, rejects incorrect generated scope values, and requires a
 strict snapshots table for schema 2.
@@ -132,6 +144,56 @@ client. Reopen it and compare the queue, operation IDs, remote versions,
 blocked changes and cursor. Re-upgrade the restored copy into a new
 destination. Reverting to the original pre-upgrade file would lose later
 offline edits. A local rollback does not undo writes already accepted by Go.
+
+## Two accounts across Mac and web
+
+Run the [connected targets](#reproduce-locally) with the local Go fixture.
+The Mac target also opens Chromium. It tests one transfer in a disposable
+directory, separate from the standalone web scenarios.
+
+1. Alice creates a task offline on Mac. Go accepts it in North, but the
+   response is dropped. Alice's queue still holds the original operation ID.
+2. [Chromium](../../../../apps/todos-native/exact3/connected/workspace-web.mjs)
+   imports the Mac snapshots into a fresh IndexedDB store. Bob signs in
+   to an empty North view and sees the shared task only after pulling it
+   from Go. He adds a second task while offline.
+3. The [Mac test](../../../../apps/todos-native/exact3/connected/workspace-mac.mjs)
+   exports the three scoped snapshots into a new SQLite file. The cached
+   client opens a schema-1 rollback without showing any private titles.
+   The next upgrade must reproduce all three bodies and require sign-in.
+4. Alice retries her operation. Her restart must leave Bob's queue intact.
+   Bob signs in and syncs his browser draft. His restart must issue no
+   further writes. Alice's South snapshot must stay unchanged.
+5. [Check the service database](../../../../apps/todos-native/exact3/connected/recovery.mjs).
+   North must have exactly two rows, two ordered changes and two receipts.
+   Each receipt must match the original account, operation ID and saved
+   task. Check that the original Mac snapshot, browser export and
+   rollback copy each retain their own contents.
+
+### Local verification on 28 December 2026
+
+The migration guard at `4fbec9e` and the two-account test at `b5a6e59`
+passed against the pinned Exact 3 checkout and the local Go service.
+Before the fix, a pending SQLite write could leave the destination at
+cursor 1 while the source committed cursor 2. Both directions now refuse
+the open journal and pick up the latest commit on retry.
+
+| Check                  | Result                                                                                                                                   |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| SQLite and recovery    | 20 passed, including six new cases for pending writes in both directions, WAL handling, linked files and a late commit.                  |
+| Shared rules and React | 35 shared tests, two React tests and both type checks passed. Nx project references passed `pnpm nx sync:check`.                         |
+| Go                     | The generated client matched the API schema. Replay through cursor 107, scoped receipts, access revocation and account switching passed. |
+| Web                    | All eight anonymous and signed-in scenarios passed in Chromium.                                                                          |
+| macOS                  | Each build passed the same 147 steps across 24 launches, with 55 anonymous steps and 92 signed-in steps.                                 |
+
+These checks reused the development app and a temporary ad hoc copy of
+the [optimized app from `0a8c9e7`](./mac-release.md#local-evidence-on-28-december-2026)
+on one Mac. All eight staged app inputs matched current source in both
+builds. The optimized executable, symbols and original bundle were
+verified again. The converter and browser checks ran from the working
+tree. The first manual development probe used the unresolved macOS
+temporary path and timed out. The full run passed with the resolved
+path used by Nx. Earlier results below describe the suites at the time.
 
 ## Local acceptance on 28 December 2026
 

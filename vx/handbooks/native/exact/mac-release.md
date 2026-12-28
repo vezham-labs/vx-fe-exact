@@ -124,9 +124,13 @@ account, team signing identity, installation or upload in this process.
 The driver runs the anonymous and signed-in [recovery scenarios](./connected-todos.md#signed-in-workspace-recovery)
 against the loopback Go service, disposable SQLite files and Chromium.
 The old client opens a rollback copy. The optimized app reopens the
-re-upgraded database, retries the pending edit with its original ID and
-checks browser visibility. The cached client, Go service and original
-unsigned app must still match their pre-test hashes before reporting success.
+re-upgraded database and retries the pending edit with its original ID.
+The [two-account handoff](./connected-todos.md#two-accounts-across-mac-and-web)
+also imports an offline browser edit and checks both accounts' receipts
+in Go. The current suite has 147 steps in 24 launches. The earlier
+133-step results below predate the last two Mac launches that verify
+the browser draft. The driver checks that the cached client, Go service
+and original unsigned app retain their pre-test hashes.
 
 The development host includes an Exact transport diagnostic. For this
 release the generated `appTransportProbeMetrics` returns `nil` because the

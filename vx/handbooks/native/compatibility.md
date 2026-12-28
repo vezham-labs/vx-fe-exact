@@ -9,7 +9,8 @@ The [Exact 3 pilot](./exact/migration.md) uses a separate checkout
 at `c4ad19469dad4a860ec2389223e894a86c683187` and separate app IDs.
 The [connected client](./exact/connected-todos.md#signed-in-workspace-recovery)
 uses `app.vezham.todos.exact3.connected` on Mac. Its disposable session
-and restore checks cover web and Mac. [Local performance checks](./exact/measure-todos.md)
+and restore checks cover [two offline queues across web and Mac](./exact/connected-todos.md#two-accounts-across-mac-and-web).
+[Local performance checks](./exact/measure-todos.md)
 also cover offline replay and a 1,000-task list on these two hosts.
 Two [optimized Todos builds](./exact/mac-release.md#two-clean-builds-with-rollback)
 at `03081bc` matched across different temporary paths and file creation masks.

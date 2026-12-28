@@ -358,7 +358,10 @@ On 28 December 2026 the [Exact 3 workspace rehearsal](./exact/connected-todos.md
 passed on web and macOS. Alice and Bob used short-lived local sessions.
 Sign-out during an accepted write left the pending operation with its
 owner. Both clients required sign-in after a restart and preserved queued
-edits across rollback. This evidence covers the pinned local Go fixture.
+edits across rollback. The [two-account handoff](./exact/connected-todos.md#two-accounts-across-mac-and-web)
+also recovered a pending Mac edit and an offline browser draft through
+one SQLite rollback. Go recorded one change per operation and one
+receipt per owner. This evidence covers the pinned local Go fixture.
 
 Keep generating clients from the Go API schema. Before v0.9 closes, use
 the real Vezham sign-in flow against a test tenant. Store tokens in the platform
