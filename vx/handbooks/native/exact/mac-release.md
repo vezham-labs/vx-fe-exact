@@ -36,7 +36,11 @@ had no reports. [Frontend QA](https://github.com/vezham-labs/vx-fe-exact/actions
 passed at the same revision. The [macOS 26 comparison](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52327423294)
 used the same revision. GitHub reported capacity constraints and
 cancelled both samples before runner assignment. That attempt produced
-no artifacts. Repeat both slots together when capacity returns.
+no artifacts. A [fresh comparison](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52335130226)
+on `1adbfebc` ended after both Apple jobs waited 15 minutes without
+runner assignment. [Repository QA](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52333921354)
+passed on the same commit. No Mac compilation ran in this comparison.
+Repeat both slots together when capacity returns.
 
 ## Independent builds
 

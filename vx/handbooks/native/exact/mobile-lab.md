@@ -97,8 +97,9 @@ from compact to split at 951 points and back at 466 points.
 
 Each number measures process start to the first display-link target
 after the first commit. The UI check can observe a later frame. Treat
-the slow first Duo launch as a reason to repeat the measurement on an
-idle host. These samples do not measure first input or hardware latency.
+the slow first Duo launch separately from the [42 controlled startup
+launches](./measure-ios-start.md). These samples do not measure first
+input or hardware latency.
 
 The [Todos build](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52320920419)
 at `ef1d3153` passed the same package and installed fingerprint checks.

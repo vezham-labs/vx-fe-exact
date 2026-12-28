@@ -505,9 +505,11 @@ display and mobile performance before agreeing on release limits.
 ### Notes simulator preparation
 
 On 28 December 2026 the [standalone mobile checks](./exact/mobile-lab.md#hosted-recovery-totals)
-passed on all four targets. The first Notes display-link target on Duo
-took 7,955 ms. Repeat this measurement on an idle host and trace input
-through presentation before setting budgets.
+passed on all four targets. The [42 additional simulator launches](./exact/measure-ios-start.md)
+measured time to the first display-link target and sampled RSS for
+both products. The two completed Duo Notes series started in 1,657 ms
+and 3,096 ms. The earlier 7,955 ms observation remains an outlier.
+Use an idle host and trace input through presentation before setting budgets.
 
 The [closed-copy check](./exact/mobile-lab.md#rehearse-notes-with-closed-sqlite-copies)
 passed 30 steps across five AppKit launches on the development client.
