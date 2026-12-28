@@ -93,7 +93,7 @@ The [recovery suite](../../../tools/native/host-tests/exercise.mjs) passed local
   for both Android targets and both iOS targets. The fixtures check the
   control events separately from the JVM storage rehearsal.
 
-## Still required on the lab
+## Repeat the emulator checks
 
 Use the [standalone simulator workflow](./mobile-lab.md) to build the
 Exact 3 APKs from the staged sources on a hosted runner.
@@ -102,8 +102,7 @@ For the disposable Todos build, verify that Exact's development-only HTTP
 setting is enabled and run `node "$scripts/mobile-session.mjs" --android`.
 Use `adb -s "$serial" reverse --no-rebind tcp:48786 tcp:48786` so the
 HTTP Host matches the private broker. A busy port must stop the session.
-Remove only the mapping created
-for this test. Never ship the lab transport or its cleartext setting.
+Remove only the mapping created for this test. Never ship the lab transport or its cleartext setting.
 
 Verify the APK package names, packaged native library and generated module
 bindings. Exercise clean launch, restart, workspace changes, offline replay,

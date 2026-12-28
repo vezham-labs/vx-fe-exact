@@ -15,6 +15,20 @@ Both are pilots. Todos uses disposable local identities and a loopback service.
 Notes is local to each device. The comparison fixes the version to `1.0.0`
 and the build number to `1` as test inputs. These values do not authorize release.
 
+## Hosted samples on 28 December 2026
+
+Two isolated reports passed archive and payload digest verification.
+
+| Pilot | Revision   | Report                                                                               | Xcode |
+| ----- | ---------- | ------------------------------------------------------------------------------------ | ----- |
+| Notes | `8950b033` | [First sample](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52306990076)  | 27.1  |
+| Todos | `a6bc82c8` | [Second sample](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52310331317) | 26.6  |
+
+Each run lacked its companion sample. Later Xcode 27 jobs at `c656e4ae`
+were cancelled before a runner acquired them. The comparator correctly
+withheld approval. Keep the local rollback results separate. Compare
+only two successful slots from one product, revision, run and attempt.
+
 ## Independent builds
 
 Once a reviewed revision is on `timeline`, run **Compare Exact 3 Mac releases**

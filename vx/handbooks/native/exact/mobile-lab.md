@@ -16,7 +16,7 @@ cover web and AppKit. They do not qualify mobile storage or networking.
 | iOS           | Strict checks, Swift parsing, module inspection and Contract cases passed for both apps. The compiler selected an arm64 simulator and a local Xcode link for each.                             |
 | Android       | Strict checks, module inspection and Contract cases passed for both apps. The build planner reported a missing local Android SDK. The packaging check rejected both blocked plans.             |
 | Packaging     | The two staged copies matched for every app and platform. Both ZIP fixtures accepted the pinned ARM64 SQLite library and rejected a one-byte change. These fixtures contain no app executable. |
-| Tools         | The Kotlin 2.2.21 launcher ran on the local JDK 17. The hosted JDK 21 and SDK setup still need a run. All 64 Nx release tests passed.                                                          |
+| Tools         | The Kotlin 2.2.21 launcher ran on the local JDK 17. The initial release suite passed 64 tests. See the later packaged results below.                                                           |
 
 Use the [iOS setup](./migration.md#check-the-ios-controls-locally) and
 [Android dependency setup](./android-providers.md) to repeat the checks.
@@ -39,8 +39,60 @@ workspace switching and rejection of three incompatible Todo stores.
 Notes preserved the old schema after a failed upgrade and accepted a
 legacy edit after a successful upgrade. Trash and restore also passed.
 The four mobile compiler and Contract targets passed separately.
-No app was installed. UIKit, Android rendering, application lifecycle
-and the packaged network settings still require lab runs.
+These provider checks ran separately from the installed apps below.
+
+## Standalone app results on 28 December 2026
+
+### Apple simulator preflight
+
+After GitHub cancelled jobs waiting for an Apple runner, a private build
+at `8950b033` used the pinned Exact checkout and the iOS 27.2 SDK.
+The lab verified the two signatures and file contents, launched the apps
+on dedicated simulators and drove their controls with XCTest. Each
+checkpoint opened a new process with a closed SQLite copy.
+
+| Simulator             | Runtime     | Todos             | Notes             |
+| --------------------- | ----------- | ----------------- | ----------------- |
+| iPhone 17 Pro         | iOS 26.3    | 6 launches passed | 5 launches passed |
+| iPad Pro 11-inch (M5) | iPadOS 26.3 | 6 launches passed | 5 launches passed |
+| iPhone Duo            | iOS 27.3    | 6 launches passed | 5 launches passed |
+
+Todos used the Go fixture at `436aef2` with local test identities.
+A queued North edit survived a lost acknowledgement, rollback and upgrade.
+Bob saw the accepted change in North. Alice's South draft stayed separate.
+Two submissions of the same operation produced one receipt and cursor 1.
+Notes opened, edited, moved a note to Trash, restored it to revision 5
+and refused a future schema without changing its bytes.
+
+Two additional Duo runs kept each app in its original process through
+0°, 130°, 180° and back to 0°. Content width changed from 466 to 951
+points and back. Notes switched to a split view and returned to the
+compact editor. Todos kept a single pane. The drafts and enabled actions
+survived all four positions.
+
+Simulator normalized private archive modes from 0700 and 0600 to 0755
+and 0644. The private check accounted for that change and compared every
+file. The hosted workflow at `c656e4ae` sets the build mask before
+packaging and requires the installed fingerprint to match exactly.
+Keep the 33 recovery launches and two fold runs separate from Actions
+evidence, Native Go and hardware results.
+
+### Android package checks
+
+The [Todos](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52313669433)
+and [Notes](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52313675816)
+jobs at `fab491f8` produced verified arm64 apps and test-only companions.
+Both pairs passed signer, package and target checks. The first Android 16
+emulator runs exposed two issues that the JVM checks missed.
+
+- ADB preserved the HTTP Host on port 48786. Forwarding to a random
+  host port returned 403. The helper at `33b1bf65` uses the same port
+  on both ends for Android and refuses a second listener.
+- SQLite rejected the system app-directory alias. The provider at
+  `ef1d3153` [resolves the app root](./android-providers.md#storage-and-session-boundaries).
+  The regression suite exercises an aliased root, a redirected directory
+  and a linked database. Both Android Contract checks and the shared
+  provider suite passed after the change.
 
 ## Start a hosted run
 
@@ -167,9 +219,9 @@ ditto -x -k "$zip" "$lab"
 cd "$lab/todos-lab"
 scripts=apps/todos-native/exact3/connected
 shasum -a 256 "$scripts/todo-api"
-# Run one session at a time. Use the second command only for Android.
-node "$scripts/mobile-session.mjs"            # iOS Simulator
-# node "$scripts/mobile-session.mjs" --android
+# Choose one command for the current target.
+node "$scripts/mobile-session.mjs"             # iOS Simulator
+# For Android, run node "$scripts/mobile-session.mjs" --android instead.
 ```
 
 The [session](../../../../apps/todos-native/exact3/connected/mobile-session.mjs)
@@ -345,7 +397,7 @@ The lowest observed value was 840 MiB. These measurements describe the
 provider check alone. The [optimized Mac app](./mac-release.md#current-notes-header-and-both-optimized-mac-replays)
 subsequently passed recovery. Record mobile UI results separately.
 
-## Lab acceptance still required
+## Repeat the lab checks
 
 Use the [dedicated lab targets](../live-simulators.md). Check iPhone 17 Pro,
 iPad and Duo before the Android emulator. A simulator bundle runs only
@@ -355,7 +407,7 @@ if its key differs and choose a separate disposable emulator.
 
 For Todos, put the test database in the app's data container on iOS and
 set `VX_TODO_DATABASE` and `VX_TODO_PORT` for that process. On Android,
-follow the [emulator port instructions](./android-providers.md#still-required-on-the-lab).
+follow the [emulator port instructions](./android-providers.md#repeat-the-emulator-checks).
 Verify cold launch, an offline edit through restart, account and workspace
 isolation, a dropped acknowledgement, replay exactly once and a closed-store
 rollback. Preserve the original database. For Notes, verify the

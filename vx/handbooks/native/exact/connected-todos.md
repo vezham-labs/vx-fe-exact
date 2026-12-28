@@ -152,8 +152,7 @@ applies to its recorded revision. Repeat it before promoting this change.
 At `f18bd9b` the 21 SQLite checks passed again. All eight web inputs and
 all eight Mac inputs matched the builds tested above. The Mac bundle
 still exposed the expected seven operations. The [mobile build checks](./mobile-lab.md)
-use the same TypeScript rules. A simulator recovery result still needs
-a separate run.
+use the same TypeScript rules. The [installed simulator runs](./mobile-lab.md#standalone-app-results-on-28-december-2026) cover recovery separately.
 
 ## Measure sync and long lists
 

@@ -13,23 +13,19 @@ mobile kits available for rollback. Requalify storage,
 identity, live previews and independent builds before switching the
 release baseline.
 
-The [iOS compiler and control checks](./exact/migration.md#check-the-ios-controls-locally)
-passed for both pilots at `b4b17a2`. Keep these results separate from
-the Native Go simulator runs below. The next mobile checks require
-Exact 3 binaries and a migrated disposable store on the lab Mac.
-At `81f6a56` the [Android providers](./exact/android-providers.md)
-passed SQLite recovery on the JVM using the shared TypeScript adapters.
-All four Exact 3 mobile compiler and Contract checks passed locally.
-The [Exact 3 simulator workflow](./exact/mobile-lab.md) at `f18bd9b`
-passed local validation. The [download check](./exact/mobile-lab.md#verify-the-download)
-at `8d330bdc` passed local fixture tests for both apps on iOS and
-Android. Both products still need hosted packages and recovery tests
-in the lab. Keep Exact 2 on hold.
+Both pilots passed strict checks and Contract cases for iOS and Android.
+The [installed app results](./exact/mobile-lab.md#standalone-app-results-on-28-december-2026)
+cover the standalone Exact 3 targets. Private Apple builds passed 33 recovery
+launches across iPhone, iPad and Duo. Both apps also retained drafts
+through the Duo fold sequence. Initial hosted Android packages exposed
+a mismatched loopback port and a SQLite path error. See the
+[provider changes](./exact/android-providers.md#storage-and-session-boundaries)
+and keep the corrected builds separate from the originals.
 
-At `c87090c2` the [provider checks](./exact/mobile-lab.md#provider-results-on-28-december-2026)
-linked both storage modules for iOS Simulator. Their shared recovery
-tests passed on macOS and the JVM. Full app verification on iPhone,
-iPad, Duo and Android remains open.
+Keep Exact 2 on hold. Track the standalone apps, Native Go live previews
+and release approval separately. The local test identities exercise
+workspace behavior. Real sign-in, secure session storage and an authorized
+tenant are still required.
 
 ## Native Go launch checks
 
