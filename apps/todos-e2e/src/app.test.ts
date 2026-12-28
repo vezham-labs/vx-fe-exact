@@ -40,6 +40,26 @@ test.describe('todos', () => {
     ).toBeVisible()
   })
 
+  test('keeps keyboard focus on a nearby task after deletion', async ({
+    page
+  }) => {
+    await page.goto('/')
+    const field = page.getByRole('textbox', { name: 'New todo' })
+    const remove = (name: string) =>
+      page.getByRole('button', { name: 'Delete ' + name }).press('Enter')
+    const next = page.getByRole('checkbox', { name: 'Second' })
+    for (const name of ['First', 'Second', 'Third']) {
+      await field.fill(name)
+      await field.press('Enter')
+    }
+    await remove('First')
+    await expect(next).toBeFocused()
+    await remove('Third')
+    await expect(next).toBeFocused()
+    await remove('Second')
+    await expect(field).toBeFocused()
+  })
+
   test('keeps long tasks and delete controls inside a narrow screen', async ({
     page
   }) => {

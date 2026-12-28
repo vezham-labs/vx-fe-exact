@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { type Ref, useEffect, useRef, useState } from 'react'
 
 import {
   AltArrowLeft,
@@ -26,12 +26,14 @@ import { useNotebook } from './use-notebook'
 
 const Reader = ({
   note,
+  editButton,
   edit,
   back,
   act,
   busy
 }: {
   note: Note
+  editButton: Ref<HTMLButtonElement>
   edit: () => void
   back: () => void
   act: (kind: 'pin' | 'trash' | 'restore') => void
@@ -67,7 +69,11 @@ const Reader = ({
               run={() => act('trash')}>
               <TrashBinMinimalistic />
             </IconAction>
-            <Button className="vn-accent" isDisabled={busy} onPress={edit}>
+            <Button
+              ref={editButton}
+              className="vn-accent"
+              isDisabled={busy}
+              onPress={edit}>
               <PenNewSquare size={17} />
               Edit
             </Button>
@@ -106,6 +112,17 @@ const Home = () => {
   const [selected, open] = useState<number>()
   const [draft, edit] = useState<Draft>()
   const [reading, read] = useState(false)
+  const createButton = useRef<HTMLButtonElement>(null)
+  const editButton = useRef<HTMLButtonElement>(null)
+  const returnTo = useRef<'create' | 'edit' | null>(null)
+  useEffect(() => {
+    if (busy || draft || !returnTo.current) return
+    const target =
+      returnTo.current === 'edit' ? editButton.current : createButton.current
+    returnTo.current = null
+    const button = target ?? createButton.current
+    button?.focus()
+  }, [busy, draft])
   if (!book)
     return (
       <main className="notes-loading">
@@ -135,6 +152,7 @@ const Home = () => {
     const result = await submit(command)
     if (!result?.saved) return
     if (command.kind === 'save') {
+      returnTo.current = 'edit'
       changeGroup('all')
       edit(undefined)
       open(result.id)
@@ -155,6 +173,7 @@ const Home = () => {
   return (
     <main className="vx-notes" data-reading={!!draft || (reading && !!note)}>
       <Library
+        createButton={createButton}
         book={book}
         items={items}
         group={group}
@@ -179,12 +198,14 @@ const Home = () => {
             folders={folders(book)}
             save={value => void apply({ kind: 'save', draft: value })}
             cancel={() => {
+              returnTo.current = draft.id ? 'edit' : 'create'
               edit(undefined)
               clearNotice()
             }}
           />
         ) : note ? (
           <Reader
+            editButton={editButton}
             note={note}
             busy={busy}
             edit={() => edit(note)}

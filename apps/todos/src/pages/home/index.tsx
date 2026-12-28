@@ -1,5 +1,5 @@
 import { useHydrated } from '@tanstack/react-router'
-import { useReducer, useState } from 'react'
+import { useReducer, useRef, useState } from 'react'
 
 import { Button, Checkbox, Input } from '@vezham/react-v3'
 
@@ -10,6 +10,7 @@ const TodosPage = () => {
   const [list, dispatch] = useReducer(updateList, undefined, createList)
   const [draft, setDraft] = useState('')
   const left = remaining(list)
+  const newTask = useRef<HTMLInputElement>(null)
 
   return (
     <section className="todos" aria-labelledby="todos-heading">
@@ -30,6 +31,7 @@ const TodosPage = () => {
           setDraft('')
         }}>
         <Input
+          ref={newTask}
           aria-label="New todo"
           className="todos__input"
           placeholder="What needs doing?"
@@ -64,7 +66,22 @@ const TodosPage = () => {
               variant="ghost"
               className="todos__delete"
               aria-label={`Delete ${todo.title}`}
-              onPress={() => dispatch({ type: 'delete', id: todo.id })}>
+              onPress={event => {
+                if (
+                  event.pointerType === 'keyboard' ||
+                  event.pointerType === 'virtual'
+                ) {
+                  const row = event.target.closest('li')
+                  const next =
+                    row?.nextElementSibling ?? row?.previousElementSibling
+                  const checkbox = next?.querySelector<HTMLInputElement>(
+                    'input[type="checkbox"]'
+                  )
+                  const target = checkbox ?? newTask.current
+                  target?.focus()
+                }
+                dispatch({ type: 'delete', id: todo.id })
+              }}>
               Delete
             </Button>
           </li>

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import {
   Checklist,
@@ -37,6 +37,10 @@ export const Editor = ({
   const [draft, set] = useState(initial)
   const [preview, show] = useState(false)
   const field = useRef<HTMLTextAreaElement>(null)
+  const title = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    title.current?.focus()
+  }, [])
   const format = (before: string, after: string) => {
     const input = field.current
     if (!input) return
@@ -110,6 +114,7 @@ export const Editor = ({
         </datalist>
         <Input
           className="vn-note-title"
+          ref={title}
           aria-label="Title"
           placeholder="Untitled note"
           value={draft.title}

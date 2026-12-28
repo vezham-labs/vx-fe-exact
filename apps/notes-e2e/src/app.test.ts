@@ -61,6 +61,27 @@ test('write offline, format, pin, find, trash and restore a local note', async (
   await expect(page.getByRole('button', { name: /Ferry times/ })).toBeVisible()
 })
 
+test('restore focus when leaving the editor by keyboard', async ({ page }) => {
+  await page.goto('/')
+  const button = (name: string) =>
+    page.getByRole('button', { name, exact: true })
+  const title = page.getByRole('textbox', { name: 'Title' })
+  await button('New note').press('Enter')
+  await expect(title).toBeFocused()
+  await button('Cancel').press('Enter')
+  await expect(button('New note')).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(title).toBeFocused()
+  await page.keyboard.type('Keyboard note')
+  const body = page.getByRole('textbox', { name: 'Note body' })
+  await body.press('Control+s')
+  await expect(button('Edit')).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(title).toBeFocused()
+  await button('Cancel').press('Enter')
+  await expect(button('Edit')).toBeFocused()
+})
+
 test('preserve narrow editor input and allow a stale tab to save a copy', async ({
   page,
   context

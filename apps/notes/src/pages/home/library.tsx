@@ -1,3 +1,5 @@
+import type { Ref } from 'react'
+
 import {
   Add,
   Folder,
@@ -12,6 +14,7 @@ import { Button, Input } from '@vezham/react-v3'
 import { type Notebook as Book, type Note, folders, matches } from '@vx/notes'
 
 interface Props {
+  createButton: Ref<HTMLButtonElement>
   book: Book
   query: string
   group: string
@@ -25,6 +28,7 @@ interface Props {
 }
 
 export const Library = ({
+  createButton,
   book,
   group,
   query,
@@ -56,6 +60,7 @@ export const Library = ({
           Vezham Notes
         </h1>
         <Button
+          ref={createButton}
           className="vn-accent vn-create"
           isDisabled={locked}
           onPress={start}>
