@@ -346,6 +346,45 @@ test('two independent read-only jobs must return matching complete reports', t =
   )
   assert.equal(sample.outputs.report, '${{ steps.proof.outputs.report }}')
   const worker = sample.steps.find(step => step.id === 'proof')
+  const primary = "${{ inputs.product == 'both' && 'todos' || inputs.product }}"
+  const notes = sample.steps.find(step => step.id === 'notes')
+  const notesUpload = sample.steps.find(
+    step => step.with?.path === notes.env.VX_MAC_REPORT
+  )
+  const notesCompare = job.steps.find(step => step.env?.PRODUCT === 'notes')
+  assert.deepEqual(parent.on.workflow_dispatch.inputs.product.options, [
+    'todos',
+    'notes',
+    'both'
+  ])
+  assert.match(sample.if, /"todos","notes","both"/)
+  assert.equal(worker.env.PRODUCT, primary)
+  assert.equal(job.steps.at(-1).env.PRODUCT, primary)
+  assert.equal(
+    child.on.workflow_call.outputs.notes_report.value,
+    '${{ jobs.sample.outputs.notes_report }}'
+  )
+  assert.equal(sample.outputs.notes_report, '${{ steps.notes.outputs.report }}')
+  assert.equal(notes.if, "inputs.product == 'both'")
+  assert.equal(notes.env.PRODUCT, 'notes')
+  assert.equal(notes.env.VX_MAC_SLOT, worker.env.VX_MAC_SLOT)
+  assert.equal(notes.run, worker.run)
+  assert.notEqual(notes.env.VX_MAC_REPORT, worker.env.VX_MAC_REPORT)
+  assert.equal(notesUpload.if, notes.if)
+  assert.equal(notesUpload.uses, sample.steps.at(-1).uses)
+  assert.equal(notesUpload.with['if-no-files-found'], 'error')
+  assert.equal(
+    notesUpload.with.name,
+    sample.steps.at(-1).with.name.replace(primary, 'notes')
+  )
+  assert.equal(notesCompare.if, notes.if)
+  assert.equal(notesCompare.run, job.steps.at(-1).run)
+  assert.deepEqual(notesCompare.env, {
+    ...job.steps.at(-1).env,
+    PRODUCT: 'notes',
+    FIRST: '${{ needs.first.outputs.notes_report }}',
+    SECOND: '${{ needs.second.outputs.notes_report }}'
+  })
   const upload = sample.steps.at(-1)
   assert.match(upload.uses, /^actions\/upload-artifact@/)
   assert.equal(upload.with.path, worker.env.VX_MAC_REPORT)
@@ -408,6 +447,22 @@ test('two independent read-only jobs must return matching complete reports', t =
     }
   ])
     assert.notEqual(run(bad).status, 0)
+  const secondary = sampleReport(t, 'notes')
+  const asNotes = slot =>
+    JSON.stringify({
+      ...fromBuild(secondary, slot),
+      run: runInfo(repoRun, slot, secondary.commit)
+    })
+  const pair = {
+    PRODUCT: 'notes',
+    COMMIT: secondary.commit,
+    FIRST: asNotes('first'),
+    SECOND: asNotes('second')
+  }
+  const extra = run(pair)
+  assert.equal(extra.status, 0, extra.stderr)
+  assert.notEqual(run({ ...pair, SECOND: record('second') }).status, 0)
+  assert.notEqual(run({ ...pair, FIRST: '' }).status, 0)
   const good = run({})
   assert.equal(good.status, 0, good.stderr)
   const result = readFileSync(file, 'utf8')

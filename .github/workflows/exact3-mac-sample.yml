@@ -18,17 +18,21 @@ on:
       report:
         description: Complete unsigned build report for this workflow attempt
         value: ${{ jobs.sample.outputs.report }}
+      notes_report:
+        description: Separate Notes report when building both pilots
+        value: ${{ jobs.sample.outputs.notes_report }}
 
 permissions:
   contents: read
 
 jobs:
   sample:
-    if: github.repository == 'vezham-labs/vx-fe-exact' && github.ref == 'refs/heads/timeline' && github.sha == inputs.commit && contains(fromJSON('["first","second"]'), inputs.slot) && contains(fromJSON('["todos","notes"]'), inputs.product)
+    if: github.repository == 'vezham-labs/vx-fe-exact' && github.ref == 'refs/heads/timeline' && github.sha == inputs.commit && contains(fromJSON('["first","second"]'), inputs.slot) && contains(fromJSON('["todos","notes","both"]'), inputs.product)
     runs-on: ${{ inputs.use_macos_26 && 'macos-26' || vars.VX_IOS_RUNNER || 'xcode-27' }}
     timeout-minutes: 90
     outputs:
       report: ${{ steps.proof.outputs.report }}
+      notes_report: ${{ steps.notes.outputs.report }}
     env:
       EXACT3: ${{ github.workspace }}/exact3
       EXACT_FEEDBACK: '0'
@@ -64,13 +68,31 @@ jobs:
         env:
           VX_MAC_SLOT: ${{ inputs.slot }}
           VX_MAC_REPORT: ${{ runner.temp }}/exact3-${{ inputs.slot }}.json
-          PRODUCT: ${{ inputs.product }}
+          PRODUCT: ${{ inputs.product == 'both' && 'todos' || inputs.product }}
         run: node vx/tools/release/exact3-mac.mjs "$PRODUCT"
 
+      - name: Check Notes on the same worker for a two-product comparison
+        if: inputs.product == 'both'
+        id: notes
+        working-directory: frontend
+        env:
+          VX_MAC_SLOT: ${{ inputs.slot }}
+          VX_MAC_REPORT: ${{ runner.temp }}/exact3-notes-${{ inputs.slot }}.json
+          PRODUCT: notes
+        run: node vx/tools/release/exact3-mac.mjs "$PRODUCT"
+
+      - name: Retain the additional Notes report
+        if: inputs.product == 'both'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: exact3-mac-notes-${{ inputs.slot }}-${{ github.run_attempt }}-${{ github.sha }}
+          path: ${{ runner.temp }}/exact3-notes-${{ inputs.slot }}.json
+          if-no-files-found: error
+          retention-days: 14
       - name: Retain only the unsigned build report
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: exact3-mac-${{ inputs.product }}-${{ inputs.slot }}-${{ github.run_attempt }}-${{ github.sha }}
+          name: exact3-mac-${{ inputs.product == 'both' && 'todos' || inputs.product }}-${{ inputs.slot }}-${{ github.run_attempt }}-${{ github.sha }}
           path: ${{ runner.temp }}/exact3-${{ inputs.slot }}.json
           if-no-files-found: error
           retention-days: 14

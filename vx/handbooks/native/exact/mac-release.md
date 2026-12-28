@@ -32,18 +32,24 @@ only two successful slots from one product, revision, run and attempt.
 ## Independent builds
 
 Once a reviewed revision is on `timeline`, run **Compare Exact 3 Mac releases**
-for each product. Enter the full frontend commit SHA. The
+with the full frontend commit SHA. Choose `both` for a cohort check or
+`todos` or `notes` to investigate one product. The
 [manual comparison](../../../../.github/workflows/exact3-mac-compare.yml)
 calls the [read-only worker](../../../../.github/workflows/exact3-mac-sample.yml)
 twice. Each job needs a fresh Apple silicon runner with the same macOS and
 Xcode versions. The worker uses the project's Mac runner selection. Confirm
-the two runner identities and retain both JSON reports with the job URLs.
+the two runner identities and retain the JSON reports with the job URLs.
 The two jobs must run in the same workflow attempt. Rerun both jobs after a
 failure. A skipped job, old attempt, duplicate slot or mismatched commit
 fails the comparison. Neither job needs signing credentials, registry
 credentials for the React product, a device nor a simulator.
 
-Each successful worker retains one JSON report for 14 days. The artifact
+With `both`, each of two workers prepares Exact once, then builds Todos
+and Notes in separate temporary folders. Each product still has two
+independent builds. Both comparisons must pass in the same attempt.
+This uses two Mac jobs instead of four for a full check.
+
+Each worker retains a JSON report per product for 14 days. The artifact
 name includes the product, slot, attempt and frontend SHA. Only the report
 is uploaded. The Mac app, symbols and project files stay on the runner.
 Download both artifacts and extract `exact3-first.json` and

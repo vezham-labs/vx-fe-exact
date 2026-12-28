@@ -7,7 +7,7 @@ on:
         description: Exact 3 pilot
         required: true
         type: choice
-        options: [todos, notes]
+        options: [todos, notes, both]
       use_macos_26:
         description: Use the macOS 26 compatibility runner for Apple builds
         type: boolean
@@ -48,9 +48,19 @@ jobs:
         with:
           node-version-file: package.json
           package-manager-cache: false
+      - name: Require matching Notes bundles when comparing both pilots
+        if: inputs.product == 'both'
+        env:
+          PRODUCT: notes
+          COMMIT: ${{ inputs.commit }}
+          FIRST_STATUS: ${{ needs.first.result }}
+          SECOND_STATUS: ${{ needs.second.result }}
+          FIRST: ${{ needs.first.outputs.notes_report }}
+          SECOND: ${{ needs.second.outputs.notes_report }}
+        run: node vx/tools/release/exact3-evidence.mjs "$PRODUCT" "$COMMIT"
       - name: Require two matching unsigned bundles and toolchains
         env:
-          PRODUCT: ${{ inputs.product }}
+          PRODUCT: ${{ inputs.product == 'both' && 'todos' || inputs.product }}
           COMMIT: ${{ inputs.commit }}
           FIRST_STATUS: ${{ needs.first.result }}
           SECOND_STATUS: ${{ needs.second.result }}
