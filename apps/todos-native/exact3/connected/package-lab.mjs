@@ -15,6 +15,8 @@ import {
 import { tmpdir } from 'node:os'
 import { dirname, isAbsolute, join, resolve } from 'node:path'
 
+import { packageBundle } from '../../../../vx/tools/native/simulator-tools.mjs'
+
 const root = resolve(import.meta.dirname, '../../../..')
 const directory = 'apps/todos-native/exact3/connected/'
 const archiveFiles = [
@@ -26,6 +28,22 @@ const archiveFiles = [
 ]
 const sha = path =>
   createHash('sha256').update(readFileSync(path)).digest('hex')
+
+const verifyPackage = (staging, files) => {
+  const names = execFileSync('/usr/bin/unzip', ['-Z1', 'lab.zip'], {
+    cwd: staging,
+    env: { LC_ALL: 'C' },
+    encoding: 'utf8'
+  })
+  const expected = new Set(['todos-lab/'])
+  for (const name of files) {
+    const path = 'todos-lab/' + name
+    expected.add(path)
+    for (let dir = dirname(path); dir !== '.'; dir = dirname(dir))
+      expected.add(dir + '/')
+  }
+  assert.deepEqual(names.trim().split('\n').sort(), Array.from(expected).sort())
+}
 
 // vx-bot/NOTE: This private companion never goes into the mobile artifact. No generated data or environment files are included.
 export const packLab = (dir, binary) => {
@@ -40,12 +58,13 @@ export const packLab = (dir, binary) => {
   )
   const file = join(dir, 'todos-lab.zip')
   const staging = mkdtempSync(join(dir, 'sources-'))
+  const content = join(staging, 'todos-lab')
   const archive = join(staging, 'lab.zip')
   const service = directory + 'todo-api'
   const files = [...archiveFiles, service]
   try {
     for (const name of files) {
-      const destination = join(staging, name)
+      const destination = join(content, name)
       mkdirSync(dirname(destination), { recursive: true, mode: 0o700 })
       const source = name === service ? binary : join(root, name)
       assert(lstatSync(source).isFile())
@@ -53,16 +72,11 @@ export const packLab = (dir, binary) => {
       chmodSync(destination, name === service ? 0o700 : 0o600)
       assert.equal(sha(destination), sha(source))
     }
-    execFileSync('/usr/bin/zip', ['-q', '-X', archive, ...files], {
-      cwd: staging
-    })
+    packageBundle(content, archive)
     chmodSync(archive, 0o600)
-    const names = execFileSync('/usr/bin/unzip', ['-Z1', archive], {
-      encoding: 'utf8'
-    })
-    assert.deepEqual(names.trim().split('\n'), files)
+    verifyPackage(staging, files)
     linkSync(archive, file)
-    return { file, sha256: sha(file), api: sha(join(staging, service)) }
+    return { file, sha256: sha(file), api: sha(join(content, service)) }
   } finally {
     rmSync(staging, { recursive: true, force: true })
   }

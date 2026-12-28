@@ -30,6 +30,27 @@ and operation ID. A rejected deletion stays reviewable when its normal
 row is hidden. Discarding a conflict applies only to the operation and
 remote revision shown to the user.
 
+## Recovery results on 28 December 2026
+
+All 31 SQLite and recovery tests and all 15 connected web checks passed.
+The browser moved the offline queue from React through SQLite into
+Exact 3 IndexedDB, survived a lost acknowledgement and returned to React.
+A later upgrade preserved each workspace's pending edits. Interrupted
+conversion left both originals intact. The browser ignored a delayed reply
+after sign-out. Only the original account could retry the pending edit.
+
+On macOS, `89ef4add` verified the retained `106f0d33` build against
+the current app inputs. [Full rollback](./mac-release.md#repeat-the-checks)
+passed 166 AppKit steps across 30 launches. The separate
+[private service check](./mobile-lab.md#test-the-private-package-on-macos)
+passed 46 steps across six launches. Two requests with the same
+operation ID produced one Go change and one receipt. Both runs used
+temporary copies. Neither required a rebuild or a production account.
+
+These runs cover local test identities, the loopback API and disposable
+data. Keep Exact 2 on hold. Real tenant access, mobile app acceptance
+and independent release builds remain open.
+
 ## Reproduce locally
 
 Start at the frontend root. Follow the [pinned host setup](./migration.md#run-the-local-pilot)

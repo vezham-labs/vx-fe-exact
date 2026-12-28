@@ -29,7 +29,7 @@ const exercise = async (app, folder, kit) => {
   mkdirSync(dir, { mode: 0o700 })
   assert.equal(digest(kit.file), kit.sha256)
   execFileSync('/usr/bin/ditto', ['-x', '-k', kit.file, dir])
-  const scripts = 'apps/todos-native/exact3/connected'
+  const scripts = 'todos-lab/apps/todos-native/exact3/connected'
   const service = join(dir, scripts, 'todo-api')
   assert.equal(digest(service), kit.api)
   const child = spawn(process.execPath, [join(scripts, 'mobile-session.mjs')], {
