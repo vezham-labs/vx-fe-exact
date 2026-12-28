@@ -8,6 +8,10 @@ on:
         required: true
         type: choice
         options: [todos, notes]
+      use_macos_26:
+        description: Use the macOS 26 compatibility runner for Apple builds
+        type: boolean
+        default: false
       commit:
         description: Reviewed timeline SHA
         required: true
@@ -20,12 +24,14 @@ jobs:
   first:
     uses: ./.github/workflows/exact3-mac-sample.yml
     with:
+      use_macos_26: ${{ inputs.use_macos_26 }}
       slot: first
       product: ${{ inputs.product }}
       commit: ${{ inputs.commit }}
   second:
     uses: ./.github/workflows/exact3-mac-sample.yml
     with:
+      use_macos_26: ${{ inputs.use_macos_26 }}
       slot: second
       product: ${{ inputs.product }}
       commit: ${{ inputs.commit }}

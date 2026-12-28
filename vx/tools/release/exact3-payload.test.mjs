@@ -302,10 +302,22 @@ test('two independent read-only jobs must return matching complete reports', t =
     assert.equal(job.uses, './.github/workflows/exact3-mac-sample.yml')
     assert.equal(job.secrets, undefined)
     assert.equal(job.with.product, parent.jobs.first.with.product)
+    assert.equal(job.with.use_macos_26, '${{ inputs.use_macos_26 }}')
     assert.equal(job.with.commit, '${{ inputs.commit }}')
     assert.equal(job.with.product, '${{ inputs.product }}')
   }
+  for (const option of [
+    parent.on.workflow_dispatch.inputs.use_macos_26,
+    child.on.workflow_call.inputs.use_macos_26
+  ]) {
+    assert.equal(option.type, 'boolean')
+    assert.equal(option.default, false)
+  }
   const { sample } = child.jobs
+  assert.equal(
+    sample['runs-on'],
+    "${{ inputs.use_macos_26 && 'macos-26' || vars.VX_IOS_RUNNER || 'xcode-27' }}"
+  )
   assert.match(sample.if, /github.sha == inputs.commit/)
   assert.match(sample.if, /refs\/heads\/timeline/)
   const checkout = sample.steps.find(s => s.with?.repository === 'expo/exact')

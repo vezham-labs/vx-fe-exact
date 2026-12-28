@@ -70,6 +70,13 @@ test('manual mobile workflow pins Exact 3 and limits output to one lab kit', () 
   for (const value of [product, target, revision])
     assert.equal(value.required, true)
   const job = w.jobs.lab
+  const alternate = w.on.workflow_dispatch.inputs.use_macos_26
+  assert.equal(alternate.type, 'boolean')
+  assert.equal(alternate.default, false)
+  assert.equal(
+    job['runs-on'],
+    "${{ inputs.target == 'ios' && (inputs.use_macos_26 && 'macos-26' || vars.VX_IOS_RUNNER || 'xcode-27') || 'ubuntu-24.04' }}"
+  )
   assert.match(job.if, /github\.sha == inputs\.commit/)
   assert.match(job.if, /refs\/heads\/timeline/)
   assert.doesNotMatch(text, /secrets\.|pull_request|testflight|exact2/i)

@@ -13,6 +13,10 @@ on:
         type: choice
         options: [ios, android]
         required: true
+      use_macos_26:
+        description: Use the macOS 26 compatibility runner for Apple builds
+        type: boolean
+        default: false
       commit:
         description: Full reviewed timeline commit
         type: string
@@ -24,7 +28,7 @@ permissions:
 jobs:
   lab:
     if: github.repository == 'vezham-labs/vx-fe-exact' && github.ref == 'refs/heads/timeline' && github.sha == inputs.commit && (inputs.product == 'todos' || inputs.product == 'notes') && (inputs.target == 'ios' || inputs.target == 'android')
-    runs-on: ${{ inputs.target == 'ios' && (vars.VX_IOS_RUNNER || 'xcode-27') || 'ubuntu-24.04' }}
+    runs-on: ${{ inputs.target == 'ios' && (inputs.use_macos_26 && 'macos-26' || vars.VX_IOS_RUNNER || 'xcode-27') || 'ubuntu-24.04' }}
     timeout-minutes: 110
     env:
       VX_PRODUCT: ${{ inputs.product }}
