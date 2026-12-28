@@ -1,0 +1,80 @@
+[
+  {
+    "file": "Contents/Info.plist",
+    "mode": 420,
+    "size": 1748,
+    "sha256": "85b83aaa9f6a40a196be7c58ce10353ebcae520d73fadc8cae217e9f50141b60"
+  },
+  {
+    "file": "Contents/MacOS/Vezham Notes",
+    "mode": 493,
+    "size": 68241488,
+    "sha256": "cf9410ae0841ba1538d0edcaca504969ab4e1ec1b7450e713ef59ecb45e30a8c"
+  },
+  {
+    "file": "Contents/MacOS/libexact_listen.dylib",
+    "mode": 493,
+    "size": 603120,
+    "sha256": "4fc8e3fef9422e6e6aecffb9729cdac2da65dc0f0ce7b68907df92934004afde"
+  },
+  {
+    "file": "Contents/MacOS/libexact_midi.dylib",
+    "mode": 493,
+    "size": 142992,
+    "sha256": "3beb8ec3efd5fc9f03bc43856bab358bc23ea8237c23005026c60fcf6c48d241"
+  },
+  {
+    "file": "Contents/MacOS/libexact_sound.dylib",
+    "mode": 493,
+    "size": 144896,
+    "sha256": "1e8d6f1148266d16e9c37aed9fad6c523add124145a4867d6eeac96cce4f4c37"
+  },
+  {
+    "file": "Contents/MacOS/libexact_svg.dylib",
+    "mode": 493,
+    "size": 512960,
+    "sha256": "e7211f8dd8fc62d3a89013bf7af3ac0c9ef24c38b0838582491a5f76385e0ba2"
+  },
+  {
+    "file": "Contents/MacOS/libexact_video.dylib",
+    "mode": 493,
+    "size": 433712,
+    "sha256": "7f9ac535833eb41443949fb33fef07fe8571b63c7d5a6cbd9370e4e08900fbfd"
+  },
+  {
+    "file": "Contents/MacOS/libexact_web.dylib",
+    "mode": 493,
+    "size": 1050256,
+    "sha256": "8dc378223218b44490e80aff947f76638bf430dc87fca221fbf9a3bb36d5ceb8"
+  },
+  {
+    "file": "Contents/Resources/PrivacyInfo.xcprivacy",
+    "mode": 420,
+    "size": 860,
+    "sha256": "81c2c9a40400f9c411119b6212f6666770d4495a8c7c95b54f9443bfa1208de6"
+  },
+  {
+    "file": "Contents/Resources/receipt.json",
+    "mode": 420,
+    "size": 3134235,
+    "sha256": "ec00964c38a5a9fac3788ff9f57e3be42afe30ace64851f7add33b3eac1202f3"
+  },
+  {
+    "file": "Contents/Resources/typescript/app.hbc",
+    "mode": 420,
+    "size": 12395,
+    "sha256": "0883625714aaf780bd26a8463f8d365493407728d68099a8487633a826dd07f0"
+  },
+  {
+    "file": "Contents/Resources/typescript/app.module.json",
+    "mode": 420,
+    "size": 700,
+    "sha256": "d3734b1349c4f3c7fb7422b36c23d02dbf899d628abfb2529a35fd2d25ca1fa3"
+  },
+  {
+    "file": "Contents/_CodeSignature/CodeResources",
+    "mode": 420,
+    "size": 5478,
+    "sha256": "5941019e2ce55d72f1e03d2d5d98f59ed194f3a00d9eb126a827a20fd01db40d"
+  }
+]

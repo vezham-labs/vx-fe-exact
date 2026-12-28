@@ -139,7 +139,7 @@ const sample = (product, folder, commit) => {
   const report = JSON.parse(built.stdout)
   const payload = verifyBuild(product, output, report)
   // vx-bot/NOTE: The compiler has exited. Release only this build's scratch files before unpacking symbols and starting recovery on low-space Macs.
-  if (localCheck)
+  if (exercise)
     rmSync(join(source, '.exact', 'build', 'macos', 'work'), {
       recursive: true,
       force: true
@@ -165,10 +165,12 @@ const measure = process.argv[3] === '--measure'
 const replay = process.argv[3] === '--replay'
 const lab = process.argv[3] === '--lab'
 if (lab) assert.equal(product, 'todos')
+const hostedRecovery = process.argv[3] === '--hosted-notes-rollback'
 const localCheck = measure || rollback || replay || lab
+const exercise = localCheck || hostedRecovery
 const archive = archiveOptions(env, lab ? '--replay' : process.argv[3])
 assert(Object.hasOwn(apps, product), 'Expected todos or notes')
-assert(process.argv.length === 3 || (process.argv.length === 4 && localCheck))
+assert(process.argv.length === 3 || (process.argv.length === 4 && exercise))
 const localRunner = async () => {
   assert(env.GITHUB_ACTIONS !== 'true', 'Use the local Mac verification target')
   if (measure && product === 'todos') {
@@ -209,13 +211,27 @@ const localRunner = async () => {
     await import('../../../apps/todos-native/exact3/connected/release.mjs')
   ).recoverRelease
 }
-const check = localCheck ? await localRunner() : undefined
+// vx-bot/NOTE: The protected workflow only accepts a pinned previous Notes app. Archives and other local actions stay local.
+const hostedRunner = async () => {
+  assert.equal(product, 'notes')
+  assert.equal(env.GITHUB_ACTIONS, 'true')
+  assert.equal(env.GITHUB_EVENT_NAME, 'workflow_dispatch')
+  assert.equal(env.VX_MAC_SLOT, 'first')
+  assert.equal(env.RUNNER_ENVIRONMENT, 'github-hosted')
+  const { notesRecovery } = await import('./exact3-notes-restore.mjs')
+  return notesRecovery()
+}
 assert.equal(process.platform, 'darwin')
 assert.equal(process.arch, 'arm64')
 const commit = revision(workspace)
 const run =
   env.GITHUB_ACTIONS === 'true'
     ? runInfo(env, env.VX_MAC_SLOT, commit)
+    : undefined
+const check = hostedRecovery
+  ? await hostedRunner()
+  : localCheck
+    ? await localRunner()
     : undefined
 const destination = env.VX_MAC_REPORT
 if (destination) assert(isAbsolute(destination))

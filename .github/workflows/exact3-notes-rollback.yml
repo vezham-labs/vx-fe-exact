@@ -1,0 +1,112 @@
+name: Verify Exact 3 Notes recovery
+run-name: Compare Notes builds and rehearse rollback at ${{ github.sha }}
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Reviewed timeline SHA
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  first:
+    if: github.repository == 'vezham-labs/vx-fe-exact' && github.ref == 'refs/heads/timeline' && github.sha == inputs.commit
+    environment: exact3-notes-recovery
+    runs-on: xcode-27
+    timeout-minutes: 90
+    outputs:
+      report: ${{ steps.proof.outputs.report }}
+    env:
+      EXACT3: ${{ github.workspace }}/exact3
+      EXACT_FEEDBACK: '0'
+      RUSTUP_TOOLCHAIN: 1.100.1
+      CARGO_INCREMENTAL: '0'
+      CARGO_BUILD_JOBS: '3'
+    steps:
+      - name: Retrieve the reviewed private restore package before checking out any code
+        if: runner.environment == 'github-hosted'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.VX_NOTES_RESTORE_READ }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          test -n "$GH_TOKEN"
+          repo=vezham-labs/vx-native-builds
+          test "$(gh api "repos/$repo" --jq '.private')" = true
+          mkdir "$RUNNER_TEMP/notes-private"
+          gh release download notes-restore-mac-v0 --repo "$repo" --pattern notes-restore.gz --dir "$RUNNER_TEMP/notes-private"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: frontend
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: exact3
+          repository: expo/exact
+          ref: c4ad19469dad4a860ec2389223e894a86c683187
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: frontend/package.json
+          package-manager-cache: false
+      - name: Verify the private archive, exact file manifest and app signature
+        working-directory: frontend
+        env:
+          VX_NOTES_PACKAGE_SHA256: ${{ vars.VX_NOTES_PACKAGE_SHA256 }}
+        run: node vx/tools/release/exact3-notes-restore.mjs open "$RUNNER_TEMP/notes-private"
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version: '1.4.5'
+      - name: Prepare pinned native tools and locked inputs
+        working-directory: exact3
+        shell: bash
+        run: bash ../frontend/vx/tools/native/prepare-exact3-mac.sh
+      - name: Exercise a temporary copy of this build against the prior client
+        id: proof
+        working-directory: frontend
+        env:
+          VX_MAC_SLOT: first
+          VX_MAC_REPORT: ${{ runner.temp }}/exact3-first.json
+          NOTES_MAC_APP: ${{ runner.temp }}/notes-private/Vezham Notes.app
+        run: node vx/tools/release/exact3-mac.mjs notes --hosted-notes-rollback
+      - name: Retain only the unsigned build report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: exact3-mac-notes-first-${{ github.run_attempt }}-${{ github.sha }}
+          path: ${{ runner.temp }}/exact3-first.json
+          if-no-files-found: error
+          retention-days: 14
+
+  second:
+    uses: ./.github/workflows/exact3-mac-sample.yml
+    with:
+      slot: second
+      product: notes
+      commit: ${{ inputs.commit }}
+  compare:
+    if: always()
+    needs: [first, second]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: package.json
+          package-manager-cache: false
+      - name: Verify the two unsigned builds and the first build’s rollback
+        env:
+          COMMIT: ${{ inputs.commit }}
+          FIRST_STATUS: ${{ needs.first.result }}
+          SECOND_STATUS: ${{ needs.second.result }}
+          FIRST: ${{ needs.first.outputs.report }}
+          SECOND: ${{ needs.second.outputs.report }}
+        run: node vx/tools/release/exact3-notes-pair.mjs "$COMMIT"
