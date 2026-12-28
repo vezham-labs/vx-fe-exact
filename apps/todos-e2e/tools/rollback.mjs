@@ -107,7 +107,7 @@ const snapshot = async (page, expectedVersion = 2) => {
 }
 
 // vx-bot/NOTE: Prove that an unsafe upgrade cannot clear a pending edit or send it to the API.
-const verifyRefusal = async ({ browser, origin, pageFor, pending, reason }) => {
+const verifyRefusal = async ({ browser, origin, route, pending, reason }) => {
   const context = await browser.newContext()
   const requests = []
   context.on('request', request => {
@@ -135,13 +135,23 @@ const verifyRefusal = async ({ browser, origin, pageFor, pending, reason }) => {
       { version, key, pending }
     )
     if (reason !== 'blocked') await held.evaluate(db => db.close())
-    const page = await pageFor(context)
+    // vx-bot/NOTE: The storage error view has no editor or offline-ready attribute.
+    // Verify the candidate module, service worker and cache directly in this fresh profile.
+    const page = await context.newPage()
+    await page.goto(origin + '/connected', { waitUntil: 'domcontentloaded' })
+    await controlledBy(page, route)
     await expect(page.locator('.connected__sync [role=status]')).toHaveText(
       reason === 'blocked'
         ? /Close older Todos tabs/
         : 'Local storage unavailable'
     )
     if (reason === 'blocked') await held.evaluate(db => db.close())
+    else {
+      await expect(page.getByRole('textbox', { name: 'New todo' })).toHaveCount(
+        0
+      )
+      await expect(page.getByRole('button', { name: 'Add' })).toHaveCount(0)
+    }
     const state = await inspect(page)
     assert.deepEqual(state, {
       rows: [pending],
@@ -261,7 +271,7 @@ export const verifyRollback = async ({
     await verifyRefusal({
       browser: context.browser(),
       origin,
-      pageFor,
+      route: candidate.route,
       pending,
       reason
     })
