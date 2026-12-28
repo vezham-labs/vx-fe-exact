@@ -24,13 +24,7 @@ import { startupSeed } from './mobile-start.mjs'
 
 const observerId = 'app.vezham.lab.foldobserve.xctrunner'
 const plugin = 'PlugIns/Observe.xctest/Observe'
-const run = (cmd, ...args) =>
-  execFileSync(cmd, args, {
-    encoding: 'utf8',
-    timeout: 15000,
-    maxBuffer: 8 * 1024 * 1024
-  }).trim()
-
+const options = { encoding: 'utf8', timeout: 15000, maxBuffer: 8 * 1024 * 1024 }
 export const observerDigest = dir =>
   hash(
     JSON.stringify(
@@ -52,18 +46,23 @@ const observer = env => {
   assert.equal(observerDigest(dir), env.VX_XCTEST_PRODUCTS_SHA256)
   assert.equal(digest(join(runner, plugin)), env.VX_OBSERVER_SHA256)
   assert.equal(
-    run(
+    execFileSync(
       '/usr/bin/plutil',
-      '-extract',
-      'CFBundleIdentifier',
-      'raw',
-      '-o',
-      '-',
-      join(runner, 'Info.plist')
-    ),
+      [
+        '-extract',
+        'CFBundleIdentifier',
+        'raw',
+        '-o',
+        '-',
+        join(runner, 'Info.plist')
+      ],
+      options
+    ).trim(),
     observerId
   )
-  const sim = (...a) => run('xcrun', 'simctl', ...a)
+  assert.match(env.EXACT_SIM, /^[0-9A-F]{8}-(?:[0-9A-F]{4}-){3}[0-9A-F]{12}$/i)
+  const sim = (...a) =>
+    execFileSync('/usr/bin/xcrun', ['simctl', ...a], options).trim()
   const check = () => {
     assert.equal(observerDigest(dir), env.VX_XCTEST_PRODUCTS_SHA256)
     const devices = JSON.parse(
@@ -105,7 +104,13 @@ const exercise = async ({ root, label, method, pid, pin, spec }) => {
   let failure
   const sample = () => {
     try {
-      const rssKiB = Number(run('/bin/ps', '-p', String(pid), '-o', 'rss='))
+      const rssKiB = Number(
+        execFileSync(
+          '/bin/ps',
+          ['-p', String(pid), '-o', 'rss='],
+          options
+        ).trim()
+      )
       assert(Number.isSafeInteger(rssKiB) && rssKiB > 0)
       rss.push([Math.round(performance.now() - started), rssKiB])
     } catch (error) {
@@ -116,7 +121,7 @@ const exercise = async ({ root, label, method, pid, pin, spec }) => {
   const timer = setInterval(sample, 160)
   try {
     const { stdout } = await promisify(execFile)(
-      'xcodebuild',
+      '/usr/bin/xcodebuild',
       [
         'test-without-building',
         '-xctestrun',
