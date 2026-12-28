@@ -14,13 +14,14 @@
     "distribute-ios": "node ../../vx/tools/native/ios.mjs testflight",
     "ios": "./exact.mjs ios --run",
     "mac": "./exact.mjs mac --run",
+    "measure-exact3-catch-up": "node exact3/run.mjs connected-measure",
     "test-android": "node ../../vx/tools/native/android.mjs test",
     "test-android-lab": "node ../../vx/tools/native/portable-android.mjs todos-native",
     "test-android-tools": "node --test ../../vx/tools/native/android.test.mjs ../../vx/tools/native/portable-android.test.mjs",
     "test-exact3-connected-mac": "node exact3/run.mjs connected-macos",
     "test-exact3-connected-web": "node exact3/run.mjs connected-web",
     "test-exact3-mac": "node exact3/run.mjs macos",
-    "test-exact3-migration": "node --test exact3/connected/migrate.test.mjs",
+    "test-exact3-migration": "node --test exact3/connected/migrate.test.mjs exact3/connected/recovery.test.mjs",
     "test-exact3-web": "node exact3/run.mjs web",
     "test-ios": "./exact.mjs test ios",
     "test-ios-artifact": "node ../../vx/tools/native/ios.mjs test",
@@ -108,6 +109,10 @@
       },
       "audit-exact3": {
         "cache": false
+      },
+      "measure-exact3-catch-up": {
+        "cache": false,
+        "parallelism": false
       },
       "test-exact3-web": {
         "cache": false

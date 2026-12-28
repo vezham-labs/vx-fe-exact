@@ -97,7 +97,7 @@ component ConnectedTodos:
             button "Add" press=add disabled=(busy || draft.trim() == "") buttonStyle="filled" testId="add"
           text `${data.remaining} left · ${data.queued} queued · revision ${data.cursor}` testId="count" role="status"
           text (busy ? "Working…" : message) testId="message"
-          column gap=12 flex=1 min-height=0 overflow-y="auto":
+          column gap=12 flex=1 min-height=0 overflow-y="auto" testId="tasks":
             for review in data.reviews key=review.id:
               column gap=6:
                 text "Review changes" font-weight=600

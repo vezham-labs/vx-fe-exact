@@ -16,8 +16,7 @@ const read = path => {
   return validate(entries[0])
 }
 
-export const driver = (app, folder, lab) => {
-  const signed = !!lab.accounts
+export const macBinary = app => {
   execFileSync('codesign', ['--verify', '--deep', '--strict', app])
   const property = name =>
     execFileSync(
@@ -29,7 +28,13 @@ export const driver = (app, folder, lab) => {
     property('CFBundleIdentifier'),
     'app.vezham.todos.exact3.connected'
   )
-  const binary = join(app, 'Contents/MacOS', property('CFBundleExecutable'))
+  assert.equal(property('CFBundleExecutable'), 'ConnectedTodos')
+  return join(app, 'Contents/MacOS', 'ConnectedTodos')
+}
+
+export const driver = (app, folder, lab) => {
+  const signed = !!lab.accounts
+  const binary = macBinary(app)
   return async (
     database,
     label,

@@ -57,7 +57,13 @@ export const startLab = async (folder, web, react, signed = false) => {
     if (child.exitCode === null) child.kill()
     await exit
   }
-  const network = { lost: 0, offline: false, drop: false, operations: [] }
+  const network = {
+    lost: 0,
+    offline: false,
+    drop: false,
+    operations: [],
+    pulls: []
+  }
   let origin
   const types = {
     '.html': 'text/html; charset=utf-8',
@@ -83,11 +89,9 @@ export const startLab = async (folder, web, react, signed = false) => {
     }
     if (accounts && (path.startsWith('/api/') || path.startsWith('/__vx/'))) {
       await accounts.serve(req, res, api, origin, url)
-      if (
-        network.afterProof &&
-        path.endsWith('/changes') &&
-        res.statusCode === 200
-      ) {
+      if (path.endsWith('/changes') && res.statusCode === 200) {
+        network.pulls.push(url.searchParams.get('after'))
+        if (!network.afterProof) return
         const action = network.afterProof
         network.afterProof = undefined
         action(accounts)

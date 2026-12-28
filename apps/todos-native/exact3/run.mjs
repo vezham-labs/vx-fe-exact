@@ -10,9 +10,14 @@ const project = resolve(source, '..')
 const workspace = resolve(project, '../..')
 const target = process.argv[2]
 assert(
-  ['audit', 'web', 'macos', 'connected-web', 'connected-macos'].includes(
-    target
-  ),
+  [
+    'audit',
+    'web',
+    'macos',
+    'connected-web',
+    'connected-macos',
+    'connected-measure'
+  ].includes(target),
   'Expected a supported Exact 3 test target'
 )
 if (target.startsWith('connected-')) {

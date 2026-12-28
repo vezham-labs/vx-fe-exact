@@ -15,25 +15,28 @@ const source = import.meta.dirname
 const workspace = resolve(source, '../../../..')
 const react = join(workspace, 'apps/todos/.output/public')
 export const connected = async ({ target, cli, env, invoke }) => {
-  const native = target === 'connected-macos'
+  const measuring = target === 'connected-measure'
+  const native = measuring || target === 'connected-macos'
   assert(native || target === 'connected-web')
+  const root = resolve(source, '../../target/exact3', target)
+  const report = join(root, 'performance.json')
+  if (measuring) rmSync(report, { force: true })
   assert(
     process.env.TODO_API_BIN,
     'Set TODO_API_BIN to the loopback Go fixture'
   )
   realpathSync(process.env.TODO_API_BIN)
-  if (native) {
+  if (native && !measuring) {
     assert(
       process.env.TODO_RESTORE_MAC,
       'Set TODO_RESTORE_MAC to the previous signed development client'
     )
     realpathSync(process.env.TODO_RESTORE_MAC)
-  } else
+  } else if (!native)
     assert(
       existsSync(join(react, '_shell.html')),
       'Build the React Todos product first'
     )
-  const root = resolve(source, '../../target/exact3', target)
   const web = join(root, 'web')
   const site = join(web, 'dist')
   stageConnected(web)
@@ -63,13 +66,17 @@ export const connected = async ({ target, cli, env, invoke }) => {
     try {
       const lab = await startLab(folder, site, react, signed)
       try {
-        await run(folder, lab, bundle)
+        return await run(folder, lab, bundle)
       } finally {
         await lab.stop()
       }
     } finally {
       rmSync(folder, { recursive: true, force: true })
     }
+  }
+  if (measuring) {
+    const { sample } = await import('./measure.mjs')
+    return sample({ site, bundle, env, report, verify })
   }
   await verify(false, native ? macTest : webTest)
   await verify(true, native ? workspaceMac : workspaceWeb)
