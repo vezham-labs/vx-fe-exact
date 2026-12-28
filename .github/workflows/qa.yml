@@ -175,6 +175,12 @@ jobs:
         with:
           HEROUI_AUTH_TOKEN: ${{ secrets.HEROUI_AUTH_TOKEN }}
 
+      - name: Check the reviewed Todos workspace API and generated client
+        shell: bash
+        env:
+          HEROUI_AUTH_TOKEN: ''
+        run: pnpm nx run @vx/todos:test-workspace-contract
+
       - name: 🔵 · 🧪 Test • Vitest and release checks
         shell: bash
         run: |
