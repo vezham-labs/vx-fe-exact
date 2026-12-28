@@ -496,6 +496,13 @@ opened 16 new Chrome processes across Todos and Notes. Each client
 accepted typing in a fresh profile. End-to-end input latency, native
 cold starts, peak memory, mobile results and owner-approved limits remain open.
 
+### Notes simulator preparation
+
+The [closed-copy check](./exact/mobile-lab.md#rehearse-notes-with-closed-sqlite-copies)
+passed 30 steps across five AppKit launches on the development client.
+Use the same five checkpoints with each standalone mobile build.
+Record the UI checks, OS and build digest separately for each target.
+
 ### Optimized Mac rollback
 
 On 28 December 2026 [two clean optimized Todos builds](./exact/mac-release.md#two-clean-builds-with-rollback)

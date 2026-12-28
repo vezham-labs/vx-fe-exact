@@ -138,6 +138,15 @@ pin. Competing drafts, Trash, restore and rejection of a future schema
 also passed. All 46 React production files matched the `837e4f68`
 manifest before and after the run.
 
+## Check the lab handoff
+
+Follow the [closed-copy rehearsal](./mobile-lab.md#rehearse-notes-with-closed-sqlite-copies)
+to verify five clean launches using one disposable notebook. The
+[AppKit target](./mobile-lab.md#repeat-the-notes-checks-on-macos)
+checks the visible result of each action. The helper simulates a legacy
+pin with SQL. Run the full recovery suite separately to exercise the
+previous app itself.
+
 ## Local evidence on 28 December 2026
 
 The browser exercised the compact editor, offline save, React recovery,

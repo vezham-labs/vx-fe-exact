@@ -23,7 +23,9 @@ passed repeat builds and browser rollback. These checks used one Apple
 silicon Mac with Xcode 27.2.
 [Notes](./exact/notes.md) uses
 `app.vezham.notes.exact3` on Mac and a disposable origin for browser
-recovery. Its [two clean optimized builds](./exact/mac-release.md#two-clean-notes-builds)
+recovery. The [closed SQLite copy test](./exact/mobile-lab.md#repeat-the-notes-checks-on-macos)
+passed five AppKit launches on the development client.
+Its [two clean optimized builds](./exact/mac-release.md#two-clean-notes-builds)
 matched locally and each passed 73 steps in 12 launches.
 The [1,000-note measurements](./exact/measure-notes.md) at `0dc8543`
 used that same Mac application payload and the Exact 3 web client.

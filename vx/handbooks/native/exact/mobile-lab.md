@@ -188,6 +188,80 @@ launches. The source app, seed, lost-reply copy and restored input
 were unchanged. The `mac-lab-rehearsal` result covers the Mac app and
 private service. Simulator acceptance still requires the checks below.
 
+## Rehearse Notes with closed SQLite copies
+
+Use a disposable installation and a fresh notebook per launch. The
+[Notes helper](../../../../apps/notes-native/exact3/mobile-session.mjs)
+runs by itself under Node 24 on the lab Mac. It uses local test data
+and needs no Go service, account or network. Compare its SHA-256 with
+the reviewed revision before running a transferred copy.
+
+```sh
+shasum -a 256 apps/notes-native/exact3/mobile-session.mjs
+node apps/notes-native/exact3/mobile-session.mjs
+```
+
+Keep the helper running. Each prompt supplies a checkpoint name, the
+`source` and `output` paths, a random title and the replacement body.
+Copy the source into the dedicated app's private storage before launch.
+Keep the originals in the exchange directory intact.
+
+- On iOS Simulator, choose a new absolute file path inside the app's data
+  container. Set `SIMCTL_CHILD_VX_NOTES_DATABASE` to that path for each
+  `xcrun simctl launch` on the selected simulator.
+- On Android, use the test installation's `noBackupFilesDir/notes.sqlite`.
+  After each export, preserve the previous working file separately before
+  placing the next source. Stop if the installation or file belongs to
+  another session.
+
+| Checkpoint | What to observe in the app                                                                                                          |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `opened`   | Open the Travel note with the supplied title and body `Original`. Exit without saving. The notebook must still use schema 0.        |
+| `edited`   | Save the body `Saved offline` once. The first write upgrades the notebook to schema 1 and revision 2.                               |
+| `trashed`  | The helper pins a copy with a legacy two-column update. Find it under Pinned, verify the body and move it to Trash.                 |
+| `restored` | Restore the note from Trash. Verify that Pinned still shows the title and offline body.                                             |
+| `refused`  | Open the supplied schema 2 copy. Check for the storage or version warning and absence of the note. Its bytes must remain identical. |
+
+After **each** action, stop the app and confirm that the process exited.
+Check the source on the simulator or emulator for `-journal`, `-wal`
+and `-shm` files. If any remain, obtain a closed standalone database.
+Never discard those files to make the check pass. Copy the result to
+the specified new `output` path and type only the checkpoint name in
+the helper terminal. Wait for the next prompt.
+
+Success prints `notes-sqlite-copies-only`, revision 5 and eight SHA-256
+digests. The helper verifies schema, contents and earlier files, including
+the future database. It cannot establish which app ran or what appeared
+on screen. Record launches and UI observations separately. A mismatch or
+early EOF ends the check without a pass. Keep the private directory for
+inspection and use a new run for any retry.
+
+### Repeat the Notes checks on macOS
+
+Use the [verified development app](./notes.md#reproduce-the-checks).
+The following target reuses that app. It runs five fresh AppKit processes
+and checks rendered text and actions as well as each SQLite export.
+
+```sh
+export VX_NOTES_LAB_APP="$PWD/apps/notes-native/target/exact3/macos/.exact/build/macos/VezhamNotes.app"
+pnpm nx run notes-native:test-exact3-lab-mac --skipNxCache
+pnpm nx run @vx:test:release --skipNxCache
+```
+
+The [Swift](./migration.md#check-the-apple-storage-providers) and
+[Kotlin](./android-providers.md#run-the-checks) provider targets exercise
+the same handoff through staged TypeScript. Their database checks cover
+the storage code separately from mobile rendering and the packaged apps.
+
+On 28 December 2026 the development app passed 30 AppKit steps across
+five launches with the `1ec4c738` test. The saved note kept its offline
+body and pin across Trash and restore. The newer database matched
+the input byte for byte. All 89 release-tooling tests passed.
+The Kotlin provider completed the same five checkpoints on the JVM.
+The disk guard stopped the Swift provider rerun during compilation.
+Repeat that target before recording a new iOS Simulator link result.
+These results leave the optimized app and mobile UI checks open.
+
 ## Lab acceptance still required
 
 Use the [dedicated lab targets](../live-simulators.md). Check iPhone 17 Pro,
@@ -202,7 +276,8 @@ follow the [emulator port instructions](./android-providers.md#still-required-on
 Verify cold launch, an offline edit through restart, account and workspace
 isolation, a dropped acknowledgement, replay exactly once and a closed-store
 rollback. Preserve the original database. For Notes, verify the
-[storage and recovery cases](./notes.md) with a separate copy.
+[five closed exports](#rehearse-notes-with-closed-sqlite-copies) and
+[storage and recovery cases](./notes.md) with separate copies.
 
 Record the build digest, run, attempt, model, OS, assertions and recovery
 result per target. Keep this evidence separate from Native Go live
