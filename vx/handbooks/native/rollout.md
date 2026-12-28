@@ -520,6 +520,13 @@ after closing the app. Keep all 54 timing launches separate from the
 44 mobile recovery launches and the two fold checks. Use an idle host
 and trace input through presentation before setting budgets.
 
+On 29 December 2026 [mobile draft checks](./exact/mobile-drafts.md) passed
+three times per product on iPhone 17 Pro, iPad Pro, the dedicated Duo and
+Android 16. All 24 launches retained the unsaved text while open and left
+SQLite unchanged after close. Six separate iPhone launches verified the
+portable lab collector. XCTest and ADB measure different automation intervals.
+Keep key-to-display latency, scrolling, peak memory and budget approval open.
+
 The [closed-copy check](./exact/mobile-lab.md#rehearse-notes-with-closed-sqlite-copies)
 passed 30 steps across five AppKit launches on the development client.
 The same five checkpoints passed on the JVM and in Swift on macOS.

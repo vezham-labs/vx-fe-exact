@@ -9,7 +9,8 @@ For the side-by-side port and its acceptance checks, see the [Exact 3 migration]
 [Android storage and sync](./android-providers.md) and the
 [standalone simulator workflow](./mobile-lab.md). See the
 [Apple simulator](./measure-ios-start.md) and [Android emulator](./measure-android-start.md)
-startup measurements for repeat runs.
+startup measurements for repeat runs. Use the [mobile draft checks](./mobile-drafts.md)
+to verify text entry, action state and unchanged storage after closing an unsaved edit.
 
 Use the [unsigned Mac build comparison](./mac-release.md) to verify
 the packaged pilot separately from the host automation tests.

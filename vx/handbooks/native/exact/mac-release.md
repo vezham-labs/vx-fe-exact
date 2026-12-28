@@ -40,7 +40,11 @@ no artifacts. A [fresh comparison](https://github.com/vezham-labs/vx-fe-exact/ac
 on `1adbfebc` ended after both Apple jobs waited 15 minutes without
 runner assignment. [Repository QA](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52333921354)
 passed on the same commit. No Mac compilation ran in this comparison.
-Repeat both slots together when capacity returns.
+At `d7c56177` the [combined macOS 26 retry](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52357099660)
+also ended without either slot being assigned. GitHub reported arm64
+runner capacity constraints. [Repository QA](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52345611084)
+passed at that revision. No unsigned comparison was possible. Repeat both
+slots together when capacity returns.
 
 ## Independent builds
 
