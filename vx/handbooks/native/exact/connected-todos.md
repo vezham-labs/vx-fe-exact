@@ -85,6 +85,34 @@ both. Starting the development binary by itself
 does not select an installed user database. The web module calls relative
 API URLs. Its database is scoped to the test origin.
 
+## Check task controls across hosts
+
+The [shared Contract](../../../../apps/todos-native/exact3/connected/app.contract)
+uses a checkbox on web and Mac. Exact's UIKit host rejects that input.
+The iOS branch uses a 44-point pressed button with the task title as its
+accessible name. It sends the new completion flag and the same workspace
+epoch, task ID, base version and pending operation as the checkbox.
+The visible Delete action remains available on each host.
+
+The [control case](../../../../apps/todos-native/exact3/connected/controls.test.contract)
+checks complete, reopen, delete, locked rows and the period while a save
+is pending. It runs before the web and Mac recovery scenarios and in
+the [iOS engine check](./migration.md#check-the-ios-controls-locally).
+Use the recovery scenarios for database and network evidence.
+
+On 28 December 2026 the uncached checks at `b4b17a2` passed on this Mac.
+
+| Check    | Result                                                                                                                                                                                             |
+| -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| SQLite   | All 21 migration and recovery checks passed, including refusal of open journals and changes to the source during conversion.                                                                       |
+| Chromium | The control case and 11 recovery scenarios passed. The client retried one identical operation after a lost acknowledgement and preserved the queued edit through React rollback and re-upgrade.    |
+| AppKit   | The control case and 163 development steps across 29 launches passed. A browser reopened a completed Mac task. Both private queues survived rollback and only the original accounts replayed them. |
+
+The test used the local Go API and disposable identities. The cached client
+opened the old schema for comparison. The Exact 2 compiler stayed on hold.
+The [optimized build comparison](./mac-release.md#repeatable-todos-rollback)
+applies to its recorded revision. Repeat it before promoting this change.
+
 ## Measure sync and long lists
 
 The [Exact 3 performance rehearsal](./measure-todos.md) checks two accounts,

@@ -13,6 +13,12 @@ mobile kits available for rollback. Requalify storage,
 identity, live previews and independent builds before switching the
 release baseline.
 
+The [iOS compiler and control checks](./exact/migration.md#check-the-ios-controls-locally)
+passed for both pilots at `b4b17a2`. Keep these results separate from
+the Native Go simulator runs below. The next mobile checks require
+Exact 3 binaries and a migrated disposable store on the lab Mac.
+Android also needs its own providers for both local modules.
+
 ## Native Go launch checks
 
 Use the [simulator lab](./live-simulators.md) for mobile acceptance. Run the

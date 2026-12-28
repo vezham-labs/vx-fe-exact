@@ -36,6 +36,47 @@ the named exports and the differences between browser and native execution.
 4. Qualify Native Go pairing and live reload and Reminders collaboration. Verify the hosted iPhone, iPad, Duo and Android builds on the mini.
 5. Update the generator and release checks. Retire Exact 2 only after the [release checks](../rollout.md#10-release-and-roll-back-the-first-cohort) and a recovery rehearsal pass.
 
+## Check the iOS controls locally
+
+Use the [local pilot setup](#run-the-local-pilot), including the pinned
+Exact checkout, Node 24 and Xcode with the iOS Simulator SDK. From the
+frontend root run the following checks. They do not require a simulator
+runtime, provisioning profile, API server or test device.
+
+```sh
+pnpm nx run todos-native:check-exact3-ios --skipNxCache
+pnpm nx run notes-native:check-exact3-ios --skipNxCache
+```
+
+The [runner](../../../tools/native/exact3-ios.mjs) stages each app in
+a new temporary directory for iPhone and iPad with iOS 17 as the minimum.
+It reuses the Mac Swift source under `apple/`, excludes browser providers
+and removes its own copy on exit. The checks cover three separate things.
+
+1. `exact check ios --strict` checks Contract and TypeScript for this target.
+   Any finding or unresolved hole fails the run.
+2. `exact module inspect ios` checks the app ID, default provider, operation
+   list and absence of extra grants against the same
+   [catalog](../../../tools/release/exact3-payload.mjs) as the Mac bundle.
+   Swift's parser checks syntax against the simulator target.
+3. `exact test controls.test.contract --target ios` runs the app's Contract
+   with fixture replies. The runner checks the case names, platform, input,
+   checkpoint and failures. These cases check events and layout state.
+   The web and Mac tests exercise real stores separately.
+
+Both targets passed locally at `b4b17a2`. Todos exposed seven operations
+and Notes exposed two. The 56 release-tooling tests passed, including checks
+that reject mismatched providers and missing test activity.
+
+**Mobile verification remains open.** These checks do not link the Swift
+bindings or run UIKit. Build standalone Exact 3 clients on GitHub Actions
+before exercising SQLite, sync and recovery in the simulator lab. Supply
+the Todos test database inside the app container and run the disposable
+Go fixture on the simulator Mac. A loopback address points to that Mac.
+The Android checker reported missing Android implementations for both
+`local/todo-store` and `local/notebook`. Add providers before testing the
+Android builds. Keep the Exact 2 kits on hold.
+
 ## Run the local pilot
 
 The [Todos port](../../../../apps/todos-native/exact3/app.contract) uses

@@ -24,6 +24,9 @@ recovery. Its [two clean optimized builds](./exact/mac-release.md#two-clean-note
 matched locally and each passed 73 steps in 12 launches.
 The [1,000-note measurements](./exact/measure-notes.md) at `0dc8543`
 used that same Mac application payload and the Exact 3 web client.
+The [iOS checks](./exact/migration.md#check-the-ios-controls-locally)
+passed locally at `b4b17a2` for both pilots. Standalone Swift builds,
+simulator recovery and Android storage providers are still open.
 Both pilots share the [toolchain check](../../../vx/tools/native/exact3.mjs).
 The table below still applies to
 the frozen Exact 2 baseline, mobile kits and live preview protocol.

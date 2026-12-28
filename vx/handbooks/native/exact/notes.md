@@ -44,6 +44,20 @@ For the full unsigned package comparison, use the [Mac release check](./mac-rele
 with the `notes` configuration. To test recovery on the optimized binary
 as well, follow the [Notes release rollback procedure](./mac-release.md#rehearse-a-notes-release-rollback).
 
+The heading stays in the page on all hosts. The
+[editor case](../../../../apps/notes-native/exact3/controls.test.contract)
+starts a note at 390 points, opens the split layout at 1,024 points and
+returns to the narrow editor before saving. It checks that the title and
+body survive, the library reappears and the save happens once. The
+[iOS engine check](./migration.md#check-the-ios-controls-locally)
+uses fixture replies. Use the browser and Mac checks for persistence.
+
+On 28 December 2026 both local development targets passed at `b4b17a2`.
+The editor case passed on both hosts. Chromium completed four recovery
+scenarios. AppKit completed 73 steps across 12 launches, including a
+follow-up edit after the cached client reopened the database. The original
+SQLite source remained unchanged.
+
 ## Large notebooks
 
 Follow the [Notes measurement procedure](./measure-notes.md) for
