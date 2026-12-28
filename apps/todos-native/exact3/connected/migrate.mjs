@@ -1,6 +1,17 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { closeSync, linkSync, lstatSync, openSync, rmSync } from 'node:fs'
+import {
+  closeSync,
+  constants,
+  copyFileSync,
+  linkSync,
+  lstatSync,
+  mkdtempSync,
+  openSync,
+  rmSync
+} from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 
 const application = 1448621107
@@ -194,17 +205,30 @@ const schema = `CREATE TABLE snapshots (
   )
 )`
 
-// vx-bot/NOTE: Publish only a complete, checked copy. linkSync cannot replace an existing store.
-export const writeDatabase = (path, entries, version = 2) => {
-  assert([0, 1, 2].includes(version))
-  assert(Array.isArray(entries))
-  for (const row of entries) validate(row)
-  // vx-bot/NOTE: A stale journal or WAL can belong to a different database at this destination.
+const cleanPath = (path, role) => {
   for (const suffix of ['-journal', '-wal', '-shm'])
     assert(
       !lstatSync(path + suffix, { throwIfNoEntry: false }),
-      'Destination has SQLite sidecar files'
+      role +
+        ' has SQLite sidecar files. Close the clients and recover the store before retrying.'
     )
+}
+
+// vx-bot/NOTE: A read-only connection can see the previous commit during a write. Check the closed source again immediately before publishing.
+const identity = path => {
+  cleanPath(path, 'Source')
+  const info = lstatSync(path, { bigint: true })
+  assert(info.isFile(), 'Use a regular SQLite source file')
+  assert.equal(info.nlink, 1n, 'Use a SQLite source without hard links')
+  return [info.dev, info.ino, info.size, info.mtimeNs, info.ctimeNs]
+}
+
+// vx-bot/NOTE: Publish only a complete, checked copy. linkSync cannot replace an existing store.
+const publish = (path, entries, version, verifySource) => {
+  assert([0, 1, 2].includes(version))
+  assert(Array.isArray(entries))
+  for (const row of entries) validate(row)
+  cleanPath(path, 'Destination')
   const temp = path + '.' + randomUUID() + '.partial'
   closeSync(openSync(temp, 'wx', 0o600))
   try {
@@ -230,6 +254,8 @@ export const writeDatabase = (path, entries, version = 2) => {
       new Map(result.entries.map(row => [row.id, row.body])),
       new Map(entries.map(row => [row.id, row.body]))
     )
+    cleanPath(path, 'Destination')
+    verifySource?.()
     linkSync(temp, path)
     return result
   } finally {
@@ -237,15 +263,42 @@ export const writeDatabase = (path, entries, version = 2) => {
   }
 }
 
+export const writeDatabase = (path, entries, version = 2) =>
+  publish(path, entries, version)
+
+// vx-bot/NOTE: Even a read-only SQLite connection can create WAL sidecars. Open a private snapshot so the original folder stays untouched.
+const readClosed = (source, verify) => {
+  const dir = mkdtempSync(join(tmpdir(), 'vx-todos-source-'))
+  try {
+    const snapshot = join(dir, 'source.db')
+    copyFileSync(
+      source,
+      snapshot,
+      constants.COPYFILE_FICLONE | constants.COPYFILE_EXCL
+    )
+    verify()
+    return readDatabase(snapshot)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+}
+
 export const migrate = (source, destination, direction) => {
-  const { version, entries } = readDatabase(source)
+  const before = identity(source)
+  const verify = () =>
+    assert.deepEqual(
+      identity(source),
+      before,
+      'Source changed during migration'
+    )
+  const { version, entries } = readClosed(source, verify)
   if (direction === 'upgrade')
     assert(version === 0 || version === 1, 'Expected a legacy database')
   else {
     assert.equal(direction, 'rollback')
     assert.equal(version, 2, 'Expected an Exact 3 database')
   }
-  return writeDatabase(destination, entries, direction === 'upgrade' ? 2 : 1)
+  return publish(destination, entries, direction === 'upgrade' ? 2 : 1, verify)
 }
 
 if (import.meta.main) {

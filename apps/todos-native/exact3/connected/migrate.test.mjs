@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import {
+  linkSync,
   mkdtempSync,
   readFileSync,
   readdirSync,
   rmSync,
   statSync,
+  symlinkSync,
   writeFileSync
 } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -264,4 +266,124 @@ test('refuse unrelated user tables with names that resemble SQLite internals', t
     assert.throws(() => statSync(restore), { code: 'ENOENT' })
   }
   assert.deepEqual(readdirSync(dir).sort(), ['candidate', 'legacy'])
+})
+
+for (const [version, direction] of [
+  [1, 'upgrade'],
+  [2, 'rollback']
+]) {
+  test(
+    direction + ' refuses a pending write and picks up the final commit',
+    t => {
+      const { dir, legacy, current } = files(t)
+      const row = entry('Pending')
+      writeDatabase(legacy, [row], version)
+      const writer = new DatabaseSync(legacy)
+      try {
+        writer.exec(
+          "BEGIN IMMEDIATE; UPDATE snapshots SET body=json_set(body,'$.cursor', 10)"
+        )
+        const journal = readFileSync(legacy + '-journal')
+        assert.throws(
+          () => migrate(legacy, current, direction),
+          /Source has SQLite sidecar/
+        )
+        assert.deepEqual(readFileSync(legacy + '-journal'), journal)
+        assert.throws(() => statSync(current), { code: 'ENOENT' })
+        writer.exec('COMMIT')
+      } finally {
+        writer.close()
+      }
+      const latest = { ...validate(row), cursor: 10 }
+      const result = migrate(legacy, current, direction)
+      assert.deepEqual(validate(result.entries[0]), latest)
+      assert.deepEqual(readdirSync(dir).sort(), ['candidate', 'legacy'])
+    }
+  )
+}
+
+test('reject a live WAL and read a closed WAL-mode database without leaving sidecars', t => {
+  const { dir, legacy, current, restore } = files(t)
+  const row = entry('WAL')
+  writeDatabase(legacy, [row], 0)
+  const db = new DatabaseSync(legacy)
+  try {
+    db.exec(
+      "PRAGMA journal_mode=WAL; UPDATE snapshots SET body=json_set(body,'$.cursor', 11)"
+    )
+    const wal = readFileSync(legacy + '-wal')
+    assert.throws(
+      () => migrate(legacy, current, 'upgrade'),
+      /Source has SQLite sidecar/
+    )
+    assert.deepEqual(readFileSync(legacy + '-wal'), wal)
+  } finally {
+    db.close()
+  }
+  const source = readFileSync(legacy)
+  const result = migrate(legacy, current, 'upgrade')
+  assert.deepEqual(validate(result.entries[0]), {
+    ...validate(row),
+    cursor: 11
+  })
+  assert.deepEqual(readFileSync(legacy), source)
+  assert.deepEqual(readdirSync(dir).sort(), ['candidate', 'legacy'])
+  writeFileSync(current + '-shm', 'orphan')
+  assert.throws(
+    () => migrate(current, restore, 'rollback'),
+    /Source has SQLite sidecar/
+  )
+  assert.equal(readFileSync(current + '-shm', 'utf8'), 'orphan')
+  assert.throws(() => statSync(restore), { code: 'ENOENT' })
+})
+
+test(
+  'do not bypass the original database journals through a symbolic link',
+  { skip: process.platform === 'win32' },
+  t => {
+    const { legacy, current, restore } = files(t)
+    writeDatabase(legacy, [entry('A')], 0)
+    symlinkSync(legacy, current)
+    assert.throws(
+      () => migrate(current, restore, 'upgrade'),
+      /regular SQLite source/
+    )
+    assert.throws(() => statSync(restore), { code: 'ENOENT' })
+  }
+)
+
+test('refuse a hard link that hides the open journal at the original path', t => {
+  const { legacy, current, restore } = files(t)
+  writeDatabase(legacy, [entry('A')], 0)
+  linkSync(legacy, current)
+  writeFileSync(legacy + '-journal', 'unrecovered')
+  assert.throws(() => migrate(current, restore, 'upgrade'), /hard links/)
+  assert.throws(() => statSync(restore), { code: 'ENOENT' })
+})
+
+test('a commit while the destination is being verified cancels publication', t => {
+  const { dir, legacy, current } = files(t)
+  writeDatabase(legacy, [entry('A')], 1)
+  const close = DatabaseSync.prototype.close
+  let changed = false
+  // vx-bot/NOTE: Commit once after writing the temporary destination, without relying on timers.
+  t.mock.method(DatabaseSync.prototype, 'close', function () {
+    const partial = this.location().endsWith('.partial')
+    close.call(this)
+    if (!partial || changed) return
+    changed = true
+    const writer = new DatabaseSync(legacy)
+    try {
+      writer.exec("UPDATE snapshots SET body=json_set(body,'$.cursor', 12)")
+    } finally {
+      writer.close()
+    }
+  })
+  assert.throws(() => migrate(legacy, current, 'upgrade'), /Source changed/)
+  assert.equal(changed, true)
+  assert.deepEqual(readdirSync(dir), ['legacy'])
+  assert.equal(
+    validate(migrate(legacy, current, 'upgrade').entries[0]).cursor,
+    12
+  )
 })
