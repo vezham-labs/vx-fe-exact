@@ -115,6 +115,21 @@ passed the expanded 73 steps in 12 launches. All four browser recovery
 scenarios passed again. The earlier 59-step result below used the
 development app before these extra checks.
 
+### Current header check
+
+On 28 December 2026 the header in `app.contract` at `a04b7b5b` had
+`appearance="none"`. The previous `ba7ef17` Mac bundle predates this
+change. The [local replay command](./mac-release.md#replay-a-local-rollback-without-compiling)
+refused it before launch. The fresh Mac build stopped for disk space,
+so the 73-step result above applies only to the earlier source.
+
+On web, the Contract control and all four recovery checks passed with
+the updated header. The compact draft survived resizing. The browser
+saved offline, rolled back to React, upgraded again and preserved the
+pin. Competing drafts, Trash, restore and rejection of a future schema
+also passed. All 46 React production files matched the `837e4f68`
+manifest before and after the run.
+
 ## Local evidence on 28 December 2026
 
 The browser exercised the compact editor, offline save, React recovery,

@@ -27,6 +27,12 @@ recovery. Its [two clean optimized builds](./exact/mac-release.md#two-clean-note
 matched locally and each passed 73 steps in 12 launches.
 The [1,000-note measurements](./exact/measure-notes.md) at `0dc8543`
 used that same Mac application payload and the Exact 3 web client.
+
+The [local rollback replay](./exact/mac-release.md#replay-a-local-rollback-without-compiling)
+at `a04b7b5b` verified the current Todos inputs. It refused the older
+Notes build after the Contract header changed. A fresh Notes build and
+rollback are required for the current source.
+
 The [iOS checks](./exact/migration.md#check-the-ios-controls-locally)
 passed locally at `b4b17a2` for both pilots. At `81f6a56` both pilots
 passed strict iOS and Android checks. The [AndroidX SQLite providers](./exact/android-providers.md)

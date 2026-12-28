@@ -193,6 +193,41 @@ blocked changes and cursor. Re-upgrade the restored copy into a new
 destination. Reverting to the original pre-upgrade file would lose later
 offline edits. A local rollback does not undo writes already accepted by Go.
 
+## Check a browser transfer
+
+Use a disposable browser profile for each client. Close other tabs and
+stop writes before exporting. Select the origin and profile that last
+held the edits. The [transfer tool](../../../../apps/todos-native/exact3/connected/web-copy.mjs)
+accepts these IndexedDB stores.
+
+| Client  | Database          | Version | Value and index                                                              |
+| ------- | ----------------- | ------: | ---------------------------------------------------------------------------- |
+| Exact 3 | `vx.todos.exact3` |       1 | JSON text with no secondary index                                            |
+| React   | `vx.todos.lab`    |       2 | Object with a unique `byScope` index on account and workspace, in that order |
+
+Both require a single `snapshots` store with explicit keys. Export
+refuses a missing source and leaves the origin unchanged. A valid,
+empty store still exports zero rows. If the source is missing, check
+the selected profile and origin before opening the app. Opening the
+app can create a new empty database.
+
+Import into an empty destination. The tool checks for duplicate
+workspaces, reads every key and value back in the same write transaction
+and aborts the entire batch on a mismatch. It then reopens the store
+and compares all decoded snapshots. A blocked upgrade stops the
+transfer. Close the other tabs and retry from the preserved copy.
+
+On 28 December 2026, Chromium reproduced two false successes. Exporting
+a missing Exact database created an empty one. Restoring to a React
+database without `byScope` wrote a row that the client could not open.
+At `f8b2b09b` the [transfer checks](../../../../apps/todos-native/exact3/connected/transfer-check.mjs)
+confirmed both refusals. An interrupted upgrade left version 1 intact.
+A deliberately corrupted second write left zero rows in the destination.
+All 13 browser checks and 23 migration and recovery tests passed.
+The independent cases ran concurrently at `9dd84ee5`. All 13 checks
+passed again. The workspace audit passed and React Doctor reported
+zero errors and zero warnings.
+
 ## Recognize a damaged store
 
 A successful conversion checks a particular file at a particular time.

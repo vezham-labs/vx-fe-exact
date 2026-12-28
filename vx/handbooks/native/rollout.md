@@ -472,6 +472,16 @@ at `ba7ef17` matched on the same Mac. Each passed 73 steps across
 Use the [Notes recovery target](./exact/mac-release.md#rehearse-a-notes-release-rollback)
 to repeat it. Keep local evidence separate from the independent runners.
 
+On 28 December 2026 the [local replay target](./exact/mac-release.md#replay-a-local-rollback-without-compiling)
+at `a04b7b5b` passed the full Todos rollback with the `106f0d33` app.
+The [browser transfer tests](./exact/connected-todos.md#check-a-browser-transfer)
+also verified that a failed import leaves both workspaces untouched.
+The [current Notes web checks](./exact/notes.md#current-header-check)
+passed. The archived Mac app failed the source check before launch,
+and a fresh compilation stopped for disk space. Build the current
+Notes Contract and rehearse recovery again. Independent build
+comparisons remain open for both products.
+
 ### Compare two GitHub Actions runners
 
 For Exact 3, use the [unsigned Mac comparison](./exact/mac-release.md).

@@ -326,6 +326,84 @@ The verifier rejects a missing check, a changed order or a mix of
 build-only and rollback reports. The workflow keeps its independent
 unsigned comparison separate from these local checks.
 
+## Replay a local rollback without compiling
+
+Use this option after test or handbook changes on a Mac with limited
+space. Keep the current toolchain and the trusted restore client from
+the original run. For Todos also keep Chrome and the local Go binary.
+Run one product at a time from a clean checkout. The new targets run
+locally without the Nx task cache.
+
+### Save a successful build
+
+On a Mac with room for a full build, follow the
+[Todos](#rehearse-a-todos-release-rollback) or
+[Notes](#rehearse-a-notes-release-rollback) setup. Choose a new archive
+directory outside Git. This example runs the full build once.
+
+```sh
+folder=$(mktemp -d)
+VX_MAC_ARCHIVE="$folder/todos" pnpm nx run todos-native:test-exact3-release-rollback --skipNxCache
+```
+
+Save the printed rollback report SHA-256 separately with the original
+revision. The [archive helper](../../../tools/release/exact3-archive.mjs)
+creates a private directory containing only the unsigned app and
+`rollback.json`. It refuses an existing directory. Use only a local
+archive from a trusted build. The report digest checks for changes
+since the build. It cannot establish who created an unknown app.
+
+### Repeat the checks
+
+This example uses the existing Todos archive on the original Mac.
+Run it from the frontend root with the [pinned tools](./migration.md#run-the-local-pilot)
+already installed. The example uses the cached Go fixture and restore
+client. For another build, use the matching tools, fixtures, absolute
+archive path and independently recorded digest.
+
+```sh
+export EXACT3="$(cd ../exact3 && pwd -P)"
+export CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+export RUSTUP_TOOLCHAIN="1.100.1"
+target="$PWD/apps/todos-native/target"
+export TODO_API_BIN="$target/exact3/tools/todo-api"
+export TODO_RESTORE_MAC="$target/clients/63088f42c58a9f98221b245c/app.vezham.todos.lab/macos/Connected Todos.app"
+revision=106f0d332846e4262ee3507bbbd055eb721a86f8
+archive="$target/exact3/reports/$revision/retained"
+reports=$(mktemp -d)
+VX_MAC_ARCHIVE="$archive" \
+VX_MAC_ARCHIVE_SHA256="0cb7b524a2f42475514520bed7be807c799e6975618e0ff80428ce1fd06746b5" \
+VX_MAC_REPORT="$reports/replay.json" \
+pnpm nx run todos-native:replay-exact3-release-rollback --skipNxCache
+```
+
+For Notes, set `NOTES_MAC_APP` and use `notes-native:replay-exact3-release-rollback`
+with its own archive and digest. If the staged source, toolchain,
+restore executable, Go fixture or any archived app file differs, stop
+and build a new archive. Never replace the expected digest to get
+past a failed check.
+
+The runner signs a temporary copy and repeats the full recovery suite.
+The result has `kind` set to `rollback-replay`. It records the original
+commit, the checkout that ran the tests in `verifiedAt` and the original
+report hash. It cannot supply either slot in the independent build
+comparison.
+
+On 28 December 2026, `a04b7b5b` replayed the retained Todos app from
+`106f0d33`. All eight staged inputs and five Mac files matched. The app
+passed all 166 steps across 30 launches, including the updated
+[browser transfer](./connected-todos.md#check-a-browser-transfer).
+The replay report SHA-256 was `151cf7f985b2db5a4e9152e4a8c10a4938a443622d24f161d0242dfc61e2d39d`.
+The archive came from the earlier verified app and report. The new
+full-build save option still needs a clean compilation.
+
+The same command for Notes refused the `ba7ef17` app before signing
+because `app.contract` had changed. A clean checkout of `a04b7b5b`
+then installed frozen dependencies offline. A local disk monitor
+stopped compilation at 533 MiB free. It produced no app or rollback
+report. The [browser run](./notes.md#current-header-check) passed.
+All 67 release tests passed locally.
+
 ## Review the evidence
 
 The [sampler](../../../tools/release/exact3-mac.mjs) stages the same
