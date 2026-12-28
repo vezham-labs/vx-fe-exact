@@ -71,9 +71,10 @@ const desktop = async (folder, lab, app) => {
     )
     const report = JSON.parse(readFileSync(file, 'utf8'))
     usage.push(verifyProbe(report, steps, stderr))
+    const visible = new Set(report.texts)
     for (const text of expected)
       assert(
-        report.texts.includes(text),
+        visible.has(text),
         'Missing ' + text + ' in ' + JSON.stringify(report.texts.slice(0, 8))
       )
     return report
