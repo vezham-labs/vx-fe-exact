@@ -146,6 +146,28 @@ export const simulatorOutput = (dir, reported) => {
   return app
 }
 
+const verifiedFingerprint = (bundle, files) => {
+  assert.deepEqual(
+    manifest(bundle),
+    files,
+    'The simulator app changed while packaging'
+  )
+  return hash(JSON.stringify(files))
+}
+
+// vx-bot/NOTE: Only fixed system tools receive the validated filesystem paths. The receipt is data, never a command.
+const packageSimulator = (bundle, output) => {
+  execFileSync('/usr/bin/codesign', ['--verify', '--strict', bundle])
+  execFileSync('/usr/bin/ditto', [
+    '-c',
+    '-k',
+    '--keepParent',
+    '--norsrc',
+    bundle,
+    output
+  ])
+}
+
 const apple = (exec, product, args, output, dir) => {
   mkdirSync(dir)
   const report = JSON.parse(exec('target/debug/exact-apple-tool', ...args))
@@ -177,21 +199,8 @@ const apple = (exec, product, args, output, dir) => {
     exec('xcrun', 'vtool', '-show-build', executable),
     files
   )
-  execFileSync('/usr/bin/codesign', ['--verify', '--strict', bundle])
-  execFileSync('/usr/bin/ditto', [
-    '-c',
-    '-k',
-    '--keepParent',
-    '--norsrc',
-    bundle,
-    output
-  ])
-  assert.deepEqual(
-    manifest(bundle),
-    files,
-    'The simulator app changed while packaging'
-  )
-  return hash(JSON.stringify(files))
+  packageSimulator(bundle, output)
+  return verifiedFingerprint(bundle, files)
 }
 
 // vx-bot/NOTE: Compare bytes with the staged, digest-checked AAR. An APK entry with the right name alone is insufficient.
