@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-set -euo pipefail
+set -Eeuo pipefail
+trap 'echo "Android fixture failed at line $LINENO" >&2' ERR
 # Use only Exact's per-job emulator key. The application remains non-debuggable.
 test "${GITHUB_ACTIONS:-}" = true
 test "$GITHUB_REPOSITORY" = vezham-labs/vx-fe-exact
@@ -39,7 +40,7 @@ zipalign -f 4 unsigned.apk aligned.apk
 apksigner sign --v1-signing-enabled false --v4-signing-enabled false --ks "$key" \
   --ks-pass pass:android --ks-key-alias exact --key-pass pass:android --out fixture.apk aligned.apk
 cert_digest() {
-  apksigner verify --print-certs "$1" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p'
+  apksigner verify --verbose --print-certs "$1" | node "$source_dir/signer.mjs"
 }
 signer=$(cert_digest fixture.apk)
 [[ "$signer" =~ ^[a-f0-9]{64}$ ]]

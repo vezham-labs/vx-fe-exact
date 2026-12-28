@@ -16,6 +16,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { test } from 'node:test'
 import { gunzipSync } from 'node:zlib'
 
+import { certificateDigest } from '../native/android-fixture/signer.mjs'
 import { fixtureTransfer } from '../native/android-fixture/transfer.mjs'
 import { stageConnected, stageNotes } from '../native/exact3-stage.mjs'
 import { kitName, kitRevision, kitSummary, verifyKit } from './exact3-kit.mjs'
@@ -271,4 +272,28 @@ test('Android seed and capture are bound to one emulator and both installed pack
   fixtureHash = 'a'.repeat(64)
   assert.throws(() => client.capture(out), /APK changed/)
   assert.equal(calls, 3)
+})
+
+test('single Android certificate is stable across apksigner output formats', () => {
+  const sha = '1a'.repeat(32)
+  const count = 'Number of signers: 1\n'
+  const key = 'V3.0 Signer: public key SHA-256 digest: ' + 'b'.repeat(64)
+  const current = 'V3.0 Signer: certificate SHA-256 digest: ' + sha
+  const prior = 'Signer #1 certificate SHA-256 digest: ' + sha
+  assert.equal(certificateDigest(count + current + '\n' + key), sha)
+  assert.equal(
+    certificateDigest((count + prior + '\n').replaceAll('\n', '\r\n')),
+    sha
+  )
+  for (const input of [
+    count + key,
+    current,
+    count + current + '\n' + prior,
+    count + count + current,
+    count + current.slice(0, -1),
+    count + prior.replace('#1', '#2'),
+    count + current.replace('V3.0', 'unknown'),
+    count.replace('1', '2') + current
+  ])
+    assert.throws(() => certificateDigest(input))
 })
