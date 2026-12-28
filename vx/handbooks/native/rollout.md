@@ -412,6 +412,14 @@ The [web and Mac replay](./exact/connected-todos.md#recheck-access-during-sync)
 preserved pending edits across rollback. Repeat the timing cases with
 the real identity provider before closing v0.9.
 
+On 28 December 2026 the [workspace contract checks](./connected-todos.md#verify-the-go-workspace-contract)
+at `8733be38` matched the Go schema at `436aef2` without changing the
+shared client. The frontend QA command in `09a16be8` passed locally
+with the backend path unavailable. Both local Go suites and 44 shared
+tests passed. The signed-in test also covered the title limit and
+a two-page feed of 101 changes. Hosted QA, real tenant sign-in and
+mobile authorization checks remain open.
+
 Keep generating clients from the Go API schema. Before v0.9 closes, use
 the real Vezham sign-in flow against a test tenant. Store tokens in the platform
 credential store. Scope the data store, cursors and pending operations to

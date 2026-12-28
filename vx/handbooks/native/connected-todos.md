@@ -347,22 +347,66 @@ binaries, real test-tenant sign-in and each supported mobile target.
 Preserve an incompatible database for recovery. Do not reset or downgrade
 its version to force a restore.
 
+## Verify the Go workspace contract
+
+The Go service owns `apps/todo-api/openapi.v1.json`. React and Exact 3
+share one [generated client](../../../packages/vx/products/todos/src/generated/workspace.generated.ts).
+Keep its [reviewed OpenAPI copy](../../../packages/vx/products/todos/src/generated/openapi.v1.json)
+with it. Neither file contains tokens or tenant settings.
+
+| Available inputs       | Nx target for `@vx/todos` | What it checks                                                                                                                                                                                 |
+| ---------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Frontend checkout      | `test-workspace-contract` | Run six contract tests, regenerate from the reviewed copy in a temporary directory and compare TypeScript bytes. [QA](../../../.github/workflows/qa.yml) runs this without a backend checkout. |
+| Frontend and Go source | `check-workspace`         | Compare the Go document with the reviewed JSON, then regenerate from that document and check the client.                                                                                       |
+| Local Go binary        | `test-workspace-go`       | Exercise the generated client against disposable workspaces. Verify read and write permissions, replay, revocation, response bodies and pagination.                                            |
+
+Run the source check whenever the service changes. Frontend QA alone cannot
+detect a newer backend revision. With a cold cache, pnpm needs access to
+`openapi-typescript@7.10.1`. Set `TODO_OPENAPI_BIN` to that executable
+for offline generation. Use Node 24.
+
+```sh
+pnpm nx run @vx/todos:test-workspace-contract
+pnpm nx run @vx/todos:check-workspace
+```
+
+If the source differs, inspect the change in Go first. For an approved
+update, run `pnpm nx run @vx/todos:generate-workspace`. Review the two
+generated files together and rerun both checks and the local Go tests.
+The [contract checks](../../../packages/vx/products/todos/tools/workspace-contract.mjs)
+also apply when writing. They check the bearer requirement on both
+operations, workspace syntax, title and page limits, lowercase UUIDs,
+safe integers and expected responses. Update the affected transports,
+offline validation and tests together if these requirements change.
+
+On 28 December 2026 the Go schema at `436aef2` matched the reviewed copy.
+Seven deliberate changes left the TypeScript unchanged. The checks rejected
+anonymous access to either route, a different authentication scheme, a
+broader workspace pattern, a negative cursor, a larger page and a longer
+title. An isolated generation test also rejected a stale client.
+
 ## Workspace isolation proof
 
 Use the local `codex/feat-todos-workspaces` branch of `27-vx-be` at
 `436aef2`. Its `apps/todo-api/openapi.v1.json` defines the two v1 routes.
-Build the binary into the same temporary location as above. Node 24 and
-the pinned openapi-typescript generator are required. Override the default
-sibling path with `TODO_OPENAPI` or supply the local generator binary via
-`TODO_OPENAPI_BIN` when testing offline.
+Build the binary into the same temporary location as above. Set
+`TODO_OPENAPI` to select a different local source file for the
+[Go contract check](#verify-the-go-workspace-contract).
 
 ```sh
 pnpm nx run @vx/todos:check-workspace
 TODO_API_BIN="$scratch/todo-api" pnpm nx run @vx/todos:test-workspace-go
 ```
 
-After a reviewed schema change, refresh the bindings with
-`pnpm nx run @vx/todos:generate-workspace` and inspect the diff.
+The [Go integration test](../../../packages/vx/products/todos/tools/check-workspace-go.mjs)
+also uses a 63-character workspace ID. Anonymous reads and writes must
+return HTTP 401. A 201-character title must leave the feed empty.
+The writer then syncs 101 tasks including a 200-character Unicode title.
+The reader must see 100 tasks followed by one, with identical IDs in order.
+A repeated write must return its receipt. A different payload using the
+same operation ID must return HTTP 422. An edit based on a stale version
+must return HTTP 409. The final cursor must still be 101.
+
 The generated client takes the workspace ID and an account-bound transport.
 Create both from the same authenticated session. Capture the original identity
 in `send` and set a request timeout. Avoid a callback that looks up whichever

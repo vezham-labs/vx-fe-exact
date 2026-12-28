@@ -463,10 +463,11 @@ behavior with `VX_TODO_REFERENCE=1`. The default Exact 3 screen presents
 Alice in North, Alice in South and Bob in North. These identities belong
 only to the [loopback fixture](../../../../vx/tools/native/workspace-fixture.mjs).
 
-Check the generated client against the backend before running the two
-host targets. Keep the tool and binary exports from [the setup](#reproduce-locally).
+Check the [workspace contract](../connected-todos.md#verify-the-go-workspace-contract)
+against the backend before running the two host targets. Keep the tool and binary exports from [the setup](#reproduce-locally).
 
 ```sh
+pnpm nx run @vx/todos:test-workspace-contract --skipNxCache
 pnpm nx run @vx/todos:check-workspace --skipNxCache
 pnpm nx run @vx/todos:test --skipNxCache
 pnpm nx run @vx/todos:test-connected-go --skipNxCache

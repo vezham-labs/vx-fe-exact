@@ -44,6 +44,95 @@ const authorize = (...members) => {
   )
   renameSync(file + '.next', file)
 }
+// vx-bot/NOTE: Exercise the documented limits against the real loopback routes without sharing stores with the account switching cases.
+const checkLimits = async (origin, session) => {
+  const workspace = 'team-' + 'x'.repeat(58)
+  const editor = identity('writer', { [workspace]: 'editor' })
+  const reader = identity('observer', { [workspace]: 'reader' })
+  authorize(editor, reader)
+  const owner = session(editor, workspace)
+  const peer = session(reader, workspace)
+  const title = '🐘'.repeat(200)
+  const first = owner.save(title, randomUUID(), randomUUID())
+  const guest = todoWorkspaceClient(workspace, {
+    accountId: 'guest',
+    send: (path, body) =>
+      fetch(origin + path, {
+        method: body ? 'POST' : 'GET',
+        headers: body ? { 'content-type': 'application/json' } : {},
+        body: body ? JSON.stringify(body) : undefined,
+        redirect: 'error',
+        signal: AbortSignal.timeout(5000)
+      })
+  })
+  for (const send of [
+    () => guest.listChanges(0),
+    () => guest.applyMutation(first)
+  ]) {
+    const response = await send()
+    await response.body?.cancel()
+    assert.equal(response.status, 401)
+    assert.equal(response.headers.get('www-authenticate'), 'Bearer')
+    assert.equal(response.headers.get('cache-control'), 'no-store')
+  }
+  assert.throws(
+    () => owner.client.listChanges(Number.MAX_SAFE_INTEGER + 1),
+    /Invalid cursor/
+  )
+  const invalid = await owner.client.applyMutation({
+    ...first,
+    title: title + '!'
+  })
+  await invalid.body?.cancel()
+  assert.equal(invalid.status, 400)
+  assert.deepEqual(await peer.api.changes(peer.scope, 0), {
+    items: [],
+    more: false,
+    cursor: 0
+  })
+  console.log(
+    'PASS signed routes require bearer access and a 201-character title leaves no change'
+  )
+
+  for (let i = 1; i <= 100; i++)
+    owner.save('Task ' + i, randomUUID(), randomUUID())
+  const queued = owner.read().queue
+  while (owner.read().queue.length) {
+    const before = owner.read().queue.length
+    const { writes } = await owner.sync()
+    assert(writes > 0)
+    assert.equal(owner.read().queue.length, before - writes)
+  }
+  assert.equal(owner.read().cursor, 101)
+  const stored = owner.read().rows[first.resource_id].row
+  assert.equal(stored.title, title)
+  const send = body => owner.api.mutate({ scope: owner.scope, body })
+  assert.deepEqual(await send(first), { status: 200, row: stored })
+  assert.deepEqual(await send({ ...first, title: 'Different task' }), {
+    status: 422
+  })
+  assert.deepEqual(await send({ ...first, operation_id: randomUUID() }), {
+    status: 409,
+    current: stored
+  })
+  const page = after => peer.api.changes(peer.scope, after)
+  const a = await page(0)
+  const b = await page(a.cursor)
+  assert.deepEqual([a.items.length, a.cursor, a.more], [100, 100, true])
+  assert.deepEqual([b.items.length, b.cursor, b.more], [1, 101, false])
+  assert.deepEqual(
+    [...a.items, ...b.items].map(row => row.resource_id),
+    queued.map(edit => edit.resource_id)
+  )
+  assert.deepEqual(await peer.sync(), { writes: 0, pages: 2, more: false })
+  assert.deepEqual(peer.titles(), owner.titles())
+  assert.equal(peer.read().cursor, 101)
+  await Promise.all([owner.close(), peer.close()])
+  console.log(
+    'PASS 63-character workspace, 200 Unicode characters, replay, conflict and 100 + 1 signed changes'
+  )
+}
+
 let server
 try {
   authorize(alice, bob, carol)
@@ -228,6 +317,7 @@ try {
   console.log(
     'PASS switch during an accepted write, isolated retry and exactly one server change'
   )
+  await checkLimits(origin, session)
 } finally {
   if (server?.pid && server.exitCode === null && server.signalCode === null) {
     const exit = once(server, 'exit')
