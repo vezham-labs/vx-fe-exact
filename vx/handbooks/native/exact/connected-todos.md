@@ -193,6 +193,46 @@ blocked changes and cursor. Re-upgrade the restored copy into a new
 destination. Reverting to the original pre-upgrade file would lose later
 offline edits. A local rollback does not undo writes already accepted by Go.
 
+### Recover after the converter stops
+
+A stopped converter can leave two names for the same verified database.
+For example, `connected-v2.db` and `connected-v2.db.<uuid>.partial` can
+both point to one file. Normal upgrade and rollback refuse hard links
+because a write through the other name could hide a pending journal.
+
+Close all clients and preserve both names and any SQLite sidecars.
+Use the published name as input to `recover`. Choose a **new** output.
+For an interrupted upgrade, run this from the frontend root.
+
+```sh
+tool=apps/todos-native/exact3/connected/migrate.mjs
+node "$tool" recover "$scratch/connected-v2.db" "$scratch/recovered-v2.db"
+```
+
+For an interrupted rollback, use `restored-v1.db` as input and a fresh
+`recovered-v1.db` as output. Recovery keeps the published schema.
+Check the reported version and workspace count, then verify the tasks,
+pending operations, conflicts and cursor in the recovered copy before
+resuming sync. Continue from that copy. Both original names stay intact.
+
+| What is present                                          | Next step                                                                                                 |
+| -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Only a partial file                                      | Keep it aside. Retry the original conversion from the last verified closed source into a new destination. |
+| A complete single-link file                              | Verify the store normally. A successful conversion usually leaves this state.                             |
+| The published file and one matching temporary hard link  | Use `recover`. It checks both names before copying and again before publishing.                           |
+| A journal, WAL or shared-memory file beside either name  | Stop. Let the owning SQLite client recover its transaction. Preserve all sidecars.                        |
+| Other links, an invalid database or an unexpected schema | Keep the files for investigation. Use a verified backup and reconcile pending edits.                      |
+
+The [interruption test](../../../../apps/todos-native/exact3/connected/interrupted.mjs)
+exits a child process after SQLite has committed and the converter has
+published the new file, before it removes the temporary name. At `1355fc18`,
+28 migration and recovery checks passed, including a live writer using
+the temporary name. Recovery refused the active transaction and read
+the latest cursor after commit. The 15 web checks covered both directions
+with a lost acknowledgement and three snapshots. The [Mac replay](./mac-release.md#interrupted-conversion)
+also exercised both directions. The test covers a process exit on
+disposable data. Power loss and damaged storage require separate testing.
+
 ## Check a browser transfer
 
 Use a disposable browser profile for each client. Close other tabs and

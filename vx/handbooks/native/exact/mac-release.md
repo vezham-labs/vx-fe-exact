@@ -404,6 +404,17 @@ stopped compilation at 533 MiB free. It produced no app or rollback
 report. The [browser run](./notes.md#current-header-check) passed.
 All 67 release tests passed locally.
 
+### Interrupted conversion
+
+The [interrupted SQLite rehearsal](./connected-todos.md#recover-after-the-converter-stops)
+at `1355fc18` used the verified `106f0d33` Todos archive. The cached
+client opened a recovered schema-1 copy. The optimized app then opened
+a recovered schema-2 copy. Both private queues survived. Only their
+owners replayed the operations. The 166 AppKit steps across 30 launches
+passed. The two interruptions occur in the converter outside the app
+launches. The local replay report SHA-256 was
+`4455943663dc34d8ec56d0c4c6fdbc02f1c40abf0e32958d71a77686bcd6517f`.
+
 ## Review the evidence
 
 The [sampler](../../../tools/release/exact3-mac.mjs) stages the same

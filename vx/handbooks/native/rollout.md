@@ -395,6 +395,12 @@ passed all 23 migration and recovery tests, 13 Exact web checks, the
 signed-in PWA rollback and 166 optimized Mac steps across 30 launches.
 These checks used local identities and the archived Mac binary.
 
+At `1355fc18` the [interrupted conversion test](./exact/connected-todos.md#recover-after-the-converter-stops)
+stopped a converter immediately after it published a SQLite file.
+Both web and macOS recovered a rollback and a subsequent upgrade.
+The original files stayed intact. A lost acknowledgement caused one
+retry with the same operation ID and no duplicate change.
+
 Keep generating clients from the Go API schema. Before v0.9 closes, use
 the real Vezham sign-in flow against a test tenant. Store tokens in the platform
 credential store. Scope the data store, cursors and pending operations to
