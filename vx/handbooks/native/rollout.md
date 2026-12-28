@@ -433,8 +433,14 @@ connected Todos before and after virtualizing the list. Both clients
 recovered 101 queued edits without duplicate writes and displayed all
 1,000 tasks across the scroll range. On Mac, median time to fetch and
 display another 899 tasks fell from 4,594 to 326 ms. The p95 for large
-scroll commands increased. Keep fast-scroll profiling open for optimized
-builds. These development results do not establish approved budgets.
+scroll commands increased on the development build.
+
+At `6dfc7a9` [three optimized runs](./exact/measure-todos.md#optimized-results-on-28-december-2026)
+recovered all 101 edits and reached 1,000 tasks on web and Mac. The Mac
+script reached the last task with 880-point scrolls. A separate check
+of that app passed 163 recovery steps across 29 launches. These timings
+cover host dispatch on Mac. Trace ordinary scrolling through display
+and agree on budgets before approving a cohort.
 
 On 28 December 2026 [Notes measurements](./exact/measure-notes.md)
 at `0dc8543` covered three 1,000-note runs each in Chromium and on the

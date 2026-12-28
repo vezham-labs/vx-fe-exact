@@ -1,5 +1,10 @@
 # Measure connected Todos on Exact 3
 
+For the optimized app, follow [Measure the optimized Mac client](#measure-the-optimized-mac-client).
+The first comparison below uses the development build.
+
+## Measure the development clients
+
 Run this [local comparison](../../../../apps/todos-native/exact3/connected/measure.mjs)
 on a quiet Apple silicon Mac. It exercises the Exact 3 Contract and
 shared TypeScript in Chromium and AppKit against a disposable Go service.
@@ -147,11 +152,11 @@ p95 command times for each build.
 | 216 points                    |   2.2 ms |     10.1 ms |
 | 880 points                    |   2.2 ms |     24.8 ms |
 
-Keep virtualization for the pilot. Profile fast scrolling on an optimized
-Mac build before setting a release threshold. Use a frame trace with
-ordinary pointer input to assess smoothness.
+Keep virtualization for the pilot. Use a display trace with ordinary
+pointer input to assess smoothness. The optimized script below measures
+the time the host takes to dispatch each command.
 
-## Reading the measurements
+## Reading the development measurements
 
 The process measurements end at the signed-out account picker. Chromium
 starts with a fresh context and AppKit with a temporary home. The OS can
@@ -172,4 +177,126 @@ from macOS `time -l`. These timings do not measure physical display latency.
 
 Keep [release approval](../rollout.md#10-release-and-roll-back-the-first-cohort)
 open. Establish platform budgets with the product owners and repeat on
-optimized builds and supported mobile targets before approving a cohort.
+supported mobile targets before approving a cohort.
+
+## Measure the optimized Mac client
+
+Use the [pinned Mac tools](./mac-release.md#rehearse-locally), Chrome and
+the disposable [Go fixture](./connected-todos.md#reproduce-locally).
+Start from a clean frontend and Exact 3 checkout. Pick a fresh path for
+each report. The runner refuses to overwrite an earlier report.
+Allow several GiB of free space for the Rust and Swift build directories.
+
+```sh
+pnpm nx run todos-native:test-exact3-migration --skipNxCache
+reports=$(mktemp -d)
+VX_MAC_REPORT="$reports/performance.json" pnpm nx run todos-native:measure-exact3-release --skipNxCache
+```
+
+The [release target](../../../tools/release/exact3-mac.mjs) compiles the
+Mac app with optimizations enabled, checks the bundle and symbols and runs
+a temporary ad hoc copy. It checks the original unsigned files again on
+exit. The [measurement driver](../../../../apps/todos-native/exact3/connected/measure-release.mjs)
+uses a fresh Go database, Chromium process, browser context and native
+SQLite file for each of three runs. It needs no previous client or
+credentials. The earlier [development measurements](#what-one-sample-proves)
+use the same offline queue, receipt and paging checks.
+
+### Reading the optimized measurements
+
+- Alice queues 68 browser edits and Bob queues 33 Mac edits. Go receives
+  exactly one change per operation. Each host reads again at revision 101,
+  then fetches nine more pages to reach revision 1,000.
+- Each run uses 11 background Mac processes. The first reports the
+  launch time to Exact's first frame with an empty store. Each subsequent
+  launch signs Bob in again. The extra read at cursor zero proves access.
+  It does not replace a pull from the saved cursor.
+- Mac sync intervals include process startup and shutdown, the access
+  check, a 150 ms wait after each Sync press and UI checks. Each of the
+  two write batches uses its own launch. The timer includes reading
+  SQLite between them and stops before comparing both final stores.
+  Browser sync runs in one process. Compare each host with its own
+  past results using the same runner.
+- Each Mac scroll probe sends 60 absolute offsets in steps of 36, 216
+  or 880 points. The final windows must contain known tasks, advance
+  at each distance and reach the last tenth of the list. Chromium visits
+  all 1,000 titles. A separate Mac launch scrolls to the final task,
+  marks it complete and deletes it. SQLite must hold both unsent edits
+  for that ID in order. Go must still show 1,000 mutations.
+- The Mac reports the p95 for timed actions within a script. That includes
+  the sign-in press and the 60 scroll commands or 20 editor replacements.
+  It excludes waits. The editor must show the final 20 characters.
+  Chromium records frame intervals. Mac dispatch time does not establish
+  when pixels appeared. The development socket timings include work
+  outside that interval.
+- The Mac RSS figure is the largest high-water mark of those 11 processes.
+  Chromium sums resident memory at three points and may count shared pages
+  more than once. These runs use fresh processes with OS caches available.
+  Repeat with controlled cold starts and display traces before setting
+  limits for the product.
+
+### Optimized results on 28 December 2026
+
+On one Apple silicon Mac, `todos-native:measure-exact3-release` passed
+at `6dfc7a9` with Exact `c4ad19469dad`, Node `v24.20.0` and
+Chromium `159.0.8154.113`. All three samples recovered 101 offline
+edits with matching receipts and reached the same 1,000 tasks. The
+880-point script reached the final task each time. The last column
+is the median of the three values in that row, including rows where
+each run reports its own p95.
+
+| Measurement                                 |   Run 1 |  Run 2 |  Run 3 | Median |
+| ------------------------------------------- | ------: | -----: | -----: | -----: |
+| Chromium process to picker, ms              |    2176 |    797 |    798 |    798 |
+| Chromium navigation to picker, ms           |   128.8 |   91.1 |     73 |   91.1 |
+| Mac launch to first frame, ms               | 1227.94 | 188.56 | 185.56 | 188.56 |
+| Chromium replay of 68 writes, ms            |     588 |    568 |    557 |    568 |
+| Mac replay of 33 writes in two launches, ms |    1485 |   1480 |   1463 |   1480 |
+| Chromium final pull, ms                     |      45 |     50 |     51 |     50 |
+| Chromium nine-page pull, ms                 |     133 |    135 |    137 |    135 |
+| Mac nine-page pull with launch, ms          |     856 |    852 |    860 |    856 |
+| Mac scroll script p95 at 36 pt, ms          |    0.48 |    0.5 |   0.49 |   0.49 |
+| Mac scroll script p95 at 216 pt, ms         |    0.58 |    0.6 |   0.59 |   0.59 |
+| Mac scroll script p95 at 880 pt, ms         |    0.88 |   0.89 |   0.99 |   0.89 |
+| Mac input script p95, ms                    |    0.03 |   0.02 |   0.02 |   0.02 |
+| Chromium scroll frame p95, ms               |    16.8 |   16.8 |   16.8 |   16.8 |
+| Chromium input to second frame p95, ms      |    26.7 |   27.7 |   26.4 |   26.7 |
+| Mac process high-water mark, MiB            |   82.39 |  82.34 |  82.38 |  82.38 |
+| Chromium largest sampled RSS sum, MiB       |  695.83 | 791.17 | 791.92 | 791.17 |
+
+The disk guard stopped two earlier builds. The second produced a linked
+app and symbols. Its output passed a separate local inspection and three
+timing runs. It had no completed Nx report. A temporary monitor on the
+final run removed only intermediate Rust libraries and metadata from
+that run's private directory after Cargo produced its archive. This
+space-saving step is specific to the workstation.
+
+All eight staged inputs, five unsigned Mac files, the symbol UUID and
+the Go executable matched between the inspected output and the completed
+run. The [external symbol archives](./mac-release.md#review-the-evidence)
+had different ZIP hashes. The five web files had identical paths,
+sizes and content hashes.
+The inspected run wrote them with mode `0644` and the final run used
+`0600` under a private file creation mask. This comparison covers web
+content only.
+
+Both retained app copies passed the [rollback suite](./mac-release.md#rehearse-a-todos-release-rollback)
+in a separate test with 163 steps across 29 launches. The suite used
+a cached previous Mac client to read the restored schema. The Exact 2
+compiler stayed on hold. For independent release verification, use the
+[two-runner comparison](./mac-release.md#independent-builds).
+
+The local reports are in `apps/todos-native/target/exact3/reports/`
+under the full frontend commit. The Nx target writes the performance
+report. A separate local invocation of the recovery driver tested a
+copy of the same app and recorded the performance report’s SHA-256.
+For future runs, the standard rollback target builds its own copy.
+
+| Evidence                            | Value                                                              |
+| ----------------------------------- | ------------------------------------------------------------------ |
+| Frontend                            | `6dfc7a9d5a46e010fc6122f93446ef3483090ca5`                         |
+| Nx build ID                         | `ca118cc7-af92-4127-a73b-8aba946f54d4`                             |
+| Build digest                        | `4a4f55a923cd995d3a42328b94fd951beefa89f47b9cbe21ee7dee92914dceea` |
+| arm64 UUID                          | `42139392-3E8C-3F0C-8C12-D33E557FC1BE`                             |
+| `performance.json` SHA-256          | `f16c4a789d0613fef401ac0629012a48e2b1c5aaa9025ce774678a6b8966e0c6` |
+| `nx-measured-recovery.json` SHA-256 | `a2ad7da5c452fe2f81685fec68fac2935d3528bc82e81b37d9422126143e8cf5` |

@@ -130,7 +130,16 @@ The [Exact 3 performance rehearsal](./measure-todos.md) checks two accounts,
 101 offline edits, repeated sync and a 1,000-task list. The migration
 target now runs seventeen converter tests, three recovery checks that reject
 inconsistent data even when client counts match and an ordered launch
-check for the optimized Mac rollback.
+check for the optimized Mac rollback. Two more tests validate the
+scroll windows and reject incomplete timing reports. All 23 passed at
+`6dfc7a9`. On the same revision Chromium passed the control case and
+all 11 recovery scenarios. The optimized Mac client passed the 163
+recovery steps across 29 launches.
+
+All three [optimized samples](./measure-todos.md#optimized-results-on-28-december-2026)
+passed. To repeat the rollback path separately, use
+the [Mac recovery target](./mac-release.md#rehearse-a-todos-release-rollback)
+and the web target in [Reproduce locally](#reproduce-locally).
 
 The virtualized task list shares the same keyed rows on both platforms.
 Review conflicts in the separate scroll area above the tasks. Use the

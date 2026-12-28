@@ -200,6 +200,14 @@ and symbols on one Mac. A comparison on independent runners remains open.
 | arm64 UUID     | `A0CAC3E8-8F45-3ECF-BEEF-FC8CED11E9D5`                             |
 | Report SHA-256 | `d3f2250a2004970d96e05406156617efdbed87bdf4a3fef6d76a13882b411a63` |
 
+## Measure a Todos release
+
+Use [the optimized measurement target](./measure-todos.md#measure-the-optimized-mac-client)
+for signed-in sync, first frame, memory, scrolling and editor input.
+It writes a `performance` section and needs no previous client. Run the
+rollback target separately with a fresh report path to check migration
+and restore.
+
 ## Rehearse a Todos release rollback
 
 Use the [connected test setup](./connected-todos.md#reproduce-locally).
