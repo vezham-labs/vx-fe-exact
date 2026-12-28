@@ -69,7 +69,7 @@ and Notes exposed two. The 56 release-tooling tests passed, including checks
 that reject mismatched providers and missing test activity.
 
 **Mobile verification remains open.** These checks do not link the Swift
-bindings or run UIKit. Build standalone Exact 3 clients on GitHub Actions
+bindings or run UIKit. Use the [standalone pilot workflow](./mobile-lab.md) on GitHub Actions
 before exercising SQLite, sync and recovery in the simulator lab. Supply
 the Todos test database inside the app container and run the disposable
 Go fixture on the simulator Mac. A loopback address points to that Mac.

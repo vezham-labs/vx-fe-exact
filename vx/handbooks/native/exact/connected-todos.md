@@ -118,6 +118,12 @@ opened the old schema for comparison. The Exact 2 compiler stayed on hold.
 The [optimized build comparison](./mac-release.md#repeatable-todos-rollback)
 applies to its recorded revision. Repeat it before promoting this change.
 
+At `f18bd9b` the 21 SQLite checks passed again. All eight web inputs and
+all eight Mac inputs matched the builds tested above. The Mac bundle
+still exposed the expected seven operations. The [mobile build checks](./mobile-lab.md)
+use the same TypeScript rules. A simulator recovery result still needs
+a separate run.
+
 ## Measure sync and long lists
 
 The [Exact 3 performance rehearsal](./measure-todos.md) checks two accounts,

@@ -20,7 +20,9 @@ Exact 3 binaries and a migrated disposable store on the lab Mac.
 At `81f6a56` the [Android providers](./exact/android-providers.md)
 passed SQLite recovery on the JVM using the shared TypeScript adapters.
 All four Exact 3 mobile compiler and Contract checks passed locally.
-The Android app still needs a hosted build and a run on the lab emulator.
+The [Exact 3 simulator workflow](./exact/mobile-lab.md) at `f18bd9b`
+passed local validation. Both products still need hosted packages and
+recovery tests in the lab. Keep Exact 2 on hold.
 
 ## Native Go launch checks
 

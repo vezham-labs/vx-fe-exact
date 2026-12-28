@@ -90,7 +90,8 @@ The [recovery suite](../../../tools/native/host-tests/exercise.mjs) passed local
 
 ## Still required on the lab
 
-Build standalone Exact 3 APKs from the staged sources on a hosted runner.
+Use the [standalone simulator workflow](./mobile-lab.md) to build the
+Exact 3 APKs from the staged sources on a hosted runner.
 The existing Exact 2 workflows and installed Native Go kits stay on hold.
 For the disposable Todos build, verify that Exact's development-only HTTP
 setting is enabled and forward the emulator's port 48786 to the broker's
