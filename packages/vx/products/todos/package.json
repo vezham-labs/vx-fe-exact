@@ -31,6 +31,7 @@
     "check-workspace": "node tools/generate-workspace.mjs",
     "generate-workspace": "node tools/generate-workspace.mjs --write",
     "test-connected-go": "node tools/check-connected-go.mjs",
+    "test-workspace-contract": "node --test tools/check-workspace-contract.mjs && node tools/generate-workspace.mjs --snapshot",
     "test-workspace-go": "node tools/check-workspace-go.mjs"
   },
   "nx": {
@@ -42,6 +43,9 @@
         "cache": false
       },
       "check-workspace": {
+        "cache": false
+      },
+      "test-workspace-contract": {
         "cache": false
       },
       "test-workspace-go": {
