@@ -20,6 +20,7 @@ import { certificateDigest } from '../native/android-fixture/signer.mjs'
 import { fixtureTransfer } from '../native/android-fixture/transfer.mjs'
 import { stageConnected, stageNotes } from '../native/exact3-stage.mjs'
 import { kitName, kitRevision, kitSummary, verifyKit } from './exact3-kit.mjs'
+import { verifyMobileReports } from './exact3-mobile-evidence.mjs'
 import { apps, digest, hash, manifest } from './exact3-payload.mjs'
 
 const fixture = (t, product = 'todos', target = 'ios') => {
@@ -296,4 +297,142 @@ test('single Android certificate is stable across apksigner output formats', () 
     count.replace('1', '2') + current
   ])
     assert.throws(() => certificateDigest(input))
+})
+
+test('the installed Android reports must belong to this kit and verify a single receipt after replay', t => {
+  const { root, dir, name, sha, proof } = fixture(t, 'todos', 'android')
+  const file = join(root, 'android-todos.json')
+  const report = {
+    kit: name,
+    receipt: sha,
+    bundle: proof.bundle,
+    api: '36',
+    serial: 'emulator-5554',
+    system: 'test/sdk_arm64:16/test',
+    launches: ['offline', 'lost', 'member', 'other', 'replay', 'reopen'].map(
+      (label, i) => ({
+        label,
+        pid: String(200 + i),
+        frames: 1,
+        start:
+          'Status: ok\nActivity: ' +
+          proof.bundle +
+          '/exact.android.ExactActivity'
+      })
+    ),
+    storage: {
+      verified: 'closed-copies-and-go',
+      attempts: 2,
+      receipts: 1,
+      cursor: 1
+    }
+  }
+  const check = (change = {}) => {
+    writeFileSync(file, JSON.stringify({ ...report, ...change }))
+    return verifyMobileReports(dir, name, sha, root)
+  }
+  assert.deepEqual(check(), { name, recoveryLaunches: 6, foldRuns: 0 })
+  assert.throws(() => check({ receipt: hash('unrelated') }))
+  assert.throws(() => check({ kit: name + '-other' }))
+  assert.throws(() => check({ storage: { ...report.storage, receipts: 2 } }))
+  assert.throws(() => check({ launches: report.launches.slice(0, -1) }))
+  assert.throws(() =>
+    check({ launches: report.launches.map(l => ({ ...l, pid: '5' })) })
+  )
+  assert.throws(() =>
+    check({ launches: report.launches.map(l => ({ ...l, frames: 0 })) })
+  )
+  assert.throws(() => check({ serial: 'hardware' }))
+})
+
+test('Apple evidence requires all three recovery suites and the same Duo across fold positions', t => {
+  const { root, dir, name, sha, proof } = fixture(t, 'notes', 'ios')
+  const save = (family, report) =>
+    writeFileSync(join(root, family + '-notes.json'), JSON.stringify(report))
+  const verify = () => verifyMobileReports(dir, name, sha, root)
+  const sample = (label, i) => ({
+    label,
+    pid: i + 1,
+    treeSHA256: hash(label),
+    launchProxyMs: 100
+  })
+  const copies = {
+    seed: hash('a'),
+    opened: hash('a'),
+    edited: hash('b'),
+    pinned: hash('c'),
+    trashed: hash('d'),
+    restored: hash('e'),
+    newer: hash('f'),
+    refused: hash('f')
+  }
+  const storage = {
+    verified: 'notes-sqlite-copies-only',
+    revision: 5,
+    sha256: copies
+  }
+  const report = {
+    kit: name,
+    receipt: sha,
+    bundle: proof.bundle,
+    fingerprint: proof.appSHA256,
+    packageSHA256: proof.sha256,
+    launches: ['opened', 'edited', 'trashed', 'restored', 'refused'].map(
+      sample
+    ),
+    storage
+  }
+  const device = (family, model) => ({
+    family,
+    deviceType: 'com.apple.CoreSimulator.SimDeviceType.' + model,
+    runtime: 'com.apple.CoreSimulator.SimRuntime.iOS-27-3'
+  })
+  const phone = { ...report, device: device('iphone', 'iPhone-17-Pro') }
+  const duo = device('duo', 'iPhone-Duo')
+  save('iphone', phone)
+  save('ipad', {
+    ...report,
+    device: device('ipad', 'iPad-Pro-11-inch-M5-12GB')
+  })
+  save('duo', { ...report, device: duo })
+  assert.throws(verify, /ENOENT/)
+  const poses = [0, 130, 180, 0].map(requested => ({
+    requested,
+    got: requested,
+    width: requested ? 951 : 466,
+    split: requested !== 0,
+    draftRetained: true,
+    actionEnabled: true
+  }))
+  const fold = {
+    ...report,
+    device: duo,
+    launches: [sample('draft-fold', 0)],
+    original: 0,
+    poses
+  }
+  save('fold', fold)
+  assert.deepEqual(verify(), { name, recoveryLaunches: 15, foldRuns: 1 })
+  for (const delta of [
+    { poses: poses.slice(1) },
+    { poses: poses.map(p => ({ ...p, split: false })) },
+    { poses: poses.map(p => ({ ...p, draftRetained: false })) },
+    {
+      device: { ...duo, runtime: 'com.apple.CoreSimulator.SimRuntime.iOS-27-2' }
+    }
+  ]) {
+    save('fold', { ...fold, ...delta })
+    assert.throws(verify)
+  }
+  save('fold', fold)
+  for (const delta of [
+    { fingerprint: hash('wrong') },
+    { device: duo },
+    {
+      storage: { ...storage, sha256: { ...copies, refused: hash('rewritten') } }
+    }
+  ]) {
+    save('iphone', { ...phone, ...delta })
+    assert.throws(verify)
+  }
 })

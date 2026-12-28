@@ -209,6 +209,32 @@ receipt was replaced. The fixtures contained no app executable.
 A successful check establishes that the files match the reviewed job.
 Record installation, launch and recovery separately.
 
+### Check returned lab reports
+
+Use the same three kit variables and keep the trusted lab's JSON exports
+outside the artifact folder. Run once per app and platform. Choose the
+receipt from the job that produced the installed app, even if another
+job built the same commit.
+
+```sh
+export VX_LAB_REPORTS="/absolute/path/to/private-reports"
+pnpm nx run @vx:verify-exact3-mobile
+```
+
+For Todos, supply `android-todos.json` for the emulator or
+`iphone-todos.json`, `ipad-todos.json`, `duo-todos.json` and
+`fold-todos.json` together for Apple. Replace `todos` with `notes`
+for Notes. The [report checker](../../../tools/release/exact3-mobile-evidence.mjs)
+rechecks the package, then checks the lab's model, ordered launches,
+storage outcomes and Duo positions for this pilot matrix. It expects
+18 Todos and 15 Notes recovery launches on Apple, one fold run each,
+and six Todos and five Notes launches on Android.
+
+The checker compares reports supplied by the trusted lab. Keep the
+original closure checks, signature verification and authenticated
+transfer in the test procedure. Matching JSON cannot establish who
+ran the test or whether a physical device works.
+
 ## Transfer closed SQLite files on Android
 
 Use a fresh, disposable, read-only instance of `Medium_Phone_API_36.1`.

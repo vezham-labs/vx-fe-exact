@@ -262,6 +262,14 @@
         "forwardAllArgs": false
       }
     },
+    "verify-exact3-mobile": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "node vx/tools/release/exact3-mobile-evidence.mjs",
+        "forwardAllArgs": false
+      }
+    },
     "sample-exact3-mac": {
       "executor": "nx:run-commands",
       "cache": false,
