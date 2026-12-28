@@ -1,5 +1,6 @@
 import { expect } from '@playwright/test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 
 import { controlledBy } from './rollback.mjs'
 
@@ -100,7 +101,74 @@ const verifyLease = async (origin, lab) => {
   )
 }
 
+// vx-bot/NOTE: Pause the actual broker response after it creates a grant.
+// The replacement workspace must stay usable when the old request finishes.
+const verifyAbandonedSignIn = async (browser, origin, lab, stage) => {
+  const session = '/__vx/todos/session'
+  const changes = '/api/v1/workspaces/north/changes'
+  const pause = stage === 'issue' ? session : changes + '?after=0'
+  const grants = () =>
+    JSON.parse(readFileSync(lab.file, 'utf8')).flatMap(row =>
+      Object.keys(row.workspaces)
+    )
+  const context = await browser.newContext({ serviceWorkers: 'block' })
+  const resume = Promise.withResolvers()
+  try {
+    const page = await context.newPage()
+    let paused
+    let reads = 0
+    page.on('request', request => {
+      if (new URL(request.url()).pathname === changes) reads++
+    })
+    await page.route(
+      origin + pause,
+      async route => {
+        const response = await route.fetch()
+        paused = response.status()
+        await resume.promise
+        await route.fulfill({ response })
+      },
+      { times: 1 }
+    )
+    await page.goto(origin + '/connected#workspaces')
+    await button(page, north).click()
+    await expect.poll(() => paused).toBe(200)
+    assert.deepEqual(grants(), ['north'])
+    await page.evaluate(() => {
+      location.hash = ''
+    })
+    await expect(field(page)).toBeVisible()
+    await page.evaluate(() => {
+      location.hash = 'workspaces'
+    })
+    await enter(page, south)
+    await field(page).fill('South draft')
+    resume.resolve()
+    await expect.poll(grants).toEqual(['south'])
+    assert.equal(reads, stage === 'issue' ? 0 : 1)
+    const pull = page.waitForResponse(
+      r => new URL(r.url()).pathname === '/api/v1/workspaces/south/changes'
+    )
+    await button(page, 'Sync now').click()
+    assert.equal((await pull).status(), 200)
+    await synced(page)
+    await expect(field(page)).toHaveValue('South draft')
+    await leave(page)
+    await expect.poll(grants).toEqual([])
+    console.log(
+      'PASS abandoned sign-in during',
+      stage,
+      'released only the old grant'
+    )
+  } finally {
+    resume.resolve()
+    await context.close()
+  }
+}
+
 export const verifyBrowser = async ({ browser, origin, lab }) => {
+  await verifyAbandonedSignIn(browser, origin, lab, 'issue')
+  await verifyAbandonedSignIn(browser, origin, lab, 'proof')
   await verifyLease(origin, lab)
   const context = await browser.newContext({
     viewport: { width: 360, height: 780 }
