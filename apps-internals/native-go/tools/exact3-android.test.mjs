@@ -5,7 +5,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
+import { appNodes } from '../../../vx/tools/release/android-accessibility.mjs'
 import { liveSequence } from './exact3/android-link.mjs'
+import { readAppTree } from './exact3/android-observe.mjs'
 import {
   bundle,
   exact,
@@ -148,4 +150,69 @@ test('Android pairs six revisions and refuses stale or incomplete evidence', asy
     assert.equal(digest, result.digest)
     status = { ...status, generation: i + 1, project: packet.project, digest }
   }
+})
+
+test('Android retries only absent app nodes and hashes the successful capture', async () => {
+  const xml = '<node package="' + bundle + '" text="Desk"/>'
+  const captures = ['', '<node package="keyboard"/>', xml]
+  const delays = []
+  let checks = 0
+  const result = await readAppTree(
+    () => checks++,
+    () => captures.shift(),
+    appNodes,
+    delay => delays.push(delay)
+  )
+  assert.deepEqual(delays, [250, 500])
+  assert.equal(checks, 4)
+  assert.deepEqual(result, {
+    nodes: [{ package: bundle, text: 'Desk' }],
+    hash: sha(xml)
+  })
+  assert.equal(captures.length, 0)
+})
+
+test('Android refuses a missing tree, lost foreground or a failed dump', async () => {
+  let reads = 0
+  const missing = () => {
+    reads++
+    return ''
+  }
+  const noop = () => undefined
+  await assert.rejects(
+    readAppTree(noop, missing, appNodes, noop),
+    /after four reads/
+  )
+  assert.equal(reads, 4)
+  const changed = () => {
+    throw new Error('foreground changed')
+  }
+  await assert.rejects(
+    readAppTree(changed, missing, appNodes, noop),
+    /foreground changed/
+  )
+  assert.equal(reads, 4)
+  await assert.rejects(
+    readAppTree(
+      noop,
+      () => {
+        throw new Error('adb failed')
+      },
+      appNodes,
+      noop
+    ),
+    /adb failed/
+  )
+  let checks = 0
+  await assert.rejects(
+    readAppTree(
+      () => {
+        if (++checks === 2) changed()
+      },
+      () => '<node package="' + bundle + '"/>',
+      appNodes,
+      noop
+    ),
+    /foreground changed/
+  )
 })

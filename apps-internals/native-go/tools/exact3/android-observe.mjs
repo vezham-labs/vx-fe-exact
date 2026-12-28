@@ -29,6 +29,22 @@ const nodeFor = (nodes, ...ids) =>
   )
 const component = bundle + '/exact.android.ExactActivity'
 
+// vx-bot/NOTE: The keyboard can temporarily hide the app from UI Automator.
+// Repeat only the read. Never type, tap or apply a preview a second time.
+export const readAppTree = async (active, dump, parse, pause = wait) => {
+  for (let attempt = 1; attempt <= 4; attempt++) {
+    active()
+    const xml = dump()
+    const nodes = parse(xml, bundle)
+    if (nodes.length) {
+      active()
+      return { nodes, hash: sha(xml) }
+    }
+    if (attempt < 4) await pause(250 * attempt)
+  }
+  throw new Error('Missing Android accessibility tree after four reads')
+}
+
 // vx-bot/NOTE: Use the exact lab activity for every dump. Only generated,
 // non-sensitive test packets may go into Android shell arguments.
 export const observeAndroid = async ({
@@ -77,13 +93,12 @@ export const observeAndroid = async ({
     }
     throw Error('Android preview never reached a rendered frame')
   }
-  const read = () => {
-    active()
-    const xml = adb('exec-out', 'uiautomator', 'dump', '/dev/tty')
-    const nodes = appNodes(xml, bundle)
-    assert(nodes.length, 'Missing Android accessibility tree')
-    return { nodes, hash: sha(xml) }
-  }
+  const read = () =>
+    readAppTree(
+      active,
+      () => adb('exec-out', 'uiautomator', 'dump', '/dev/tty'),
+      appNodes
+    )
   const tap = async (scr, ...ids) => {
     const node = nodeFor(scr.nodes, ...ids)
     assert(node && node.enabled === 'true', 'Missing enabled ' + ids.join('/'))
@@ -116,7 +131,7 @@ export const observeAndroid = async ({
     assert.equal(status.digest, digest)
     if (previous) assert.equal(status.session, previous.session)
     const notes = status.project === 'notes'
-    const start = read()
+    const start = await read()
     for (const old of [
       'Desk',
       'Team Desk',
@@ -137,16 +152,16 @@ export const observeAndroid = async ({
       rejected = []
     if (i > 0 && i < 5) {
       if (notes) await tap(start, 'new', 'New note')
-      const form = notes ? read() : start
+      const form = notes ? await read() : start
       if (notes) await tap(form, 'title', 'Title')
       else await tap(form, 'new-todo', 'New todo', 'What needs doing?')
-      const field = read().nodes.find(
+      const field = (await read()).nodes.find(
         n => n.class === 'android.widget.EditText' && n.focused === 'true'
       )
       assert(field, 'Expected an active editor')
       active()
       sh('input', 'text', notes ? 'Note%sOne' : 'Desk')
-      const typed = read()
+      const typed = await read()
       see(typed, notes ? 'Note One' : 'Desk')
       await tap(typed, ...(notes ? ['save', 'Save'] : ['add', 'Add']))
       if (i === 1) {
@@ -168,7 +183,7 @@ export const observeAndroid = async ({
         deny('checksum', { generation: 2 }, '0'.repeat(64))
         deny('replay', {})
       }
-      const end = read()
+      const end = await read()
       labels.push(
         notes
           ? see(end, 'Note One', '1 note')
