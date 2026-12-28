@@ -55,6 +55,7 @@ const fixture = (t, product = 'todos', target = 'ios') => {
     purpose: 'lab-only',
     inputs: manifest(source),
     file,
+    ...(target === 'ios' ? { appSHA256: hash('fixture app') } : {}),
     sha256: digest(payload)
   }
   const name = kitName(proof)
@@ -136,6 +137,8 @@ test('reject wrong Exact pin, app ID, file, purpose or invalid inputs even with 
     { bundle: 'app.vezham.todos' },
     { file: '../simulator.zip' },
     { purpose: 'device' },
+    { appSHA256: undefined },
+    { appSHA256: 'malformed' },
     { inputs: [] },
     { inputs: [...proof.inputs, first] },
     { inputs: [...proof.inputs, { ...first, file: '../other' }] },

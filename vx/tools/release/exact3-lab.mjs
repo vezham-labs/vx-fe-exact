@@ -161,6 +161,12 @@ const apple = (exec, product, args, output) => {
   )
   exec('codesign', '--verify', '--strict', bundle)
   exec('ditto', '-c', '-k', '--keepParent', '--norsrc', bundle, output)
+  assert.deepEqual(
+    manifest(bundle),
+    files,
+    'The simulator app changed while packaging'
+  )
+  return hash(JSON.stringify(files))
 }
 
 // vx-bot/NOTE: Compare bytes with the staged, digest-checked AAR. An APK entry with the right name alone is insufficient.
@@ -238,7 +244,8 @@ export const buildKit = ({
   const args = buildArgs(product, target, source, output)
   const buildEnv = { ...env, EXACT_ANDROID_TOOLS: cli }
   const exec = (...argv) => run(exact, buildEnv, ...argv)
-  if (target === 'ios') apple(exec, product, args, output)
+  let appSHA256
+  if (target === 'ios') appSHA256 = apple(exec, product, args, output)
   else {
     android(exec, product, args, output)
     verifySqlite(source, output, inputs)
@@ -249,6 +256,7 @@ export const buildKit = ({
     purpose: 'lab-only',
     inputs,
     file,
+    ...(target === 'ios' ? { appSHA256 } : {}),
     sha256: digest(output)
   }
   writeFileSync(

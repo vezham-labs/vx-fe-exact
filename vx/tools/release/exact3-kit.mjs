@@ -73,7 +73,13 @@ export const verifyKit = (dir, name, expected) => {
   const proof = JSON.parse(bytes)
   const [, product, target, id, attempt, commit] = name.split('-')
   const file = target === 'ios' ? 'simulator.zip' : 'emulator.apk'
-  const { inputs, sha256: digest } = proof
+  const { inputs, sha256: digest, appSHA256 } = proof
+  if (target === 'ios')
+    assert.match(
+      appSHA256,
+      sha256,
+      'Missing or invalid installed app fingerprint'
+    )
   assert.deepEqual(
     proof,
     {
@@ -87,6 +93,7 @@ export const verifyKit = (dir, name, expected) => {
       purpose: 'lab-only',
       inputs,
       file,
+      ...(target === 'ios' ? { appSHA256 } : {}),
       sha256: digest
     },
     'Receipt does not match the selected run, app and platform'

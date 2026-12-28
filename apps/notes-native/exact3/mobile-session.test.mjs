@@ -27,7 +27,11 @@ import {
 } from '../../../vx/tools/native/exact3-simulator.mjs'
 import { stageNotes } from '../../../vx/tools/native/exact3-stage.mjs'
 import { kitName, kitRevision } from '../../../vx/tools/release/exact3-kit.mjs'
-import { digest, manifest } from '../../../vx/tools/release/exact3-payload.mjs'
+import {
+  digest,
+  hash,
+  manifest
+} from '../../../vx/tools/release/exact3-payload.mjs'
 import { simulatorNotes } from './mobile-session-ios.mjs'
 import { rehearseNotes } from './mobile-session.mjs'
 
@@ -282,7 +286,7 @@ const simulatorFixture = (t, mode = '') => {
   for (const path of [kit, installed, docs])
     mkdirSync(path, { recursive: true })
   const binary = join(installed, 'Notes')
-  writeFileSync(binary, mode === 'stale' ? 'wrong' : 'current')
+  writeFileSync(binary, 'current')
   stageNotes(source, 'ios')
   const file = 'simulator.zip'
   writeFileSync(join(kit, file), 'test archive')
@@ -298,8 +302,10 @@ const simulatorFixture = (t, mode = '') => {
     purpose: 'lab-only',
     inputs: manifest(source),
     file,
+    appSHA256: hash(JSON.stringify(manifest(installed))),
     sha256: digest(join(kit, file))
   }
+  if (mode === 'stale') writeFileSync(binary, 'wrong')
   if (mode === 'old-input') proof.inputs[0].sha256 = '1'.repeat(64)
   const receipt = join(kit, 'build.json')
   writeFileSync(receipt, JSON.stringify(proof))
@@ -314,12 +320,6 @@ const simulatorFixture = (t, mode = '') => {
   let command
   let pid = mode === 'busy' ? 500 : undefined
   const run = (program, args, child) => {
-    if (program === '/usr/bin/ditto') {
-      const extracted = join(args[3], 'Notes.app')
-      mkdirSync(extracted)
-      writeFileSync(join(extracted, 'Notes'), 'current')
-      return ''
-    }
     if (program === '/usr/bin/codesign') return ''
     if (program === '/usr/bin/plutil')
       return args[1] === 'CFBundleIdentifier' ? bundle : 'Notes'

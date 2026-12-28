@@ -2,13 +2,9 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import {
-  constants,
-  copyFileSync,
   lstatSync,
-  mkdirSync,
   mkdtempSync,
   readFileSync,
-  readdirSync,
   realpathSync,
   unlinkSync
 } from 'node:fs'
@@ -17,7 +13,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 
 import { selectAppleDevice } from '../../../apps-internals/native-go/tools/lab/apple.mjs'
 import { verifyKit } from '../release/exact3-kit.mjs'
-import { digest, hash, manifest } from '../release/exact3-payload.mjs'
+import { hash, manifest } from '../release/exact3-payload.mjs'
 import { stageConnected, stageNotes } from './exact3-stage.mjs'
 
 const run = (program, args, child = {}) =>
@@ -171,22 +167,12 @@ export const simulatorKit = (tmp, product, options, exec = run) => {
       pin
     )
   const device = selected()
-  const archive = join(tmp, 'verified.zip')
-  copyFileSync(join(dir, kit.file), archive, constants.COPYFILE_EXCL)
-  assert.equal(digest(archive), kit.sha256)
-  const extracted = join(tmp, 'unpacked')
-  mkdirSync(extracted)
-  exec('/usr/bin/ditto', ['-x', '-k', archive, extracted])
-  const names = readdirSync(extracted)
-  assert.equal(names.length, 1)
-  assert(names[0].endsWith('.app'))
-  const expected = join(extracted, names[0])
   const container = kind =>
     realpathSync(sim('get_app_container', pin, kit.bundle, kind))
   const app = container('app')
   const home = container('data')
-  const files = manifest(expected)
-  const fingerprint = hash(JSON.stringify(files))
+  // vx-bot/NOTE: Compare the installed app directly with the original signed bundle manifest from the reviewed CI job.
+  const fingerprint = kit.appSHA256
   const verify = () => {
     assert.deepEqual(selected(), device)
     assert.equal(container('app'), app)
@@ -210,7 +196,9 @@ export const simulatorKit = (tmp, product, options, exec = run) => {
     ])
   assert.equal(property('CFBundleIdentifier'), kit.bundle)
   const file = property('CFBundleExecutable')
-  assert(files.some(item => item.file === file && basename(file) === file))
+  assert(
+    basename(file) === file && manifest(app).some(item => item.file === file)
+  )
   const binary = join(app, file)
   assert.equal(exec('xcrun', ['lipo', '-archs', binary]), 'arm64')
   assert.match(
