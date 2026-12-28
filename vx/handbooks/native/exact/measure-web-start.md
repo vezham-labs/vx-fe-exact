@@ -1,0 +1,76 @@
+# Measure the first web visit
+
+Use a quiet Mac and a clean checkout. Follow the
+[connected Todos setup](./connected-todos.md#reproduce-locally) to set
+`EXACT3`, `CHROME` and `TODO_API_BIN`. The two production React builds and both
+Exact 3 test sites must come from the same revision. Build them again
+after changing the source. The measurement only fingerprints the files
+it finds. It cannot prove where already compiled files came from.
+
+```sh
+set -eu
+V_IS_DEBUG=false NODE_ENV=production RAYON_NUM_THREADS=1 \
+  pnpm nx run-many -t build -p notes,todos --parallel=1 --skipNxCache
+node vx/tools/release/web-payload.mjs
+pnpm nx run notes-native:test-exact3-web --skipNxCache
+pnpm nx run todos-native:test-exact3-connected-web --skipNxCache
+evidence=$(mktemp -d)
+export VX_WEB_START_REPORT="$evidence/start.json"
+pnpm nx run @vx:measure:web-start --skipNxCache
+```
+
+The [runner](../../../../vx/tools/release/web-start.mjs) starts the loopback sites and
+a disposable Go API before timing. It rotates the four clients through
+all starting positions, opening one headless Chrome process at a time.
+Each process uses a fresh profile, an empty browser store, a 1366 × 850
+viewport and a direct navigation. Only requests to that test origin
+are allowed. Service workers are blocked. Chrome and the OS may still
+benefit from a warm filesystem cache.
+
+- Paint and control times start at navigation. Paint is first contentful
+  paint. Control time ends at the first animation frame with a visible
+  enabled **New note** or **Alice · North** action.
+- Launch and editor times start immediately before Playwright launches
+  Chrome. Launch time includes browser setup and the wait for that
+  control. Editor time includes clicking it and waiting for the correct
+  empty, editable field. Todos also checks the signed-in workspace.
+- Each run types 20 characters and checks every edit. The input number
+  is the p95 from the input event to the second animation frame.
+  The runner samples the sum of Chrome process RSS after typing.
+  Shared pages may be counted more than once. This is a single sample,
+  so it cannot establish peak memory.
+
+Keep the JSON outside Git. Use a new absolute report path each time.
+Check `source.clean`, both revisions, the payload digests, Go executable
+hash and Chrome version. The [checks](../../../../vx/tools/release/web-start-metrics.mjs)
+reject incomplete rotations, repeated browser PIDs, redirects, service
+worker responses and main documents with no network transfer. The runner
+also rejects changes to its build inputs during the run.
+
+## First visits on 28 December 2026
+
+At `d3696918`, Chrome 159.0.8154.113 completed 16 fresh launches. All four
+clients accepted all 20 characters on every run. The Go fixture
+received no task mutations. The table shows the median of four runs
+per client. All times are in milliseconds. RSS is in MiB.
+
+| Client        | Paint | Control | Launch | Editor | Input p95 | RSS |
+| ------------- | ----: | ------: | -----: | -----: | --------: | --: |
+| Todos React   |   168 |   784.5 |   2116 |   2256 |      27.6 | 709 |
+| Todos Exact 3 |   182 |   169.5 |   1719 |   1938 |      27.4 | 673 |
+| Notes React   |   178 |   816.8 |   2318 |   2528 |      25.3 | 719 |
+| Notes Exact 3 |   162 |   204.5 |   1856 |   2114 |      26.7 | 683 |
+
+Both React production builds and the Exact 3 browser fixtures were
+prepared at `52385c4d`. The intervening changes affected measurement
+tools and audit configuration only. The local report SHA-256 was
+`e1a357ebe50bca659d216ae00d9e618b407d58fabf6234ebc14a42494fc00fb1`.
+
+These measurements cover the browser on loopback and include automation
+overhead. Four runs per client cannot establish a startup percentile or
+a release budget. A control can satisfy the DOM checks before
+Chrome paints the frame. Use editor time to include the interaction.
+Repeat under controlled load on representative
+hardware before using the results to decide on rollout. For populated
+stores and offline catch-up, use the [Todos](./measure-todos.md)
+and [Notes](./measure-notes.md) workloads.

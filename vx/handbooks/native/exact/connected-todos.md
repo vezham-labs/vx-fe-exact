@@ -47,6 +47,16 @@ passed 46 steps across six launches. Two requests with the same
 operation ID produced one Go change and one receipt. Both runs used
 temporary copies. Neither required a rebuild or a production account.
 
+After the web build identity checks changed, we ran all 31 local
+recovery tests and all 15 browser checks again. At `d3696918` the
+[web launch check](./measure-web-start.md) ran both Todos clients
+with empty profiles. On macOS the [archive replay](./mac-release.md#replay-a-local-rollback-without-compiling)
+at the same revision matched all 166 steps across 30 launches.
+The replay report SHA-256 was
+`b7383112c5000c3d6d80c9c0afc236740abf413889706530dd1fef618a6c5381`.
+The replay used the original `106f0d33` app and a cached legacy client
+for rollback. It adds no independent build.
+
 These runs cover local test identities, the loopback API and disposable
 data. Keep Exact 2 on hold. Real tenant access, mobile app acceptance
 and independent release builds remain open.

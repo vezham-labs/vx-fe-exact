@@ -489,8 +489,12 @@ Both hosts passed the same three recovery samples.
 On 28 December 2026 [Notes measurements](./exact/measure-notes.md)
 at `0dc8543` covered three 1,000-note runs each in Chromium and on the
 optimized Mac client. Both hosts retained every note after saving and
-reopening. Mac timings cover host dispatch. End-to-end input latency,
-controlled cold starts, mobile results and owner-approved limits remain open.
+reopening. Mac timings cover host dispatch.
+
+At `d3696918` the [first web visit](./exact/measure-web-start.md) check
+opened 16 new Chrome processes across Todos and Notes. Each client
+accepted typing in a fresh profile. End-to-end input latency, native
+cold starts, peak memory, mobile results and owner-approved limits remain open.
 
 ### Optimized Mac rollback
 
@@ -562,15 +566,21 @@ use `pnpm nx run @vx:@vx-ci/build` to set production mode and run
 `node vx/tools/release/web-payload.mjs` after compilation. This checks each tracked
 app that declares a `.output` build, rejects TypeScript declaration files,
 declaration maps, compiler metadata, development code and links, and requires a nonempty
-prerendered shell. It prints a raw and a normalized SHA-256 manifest digest.
+prerendered shell. It checks the compiled JavaScript identity against
+each project's `core.id` in `vx.app.yaml` and prints raw and normalized
+SHA-256 manifest digests.
 
 Use `node vx/tools/release/pilot-sample.mjs web` after building both pilot
-products. It additionally checks the ID in each compiled JavaScript bundle
-against `core.id` in `vx.app.yaml`. Keep `V_APP_ID` out of the Playwright
-project's `.env`. A nested preview inherits it and would package the test
+products. It also pins the expected pilot IDs to `vezham-notes` and
+`vezham-todos`. Keep `V_APP_ID` out of the Playwright project's `.env`. A nested preview inherits it and would package the test
 project ID. The validator rejects a missing, mismatched or mixed ID. If the
 bundler changes the format of this field, inspect its new representation
 before updating the check.
+
+On 28 December 2026 one Notes build contained `vezham-todos`. The pilot
+check caught it. The exact cause remains unknown. Workspace QA now
+rejects that case too. A clean production rebuild passed both checks.
+All 79 release tests passed, including a two-project regression case.
 
 On 23 December 2026 the check rejected an actual `notes-e2e` bundle.
 After the fix, 14 Notes and 20 Todos browser cases passed. Both previews
