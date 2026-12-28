@@ -1,7 +1,8 @@
 # Native Go on Exact 3 for macOS
 
 This private development host is for reviewing Todos and Notes on an Apple silicon Mac.
-The existing Native Go simulator kits and their pairing protocol remain on hold at Exact 2.
+The [Android emulator check](./native-go-android.md) uses its own Exact 3 host and authenticated lab link.
+The installed protocol 2 kits remain on hold at Exact 2.
 The standalone [mobile results](./mobile-lab.md) cover different binaries.
 
 ## Run a preview

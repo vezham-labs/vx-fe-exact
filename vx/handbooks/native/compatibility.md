@@ -1,6 +1,6 @@
 # Vezham Native pilot compatibility
 
-**Internal development only, reviewed 28 December 2026.** This is the set
+**Internal development only, reviewed 29 December 2026.** This is the set
 of inputs used or configured for the pilot. Release approval is still open.
 A shared package version does not establish compatibility with a different
 Exact revision, host binary or preview protocol.
@@ -8,7 +8,9 @@ Exact revision, host binary or preview protocol.
 The [Exact 3 pilot](./exact/migration.md) uses a separate checkout
 at `c4ad19469dad4a860ec2389223e894a86c683187` and separate app IDs.
 The [Native Go Mac pilot](./exact/native-go.md) uses `app.vezham.native.go.exact3`
-and preview protocol 3 over loopback. The installed mobile kits still require protocol 2.
+and preview protocol 3 over loopback. The [Android emulator check](./exact/native-go-android.md)
+uses the same isolated ID and protocol 3 with the Android target. Its development APK
+requires the pinned lab link for automated verification. Keep installed protocol 2 kits separate.
 The [connected client](./exact/connected-todos.md#signed-in-workspace-recovery)
 uses `app.vezham.todos.exact3.connected` on Mac. Its disposable session
 and restore checks cover [two offline queues across web and Mac](./exact/connected-todos.md#two-accounts-across-mac-and-web).

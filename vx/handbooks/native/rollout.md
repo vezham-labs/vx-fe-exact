@@ -28,9 +28,13 @@ workspace behavior. Real sign-in, secure session storage and an authorized
 tenant are still required.
 
 Use the isolated [Native Go Mac workflow](./exact/native-go.md) to review
-the Exact 3 renderer and preview payloads. The installed mobile kits still use
-protocol 2. Verify each new mobile reader with its own GitHub Actions build
-before changing the team's default workflow.
+the Exact 3 renderer and preview payloads. The [Android emulator workflow](./exact/native-go-android.md)
+verified six updates from the developer Mac in one process on 29 December 2026.
+The [results](./exact/native-go-android.md#lab-observations-on-29-december-2026)
+cover the two in-memory pilots. The corresponding iPhone, iPad and Duo reader
+checks remain open. Keep protocol 2 kits
+separate. Verify each reader with its own GitHub Actions build before changing
+the team's default workflow.
 
 ## Native Go launch checks
 
