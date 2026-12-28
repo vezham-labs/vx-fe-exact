@@ -25,8 +25,10 @@ matched locally and each passed 73 steps in 12 launches.
 The [1,000-note measurements](./exact/measure-notes.md) at `0dc8543`
 used that same Mac application payload and the Exact 3 web client.
 The [iOS checks](./exact/migration.md#check-the-ios-controls-locally)
-passed locally at `b4b17a2` for both pilots. Standalone Swift builds,
-simulator recovery and Android storage providers are still open.
+passed locally at `b4b17a2` for both pilots. At `81f6a56` both pilots
+passed strict iOS and Android checks. The [AndroidX SQLite providers](./exact/android-providers.md)
+also passed the JVM recovery rehearsal. Standalone mobile builds,
+simulator recovery and verification on the minimum OS remain open.
 Both pilots share the [toolchain check](../../../vx/tools/native/exact3.mjs).
 The table below still applies to
 the frozen Exact 2 baseline, mobile kits and live preview protocol.

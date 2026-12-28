@@ -5,6 +5,10 @@ Android emulator. Use it for the launch checks after the two Apple simulators.
 Standalone Todos and Notes each have a separate APK and test suite.
 Keep the Android SDK, Gradle and emulator off the developer Mac.
 
+For the separate [Exact 3 storage and sync checks](./exact/android-providers.md),
+run the Android compiler, Contract and JVM targets in that guide. The central
+worker commands below still select the pinned Exact 2 baseline.
+
 ## Central worker
 
 After publishing the reviewed revision, run `pnpm nx run todos-native:build-android-ci`

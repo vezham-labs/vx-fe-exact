@@ -58,6 +58,10 @@ scenarios. AppKit completed 73 steps across 12 launches, including a
 follow-up edit after the cached client reopened the database. The original
 SQLite source remained unchanged.
 
+The [Android provider checks](./android-providers.md) also cover
+schema 0 reads, rollback of a failed upgrade and a legacy body update
+after the first successful edit. The JVM uses a disposable store.
+
 ## Large notebooks
 
 Follow the [Notes measurement procedure](./measure-notes.md) for

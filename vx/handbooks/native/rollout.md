@@ -17,7 +17,10 @@ The [iOS compiler and control checks](./exact/migration.md#check-the-ios-control
 passed for both pilots at `b4b17a2`. Keep these results separate from
 the Native Go simulator runs below. The next mobile checks require
 Exact 3 binaries and a migrated disposable store on the lab Mac.
-Android also needs its own providers for both local modules.
+At `81f6a56` the [Android providers](./exact/android-providers.md)
+passed SQLite recovery on the JVM using the shared TypeScript adapters.
+All four Exact 3 mobile compiler and Contract checks passed locally.
+The Android app still needs a hosted build and a run on the lab emulator.
 
 ## Native Go launch checks
 

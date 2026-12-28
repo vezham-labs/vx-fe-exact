@@ -85,6 +85,11 @@ both. Starting the development binary by itself
 does not select an installed user database. The web module calls relative
 API URLs. Its database is scoped to the test origin.
 
+The [Android rehearsal](./android-providers.md) exercises the same
+signed-in TypeScript adapter with Kotlin, AndroidX SQLite and Go.
+It keeps the database under a temporary path and verifies ownership of
+a retried operation after rollback.
+
 ## Check task controls across hosts
 
 The [shared Contract](../../../../apps/todos-native/exact3/connected/app.contract)

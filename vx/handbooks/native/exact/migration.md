@@ -73,9 +73,9 @@ bindings or run UIKit. Build standalone Exact 3 clients on GitHub Actions
 before exercising SQLite, sync and recovery in the simulator lab. Supply
 the Todos test database inside the app container and run the disposable
 Go fixture on the simulator Mac. A loopback address points to that Mac.
-The Android checker reported missing Android implementations for both
-`local/todo-store` and `local/notebook`. Add providers before testing the
-Android builds. Keep the Exact 2 kits on hold.
+The [Android providers](./android-providers.md) now pass the local
+compiler, Contract and JVM checks. Verify the packaged Kotlin bindings
+and SQLite library in the emulator separately. Keep the Exact 2 kits on hold.
 
 ## Run the local pilot
 
