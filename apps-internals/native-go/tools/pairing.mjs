@@ -33,10 +33,23 @@ export const previewClient = Object.freeze({
   compatibilityId: 'app.vezham.native.go.exact3'
 })
 
+export const androidClient = Object.freeze({
+  ...previewClient,
+  target: 'aarch64-linux-android'
+})
+
 // vx-bot/NOTE: This local pilot never inherits the lab listener or remote hostname.
-export const listenExact3 = async ({ project, onInvite }) => {
+export const listenExact3 = async ({
+  project,
+  onInvite,
+  client = previewClient
+}) => {
   assert(['todos', 'notes'].includes(project), 'Unknown Exact 3 preview')
-  return start({ project, client: previewClient, onInvite })
+  assert(
+    client === previewClient || client === androidClient,
+    'Unexpected preview client'
+  )
+  return start({ project, client, onInvite })
 }
 
 const start = async ({

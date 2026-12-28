@@ -1,0 +1,151 @@
+import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { test } from 'node:test'
+
+import { liveSequence } from './exact3/android-link.mjs'
+import {
+  bundle,
+  exact,
+  packetFor,
+  readStatus,
+  sha,
+  target,
+  updates,
+  verifyAndroidKit,
+  verifyRow
+} from './exact3/android-probe.mjs'
+import { androidClient, listenExact3 } from './pairing.mjs'
+
+const initial = {
+  version: 3,
+  pid: 234,
+  session: randomUUID(),
+  project: 'notes',
+  generation: 0,
+  digest: '',
+  state: 'ready'
+}
+const receipt = sha('kit')
+const data = edit => ({
+  version: 3,
+  engine: exact,
+  target,
+  project: edit === 'notes' ? 'notes' : 'todos',
+  plan: Buffer.from(
+    'EXPL' + sha(edit === 'logic' ? 'contract' : edit)
+  ).toString('base64'),
+  ibc: Buffer.from('IBC0' + sha(edit === 'contract' ? 'todos' : edit)).toString(
+    'base64'
+  )
+})
+test('Android lab pins a receipt and the bytes of exactly one emulator kit', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'vx-go-kit-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const apk = join(dir, 'native-go.apk')
+  const record = JSON.stringify({
+    format: 1,
+    bundle,
+    engine: exact,
+    target,
+    commit: '1'.repeat(40),
+    runId: '123',
+    attempt: '1',
+    sha256: sha('app')
+  })
+  writeFileSync(join(dir, 'build.json'), record)
+  writeFileSync(apk, 'app')
+  assert.equal(verifyAndroidKit(dir, sha(record)).runId, '123')
+  assert.throws(() => verifyAndroidKit(dir, sha('other')))
+  writeFileSync(apk, 'changed')
+  assert.throws(() => verifyAndroidKit(dir, sha(record)))
+})
+test('Android control rejects mixed devices, clients, invalid packages and ambiguous activities', async () => {
+  await assert.rejects(
+    listenExact3({
+      project: 'todos',
+      client: { ...androidClient, target: 'unknown' }
+    })
+  )
+  const marker = 'VxPreview=' + JSON.stringify(initial)
+  assert.deepEqual(readStatus('ACTIVITY\n ' + marker + '\n'), initial)
+  assert.throws(() => readStatus(marker + '\n' + marker))
+  for (const patch of [
+    { version: 2 },
+    { engine: 'old' },
+    { project: 'notes' },
+    { target: 'macos' },
+    { ibc: 'a' },
+    { plan: 'b' },
+    { extra: 1 }
+  ]) {
+    assert.throws(() => packetFor({ ...data('todos'), ...patch }, initial))
+  }
+  const row = {
+    status: initial,
+    labels: [['Vezham Notes', '0 notes']],
+    screens: [sha('first')],
+    rejected: []
+  }
+  for (const patch of [
+    { session: randomUUID() },
+    { pid: 222 },
+    { generation: 1 },
+    { state: 'loading' }
+  ])
+    assert.throws(() =>
+      verifyRow({ ...row, status: { ...initial, ...patch } }, 0, initial, '')
+    )
+  assert.throws(() => verifyRow({ ...row, labels: [['1 note']] }, 0, null, ''))
+})
+test('Android pairs six revisions and refuses stale or incomplete evidence', async () => {
+  const live = liveSequence(receipt, data)
+  let status = initial
+  for (let i = 0; i <= updates.length; i++) {
+    const notes = status.project === 'notes'
+    const labels = [
+      notes
+        ? ['Vezham Notes', '0 notes']
+        : [i === 2 || i === 3 ? 'Review tasks' : 'My tasks', '0 items left']
+    ]
+    if (i > 0 && i < 5)
+      labels.push(
+        notes
+          ? ['Note One', '1 note']
+          : [i === 3 ? 'Team Desk' : 'Desk', '1 item left']
+      )
+    const row = {
+      status,
+      labels,
+      screens: labels.map(x => sha(x.join())),
+      rejected:
+        i === 1
+          ? [
+              'protocol',
+              'engine',
+              'target',
+              'project',
+              'session',
+              'generation',
+              'checksum',
+              'replay'
+            ]
+          : []
+    }
+    await assert.rejects(live({ receipt: sha('other'), row }))
+    if (i === 1)
+      await assert.rejects(live({ receipt, row: { ...row, rejected: [] } }))
+    const result = await live({ receipt, row })
+    assert.equal(result.complete, i === updates.length)
+    await assert.rejects(live({ receipt, row }))
+    if (result.complete) {
+      assert.equal(result.report.rows.length, 7)
+      return
+    }
+    const { packet, digest } = packetFor(result.data, status)
+    assert.equal(digest, result.digest)
+    status = { ...status, generation: i + 1, project: packet.project, digest }
+  }
+})

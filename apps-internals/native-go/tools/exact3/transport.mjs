@@ -9,9 +9,15 @@ export const digest = data => createHash('sha256').update(data).digest('hex')
 
 // vx-bot/NOTE: Pair after the build finishes so a cold toolchain cannot exhaust
 // the invitation lifetime. Neither the invitation nor the session key leaves this process.
-export const paired = async (project, artifact, apply) => {
+export const paired = async (
+  project,
+  artifact,
+  apply,
+  client = previewClient
+) => {
   let invitation
   const service = await listenExact3({
+    client,
     project,
     onInvite: value => {
       invitation = value
@@ -31,9 +37,7 @@ export const paired = async (project, artifact, apply) => {
         headers: {
           'vx-counter': String(seq),
           'vx-revision': String(since),
-          'vx-client': Buffer.from(JSON.stringify(previewClient)).toString(
-            'base64'
-          ),
+          'vx-client': Buffer.from(JSON.stringify(client)).toString('base64'),
           'vx-request': nonce,
           'vx-proof': sign(key, [id, project, op, seq, since, nonce].join('/'))
         }

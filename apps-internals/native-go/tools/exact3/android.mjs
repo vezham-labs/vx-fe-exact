@@ -107,7 +107,7 @@ const compile = (base, name, project, files) => {
   return data
 }
 
-const pilots = dir => {
+const pilotSources = () => {
   const initial = androidSources('todos')
   const renamed = {
     ...initial,
@@ -125,10 +125,25 @@ const pilots = dir => {
       "case 'add': {\n      const title = 'Team ' + action.title.trim()"
     )
   }
+  return {
+    todos: initial,
+    contract: renamed,
+    logic: team,
+    notes: androidSources('notes')
+  }
+}
+
+const pilots = dir => {
+  const {
+    todos: initial,
+    contract: renamed,
+    logic: team,
+    notes: library
+  } = pilotSources()
   const todos = compile(dir, 'todos', 'todos', initial)
   const contract = compile(dir, 'contract', 'todos', renamed)
   const logic = compile(dir, 'logic', 'todos', team)
-  const notes = compile(dir, 'notes', 'notes', androidSources('notes'))
+  const notes = compile(dir, 'notes', 'notes', library)
   assert.notEqual(todos.plan, contract.plan)
   assert.equal(todos.ibc, contract.ibc)
   assert.notEqual(contract.ibc, logic.ibc)
@@ -238,19 +253,34 @@ const args = process.argv.slice(2)
 const dir = mkdtempSync(join(tmpdir(), 'vx-go-android-'))
 try {
   overlayTools(dir)
-  const data = pilots(dir)
-  if (args.length === 1 && args[0] === '--hosted') hosted(dir)
-  else {
-    const copy = join(dir, 'hybrid')
-    cpSync(host, copy, { recursive: true })
-    patchAndroid(copy)
-    assert.throws(() => patchAndroid(copy), /EEXIST/)
-    if (args.length === 2 && args[0] === '--fixtures')
-      writeFileSync(args[1], JSON.stringify(data), { mode: 0o600, flag: 'wx' })
-    else assert.deepEqual(args, [])
-    console.log(
-      'PASS Applied Android overlay in a scratch directory without an SDK or APK build'
+  if (args.length === 1 && args[0] === '--serve') {
+    const { serveAndroid } = await import('./android-link.mjs')
+    await serveAndroid(env, (edit, index) =>
+      compile(
+        dir,
+        'step-' + index,
+        edit === 'notes' ? 'notes' : 'todos',
+        pilotSources()[edit]
+      )
     )
+  } else {
+    const data = pilots(dir)
+    if (args.length === 1 && args[0] === '--hosted') hosted(dir)
+    else {
+      const copy = join(dir, 'hybrid')
+      cpSync(host, copy, { recursive: true })
+      patchAndroid(copy)
+      assert.throws(() => patchAndroid(copy), /EEXIST/)
+      if (args.length === 2 && args[0] === '--fixtures')
+        writeFileSync(args[1], JSON.stringify(data), {
+          mode: 0o600,
+          flag: 'wx'
+        })
+      else assert.deepEqual(args, [])
+      console.log(
+        'PASS Applied Android overlay in a scratch directory without an SDK or APK build'
+      )
+    }
   }
 } finally {
   rmSync(dir, { recursive: true, force: true })

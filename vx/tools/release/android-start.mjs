@@ -14,6 +14,7 @@ import { setTimeout as wait } from 'node:timers/promises'
 
 import { readClosedNotebook } from '../../../apps/notes-native/exact3/mobile-session.mjs'
 import { fixtureTransfer } from '../native/android-fixture/transfer.mjs'
+import { appNodes } from './android-accessibility.mjs'
 import { verifyKit } from './exact3-kit.mjs'
 import { verifyMobileReports } from './exact3-mobile-evidence.mjs'
 import { hash } from './exact3-payload.mjs'
@@ -55,15 +56,7 @@ export const androidRss = (text, pid, bundle) => {
   return readMetric(text, /\bTOTAL RSS:\s*(\d+)\b/g)
 }
 
-export const appNodes = (xml, bundle) =>
-  Array.from(xml.matchAll(/<node\s+([^>]+)>/g), match =>
-    Object.fromEntries(
-      Array.from(match[1].matchAll(/([\w-]+)="([^"]*)"/g), pair => [
-        pair[1],
-        pair[2]
-      ])
-    )
-  ).filter(node => node.package === bundle)
+export { appNodes }
 
 export const visibleStartup = (xml, product, bundle) => {
   const nodes = appNodes(xml, bundle)
