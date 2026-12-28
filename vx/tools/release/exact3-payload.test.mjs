@@ -512,10 +512,10 @@ const noteProbes = () => {
 }
 const todoProbes = () => {
   const names =
-    'foreign-table ordinary-scope trailing-data invalid-utf8 upgraded lost retry complete upload delete-stale conflict keep-shared save-offline offline-restart resume restart north-offline switch south denied-403 denied-401 deadline unconfirmed locked resume restart browser-resume browser-restart'
+    'foreign-table ordinary-scope trailing-data invalid-utf8 upgraded lost retry complete upload delete-stale conflict keep-shared save-offline offline-restart resume restart north-offline invalid-proof switch south denied-403 denied-401 deadline unconfirmed locked resume restart browser-resume browser-restart'
   const steps = [
-    3, 3, 3, 3, 3, 5, 5, 4, 5, 4, 5, 4, 5, 5, 5, 5, 11, 12, 11, 7, 7, 6, 7, 3,
-    7, 7, 7, 7
+    3, 3, 3, 3, 3, 5, 5, 4, 5, 4, 5, 4, 5, 5, 5, 5, 11, 4, 12, 11, 7, 7, 6, 7,
+    3, 7, 7, 7, 7
   ]
   return names
     .split(' ')
@@ -540,8 +540,8 @@ test('reject mixed, incomplete or inconsistent local rollback evidence for match
     const todo = product === 'todos'
     const rollback = {
       restore: hash('previous client'),
-      ...(todo ? { api: hash('api'), suite: 'storage' } : {}),
-      steps: todo ? 159 : 73,
+      ...(todo ? { api: hash('api'), suite: 'admission' } : {}),
+      steps: todo ? 163 : 73,
       launches: todo ? todoProbes() : noteProbes()
     }
     const row = { ...proof, rollback }
@@ -549,15 +549,27 @@ test('reject mixed, incomplete or inconsistent local rollback evidence for match
     assert.equal(check(row, structuredClone(row)), proof.digest)
     assert.throws(() => check(row, proof), /Missing rollback/)
     if (todo) {
+      const storage = {
+        ...rollback,
+        suite: 'storage',
+        steps: 159,
+        launches: rollback.launches.filter(
+          probe => probe.label !== 'invalid-proof'
+        )
+      }
+      const older = { ...proof, rollback: storage }
+      assert.equal(check(older, structuredClone(older)), proof.digest)
       const prior = {
         ...rollback,
         steps: 147,
-        launches: rollback.launches.slice(4)
+        launches: storage.launches.slice(4)
       }
       const archived = { ...proof, rollback: { ...prior, suite: 'handoff' } }
       assert.equal(check(archived, structuredClone(archived)), proof.digest)
       for (const bad of [
         prior,
+        { ...storage, suite: 'admission' },
+        { ...rollback, suite: 'storage' },
         { ...rollback, suite: 'handoff' },
         { ...rollback, suite: undefined }
       ]) {

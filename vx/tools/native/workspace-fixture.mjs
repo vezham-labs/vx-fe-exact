@@ -24,6 +24,7 @@ export const workspaceFixture = folder => {
   const operations = []
   let ttlMs = 300000
   let dropped = false
+  let corruptPage = false
   let offline = false
   const write = () => {
     const grants = []
@@ -118,6 +119,12 @@ export const workspaceFixture = folder => {
       return res.writeHead(result.status).end()
     }
     const payload = await result.text()
+    if (corruptPage && !mutation && url.searchParams.get('after') === '0') {
+      corruptPage = false
+      return res
+        .writeHead(200, { 'content-type': 'application/json' })
+        .end(JSON.stringify({ ...JSON.parse(payload), cursor: -1 }))
+    }
     if (dropped && mutation) {
       dropped = false
       return res.writeHead(503).end()
@@ -132,6 +139,12 @@ export const workspaceFixture = folder => {
     issue,
     serve,
     operations,
+    invalidateNextFirstPage: () => {
+      assert(!corruptPage)
+      corruptPage = true
+      return () =>
+        assert(!corruptPage, 'Expected the invalid first page to be served')
+    },
     dropNext: () => {
       dropped = true
     },

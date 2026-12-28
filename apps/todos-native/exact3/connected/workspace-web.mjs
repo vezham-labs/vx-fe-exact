@@ -181,6 +181,19 @@ export const workspaceWeb = async (folder, lab) => {
     await test(page, 'new-todo').fill('Never carry this text')
     await leave(page)
     await page.context().setOffline(false)
+    const pending = await exportWeb(page)
+    const served = accounts.invalidateNextFirstPage()
+    await test(page, north).click()
+    await expect(test(page, 'message')).toHaveText(
+      'Unable to open this workspace.'
+    )
+    served()
+    await signedOut(page)
+    assert.deepEqual(await exportWeb(page), pending)
+    assert.equal(accounts.operations.length, 0)
+    console.log(
+      'PASS web denied an invalid access page and preserved the private queue'
+    )
     await enter(page, bob)
     await counts(page, 0, 0, 0)
     await sync()
@@ -249,6 +262,23 @@ export const workspaceWeb = async (folder, lab) => {
       old.getByRole('button', { name: 'Bob · North', exact: true })
     ).toBeVisible({ timeout })
     await expect(old.getByText(title, { exact: true })).toHaveCount(0)
+    const sent = accounts.invalidateNextFirstPage()
+    await old
+      .getByRole('button', { name: 'Alice · North', exact: true })
+      .click()
+    await expect(old.getByRole('alert')).toContainText(
+      'Unable to open this workspace.'
+    )
+    sent()
+    await expect(old.getByText(title, { exact: true })).toHaveCount(0)
+    assert.deepEqual(
+      scope(await exportWeb(old, true), 'alice', 'north'),
+      initial
+    )
+    assert.equal(accounts.operations.length, accepted)
+    console.log(
+      'PASS React rollback refused an invalid access page without replaying the write'
+    )
     await restoredSync(old, 'Bob · North')
     assert.equal(accounts.operations.length, accepted)
     assert.deepEqual(

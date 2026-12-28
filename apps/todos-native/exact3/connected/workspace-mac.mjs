@@ -52,6 +52,17 @@ export const workspaceMac = async (folder, lab, app, releaseLog) => {
   assert.equal(initial.queue.length, 1)
   assert.equal(accounts.operations.length, 0)
   accounts.online(true)
+  const served = accounts.invalidateNextFirstPage()
+  const refused = await act(
+    'invalid-proof',
+    ['press:alice-north'],
+    ['Choose a workspace', 'Unable to open this workspace.'],
+    hidden,
+    'signed-out'
+  )
+  served()
+  assert.deepEqual(inspect(refused), initial)
+  assert.equal(accounts.operations.length, 0)
   const switched = await act(
     'switch',
     [...north, 'type:new-todo:Never transfer', ...out, ...bob, ...sync],

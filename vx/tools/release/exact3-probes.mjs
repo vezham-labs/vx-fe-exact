@@ -23,14 +23,14 @@ export const verifyNotesLaunches = launches => {
   return launches.reduce((total, probe) => total + probe.steps, 0)
 }
 
-// vx-bot/NOTE: New runs include storage failures and both queues. Only the report reader selects an older sequence.
-export const verifyTodoLaunches = (launches, suite = 'storage') => {
-  assert(['storage', 'handoff', 'original'].includes(suite))
+// vx-bot/NOTE: New runs require the invalid access page, storage failures and both queues. Only the report reader selects an older sequence.
+export const verifyTodoLaunches = (launches, suite = 'admission') => {
+  assert(['admission', 'storage', 'handoff', 'original'].includes(suite))
   const profile = (signed, probes) =>
     probes.map(([label, steps]) => ({ signed, label, steps }))
   const expected = [
     ...profile(false, [
-      ...(suite === 'storage'
+      ...(suite === 'admission' || suite === 'storage'
         ? [
             ['foreign-table', 3],
             ['ordinary-scope', 3],
@@ -53,6 +53,7 @@ export const verifyTodoLaunches = (launches, suite = 'storage') => {
     ]),
     ...profile(true, [
       ['north-offline', 11],
+      ...(suite === 'admission' ? [['invalid-proof', 4]] : []),
       ['switch', 12],
       ['south', 11],
       ['denied-403', 7],

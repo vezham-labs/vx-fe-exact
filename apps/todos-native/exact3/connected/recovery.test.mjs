@@ -107,8 +107,16 @@ test('require the anonymous and signed-in rollback probes in order', () => {
     'trailing-data',
     'invalid-utf8'
   ].map(label => ({ label, signed: false, steps: 3 }))
-  const current = [...storage, ...rows]
-  assert.equal(verifyTodoLaunches(current), 159)
+  const previous = [...storage, ...rows]
+  assert.equal(verifyTodoLaunches(previous, 'storage'), 159)
+  assert.throws(() => verifyTodoLaunches(previous))
+  const current = previous.toSpliced(17, 0, {
+    signed: true,
+    label: 'invalid-proof',
+    steps: 4
+  })
+  assert.equal(verifyTodoLaunches(current), 163)
+  assert.throws(() => verifyTodoLaunches(current, 'storage'))
   assert.throws(() => verifyTodoLaunches(rows))
   assert.throws(() => verifyTodoLaunches(current, 'handoff'))
   for (const bad of [
