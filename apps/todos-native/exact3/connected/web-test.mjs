@@ -4,6 +4,7 @@ import { join } from 'node:path'
 
 import { checkDamagedBrowser } from './damaged.mjs'
 import { migrate, validate, writeDatabase } from './migrate.mjs'
+import { checkWebTransfer } from './transfer-check.mjs'
 import { exportWeb, importWeb } from './web-copy.mjs'
 
 const timeout = 20000
@@ -54,6 +55,7 @@ export const webTest = async (folder, lab) => {
     await prior.context().close()
     writeDatabase(file('legacy'), previous, 1)
     const current = migrate(file('legacy'), file('candidate'), 'upgrade')
+    await checkWebTransfer(browser, lab.origin, current.entries[0])
     await checkDamagedBrowser(browser, lab, current.entries[0])
     const page = await open(browser, lab, current.entries)
     await counts(page, 1, 1, 0)
