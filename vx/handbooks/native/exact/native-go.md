@@ -56,6 +56,31 @@ Keep the existing simulator targets separate until each platform can reject inco
 previews and switch projects in one process. Signed distribution and customer rollout
 remain outside this pilot.
 
+## Check the iPhone and iPad preview sources
+
+Run the following command on the developer Mac with the same pinned Exact 3
+checkout and TypeScript tools. It needs no running simulator or signing key.
+
+```sh
+pnpm nx run native-go:test-exact3-ios --skipNxCache
+```
+
+The iOS and Android checks use identical Todos and Notes source files with
+separate host manifests. Exact checks the iOS 17 phone and tablet configuration
+in strict mode. Each of the four previews produces a Contract plan and TypeScript
+bytecode. Changing the heading must change only the plan. Changing the shared
+reducer must change only the bytecode.
+
+UIKit presents the task toggle as a 44-point button with a label and pressed
+state. The [Contract test](../../../../apps/todos-native/exact3/controls.test.contract)
+uses fixed replies to verify completion, reopening, remaining counts and the
+edit and save locks. Android, web and macOS keep their checkbox.
+
+This target checks source compatibility and the Contract engine. Testing the
+Native Go reader on iPhone, iPad and Duo still requires a hosted simulator build
+and a same-process preview run on each target. Standalone results cover separate
+binaries. Keep mobile distribution on hold.
+
 ## Mac verification on 28 December 2026
 
 At `1cd49552` the Nx verification passed with task caching disabled on Apple silicon. The optimized

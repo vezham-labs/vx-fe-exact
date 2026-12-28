@@ -8,7 +8,6 @@ import {
   readFileSync,
   realpathSync,
   rmSync,
-  symlinkSync,
   writeFileSync
 } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -16,7 +15,8 @@ import { join, resolve } from 'node:path'
 
 import { cli, env } from '../../../../vx/tools/native/exact3.mjs'
 import { patchAndroid } from './android-overlay.mjs'
-import { edit, sources, stage } from './source.mjs'
+import { compileMobile, overlayTools } from './mobile.mjs'
+import { pilotSources } from './source.mjs'
 
 const workspace = resolve(import.meta.dirname, '../../../..')
 const root = env.EXACT_ROOT
@@ -32,48 +32,9 @@ const bundle = 'app.vezham.native.go.exact3'
 const engine = run('git', 'rev-parse', 'HEAD')
 const host = join(root, 'android/hybrid')
 
-export const androidSources = project => {
-  const files = sources(project)
-  const config = JSON.parse(files['app.json'])
-  assert.equal(config.app.id, bundle)
-  config.host = { android: { applicationId: bundle, minSdkVersion: 31 } }
-  return { ...files, 'app.json': JSON.stringify(config) }
-}
-
-const overlayTools = dir => {
-  const tools = join(dir, 'tools')
-  mkdirSync(join(tools, 'bin'), { recursive: true })
-  for (const name of ['lib', 'bin/esbuild'])
-    symlinkSync(
-      realpathSync(join(env.EXACT_TS_TOOLS_DIR, name)),
-      join(tools, name)
-    )
-  symlinkSync(
-    realpathSync(join(root, 'target/debug/exact-ts-build')),
-    join(tools, 'bin/exact-ts-build')
-  )
-  env.EXACT_TS_TOOLS_DIR = tools
-}
-
 const compile = (base, name, project, files) => {
-  const dir = join(base, name)
-  stage(dir, files)
-  const out = join(base, name + '-assets')
-  mkdirSync(out)
+  const { dir, out, plan, ibc } = compileMobile(base, name, 'android', files)
   const tool = (name, ...args) => run(cli, '--android-tool', name, ...args)
-  const plan = join(out, 'app.plan'),
-    ibc = join(out, 'app.ibc')
-  const report = tool(
-    'contract',
-    'build',
-    join(dir, 'app.contract'),
-    '--target',
-    'android',
-    '-o',
-    plan,
-    '--json'
-  )
-  assert.deepEqual(JSON.parse(report), [])
   assert.equal(tool('exact-android-tool', 'event-streams', plan, dir), '')
   assert.equal(
     tool('exact-android-tool', 'ibex-features', ibc, dir),
@@ -107,45 +68,20 @@ const compile = (base, name, project, files) => {
   return data
 }
 
-const pilotSources = () => {
-  const initial = androidSources('todos')
-  const renamed = {
-    ...initial,
-    'app.contract': edit(
-      initial['app.contract'],
-      'text "My tasks"',
-      'text "Review tasks"'
-    )
-  }
-  const team = {
-    ...renamed,
-    'todo-core.ts': edit(
-      initial['todo-core.ts'],
-      "case 'add': {\n      const title = action.title.trim()",
-      "case 'add': {\n      const title = 'Team ' + action.title.trim()"
-    )
-  }
-  return {
-    todos: initial,
-    contract: renamed,
-    logic: team,
-    notes: androidSources('notes')
-  }
-}
-
 const pilots = dir => {
   const {
     todos: initial,
     contract: renamed,
     logic: team,
     notes: library
-  } = pilotSources()
+  } = pilotSources('android')
   const todos = compile(dir, 'todos', 'todos', initial)
   const contract = compile(dir, 'contract', 'todos', renamed)
   const logic = compile(dir, 'logic', 'todos', team)
   const notes = compile(dir, 'notes', 'notes', library)
   assert.notEqual(todos.plan, contract.plan)
   assert.equal(todos.ibc, contract.ibc)
+  assert.equal(contract.plan, logic.plan)
   assert.notEqual(contract.ibc, logic.ibc)
   console.log(
     'PASS Android preview plans, Contract edit, shared TypeScript edit and isolated Notes'
@@ -260,7 +196,7 @@ try {
         dir,
         'step-' + index,
         edit === 'notes' ? 'notes' : 'todos',
-        pilotSources()[edit]
+        pilotSources('android')[edit]
       )
     )
   } else {

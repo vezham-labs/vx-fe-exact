@@ -68,6 +68,43 @@ export const sources = project => {
   }
 }
 
+export const pilotSources = target => {
+  assert(['android', 'ios'].includes(target), 'Unknown preview platform')
+  const mobile = project => {
+    const files = sources(project)
+    const config = JSON.parse(files['app.json'])
+    assert.equal(config.app.id, 'app.vezham.native.go.exact3')
+    config.host =
+      target === 'android'
+        ? { android: { applicationId: config.app.id, minSdkVersion: 31 } }
+        : { ios: { minimumOS: '17.0', deviceFamily: ['iphone', 'ipad'] } }
+    return { ...files, 'app.json': JSON.stringify(config) }
+  }
+  const initial = mobile('todos')
+  const renamed = {
+    ...initial,
+    'app.contract': edit(
+      initial['app.contract'],
+      'text "My tasks"',
+      'text "Review tasks"'
+    )
+  }
+  const team = {
+    ...renamed,
+    'todo-core.ts': edit(
+      initial['todo-core.ts'],
+      "case 'add': {\n      const title = action.title.trim()",
+      "case 'add': {\n      const title = 'Team ' + action.title.trim()"
+    )
+  }
+  return {
+    todos: initial,
+    contract: renamed,
+    logic: team,
+    notes: mobile('notes')
+  }
+}
+
 export const stage = (dir, files) => {
   mkdirSync(dir, { mode: 0o700 })
   for (const [name, data] of Object.entries(files)) {

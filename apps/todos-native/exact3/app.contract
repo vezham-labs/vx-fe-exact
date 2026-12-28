@@ -80,7 +80,10 @@ component Todos:
                     for t in items key=t.id:
                       if t.done == done:
                         row gap=10 align-items="center" testId=`todo-${t.id}` min-height=44:
-                          input type="checkbox" checked=t.done disabled=(busy || editingId != "") change=toggle(t.id) aria-label=t.title testId=`toggle-${t.id}`
+                          if page.platform == "ios":
+                            button (t.done ? "✓" : "○") min-width=44 min-height=44 aria-pressed=t.done disabled=(busy || editingId != "") press=toggle(t.id, !t.done) aria-label=t.title testId=`toggle-${t.id}`
+                          else:
+                            input type="checkbox" checked=t.done disabled=(busy || editingId != "") change=toggle(t.id) aria-label=t.title testId=`toggle-${t.id}`
                           button appearance="none" disabled=(busy || editingId != "") press=openEditor(t.id, t.title) aria-label=`Edit ${t.title}` flex=1 min-width=0 min-height=44 text-align="left" testId=`edit-${t.id}`:
                             text t.title text-decoration=(t.done ? "line-through" : "none") testId=`title-${t.id}`
                           button "Delete" destructive=true disabled=(busy || editingId != "") press=remove(t.id) aria-label=`Delete ${t.title}` testId=`remove-${t.id}`

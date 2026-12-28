@@ -1,0 +1,26 @@
+test "iOS toggles send the next state and lock while editing":
+  answer call "addTodo" with {"items":[{"id":"1","title":"Desk","done":false}],"nextId":2,"remaining":1}
+  type "new-todo" "Desk"
+  tap "add"
+  clock data
+  expect text "count" == "1 item left"
+  tap "edit-1"
+  expect disabled "toggle-1"
+  tap "cancel-edit"
+  expect enabled "toggle-1"
+  answer call "setDone" with {"items":[{"id":"1","title":"Desk","done":true}],"nextId":2,"remaining":0}
+  defer send changed
+  tap "toggle-1"
+  expect disabled "toggle-1"
+  expect sent setDone times == 1
+  expect sent setDone.2 == "1"
+  expect sent setDone.3 == true
+  release send changed
+  clock data
+  expect text "count" == "0 items left"
+  answer call "setDone" with {"items":[{"id":"1","title":"Desk","done":false}],"nextId":2,"remaining":1}
+  tap "toggle-1"
+  clock data
+  expect sent setDone times == 2
+  expect sent setDone.3 == false
+  expect text "count" == "1 item left"

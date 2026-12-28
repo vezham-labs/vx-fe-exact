@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
-import { sessionNotes, sources, stage } from './exact3/source.mjs'
+import { pilotSources, sessionNotes, sources, stage } from './exact3/source.mjs'
 
 test('Exact 3 stages two isolated previews with a single grant-free Mac shell', t => {
   const parent = mkdtempSync(join(tmpdir(), 'vx-preview-'))
@@ -50,4 +50,42 @@ test('Exact 3 refuses unknown projects, path traversal and changed snapshot wiri
     () => sessionNotes(sources('notes')['app.contract']),
     /Unexpected preview source/
   )
+})
+
+test('iOS and Android stage the same edits with a grant-free manifest per host', () => {
+  const apple = pilotSources('ios')
+  const android = pilotSources('android')
+  assert.throws(() => pilotSources('macos'), /Unknown preview platform/)
+  const id = 'app.vezham.native.go.exact3'
+  const expected = {
+    app: { id, name: 'Vezham Native Go' },
+    name: 'Vezham Native Go'
+  }
+  for (const key of ['todos', 'contract', 'logic', 'notes']) {
+    const { 'app.json': iosManifest, ...iosFiles } = apple[key]
+    const { 'app.json': androidManifest, ...androidFiles } = android[key]
+    assert.deepEqual(iosFiles, androidFiles)
+    assert.deepEqual(JSON.parse(iosManifest), {
+      ...expected,
+      host: { ios: { minimumOS: '17.0', deviceFamily: ['iphone', 'ipad'] } }
+    })
+    assert.deepEqual(JSON.parse(androidManifest), {
+      ...expected,
+      host: { android: { applicationId: id, minSdkVersion: 31 } }
+    })
+  }
+  assert.deepEqual(apple.contract, {
+    ...apple.todos,
+    'app.contract': apple.todos['app.contract'].replace(
+      'text "My tasks"',
+      'text "Review tasks"'
+    )
+  })
+  assert.deepEqual(apple.logic, {
+    ...apple.contract,
+    'todo-core.ts': apple.contract['todo-core.ts'].replace(
+      'const title = action.title.trim()',
+      "const title = 'Team ' + action.title.trim()"
+    )
+  })
 })
