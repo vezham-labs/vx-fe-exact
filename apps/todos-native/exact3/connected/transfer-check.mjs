@@ -39,21 +39,18 @@ export const checkWebTransfer = async (browser, origin, entry) => {
   const name = 'vx.todos.lab'
   const exact = 'vx.todos.exact3'
   await run(async page => {
-    for (const legacy of [false, true]) {
+    const missing = async legacy => {
       await assert.rejects(exportWeb(page, legacy), /Missing Todo source/)
       await assert.rejects(
         importWeb(page, [entry, entry], legacy),
         /Duplicate workspace/
       )
     }
+    await Promise.all([missing(false), missing(true)])
     assert.deepEqual(await page.evaluate(() => indexedDB.databases()), [])
   })
-  for (const [legacy, mode] of [
-    [false, 'automatic'],
-    [true, 'missing-index'],
-    [true, 'wrong-index']
-  ])
-    await run(async page => {
+  const incompatible = (legacy, mode) =>
+    run(async page => {
       const version = legacy ? 2 : 1
       const db = await page.evaluateHandle(openStore, {
         name: legacy ? name : exact,
@@ -67,6 +64,11 @@ export const checkWebTransfer = async (browser, origin, entry) => {
       )
       assert.deepEqual(await db.evaluate(inspect), [version, 0])
     })
+  await Promise.all([
+    incompatible(false, 'automatic'),
+    incompatible(true, 'missing-index'),
+    incompatible(true, 'wrong-index')
+  ])
   await run(async page => {
     const first = await page.evaluateHandle(openStore, { name, version: 1 })
     await assert.rejects(exportWeb(page, true), /Unsupported Todo database/)
