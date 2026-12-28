@@ -6,6 +6,9 @@
   "tags": ["category:app", "e2e"],
   "implicitDependencies": ["notes"],
   "targets": {
+    "e2e": {
+      "dependsOn": ["^build"]
+    },
     "test-rollback-web": {
       "cache": false,
       "dependsOn": ["^build"],

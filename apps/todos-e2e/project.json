@@ -6,6 +6,9 @@
   "tags": ["category:app", "e2e"],
   "implicitDependencies": ["todos"],
   "targets": {
+    "e2e": {
+      "dependsOn": ["^build"]
+    },
     "test-workspaces": {
       "cache": false,
       "dependsOn": ["^build"],

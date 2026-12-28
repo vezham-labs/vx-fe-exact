@@ -1,9 +1,23 @@
+import type { Request } from '@playwright/test'
+
 import { expect, test } from '@vezham/config/playwright/test'
 
 test('write offline, format, pin, find, trash and restore a local note', async ({
   page,
   context
 }) => {
+  // vx-bot/NOTE: Disconnect after the editor assets finish loading.
+  const pending = new Set<Request>()
+  page.on('request', request => {
+    if (
+      ['font', 'image', 'manifest', 'script', 'stylesheet'].includes(
+        request.resourceType()
+      )
+    )
+      pending.add(request)
+  })
+  page.on('requestfinished', request => pending.delete(request))
+  page.on('requestfailed', request => pending.delete(request))
   await page.goto('/')
   const button = (name: string) =>
     page.getByRole('button', { name, exact: true })
@@ -19,6 +33,8 @@ test('write offline, format, pin, find, trash and restore a local note', async (
   await button('Bold').click()
   await button('Preview').click()
   await expect(page.locator('article strong')).toHaveText('Meet at the pier')
+
+  await expect.poll(() => pending.size).toBe(0)
   await context.setOffline(true)
   await button('Save').click()
   await expect(page.getByRole('heading', { name: 'Ferry times' })).toBeVisible()
