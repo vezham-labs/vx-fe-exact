@@ -6,6 +6,26 @@ import { verifyKit } from './exact3-kit.mjs'
 import { verifyMobileReports } from './exact3-mobile-evidence.mjs'
 import { verifyStartupSeed } from './mobile-start.mjs'
 
+// vx-bot/NOTE: Exact records the content viewport at launch. XCTest observes
+// the outside window after typing. Duo has horizontal insets even in portrait.
+export const checkViewport = (viewport, row, baseline, folded) => {
+  assert.deepEqual(viewport, baseline)
+  assert.equal(viewport.length, 4)
+  const [x, y, width, height] = viewport
+  assert(
+    viewport.every(Number.isFinite) &&
+      x >= 0 &&
+      y >= 0 &&
+      width > 0 &&
+      height > 0
+  )
+  assert(y + height <= row.height && x + width <= row.width)
+  if (folded) {
+    assert.equal(row.width, folded.width)
+    assert.equal(row.height, folded.height)
+  } else assert.equal(width, row.width)
+}
+
 const positive = n => Number.isSafeInteger(n) && n > 0
 const read = path => {
   const stat = lstatSync(path)
@@ -13,7 +33,13 @@ const read = path => {
   return JSON.parse(readFileSync(path, 'utf8'))
 }
 
-export const draftStats = (product, launches, rows) => {
+export const draftStats = (
+  product,
+  launches,
+  rows,
+  baseline = launches[0]?.viewport,
+  folded
+) => {
   assert(['notes', 'todos'].includes(product))
   assert.equal(launches.length, 3)
   assert.equal(rows.length, 3)
@@ -36,12 +62,7 @@ export const draftStats = (product, launches, rows) => {
     assert.equal(row.width, rows[0].width)
     assert.equal(row.height, rows[0].height)
     assert.equal(row.split, product === 'notes' && row.width >= 620)
-    assert.equal(viewport.length, 4)
-    assert(
-      viewport.every(Number.isFinite) && viewport[2] > 0 && viewport[3] > 0
-    )
-    assert.equal(viewport[2], row.width)
-    assert(viewport[3] <= row.height)
+    checkViewport(viewport, row, baseline, folded)
     const { rss } = row
     assert(Array.isArray(rss) && rss.length >= 10 && rss.length < 1024)
     let last = -1,
@@ -96,7 +117,21 @@ export const verifyDraft = (env, report) => {
     'packageSHA256'
   ])
     assert.deepEqual(report[key], recovered[key], 'Different recovery ' + key)
-  const stats = draftStats(product, report.launches, report.rows)
+  const baseline = recovered.launches[0].viewport
+  let folded
+  if (family === 'duo') {
+    const fold = read(join(reports, 'fold-' + product + '.json'))
+    assert.deepEqual(fold.launches[0].viewport, baseline)
+    folded = fold.poses[0]
+    assert.equal(folded.requested, 0)
+  }
+  const stats = draftStats(
+    product,
+    report.launches,
+    report.rows,
+    baseline,
+    folded
+  )
   verifyStartupSeed(
     report.rows[0],
     product,

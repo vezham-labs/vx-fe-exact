@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { hash } from './exact3-payload.mjs'
-import { draftStats } from './ios-draft.mjs'
+import { checkViewport, draftStats } from './ios-draft.mjs'
 
 const series = () => {
   const rows = [40, 45, 41].map((delta, i) => ({
@@ -106,4 +106,18 @@ test('reject missing, duplicated, failed, mislabeled or unordered XCTest events'
     rows[1].trace = bad
     assert.throws(() => draftStats('notes', launches, rows))
   }
+})
+
+test('use separate launch and folded window evidence on Duo', () => {
+  const window = { width: 466, height: 678 }
+  const content = [0, 0, 382, 644]
+  checkViewport(content, window, content, window)
+  assert.throws(() => checkViewport(content, window, content))
+  assert.throws(() => checkViewport(content, window, [0, 0, 466, 644], window))
+  assert.throws(() =>
+    checkViewport(content, window, content, { width: 951, height: 678 })
+  )
+  assert.throws(() =>
+    checkViewport([0, 38, 382, 644], window, [0, 38, 382, 644], window)
+  )
 })
