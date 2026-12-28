@@ -46,6 +46,11 @@ runner capacity constraints. [Repository QA](https://github.com/vezham-labs/vx-f
 passed at that revision. No unsigned comparison was possible. Repeat both
 slots together when capacity returns.
 
+On 29 December 2026, [run 52395118000](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52395118000)
+at `e236744b` also ended without either macOS 26 worker. GitHub cited
+arm64 runner capacity. The two jobs had zero steps and produced no
+artifacts. The Linux comparison rejected the missing samples.
+
 ## Independent builds
 
 Once a reviewed revision is on `timeline`, run **Compare Exact 3 Mac releases**

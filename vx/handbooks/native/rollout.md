@@ -32,8 +32,10 @@ the Exact 3 renderer and preview payloads. The [Android emulator workflow](./exa
 verified six updates from the developer Mac in one process on 29 December 2026.
 The [results](./exact/native-go-android.md#lab-observations-on-29-december-2026)
 cover the two in-memory pilots. The [iPhone, iPad and Duo reader checks](./exact/native-go-ios.md)
-remain open. [Three requests](./exact/native-go-ios.md#runner-availability-on-29-december-2026)
-ended before GitHub assigned a runner. Keep protocol 2 kits separate.
+remain open. [Four jobs](./exact/native-go-ios.md#runner-availability-on-29-december-2026)
+ended without a runner. The first Intel build exposed an incorrect
+[minimum iOS version](./exact/native-go-ios.md#validate-the-resident-app-minimum).
+Keep protocol 2 kits separate.
 Verify each reader with its own GitHub Actions build before changing
 the team's default workflow.
 

@@ -5,7 +5,8 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
 import { checkControls } from '../../../../vx/tools/native/exact3-stage.mjs'
-import { invoke } from '../../../../vx/tools/native/exact3.mjs'
+import { env, invoke } from '../../../../vx/tools/native/exact3.mjs'
+import { iosEdits } from './ios-overlay.mjs'
 import { checkWire } from './ios-wire.mjs'
 import { compileMobile, overlayTools } from './mobile.mjs'
 import { pilotSources } from './source.mjs'
@@ -19,6 +20,17 @@ const digest = (path, magic) => {
 
 const base = mkdtempSync(join(tmpdir(), 'vx-go-ios-'))
 try {
+  // vx-bot/NOTE: Exercise the exact source anchors without editing the pinned checkout.
+  const builder = iosEdits(join(env.EXACT_ROOT, 'apple'))[
+    'tool/src/build/prebuilt.rs'
+  ]
+  const minimum = builder.indexOf(
+    'opts.minimum_os = swift_link::deployment_target('
+  )
+  const options = builder.indexOf('let mut opts = publication::plist_options(')
+  assert(options >= 0 && minimum > options)
+  assert(minimum < builder.indexOf('render_info_plist(&opts)'))
+  console.log('PASS resident app minimum applied before signing')
   overlayTools(base)
   const assets = {}
   for (const [name, files] of Object.entries(pilotSources('ios'))) {

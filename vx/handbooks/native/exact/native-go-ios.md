@@ -13,8 +13,12 @@ and Xcode. It needs no Rust toolchain, dependency install or device signing key.
    accepts six real preview payloads and refuses 72 incompatible requests.
 2. Dispatch [the simulator workflow](../../../../.github/workflows/exact3-native-go-ios.yml)
    from a reviewed `timeline` commit. Supply its full SHA as `commit`.
-   If the default runner cannot be assigned, wait for a terminal result before
-   using the optional `use_macos_26` input.
+   If the default runner cannot be assigned, wait for the job to finish.
+   Choose at most one fallback. Set `use_macos_26` for the macOS 26 Apple
+   silicon pool or `use_intel` to request cross-compilation on Intel.
+   The latter changes the compiler host and its tools. The app and observer
+   must still pass the arm64 iOS Simulator checks. Never use a device build
+   or an Intel simulator binary on the mini.
 3. Match the branch, workflow, SHA, run and attempt. Check the archive digest
    against GitHub. Match the SHA-256 of `build.json` against the
    `Native Go simulator receipt` entry in the job log. Use that value on both
@@ -82,11 +86,25 @@ does not test QR pairing, physical devices, signing for distribution, the
 
 ## Runner availability on 29 December 2026
 
-GitHub cancelled three dispatches before any build step ran. The
-[initial Xcode 27 request](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52374452925),
-[macOS 26 fallback](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52377529872)
-and [next Xcode 27 request](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52380314167)
-all show an empty runner name and zero steps. The last request produced no
-artifacts. When capacity returns, build a fresh kit on GitHub and check
-iPhone 17 Pro, iPad and Duo in order. The standalone apps and protocol
-checks cannot establish live switching in the iOS host.
+GitHub cancelled four requests before assigning a runner.
+The [first Xcode 27 request](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52374452925),
+[macOS 26 fallback](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52377529872),
+[third attempt](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52380314167)
+and [fourth attempt](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52388183433)
+each had zero build steps.
+
+The [Intel fallback](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52391456532)
+at `4d95c076` reached the app check. Xcode built the arm64 observer.
+Exact stamped the resident template's default iOS 16.0 minimum into the
+app, so the packaging check rejected it before upload. This run produced
+no installable kit.
+
+## Validate the resident app minimum
+
+The [simulator overlay](../../../../apps-internals/native-go/tools/exact3/ios-overlay.mjs)
+asks Exact to resolve the staged manifest's deployment target before
+rendering the plist and signing the app. Apply this only for session
+`vx-go` and bundle ID `app.vezham.native.go.exact3`. Leave Exact's shared
+template and the original checkout unchanged. The package must still declare
+iOS 17.0 and both iPhone and iPad support. Reject a mismatched, unsigned
+or non-simulator package. A source check cannot replace the three live runs.

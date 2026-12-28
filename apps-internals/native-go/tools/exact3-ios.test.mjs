@@ -13,6 +13,7 @@ import {
   sha,
   updates
 } from './exact3/android-probe.mjs'
+import { stampSimulator } from './exact3/ios-overlay.mjs'
 import {
   checkProfile,
   exerciseIos,
@@ -211,4 +212,43 @@ test('paired iOS sequence binds each revision to the same lab process, family an
     await assert.rejects(
       retry({ receipt, row: { ...report.rows[1], ...corrupt } })
     )
+})
+
+test('only Native Go stamps the validated app minimum before rendering the simulator plist', () => {
+  const base =
+    '    let identifier = format!("org.exact.skeleton.{}.development.{session}", manifest.id);'
+  const render =
+    '    let plist = exact_apple_stamp::plist::render_info_plist(&opts);'
+  const input = [
+    base,
+    '    let mut opts = options();',
+    render,
+    '    sign();'
+  ].join('\n')
+  const output = stampSimulator(input)
+  assert(
+    output.includes(
+      'let native_go = session == "vx-go" && manifest.id == "app.vezham.native.go.exact3";'
+    )
+  )
+  assert(
+    output.includes(
+      'format!("org.exact.skeleton.{}.development.{session}", manifest.id)'
+    )
+  )
+  assert(
+    output.endsWith(
+      [
+        '    let mut opts = options();',
+        '    if native_go {',
+        '        opts.minimum_os = swift_link::deployment_target(true, Some(&manifest))?.1;',
+        '    }',
+        render,
+        '    sign();'
+      ].join('\n')
+    )
+  )
+  for (const changed of [base, render, input + render, input + base, output]) {
+    assert.throws(() => stampSimulator(changed), /Unexpected preview source/)
+  }
 })

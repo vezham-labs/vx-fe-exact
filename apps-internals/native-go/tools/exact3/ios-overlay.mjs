@@ -12,6 +12,39 @@ const guard = source =>
   source +
   '\n    #endif'
 
+// vx-bot/NOTE: Exact's reusable simulator template starts at iOS 16. Apply the
+// selected app's validated minimum before rendering and signing the resident copy.
+export const stampSimulator = source => {
+  const stamp =
+    '    let identifier = format!("org.exact.skeleton.{}.development.{session}", manifest.id);'
+  const identify = edit(
+    source,
+    stamp,
+    [
+      '    let native_go = session == "vx-go" && manifest.id == "' +
+        iosId +
+        '";',
+      '    let identifier = if native_go {',
+      '        manifest.id.clone()',
+      '    } else {',
+      '        format!("org.exact.skeleton.{}.development.{session}", manifest.id)',
+      '    };'
+    ].join('\n')
+  )
+  const render =
+    '    let plist = exact_apple_stamp::plist::render_info_plist(&opts);'
+  return edit(
+    identify,
+    render,
+    [
+      '    if native_go {',
+      '        opts.minimum_os = swift_link::deployment_target(true, Some(&manifest))?.1;',
+      '    }',
+      render
+    ].join('\n')
+  )
+}
+
 // vx-bot/NOTE: Require every insertion site before writing anything. Run only on
 // a private staging copy or the disposable GitHub checkout before compiling Exact.
 export const iosEdits = apple => {
@@ -42,8 +75,6 @@ export const iosEdits = apple => {
   const load = 'func loadBundledPlan() throws -> Data {'
   const bytecode =
     '  public static func loadBundled(plan: Data) -> IbexCarrierHost? {'
-  const stamp =
-    '    let identifier = format!("org.exact.skeleton.{}.development.{session}", manifest.id);'
   return {
     [app]: code + '\n' + asset('IosPreview.swift'),
     [plan]: edit(
@@ -59,19 +90,7 @@ export const iosEdits = apple => {
           'if let pair = VxAssets.shared.read() { return pair.plan == plan ? IbexCarrierHost(plan: plan, ibc: pair.ibc) : nil }'
         )
     ),
-    [builder]: edit(
-      read(builder),
-      stamp,
-      [
-        '    let identifier = if session == "vx-go" && manifest.id == "' +
-          iosId +
-          '" {',
-        '        manifest.id.clone()',
-        '    } else {',
-        '        format!("org.exact.skeleton.{}.development.{session}", manifest.id)',
-        '    };'
-      ].join('\n')
-    ),
+    [builder]: stampSimulator(read(builder)),
     'tool/src/bin/vx-ios.rs': asset('vx-ios.rs')
   }
 }
