@@ -1,0 +1,21 @@
+
+struct Probe: Decodable {
+  struct Row: Decodable {
+    let ok: Bool
+    let request: VxRequest
+    let generation: Int
+  }
+  let secret: Data
+  let session: String
+  let rows: [Row]
+}
+let test = try JSONDecoder().decode(Probe.self, from: FileHandle.standardInput.readDataToEndOfFile())
+let key = SymmetricKey(data: test.secret)
+var changes = 0, rejected = 0
+for row in test.rows {
+  let ok = row.request.verify(key, test.session, row.generation) != nil
+  precondition(ok == row.ok)
+  if ok { changes += 1 } else { rejected += 1 }
+}
+precondition(changes == 6 && rejected == 72)
+print("PASS Swift verification with \(changes) actual payloads and \(rejected) refusals")

@@ -1,0 +1,216 @@
+import assert from 'node:assert/strict'
+import { createHmac, randomUUID } from 'node:crypto'
+import { lstatSync, readFileSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
+
+import {
+  bundle,
+  exact,
+  packetFor,
+  sha,
+  updates,
+  verifyRow
+} from './android-probe.mjs'
+
+export const iosTarget = 'aarch64-apple-ios-sim'
+const fingerprint = /^[a-f0-9]{64}$/
+const methods = [
+  'testEmptyNotes',
+  'testFirstTodo',
+  'testContract',
+  'testReducer',
+  'testAddNote',
+  'testEmptyTodos',
+  'testEmptyNotes'
+]
+const prefix = 'com.apple.CoreSimulator.'
+const profiles = {
+  iphone: ['iPhone 17 Pro', 'iPhone-17-Pro', '26-3'],
+  ipad: ['iPad Pro 11-inch (M5)', 'iPad-Pro-11-inch-M5-12GB', '26-3'],
+  duo: ['Vezham Native Go Duo', 'iPhone-Duo', '27-3']
+}
+
+export const checkProfile = (family, device) => {
+  assert(Object.hasOwn(profiles, family))
+  const [name, type, runtime] = profiles[family]
+  assert.equal(device.name, name)
+  assert.equal(device.runtime, prefix + 'SimRuntime.iOS-' + runtime)
+  const id = device.type
+  assert.equal(id, prefix + 'SimDeviceType.' + type)
+}
+
+export const verifyIosKit = (dir, receipt) => {
+  assert.match(receipt, fingerprint)
+  assert.deepEqual(readdirSync(dir).sort(), [
+    'build.json',
+    'observer.zip',
+    'simulator.zip'
+  ])
+  const read = name => {
+    const path = join(dir, name)
+    assert(lstatSync(path).isFile())
+    return readFileSync(path)
+  }
+  const bytes = read('build.json')
+  assert.equal(sha(bytes), receipt)
+  const data = JSON.parse(bytes)
+  const {
+    simulator,
+    observer,
+    executable,
+    plugin,
+    commit,
+    runId,
+    attempt,
+    ...meta
+  } = data
+  assert.deepEqual(meta, {
+    format: 1,
+    bundle,
+    engine: exact,
+    target: iosTarget
+  })
+  for (const [key, info] of [
+    ['simulator', simulator],
+    ['observer', observer]
+  ]) {
+    assert.deepEqual(Object.keys(info).sort(), ['files', 'sha256'])
+    assert.match(info.files, fingerprint)
+    assert.equal(info.sha256, sha(read(key + '.zip')))
+  }
+  for (const digest of [plugin, executable]) assert.match(digest, fingerprint)
+  assert.match(commit, /^[0-9a-f]{40}$/)
+  for (const id of [runId, attempt]) assert.match(id, /^[1-9]\d*$/)
+  return data
+}
+
+export const observation = (stdout, method) => {
+  assert([...methods, 'testPreserved'].includes(method))
+  const lines = stdout.split(/\r?\n/)
+  assert(lines.includes('** TEST EXECUTE SUCCEEDED **'))
+  assert.equal(
+    lines.filter(
+      line =>
+        line.startsWith('Test Case ') &&
+        line.includes(method) &&
+        line.includes(' passed ')
+    ).length,
+    1
+  )
+  const payload = lines.filter(line => line.startsWith('VX_GO_UI '))
+  assert.equal(payload.length, 1)
+  const { labels, screens, width, height } = JSON.parse(payload[0].slice(9))
+  for (const n of [width, height])
+    assert(Number.isInteger(n) && n > 0 && n <= 4096)
+  return { labels, screens, width, height }
+}
+
+export const verifyAppleObservation = (row, index, family, first) => {
+  const { device, method, width, height } = row
+  assert.equal(device.family, family)
+  checkProfile(family, device)
+  if (first) assert.deepEqual(device, first.device)
+  assert.equal(method, methods[index])
+  for (const n of [width, height])
+    assert(Number.isInteger(n) && n > 0 && n <= 4096)
+  if (index === 1) {
+    const proof = row.preserved
+    assert.deepEqual(proof.labels, [['Desk', '1 item left']])
+    assert.equal(proof.screens.length, 1)
+    assert.match(proof.screens[0], fingerprint)
+    assert.equal(row.refusedWrongKey, true)
+  } else {
+    assert.equal(row.preserved, undefined)
+    assert.equal(row.refusedWrongKey, undefined)
+  }
+}
+
+export const requestFor = (key, body, digest = sha(body)) => {
+  assert.equal(key.length, 32)
+  const nonce = randomUUID()
+  const auth = createHmac('sha256', key)
+    .update(nonce + ':' + digest + ':')
+    .update(body)
+    .digest('base64')
+  return { nonce, digest, payload: body.toString('base64'), auth }
+}
+
+export const exerciseIos = async ({
+  device,
+  receipt,
+  initial,
+  control,
+  send,
+  observe,
+  assertOwned
+}) => {
+  let previous,
+    last,
+    status = initial,
+    digest = ''
+  assert.equal(status.pid, device.pid)
+  for (const [i, method] of methods.entries()) {
+    assert.equal(status.generation, i)
+    assert.equal(status.state, 'ready')
+    assert.equal(status.digest, digest)
+    await assertOwned()
+    const sample = await observe(method)
+    const row = { device, status, method, ...sample, rejected: [] }
+    if (i === 1) {
+      const reject = async (changes, checksum, wrongKey = false) => {
+        const data = Buffer.from(JSON.stringify({ ...last.packet, ...changes }))
+        const answer = await send(data, checksum, wrongKey)
+        assert.deepEqual(answer, { ...status, state: 'rejected' })
+      }
+      const next = { generation: 2 }
+      await reject(next, undefined, true)
+      row.refusedWrongKey = true
+      for (const [key, value] of Object.entries({
+        protocol: { version: 2 },
+        engine: { engine: 'old' },
+        target: { target: 'aarch64-linux-android' },
+        project: { project: 'inventory' },
+        session: { session: randomUUID() },
+        generation: { generation: 3 }
+      })) {
+        await reject({ ...next, ...value })
+        row.rejected.push(key)
+      }
+      await reject(next, '0'.repeat(64))
+      row.rejected.push('checksum')
+      await reject({})
+      row.rejected.push('replay')
+      row.preserved = await observe('testPreserved')
+    }
+    await assertOwned()
+    verifyAppleObservation(row, i, device.family)
+    verifyRow(row, i, previous, digest)
+    console.log(
+      'Verified',
+      device.family,
+      status.pid,
+      i,
+      row.labels.flat().join(', '),
+      row.rejected.length,
+      'refusals'
+    )
+    const answer = await control('/advance', { receipt, row })
+    if (i === updates.length) {
+      assert.deepEqual(answer, { complete: true })
+      await assertOwned()
+      return
+    }
+    assert.equal(answer.complete, false)
+    last = packetFor(answer.data, status, iosTarget)
+    assert.equal(answer.digest, last.digest)
+    digest = last.digest
+    previous = status
+    status = await send(Buffer.from(last.payload, 'base64'), digest)
+    assert.deepEqual(status, {
+      ...previous,
+      project: answer.data.project,
+      generation: i + 1,
+      digest
+    })
+  }
+}

@@ -50,14 +50,15 @@ export const readStatus = text => {
   return status
 }
 
-export const packetFor = (data, previous) => {
+export const packetFor = (data, previous, platform = target) => {
+  assert([target, 'aarch64-apple-ios-sim'].includes(platform))
   const generation = previous.generation + 1
   assert(generation <= updates.length)
   assert.equal(previous.state, 'ready')
   assert.equal(data.project, projectAt(generation))
   assert.equal(data.version, 3)
   assert.equal(data.engine, exact)
-  assert.equal(data.target, target)
+  assert.equal(data.target, platform)
   for (const [key, prefix] of [
     ['plan', 'EXPL'],
     ['ibc', 'IBC0']

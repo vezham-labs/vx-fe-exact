@@ -38,6 +38,11 @@ export const androidClient = Object.freeze({
   target: 'aarch64-linux-android'
 })
 
+export const iosClient = Object.freeze({
+  ...previewClient,
+  target: 'aarch64-apple-ios-sim'
+})
+
 // vx-bot/NOTE: This local pilot never inherits the lab listener or remote hostname.
 export const listenExact3 = async ({
   project,
@@ -46,7 +51,9 @@ export const listenExact3 = async ({
 }) => {
   assert(['todos', 'notes'].includes(project), 'Unknown Exact 3 preview')
   assert(
-    client === previewClient || client === androidClient,
+    client === previewClient ||
+      client === androidClient ||
+      client === iosClient,
     'Unexpected preview client'
   )
   return start({ project, client, onInvite })

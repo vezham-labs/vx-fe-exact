@@ -5,13 +5,22 @@ import { createServer } from 'node:https'
 
 import { labEndpoint } from '../lab/jobs.mjs'
 import { credentials, readBody } from '../lab/link.mjs'
-import { androidClient } from '../pairing.mjs'
+import { androidClient, iosClient } from '../pairing.mjs'
 import { packetFor, updates, verifyRow } from './android-probe.mjs'
+import { verifyAppleObservation } from './ios-probe.mjs'
 import { paired } from './transport.mjs'
 
 // vx-bot/NOTE: Only this fixed test sequence crosses the pinned lab link.
 // The paired worker stays on loopback. The mini cannot select files, commands or compiler arguments.
-export const liveSequence = (receipt, compile) => {
+export const liveSequence = (
+  receipt,
+  compile,
+  client = androidClient,
+  family
+) => {
+  assert(client === androidClient || client === iosClient)
+  const ios = client === iosClient
+  if (ios) assert(['iphone', 'ipad', 'duo'].includes(family))
   assert.match(receipt, /^[a-f0-9]{64}$/)
   const rows = [],
     digests = ['']
@@ -20,12 +29,17 @@ export const liveSequence = (receipt, compile) => {
     const n = rows.length
     assert(n <= updates.length)
     assert.equal(input.receipt, receipt)
+    if (ios) verifyAppleObservation(input.row, n, family, rows[0])
     const status = verifyRow(input.row, n, rows.at(-1)?.status, digests[n])
     if (n === updates.length) {
       rows.push(input.row)
       return {
         complete: true,
-        report: { kind: 'native-go-exact3-android', receipt, rows }
+        report: {
+          kind: ios ? 'native-go-exact3-ios' : 'native-go-exact3-android',
+          receipt,
+          rows
+        }
       }
     }
     const edit = updates[n]
@@ -45,8 +59,8 @@ export const liveSequence = (receipt, compile) => {
     const packet = await paired(
       data.project,
       data,
-      async generation => packetFor(generation, status),
-      androidClient
+      async generation => packetFor(generation, status, client.target),
+      client
     )
     builds[edit] = hashes
     rows.push(input.row)
@@ -55,11 +69,30 @@ export const liveSequence = (receipt, compile) => {
   }
 }
 
-export const serveAndroid = async (env, compile) => {
+export const serveAndroid = (env, compile) =>
+  serveMobile(
+    env,
+    compile,
+    androidClient,
+    env.VX_ANDROID_RECEIPT_SHA256,
+    env.VX_ANDROID_REPORT
+  )
+
+export const serveIos = (env, compile) =>
+  serveMobile(
+    env,
+    compile,
+    iosClient,
+    env.VX_IOS_RECEIPT_SHA256,
+    env.VX_IOS_REPORT,
+    env.VX_LAB_FAMILY
+  )
+
+const serveMobile = async (env, compile, client, receipt, file, family) => {
   const { address, port } = labEndpoint(env.VX_LAB_ADDRESS, env.VX_LAB_PORT)
   const { options, check } = credentials(env.VX_LAB_TLS)
-  const next = liveSequence(env.VX_ANDROID_RECEIPT_SHA256, compile)
-  assert(env.VX_ANDROID_REPORT)
+  const next = liveSequence(receipt, compile, client, family)
+  assert(file)
   let busy = false,
     complete = false
   const server = createServer(
@@ -77,14 +110,16 @@ export const serveAndroid = async (env, compile) => {
         const input = JSON.parse(await readBody(req, 8192))
         const { report, ...response } = await next(input)
         if (report) {
-          writeFileSync(env.VX_ANDROID_REPORT, JSON.stringify(report) + '\n', {
+          writeFileSync(file, JSON.stringify(report) + '\n', {
             flag: 'wx',
             mode: 0o600
           })
           complete = true
         }
         console.log(
-          'Verified Android generation',
+          'Verified',
+          family || 'Android',
+          'generation',
           input.row.status.generation,
           input.row.status.project
         )
@@ -98,7 +133,7 @@ export const serveAndroid = async (env, compile) => {
         if (complete) server.close()
       } catch (error) {
         console.error(
-          'Refused Android preview step',
+          'Refused mobile preview step',
           error.message.slice(0, 160)
         )
         res.writeHead(400).end()
@@ -109,7 +144,12 @@ export const serveAndroid = async (env, compile) => {
   )
   server.listen(port, address)
   await once(server, 'listening')
-  console.log('Waiting for one verified Android emulator on port', port)
+  console.log(
+    'Waiting for one verified',
+    family || 'Android emulator',
+    'on port',
+    port
+  )
   const timer = setTimeout(
     () => {
       server.close()
@@ -119,7 +159,7 @@ export const serveAndroid = async (env, compile) => {
   )
   try {
     await once(server, 'close')
-    assert(complete, 'Android lab timed out')
+    assert(complete, 'Mobile lab timed out')
   } finally {
     clearTimeout(timer)
   }

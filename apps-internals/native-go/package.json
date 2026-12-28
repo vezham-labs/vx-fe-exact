@@ -41,7 +41,8 @@
     "test-registration": "node tools/verify-registration.mjs",
     "test-shell": "node tools/verify-shell.mjs",
     "test-stock-mac": "node tools/verify-stock.mjs",
-    "verify-exact3-android": "node tools/exact3/android.mjs --serve"
+    "verify-exact3-android": "node tools/exact3/android.mjs --serve",
+    "verify-exact3-ios": "node tools/exact3/ios-link.mjs"
   },
   "nx": {
     "tags": [
@@ -185,6 +186,10 @@
       },
       "test-generator": {
         "cache": false
+      },
+      "verify-exact3-ios": {
+        "cache": false,
+        "parallelism": false
       },
       "verify-exact3-android": {
         "cache": false,

@@ -1,0 +1,214 @@
+import assert from 'node:assert/strict'
+import { createHmac, randomBytes, randomUUID } from 'node:crypto'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { test } from 'node:test'
+
+import { liveSequence } from './exact3/android-link.mjs'
+import {
+  bundle,
+  exact,
+  packetFor,
+  sha,
+  updates
+} from './exact3/android-probe.mjs'
+import {
+  checkProfile,
+  exerciseIos,
+  iosTarget,
+  observation,
+  requestFor,
+  verifyIosKit
+} from './exact3/ios-probe.mjs'
+import { iosClient } from './pairing.mjs'
+
+const device = {
+  family: 'iphone',
+  name: 'iPhone 17 Pro',
+  runtime: 'com.apple.CoreSimulator.SimRuntime.iOS-26-3',
+  type: 'com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro',
+  pid: 414,
+  executable: sha('app')
+}
+const receipt = sha('receipt')
+const initial = () => ({
+  version: 3,
+  pid: device.pid,
+  session: randomUUID(),
+  generation: 0,
+  project: 'notes',
+  digest: '',
+  state: 'ready'
+})
+const data = name => ({
+  version: 3,
+  engine: exact,
+  target: iosTarget,
+  project: name === 'notes' ? 'notes' : 'todos',
+  plan: Buffer.from(
+    'EXPL' + sha(name === 'logic' ? 'contract' : name)
+  ).toString('base64'),
+  ibc: Buffer.from('IBC0' + sha(name === 'contract' ? 'todos' : name)).toString(
+    'base64'
+  )
+})
+test('iOS simulator kit binds both archives and refuses unexpected contents', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'vx-ios-kit-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const setup = {
+    bundle,
+    engine: exact,
+    target: iosTarget,
+    format: 1,
+    runId: '123',
+    attempt: '1',
+    commit: '1'.repeat(40),
+    executable: sha('exe'),
+    plugin: sha('ui')
+  }
+  for (const item of ['observer', 'simulator']) {
+    writeFileSync(join(dir, item + '.zip'), item)
+    setup[item] = { sha256: sha(item), files: sha(item + ' tree') }
+  }
+  const json = JSON.stringify(setup)
+  writeFileSync(join(dir, 'build.json'), json)
+  assert.deepEqual(verifyIosKit(dir, sha(json)), setup)
+  assert.throws(() => verifyIosKit(dir, sha('old')))
+  writeFileSync(join(dir, 'observer.zip'), 'other')
+  assert.throws(() => verifyIosKit(dir, sha(json)))
+  writeFileSync(join(dir, 'observer.zip'), 'observer')
+  writeFileSync(join(dir, 'unexpected'), '')
+  assert.throws(() => verifyIosKit(dir, sha(json)))
+})
+test('iOS launch auth covers the nonce, checksum and bytes of each message', () => {
+  const current = initial()
+  assert.throws(() => packetFor(data('todos'), current))
+  const { packet, digest } = packetFor(data('todos'), current, iosTarget)
+  const key = randomBytes(32)
+  const body = Buffer.from(JSON.stringify(packet))
+  const req = requestFor(key, body)
+  assert.equal(req.digest, digest)
+  assert.equal(
+    req.auth,
+    createHmac('sha256', key)
+      .update(req.nonce + ':' + digest + ':' + body)
+      .digest('base64')
+  )
+  assert.notEqual(requestFor(key, body).auth, req.auth)
+  assert.throws(() => requestFor(randomBytes(4), body))
+})
+test('Apple traces require an unambiguous, successful execution on the requested target', () => {
+  checkProfile('iphone', device)
+  assert.throws(() => checkProfile('ipad', device))
+  assert.throws(() =>
+    checkProfile('iphone', { ...device, name: 'Other project' })
+  )
+  assert.throws(() => checkProfile('duo', { ...device, name: 'iPhone Duo' }))
+  const expected = {
+    width: 390,
+    height: 852,
+    labels: [['Desk', '1 item left']],
+    screens: [sha('frame')]
+  }
+  const trace =
+    'VX_GO_UI ' +
+    JSON.stringify(expected) +
+    '\n' +
+    "Test Case '-[Observe.Observe testPreserved]' passed (1.1 seconds).\n** TEST EXECUTE SUCCEEDED **\n"
+  assert.deepEqual(observation(trace, 'testPreserved'), expected)
+  for (const invalid of [
+    trace + trace,
+    trace.replace('passed', 'failed'),
+    trace.replace('SUCCEEDED', 'FAILED'),
+    trace.replace('390', '0')
+  ])
+    assert.throws(() => observation(invalid, 'testPreserved'))
+  assert.throws(() => observation(trace, 'testFirstTodo'))
+})
+test('paired iOS sequence binds each revision to the same lab process, family and screens', async () => {
+  const start = initial()
+  const next = liveSequence(receipt, data, iosClient, device.family)
+  let generation = 0,
+    denials = 0,
+    status = start,
+    report
+  const control = async (path, input) => {
+    assert.equal(path, '/advance')
+    const reply = await next(input)
+    if (reply.report) report = reply.report
+    const { complete, data, digest } = reply
+    return complete ? { complete } : { complete, data, digest }
+  }
+  const send = async (body, sum, wrong) => {
+    const packet = JSON.parse(body)
+    const valid = packetFor(data(updates[generation]), status, iosTarget)
+    if (
+      wrong ||
+      JSON.stringify(packet) !== JSON.stringify(valid.packet) ||
+      sum !== valid.digest
+    ) {
+      denials++
+      return { ...status, state: 'rejected' }
+    }
+    status = {
+      ...status,
+      generation: ++generation,
+      project: packet.project,
+      digest: sum
+    }
+    return status
+  }
+  const observe = async method => {
+    const headings = {
+      testEmptyNotes: 'Vezham Notes',
+      testFirstTodo: 'My tasks',
+      testContract: 'Review tasks',
+      testReducer: 'Review tasks',
+      testAddNote: 'Vezham Notes',
+      testEmptyTodos: 'My tasks'
+    }
+    const heading = headings[method]
+    const labels =
+      method === 'testPreserved'
+        ? [['Desk', '1 item left']]
+        : [[heading, heading === 'Vezham Notes' ? '0 notes' : '0 items left']]
+    if (method === 'testAddNote') labels.push(['Note One', '1 note'])
+    if (['testFirstTodo', 'testContract', 'testReducer'].includes(method))
+      labels.push([
+        method === 'testReducer' ? 'Team Desk' : 'Desk',
+        '1 item left'
+      ])
+    return {
+      labels,
+      width: 390,
+      height: 852,
+      screens: labels.map(x => sha(x.join()))
+    }
+  }
+  await exerciseIos({
+    initial: start,
+    device,
+    receipt,
+    control,
+    send,
+    assertOwned: () => assert.equal(status.pid, device.pid),
+    observe
+  })
+  assert.equal(denials, 9)
+  assert.equal(generation, 6)
+  assert.equal(report.rows.length, 7)
+  assert.equal(report.kind, 'native-go-exact3-ios')
+  const replay = liveSequence(receipt, data, iosClient, 'ipad')
+  await assert.rejects(replay({ receipt, row: report.rows[0] }))
+  const retry = liveSequence(receipt, data, iosClient, 'iphone')
+  await retry({ receipt, row: report.rows[0] })
+  for (const corrupt of [
+    { device: { ...device, pid: 206 } },
+    { refusedWrongKey: false },
+    { preserved: { labels: [], screens: [] } }
+  ])
+    await assert.rejects(
+      retry({ receipt, row: { ...report.rows[1], ...corrupt } })
+    )
+})
