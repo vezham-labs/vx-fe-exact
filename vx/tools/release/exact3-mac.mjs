@@ -122,6 +122,8 @@ const sample = (product, folder, commit) => {
     throw new Error('Unsigned Mac build failed: ' + built.stdout.slice(0, 3000))
   const report = JSON.parse(built.stdout)
   const payload = verifyBuild(product, output, report)
+  // vx-bot/NOTE: The compiler has exited. Release only this build's scratch files before unpacking symbols and starting recovery on low-space Macs.
+  if (rollback) rmSync(join(output, 'work'), { recursive: true, force: true })
   const binary = verifyApp(product, report.result.bundle)
   const symbolUuid = verifySymbols(binary, report.result.dsym_archive, folder)
   assert.equal(revision(workspace), commit)
