@@ -1,11 +1,13 @@
-import { chromium, expect } from '@playwright/test'
 import assert from 'node:assert/strict'
 import { join } from 'node:path'
 
 import { legacyMac } from './legacy.mjs'
 import { driver } from './mac-test.mjs'
 import { migrate, readDatabase, validate, writeDatabase } from './migrate.mjs'
+import { confirmCreations } from './recovery.mjs'
+import { browserDraft, scope } from './workspace-web.mjs'
 
+const browserTitle = 'Offline in browser'
 const privateTitle = 'Private on Mac'
 const southTitle = 'Mac south'
 const open = user => ['press:' + user, 'wait-for:ready:15000']
@@ -32,25 +34,6 @@ const inspect = rows => {
   const row = rows.find(x => x.id === '["alice","north"]')
   assert(row)
   return validate(row)
-}
-const checkBrowser = async origin => {
-  const browser = await chromium.launch({
-    executablePath: process.env.CHROME || undefined
-  })
-  try {
-    const page = await browser.newPage({ serviceWorkers: 'block' })
-    page.setDefaultTimeout(18000)
-    await page.goto(origin)
-    await page.getByTestId('bob-north').click()
-    await page.getByTestId('sync').click()
-    await expect(page.getByTestId('count')).toHaveText(saved, {
-      timeout: 18000
-    })
-    await expect(page.getByText(privateTitle, { exact: true })).toHaveCount(1)
-    await expect(page.getByText(southTitle, { exact: true })).toHaveCount(0)
-  } finally {
-    await browser.close()
-  }
 }
 export const workspaceMac = async (folder, lab, app, releaseLog) => {
   const { accounts, network } = lab
@@ -126,32 +109,44 @@ export const workspaceMac = async (folder, lab, app, releaseLog) => {
   const accepted = accounts.operations.length
   const id = initial.queue[0].operation_id
   assert.equal(accounts.operations.at(-1), id)
-  await checkBrowser(lab.origin)
-  const old = await legacyMac(folder, current, true)
+  const transfer = await browserDraft(
+    lab.origin,
+    lost,
+    privateTitle,
+    southTitle,
+    browserTitle
+  )
+  const pending = scope(transfer, 'bob', 'north')
+  const draft = pending.queue[0]
+  assert.notEqual(draft.operation_id, id)
+  assert.equal(accounts.operations.length, accepted)
+  const imported = join(folder, 'from-web.sqlite')
+  writeDatabase(imported, transfer)
+  const old = await legacyMac(folder, imported, true)
   const restored = readDatabase(old)
   assert.equal(restored.version, 1)
-  assert.deepEqual(restored.entries, lost)
+  assert.deepEqual(restored.entries, transfer)
   assert.equal(accounts.operations.length, accepted)
   const forward = join(folder, 'forward.sqlite')
   const upgrade = migrate(old, forward, 'upgrade')
-  assert.deepEqual(upgrade.entries, lost)
+  assert.deepEqual(upgrade.entries, transfer)
   assert.deepEqual(
     await start(
       forward,
       'locked',
       [],
       ['Choose a workspace'],
-      hidden,
+      [...hidden, browserTitle],
       'signed-out'
     ),
-    lost
+    transfer
   )
   const final = await start(
     forward,
     'resume',
     [...north, ...sync],
     [privateTitle, saved],
-    [southTitle]
+    [southTitle, browserTitle]
   )
   const state = inspect(final)
   assert.equal(state.queue.length, 0)
@@ -164,13 +159,56 @@ export const workspaceMac = async (folder, lab, app, releaseLog) => {
       'restart',
       [...north, ...sync],
       [privateTitle, saved],
-      [southTitle]
+      [southTitle, browserTitle]
     ),
     final
   )
   assert.deepEqual(accounts.operations.slice(accepted), [id])
   assert.deepEqual(readDatabase(current).entries, lost)
+  assert.deepEqual(scope(final, 'bob', 'north'), pending)
   console.log(
     'PASS Mac private rollback, signed-out restart, same operation retry and browser visibility exactly once'
+  )
+
+  const resumeBob = label =>
+    start(
+      forward,
+      label,
+      [...bob, ...sync],
+      [
+        'Bob · North',
+        privateTitle,
+        browserTitle,
+        '2 left · 0 queued · revision 2'
+      ],
+      [southTitle]
+    )
+  const next = await resumeBob('browser-resume')
+  const shared = scope(next, 'bob', 'north')
+  assert.deepEqual(shared.queue, [])
+  assert.deepEqual(shared.blocked, {})
+  assert.equal(shared.cursor, 2)
+  assert.equal(shared.rows[draft.resource_id].operationId, draft.operation_id)
+  assert.equal(shared.rows[draft.resource_id].row.title, browserTitle)
+  for (const workspace of ['north', 'south'])
+    assert.deepEqual(
+      scope(next, 'alice', workspace),
+      scope(final, 'alice', workspace)
+    )
+  assert.deepEqual(await resumeBob('browser-restart'), next)
+  assert.deepEqual(accounts.operations.slice(accepted), [
+    id,
+    draft.operation_id
+  ])
+  confirmCreations(folder, [
+    { edit: initial.queue[0], owner: state },
+    { edit: draft, owner: shared }
+  ])
+  const firstTask = initial.queue[0].resource_id
+  assert.deepEqual(shared.rows[firstTask].row, state.rows[firstTask].row)
+  assert.deepEqual(readDatabase(imported).entries, transfer)
+  assert.deepEqual(readDatabase(old), restored)
+  console.log(
+    'PASS Mac to web to Mac, both queues survived SQLite rollback and only their owners replayed them'
   )
 }

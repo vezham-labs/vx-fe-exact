@@ -71,7 +71,7 @@ const pageFor = async (browser, origin, entries, legacy = false) => {
   if (!legacy) await signedOut(page)
   return page
 }
-const scope = (entries, account, workspace) => {
+export const scope = (entries, account, workspace) => {
   const result = entries.find(
     row => row.id === JSON.stringify([account, workspace])
   )
@@ -83,6 +83,45 @@ const privateData = entries => {
     assert.doesNotMatch(body, /"ticket"|"epoch"|"authorization"|[0-9a-f]{64}/i)
   }
 }
+// vx-bot/NOTE: Import a Mac queue before Bob signs in. His first visible task must come from the server. His new draft must stay offline for the Mac rollback test.
+export const browserDraft = async (origin, entries, shared, hidden, draft) => {
+  const browser = await chromium.launch({
+    executablePath: process.env.CHROME || undefined
+  })
+  try {
+    const page = await pageFor(browser, origin, entries)
+    const absent = text =>
+      expect(page.getByText(text, { exact: true })).toHaveCount(0)
+    await absent(shared)
+    await absent(hidden)
+    await enter(page, bob)
+    await counts(page, 0, 0, 0)
+    await absent(shared)
+    await test(page, 'sync').click()
+    await counts(page, 1, 0, 1)
+    await expect(page.getByText(shared, { exact: true })).toHaveCount(1)
+    await absent(hidden)
+    await page.context().setOffline(true)
+    await add(page, draft)
+    await counts(page, 2, 1, 1)
+    const result = await exportWeb(page)
+    privateData(result)
+    assert.equal(result.length, 3)
+    for (const workspace of ['north', 'south'])
+      assert.deepEqual(
+        scope(result, 'alice', workspace),
+        scope(entries, 'alice', workspace)
+      )
+    const pending = scope(result, 'bob', 'north')
+    assert.equal(pending.queue.length, 1)
+    assert.equal(pending.queue[0].title, draft)
+    assert.equal(pending.cursor, 1)
+    return result
+  } finally {
+    await browser.close()
+  }
+}
+
 // vx-bot/NOTE: Hold the successful reply until local sign-out, then allow the old request to finish.
 const lateReceipt = async (page, accounts) => {
   await add(page, 'Late receipt')

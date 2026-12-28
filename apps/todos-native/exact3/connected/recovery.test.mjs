@@ -89,14 +89,15 @@ test('require the anonymous and signed-in rollback probes in order', () => {
   const anonymous =
     'upgraded lost retry complete upload delete-stale conflict keep-shared save-offline offline-restart resume restart'
   const scoped =
-    'north-offline switch south denied-403 denied-401 deadline unconfirmed locked resume restart'
+    'north-offline switch south denied-403 denied-401 deadline unconfirmed locked resume restart browser-resume browser-restart'
   const rows = [anonymous, scoped].flatMap((list, index) =>
     list.split(' ').map(label => ({ label, signed: index === 1, steps: 3 }))
   )
-  assert.equal(verifyLaunches(rows), 66)
+  assert.equal(verifyLaunches(rows), 72)
   for (const bad of [
     [],
     rows.slice(1),
+    rows.slice(0, -2),
     rows.toReversed(),
     [...rows, rows[0]],
     rows.with(5, { ...rows[5], steps: 0 }),
