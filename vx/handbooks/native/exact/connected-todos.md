@@ -254,9 +254,10 @@ completed 55 anonymous steps across 12 launches and 78 signed-in steps
 across ten launches. Both sets of five web files matched the clean
 export. The earlier Mac client used isolated, disposable stores for rollback.
 
-The [unsigned Mac release check](./mac-release.md) requires a full app
-comparison, including the executable. Keep this gate separate from the
-local development runs above.
+[Two optimized Mac builds](./mac-release.md#two-clean-builds-with-rollback)
+at `03081bc` matched all app files and passed the same 133 steps each.
+They establish a local comparison. Keep the independent release jobs
+separate from the development runs above.
 
 The separate in-memory browser test timed out once while Chrome was
 creating its first context during a concurrent build. Both engine cases

@@ -176,6 +176,8 @@ performance budgets, rollback and owner approval remain separate gates.
 
 ## Local evidence on 28 December 2026
 
+See the [two clean builds](#two-clean-builds-with-rollback) for the latest result.
+
 The connected Todos release plan passed on Apple silicon with Xcode
 27.2, Rust 1.100.1 and the pinned Exact 3 checkout. A clean export from
 `c95147b` matched all eight app inputs staged by the shared runner.
@@ -246,3 +248,47 @@ environment. A [real linker regression test](../../../tools/release/exact3-symbo
 now varies the parent path and input permissions. It compares all linked
 bytes after the normal strip step. The final executable, UUID and embedded
 linker signature all remain in the full app comparison.
+
+### Two clean builds with rollback
+
+At `03081bc`, two uncached runs of
+`pnpm nx run todos-native:test-exact3-release-rollback --skipNxCache`
+used separate empty staging directories on this Mac. The first used
+a longer temporary parent and umask `077`. The second used a shorter
+parent and umask `022`. Both used two Cargo workers. The staging
+directories were 96 bytes long in both runs.
+
+- All eight inputs, all five files inside the unsigned app and all file
+  permissions matched. The executable retained its UUID and embedded
+  linker signature. Each archive contained the expected arm64 symbols,
+  debug information and line table.
+- Each temporary ad hoc copy passed 55 anonymous steps in 12 launches and
+  78 signed-in steps in 10 launches. Browser readback, lost-response retry,
+  conflict handling, rollback and re-upgrade passed. Both copies preserved
+  the original unsigned app. The Go and cached restore executable hashes
+  and the ordered launch records matched across runs.
+- The stricter caller mask originally changed permissions in the temporary
+  test copy. The fix applies the compiler's mask while copying, restores
+  the caller's mask and checks every file again before signing.
+
+| Evidence              | Value                                                              |
+| --------------------- | ------------------------------------------------------------------ |
+| Frontend              | `03081bcb2db02c385e124deef07fc162aa4a3b30`                         |
+| Build digest          | `156a99e8c5c303940bb45b87b3c37aec84c3b761528f674da67724dd613493f6` |
+| Executable SHA-256    | `afb47695f8491ae8672060843ef5554a6108425f2df16cfdf5523314e91b815b` |
+| arm64 UUID            | `F827EEAD-482F-32E0-B70A-3B1A6962C660`                             |
+| First report SHA-256  | `6ea3d55b3b458cbbaf9f01755e15a699572363abb66e05fddaa5ad36387ccedf` |
+| Repeat report SHA-256 | `c414adc138848c8c72d3a938d18d70d2f738fb51c0483b03fd1972c55ea90066` |
+
+The local reports are in the ignored Todos target directory. To recheck
+them on the original workstation, run the following from the frontend root.
+
+```sh
+revision=03081bcb2db02c385e124deef07fc162aa4a3b30
+reports="apps/todos-native/target/exact3/reports/$revision"
+node vx/tools/release/exact3-evidence.mjs todos "$revision" "$reports/rollback.json" "$reports/repeat.json"
+```
+
+These builds used one workstation and the same Exact checkout. Keep
+independent runners, Notes, mobile verification, distribution signing,
+approved performance budgets and rollout approval open.
