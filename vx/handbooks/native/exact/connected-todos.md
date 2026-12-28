@@ -89,7 +89,7 @@ API URLs. Its database is scoped to the test origin.
 
 The [Exact 3 performance rehearsal](./measure-todos.md) checks two accounts,
 101 offline edits, repeated sync and a 1,000-task list. The migration
-target now runs sixteen converter tests, three recovery checks that reject
+target now runs seventeen converter tests, three recovery checks that reject
 inconsistent data even when client counts match and an ordered launch
 check for the optimized Mac rollback.
 
@@ -136,7 +136,7 @@ that starts later. Keep the clients closed. On macOS the new file is
 private to its owner (mode `0600`) from creation.
 The converter checks the source bytes for UTF-8 loss before parsing a
 snapshot, rejects incorrect generated scope values, and requires a
-strict snapshots table for schema 2.
+strict snapshots table with the expected column constraints for schema 2.
 
 To undo an upgrade after editing, stop the new app and export the latest
 candidate using `rollback`. Use that schema-1 copy in an isolated restore
@@ -144,6 +144,33 @@ client. Reopen it and compare the queue, operation IDs, remote versions,
 blocked changes and cursor. Re-upgrade the restored copy into a new
 destination. Reverting to the original pre-upgrade file would lose later
 offline edits. A local rollback does not undo writes already accepted by Go.
+
+## Recognize a damaged store
+
+A successful conversion checks a particular file at a particular time.
+The Mac app checks the current layout again inside the transaction that
+reads or writes the snapshot. It checks the application marker, version,
+encoding, strict table and column layout, including the virtual scope
+key. It reads the full byte count and refuses invalid UTF-8, embedded
+zero bytes and empty bodies. A successful write must read back under
+the same key and generated scope before commit.
+
+On web, a missing IndexedDB key opens an empty workspace. A stored
+empty string or null raises a storage error. The app leaves the record
+intact and offers Reload. Stop sync and close the clients before
+investigating. Keep the damaged copy for recovery. Restore a verified
+backup to a separate location and check the pending operations before
+resuming sync.
+
+The [Mac checks](../../../../apps/todos-native/exact3/connected/mac-test.mjs)
+modify four separate copies after conversion. Each must show a storage
+error, hide the draft and Sync control, and leave the database bytes
+unchanged. The cases cover an extra user table, a plain column in place
+of the generated key, trailing data after a zero byte and invalid UTF-8.
+The [browser checks](../../../../apps/todos-native/exact3/connected/web-test.mjs)
+write empty and null records directly into separate contexts. The tests
+check that neither record is replaced and that editing and sync remain
+unavailable.
 
 ## Two accounts across Mac and web
 
@@ -169,6 +196,21 @@ directory, separate from the standalone web scenarios.
    Each receipt must match the original account, operation ID and saved
    task. Check that the original Mac snapshot, browser export and
    rollback copy each retain their own contents.
+
+### Storage checks on 28 December 2026
+
+The web change in `43d5454` and the Mac changes in `2bef8aa`
+passed 21 migration and recovery tests and 50 release tests. The
+[damaged-store cases](#recognize-a-damaged-store) are part of the
+connected targets. Chromium passed all nine scenarios, including
+rollback to React and recovery after a lost acknowledgement.
+
+The development and optimized Mac clients each passed 159 scripted
+steps in 28 launches. Four storage failures account for 12 steps.
+The remaining 147 cover anonymous and signed-in migration, offline
+edits, conflict resolution, two-account sync and rollback. The
+[optimized run](./mac-release.md#todos-storage-checks) used a fresh
+local build. The Go fixture used disposable identities and data.
 
 ### Local verification on 28 December 2026
 

@@ -100,6 +100,29 @@ node vx/tools/release/exact3-evidence.mjs todos "$(git rev-parse HEAD)" \
   "$reports/first.json" "$reports/second.json"
 ```
 
+## Todos storage checks
+
+On 28 December 2026 a clean local build of `0885ea0` passed the
+[rollback target](#rehearse-a-todos-release-rollback) with 159 steps
+in 28 launches. The local JSON report lives in the ignored directory
+`apps/todos-native/target/exact3/reports/<full-commit>/rollback.json`.
+
+Two earlier attempts stopped at the 700 MiB free-space guard. Neither
+produced a pass report. At `2bef8aa` the run stopped during signed-in
+recovery. At `d5f648b` it stopped during compilation. Inspecting that
+run showed the compiler files lived under the staged app, separate from
+the output bundle. The local runner now removes the private staged
+`source/.exact/build/macos/work` directory after checking the build
+and before unpacking symbols and starting recovery. Keep enough free
+space for compilation itself. The completed run verified the application
+and symbols on one Mac. A comparison on independent runners remains open.
+
+| Field          | Value                                                              |
+| -------------- | ------------------------------------------------------------------ |
+| Build digest   | `d7d122ba0a89fa2477c11d16bd2f15ed84db7a68e7e511c9845c1f494fff8a40` |
+| arm64 UUID     | `A0CAC3E8-8F45-3ECF-BEEF-FC8CED11E9D5`                             |
+| Report SHA-256 | `d3f2250a2004970d96e05406156617efdbed87bdf4a3fef6d76a13882b411a63` |
+
 ## Rehearse a Todos release rollback
 
 Use the [connected test setup](./connected-todos.md#reproduce-locally).
@@ -127,10 +150,12 @@ The old client opens a rollback copy. The optimized app reopens the
 re-upgraded database and retries the pending edit with its original ID.
 The [two-account handoff](./connected-todos.md#two-accounts-across-mac-and-web)
 also imports an offline browser edit and checks both accounts' receipts
-in Go. The current suite has 147 steps in 24 launches. The earlier
-133-step results below predate the last two Mac launches that verify
-the browser draft. The driver checks that the cached client, Go service
-and original unsigned app retain their pre-test hashes.
+in Go. The current suite has 159 steps in 28 launches. It starts with
+four [damaged-store checks](./connected-todos.md#recognize-a-damaged-store).
+The earlier 147-step runs predate those checks. The 133-step runs also
+predate the last two Mac launches that verify the browser draft. The
+driver checks that the cached client, Go service and original unsigned
+app retain their pre-test hashes.
 
 The development host includes an Exact transport diagnostic. For this
 release the generated `appTransportProbeMetrics` returns `nil` because the
@@ -177,10 +202,11 @@ result. If either report includes rollback data, the comparison requires
 two local reports with matching launch records and matching fixture
 hashes. The [probe verifier](../../../tools/release/exact3-probes.mjs)
 checks the ordered labels and step counts for each report. The current
-Todos suite identifies the two-account handoff. The verifier also
-recognizes the older 22-launch reports. Mixed build-only and rollback
-reports fail. The workflow keeps
-its independent unsigned comparison separate from these local checks.
+Todos suite uses the label `storage`. The verifier also recognizes
+older 24-launch handoff reports and 22-launch reports. A new report
+with the `storage` label must include all 28 launches. Mixed build-only
+and rollback reports fail. The workflow keeps its independent unsigned
+comparison separate from these local checks.
 
 ## Review the evidence
 

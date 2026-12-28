@@ -560,7 +560,10 @@ client on one development host. Four application payloads matched across
 two clean output directories. [Notes recovery](./notes.md#rehearse-notes-recovery) also passed on 23 December
 with two local browser payloads and two modules on the same Mac host.
 [Recovery with disposable accounts](./connected-todos.md#recover-a-signed-in-workspace)
-also passed in Chromium and on macOS. Independent native builds, signed
+also passed in Chromium and on macOS. On 28 December 2026 the
+[Exact 3 Todos checks](./exact/connected-todos.md#storage-checks-on-28-december-2026)
+verified damaged-store handling and recovery in Chromium and both Mac build modes.
+Independent native builds, signed
 binary and mobile rollback, credential recovery with the real provider
 and approval of performance budgets remain open.
 
