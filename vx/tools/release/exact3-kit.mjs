@@ -73,13 +73,22 @@ export const verifyKit = (dir, name, expected) => {
   const proof = JSON.parse(bytes)
   const [, product, target, id, attempt, commit] = name.split('-')
   const file = target === 'ios' ? 'simulator.zip' : 'emulator.apk'
-  const { inputs, sha256: digest, appSHA256 } = proof
+  const { inputs, sha256: digest, appSHA256, fixtureSHA256 } = proof
   if (target === 'ios')
     assert.match(
       appSHA256,
       sha256,
       'Missing or invalid installed app fingerprint'
     )
+  else {
+    assert.match(fixtureSHA256, sha256, 'Missing fixture fingerprint')
+    assert.equal(
+      packageDigest(join(dir, 'fixture.apk')),
+      fixtureSHA256,
+      'Test fixture differs from verified receipt'
+    )
+    assert.notEqual(fixtureSHA256, digest, 'Fixture cannot be the app')
+  }
   assert.deepEqual(
     proof,
     {
@@ -93,7 +102,7 @@ export const verifyKit = (dir, name, expected) => {
       purpose: 'lab-only',
       inputs,
       file,
-      ...(target === 'ios' ? { appSHA256 } : {}),
+      ...(target === 'ios' ? { appSHA256 } : { fixtureSHA256 }),
       sha256: digest
     },
     'Receipt does not match the selected run, app and platform'
@@ -131,8 +140,10 @@ export const verifyKit = (dir, name, expected) => {
   assert.match(digest, sha256)
   assert.deepEqual(
     readdirSync(dir).sort(),
-    ['build.json', file],
-    'Expected just the receipt and one package'
+    target === 'ios'
+      ? ['build.json', file]
+      : ['build.json', file, 'fixture.apk'],
+    'Expected just the receipt and the verified packages'
   )
   assert.equal(
     packageDigest(join(dir, file)),

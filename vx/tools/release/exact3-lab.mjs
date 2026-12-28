@@ -280,11 +280,18 @@ export const buildKit = ({
   const products = join(root, 'simulator-products')
   if (target === 'ios') buildEnv.EXACT_HOURLY_PRODUCTS = products
   const exec = (...argv) => run(exact, buildEnv, ...argv)
-  let appSHA256
+  let appSHA256, fixtureSHA256
   if (target === 'ios') appSHA256 = apple(exec, product, args, output, products)
   else {
     android(exec, product, args, output)
     verifySqlite(source, output, inputs)
+    run(
+      workspace,
+      buildEnv,
+      'bash',
+      'vx/tools/native/android-fixture/package-fixture.sh'
+    )
+    fixtureSHA256 = digest(join(dir, 'fixture.apk'))
   }
   const proof = {
     ...identity,
@@ -292,7 +299,7 @@ export const buildKit = ({
     purpose: 'lab-only',
     inputs,
     file,
-    ...(target === 'ios' ? { appSHA256 } : {}),
+    ...(target === 'ios' ? { appSHA256 } : { fixtureSHA256 }),
     sha256: digest(output)
   }
   writeFileSync(

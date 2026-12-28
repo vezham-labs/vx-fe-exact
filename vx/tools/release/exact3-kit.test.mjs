@@ -44,6 +44,8 @@ const fixture = (t, product = 'todos', target = 'ios') => {
   const payload = join(dir, file)
   const receipt = join(dir, 'build.json')
   writeFileSync(payload, Buffer.alloc(300003, 7))
+  const companion = join(dir, 'fixture.apk')
+  if (target === 'android') writeFileSync(companion, 'fixture-test-only')
   const proof = {
     id: '4321',
     attempt: '2',
@@ -55,7 +57,9 @@ const fixture = (t, product = 'todos', target = 'ios') => {
     purpose: 'lab-only',
     inputs: manifest(source),
     file,
-    ...(target === 'ios' ? { appSHA256: hash('fixture app') } : {}),
+    ...(target === 'ios'
+      ? { appSHA256: hash('fixture app') }
+      : { fixtureSHA256: digest(companion) }),
     sha256: digest(payload)
   }
   const name = kitName(proof)
@@ -173,4 +177,26 @@ test('refuse extra files and links to an external receipt or package', t => {
   const alias = join(root, 'copy')
   symlinkSync(dir, alias, 'dir')
   assert.throws(() => verifyKit(alias, name, sha))
+})
+
+test('Android recovery requires a distinct verified test-only package', t => {
+  const { dir, name, sha, save, proof, payload } = fixture(
+    t,
+    'notes',
+    'android'
+  )
+  assert.throws(() => verifyKit(dir, name, save({ fixtureSHA256: undefined })))
+  save({})
+  const app = join(dir, 'fixture.apk')
+  writeFileSync(app, 'modified')
+  assert.throws(() => verifyKit(dir, name, sha), /Test fixture differs/)
+  copyFileSync(payload, app)
+  assert.throws(
+    () => verifyKit(dir, name, save({ fixtureSHA256: proof.sha256 })),
+    /Fixture cannot be the app/
+  )
+  execFileSync('bash', [
+    '-n',
+    join(import.meta.dirname, '../native/android-fixture/package-fixture.sh')
+  ])
 })
