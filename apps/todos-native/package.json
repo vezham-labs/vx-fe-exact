@@ -22,6 +22,7 @@
     "test-exact3-connected-web": "node exact3/run.mjs connected-web",
     "test-exact3-mac": "node exact3/run.mjs macos",
     "test-exact3-migration": "node --test exact3/connected/migrate.test.mjs exact3/connected/recovery.test.mjs",
+    "test-exact3-release-rollback": "node ../../vx/tools/release/exact3-mac.mjs todos --rollback",
     "test-exact3-web": "node exact3/run.mjs web",
     "test-ios": "./exact.mjs test ios",
     "test-ios-artifact": "node ../../vx/tools/native/ios.mjs test",
@@ -111,6 +112,10 @@
         "cache": false
       },
       "measure-exact3-catch-up": {
+        "cache": false,
+        "parallelism": false
+      },
+      "test-exact3-release-rollback": {
         "cache": false,
         "parallelism": false
       },

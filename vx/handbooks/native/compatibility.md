@@ -11,6 +11,10 @@ The [connected client](./exact/connected-todos.md#signed-in-workspace-recovery)
 uses `app.vezham.todos.exact3.connected` on Mac. Its disposable session
 and restore checks cover web and Mac. [Local performance checks](./exact/measure-todos.md)
 also cover offline replay and a 1,000-task list on these two hosts.
+The [optimized Todos build](./exact/mac-release.md#local-repeatability)
+at `0a8c9e7` matched a clean local rebuild. A temporary ad hoc copy
+passed the rollback scenarios. This covers an internal pilot on Apple
+silicon with Xcode 27.2 and disposable accounts.
 [Notes](./exact/notes.md) uses
 `app.vezham.notes.exact3` on Mac and a disposable origin for browser
 recovery. Both pilots share the [toolchain check](../../../vx/tools/native/exact3.mjs).

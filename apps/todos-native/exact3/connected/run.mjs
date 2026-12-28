@@ -14,9 +14,11 @@ import { workspaceWeb } from './workspace-web.mjs'
 const source = import.meta.dirname
 const workspace = resolve(source, '../../../..')
 const react = join(workspace, 'apps/todos/.output/public')
-export const connected = async ({ target, cli, env, invoke }) => {
+export const connected = async ({ target, cli, env, invoke, releaseApp }) => {
   const measuring = target === 'connected-measure'
-  const native = measuring || target === 'connected-macos'
+  const release = target === 'connected-release'
+  assert.equal(release, Boolean(releaseApp))
+  const native = measuring || release || target === 'connected-macos'
   assert(native || target === 'connected-web')
   const root = resolve(source, '../../target/exact3', target)
   const report = join(root, 'performance.json')
@@ -47,8 +49,8 @@ export const connected = async ({ target, cli, env, invoke }) => {
     stdio: 'inherit'
   })
   assert(existsSync(join(site, 'index.html')))
-  let bundle
-  if (native) {
+  let bundle = releaseApp
+  if (native && !release) {
     const mac = join(root, 'macos')
     stageConnected(mac)
     assert.equal(invoke(mac, 'check', 'check', 'macos').result.ok, true)
@@ -61,12 +63,13 @@ export const connected = async ({ target, cli, env, invoke }) => {
       join(realpathSync(mac), '.exact/build/macos/ConnectedTodos.app')
     )
   }
+  const launches = release ? [] : undefined
   const verify = async (signed, run) => {
     const folder = realpathSync(mkdtempSync(join(tmpdir(), 'vx-todo-e3-')))
     try {
       const lab = await startLab(folder, site, react, signed)
       try {
-        return await run(folder, lab, bundle)
+        return await run(folder, lab, bundle, launches)
       } finally {
         await lab.stop()
       }
@@ -80,4 +83,5 @@ export const connected = async ({ target, cli, env, invoke }) => {
   }
   await verify(false, native ? macTest : webTest)
   await verify(true, native ? workspaceMac : workspaceWeb)
+  return launches
 }

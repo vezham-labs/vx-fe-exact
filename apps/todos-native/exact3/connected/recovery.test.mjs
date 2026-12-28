@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import test from 'node:test'
 
-import { confirmRecovery } from './recovery.mjs'
+import { confirmRecovery, verifyLaunches } from './recovery.mjs'
 
 const fixture = t => {
   const folder = mkdtempSync(join(tmpdir(), 'vx-recovery-'))
@@ -83,4 +83,25 @@ test('reject duplicate requests and extra writes even when the clients agree', t
   operations.pop()
   db.exec('INSERT INTO changes SELECT 102,body FROM changes WHERE cursor=1')
   assert.throws(verify, assert.AssertionError)
+})
+
+test('require the anonymous and signed-in rollback probes in order', () => {
+  const anonymous =
+    'upgraded lost retry complete upload delete-stale conflict keep-shared save-offline offline-restart resume restart'
+  const scoped =
+    'north-offline switch south denied-403 denied-401 deadline unconfirmed locked resume restart'
+  const rows = [anonymous, scoped].flatMap((list, index) =>
+    list.split(' ').map(label => ({ label, signed: index === 1, steps: 3 }))
+  )
+  assert.equal(verifyLaunches(rows), 66)
+  for (const bad of [
+    [],
+    rows.slice(1),
+    rows.toReversed(),
+    [...rows, rows[0]],
+    rows.with(5, { ...rows[5], steps: 0 }),
+    rows.with(-1, { ...rows.at(-1), signed: false })
+  ]) {
+    assert.throws(() => verifyLaunches(bad))
+  }
 })

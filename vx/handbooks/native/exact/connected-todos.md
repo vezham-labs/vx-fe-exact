@@ -64,6 +64,8 @@ export TODO_RESTORE_MAC="/absolute/path/to/Connected Todos.app"
 pnpm nx run todos-native:test-exact3-connected-mac --skipNxCache
 ```
 
+For an optimized Mac build use the [release rollback target](./mac-release.md#rehearse-a-todos-release-rollback).
+
 The [runner](../../../../apps/todos-native/exact3/connected/run.mjs)
 stages the actual shared source in the ignored target directory, checks
 the pinned Exact revision and builds the selected hosts locally. The Mac
@@ -83,8 +85,9 @@ API URLs. Its database is scoped to the test origin.
 
 The [Exact 3 performance rehearsal](./measure-todos.md) checks two accounts,
 101 offline edits, repeated sync and a 1,000-task list. The migration
-target now runs ten converter tests and three recovery checks that
-reject inconsistent data even when the client counts match.
+target now runs ten converter tests, three recovery checks that reject
+inconsistent data even when client counts match and an ordered launch
+check for the optimized Mac rollback.
 
 The virtualized task list shares the same keyed rows on both platforms.
 Review conflicts in the separate scroll area above the tasks. Use the

@@ -141,6 +141,20 @@ const sample = (product, folder, commit) => {
 }
 
 const product = process.argv[2]
+const rollback = process.argv[3] === '--rollback'
+assert(
+  process.argv.length === 3 ||
+    (process.argv.length === 4 && rollback && product === 'todos')
+)
+if (rollback) {
+  assert(env.GITHUB_ACTIONS !== 'true', 'Use the local recovery target')
+  assert(
+    env.TODO_API_BIN && env.TODO_RESTORE_MAC,
+    'Set TODO_API_BIN and TODO_RESTORE_MAC for release recovery'
+  )
+  realpathSync(env.TODO_API_BIN)
+  realpathSync(env.TODO_RESTORE_MAC)
+}
 assert(Object.hasOwn(apps, product), 'Expected todos or notes')
 assert.equal(process.platform, 'darwin')
 assert.equal(process.arch, 'arm64')
@@ -181,6 +195,13 @@ const folder = realpathSync(
 )
 try {
   const proof = sample(product, folder, commit)
+  if (rollback) {
+    const { recoverRelease } =
+      await import('../../../apps/todos-native/exact3/connected/release.mjs')
+    proof.rollback = await recoverRelease(folder, proof)
+    assert.equal(revision(workspace), commit)
+    assert.equal(revision(exact), proof.toolchain.exact)
+  }
   if (run) proof.run = run
   const data = serializeReport(proof)
   if (destination) writeFileSync(destination, data, { flag: 'wx', mode: 0o600 })

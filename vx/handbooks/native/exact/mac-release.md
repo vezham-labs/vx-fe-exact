@@ -92,6 +92,46 @@ node vx/tools/release/exact3-evidence.mjs todos "$(git rev-parse HEAD)" \
   "$reports/first.json" "$reports/second.json"
 ```
 
+## Rehearse a Todos release rollback
+
+Use the [connected test setup](./connected-todos.md#reproduce-locally).
+Set `TODO_API_BIN` to the local Go service and `TODO_RESTORE_MAC` to the
+trusted, cached development app. Use a clean checkout, Chrome and the
+same Exact tools as the comparison. This target compiles a fresh optimized
+Mac app. Allow room for the compiler and debug symbols and avoid competing
+builds on a low-space Mac.
+
+```sh
+reports=$(mktemp -d)
+VX_MAC_REPORT="$reports/rollback.json" pnpm nx run todos-native:test-exact3-release-rollback --skipNxCache
+```
+
+The [release driver](../../../../apps/todos-native/exact3/connected/release.mjs)
+uses only the app produced by that invocation. It verifies the unsigned
+manifest, copies the app into a temporary directory and applies an ad hoc
+signature to the copy so the standard Mac test can verify its resources.
+It checks the Mach-O UUID and all resources again. There is no Apple
+account, team signing identity, installation or upload in this process.
+
+The driver runs the anonymous and signed-in [recovery scenarios](./connected-todos.md#signed-in-workspace-recovery)
+against the loopback Go service, disposable SQLite files and Chromium.
+The old client opens a rollback copy. The optimized app reopens the
+re-upgraded database, retries the pending edit with its original ID and
+checks browser visibility. The cached client, Go service and original
+unsigned app must still match their pre-test hashes before reporting success.
+
+The development host includes an Exact transport diagnostic. For this
+release the generated `appTransportProbeMetrics` returns `nil` because the
+plan uses the Swift module's `URLSession` for requests. The two modes check
+their respective probe shapes. Both require every scripted step, visible
+and hidden text assertions, operation IDs, stored queue and server state.
+The [launch checks](../../../../apps/todos-native/exact3/connected/recovery.mjs)
+also require both ordered sequences through restart. The report's
+`rollback` section records the actual labels and step counts and the hashes
+of the Go and cached Mac executables. It contains no task titles or credentials.
+This is a local recovery check. Distributing a signed build and restoring
+a production tenant require separate approval.
+
 ## Review the evidence
 
 The [sampler](../../../tools/release/exact3-mac.mjs) stages the same
@@ -139,5 +179,39 @@ behavior.
 Free space fell below 575 MiB during the optimized Rust build. The local
 disk guard stopped the rehearsal before the app and symbols were produced.
 The guard was local to this rehearsal. Allow more space for a full run.
-There is no release digest to compare yet. The two independent jobs have
-not run. Keep the release gate open.
+A later build of Todos at `0a8c9e7` resumed in its own temporary directory
+after a second stop for disk pressure. It produced an 8,294,448-byte
+arm64 executable with SHA-256
+`3530cea669f103dd508a79480aa081f194c67faa3123e6a9f89742c8ead2d4dc`.
+The external archive matched UUID `593644CF-69CC-3ED0-A18D-851D2F25507F`.
+The [symbol verifier](../../../tools/release/exact3-symbols.mjs) passed
+on that archive. It also rejected a different binary and an archive with
+the right UUID but no debug data in a separate Xcode fixture.
+
+The temporary ad hoc copy of this build passed 133 scripted steps in
+22 launches. The original unsigned files retained their hashes. The first
+12 launches exercised anonymous recovery and the final 10 used local test
+identities. The regular release sampler and the recovery driver ran
+separately for this sample.
+
+### Local repeatability
+
+A fresh checkout of the same frontend revision completed the second
+unsigned build in 583 seconds. The verifier compared the saved reports.
+Both builds had the same toolchain, eight staged sources, file modes,
+lengths and hashes for all five app files. Both used a private umask of
+`077`. The comparison digest was
+`f80ec952a043bc9a586f4ec0d36504c45332eebbdf38e1f14fe8bb822ba52f95`.
+The external dSYM ZIP hashes differed. Only the first ZIP was separately
+checked for the UUID and debug sections. The new sampler checks both on
+future runs.
+
+| Local sample  | Saved JSON SHA-256                                                 |
+| ------------- | ------------------------------------------------------------------ |
+| Resumed build | `8e4ed6414c45ffdf8646a86f2ab414d841d92939aee876b32d44b6f29d7c42e2` |
+| Clean rebuild | `4a551ab6c7d3227e367a43ca439ec2003b3948d2e447a53e6670deb0b3050e76` |
+
+Both used this Mac, the same local Exact checkout and the same compiler
+tools. This establishes a local match across a resumed and a clean build.
+The two independent runner jobs, Notes release comparison, distribution
+and release approval remain open.

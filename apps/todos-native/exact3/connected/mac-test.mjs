@@ -32,7 +32,7 @@ export const macBinary = app => {
   return join(app, 'Contents/MacOS', 'ConnectedTodos')
 }
 
-export const driver = (app, folder, lab) => {
+export const driver = (app, folder, lab, releaseLog) => {
   const signed = !!lab.accounts
   const binary = macBinary(app)
   return async (
@@ -82,7 +82,9 @@ export const driver = (app, folder, lab) => {
     const report = JSON.parse(readFileSync(path, 'utf8'))
     assert.deepEqual(report.script.missed, [])
     assert.equal(report.script.steps, steps.length)
-    assert.deepEqual(report.transport.violations, [])
+    // vx-bot/NOTE: This release uses URLSession through the Swift module. Exact omits its fetch carrier and emits no transport probe for this plan.
+    if (releaseLog) assert(!Object.hasOwn(report, 'transport'))
+    else assert.deepEqual(report.transport.violations, [])
     const displayed = new Set(report.texts)
     for (const text of texts)
       assert(displayed.has(text), label + ': ' + JSON.stringify(report.texts))
@@ -90,13 +92,14 @@ export const driver = (app, folder, lab) => {
       assert(!displayed.has(text), label + ': exposed a different workspace')
     if (signed)
       assert.doesNotMatch(JSON.stringify(report.texts), /Bearer |[a-f0-9]{64}/i)
+    releaseLog?.push({ signed, label, steps: report.script.steps })
     console.log('PASS AppKit', label, report.script.steps, 'steps')
     return signed ? readDatabase(database).entries : read(database)
   }
 }
 
-export const macTest = async (folder, lab, app) => {
-  const start = driver(app, folder, lab)
+export const macTest = async (folder, lab, app, releaseLog) => {
+  const start = driver(app, folder, lab, releaseLog)
   const legacy = await legacyMac(folder)
   const original = readFileSync(legacy)
   const current = join(folder, 'candidate.sqlite')

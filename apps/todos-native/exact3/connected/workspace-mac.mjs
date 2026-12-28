@@ -52,9 +52,9 @@ const checkBrowser = async origin => {
     await browser.close()
   }
 }
-export const workspaceMac = async (folder, lab, app) => {
+export const workspaceMac = async (folder, lab, app, releaseLog) => {
   const { accounts, network } = lab
-  const start = driver(app, folder, lab)
+  const start = driver(app, folder, lab, releaseLog)
   const current = join(folder, 'workspaces.sqlite')
   const act = (...args) => start(current, ...args)
   writeDatabase(current, [])

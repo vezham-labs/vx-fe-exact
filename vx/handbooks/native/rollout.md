@@ -416,6 +416,14 @@ display another 899 tasks fell from 4,594 to 326 ms. The p95 for large
 scroll commands increased. Keep fast-scroll profiling open for optimized
 builds. These development results do not establish approved budgets.
 
+### Optimized Mac rollback
+
+On 28 December 2026 an optimized Todos build at `0a8c9e7` passed 133
+steps across 22 app launches using a temporary ad hoc signed copy.
+The [clean rebuild](./exact/mac-release.md#local-repeatability) matched
+all five unsigned app files. Use the [release recovery target](./exact/mac-release.md#rehearse-a-todos-release-rollback)
+to repeat the checks. Independent build and distribution approval remain open.
+
 ### Compare two GitHub Actions runners
 
 For Exact 3, use the [unsigned Mac comparison](./exact/mac-release.md).
