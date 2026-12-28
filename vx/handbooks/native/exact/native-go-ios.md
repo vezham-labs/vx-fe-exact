@@ -79,3 +79,14 @@ Retain the private report and the XCTest result bundles with the build identity.
 This pilot uses a simulator-only launch key and a fixed update sequence. It
 does not test QR pairing, physical devices, signing for distribution, the
 [standalone storage flows](./mobile-lab.md) or fold transitions.
+
+## Runner availability on 29 December 2026
+
+GitHub cancelled three dispatches before any build step ran. The
+[initial Xcode 27 request](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52374452925),
+[macOS 26 fallback](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52377529872)
+and [next Xcode 27 request](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52380314167)
+all show an empty runner name and zero steps. The last request produced no
+artifacts. When capacity returns, build a fresh kit on GitHub and check
+iPhone 17 Pro, iPad and Duo in order. The standalone apps and protocol
+checks cannot establish live switching in the iOS host.

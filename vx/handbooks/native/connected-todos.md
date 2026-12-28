@@ -613,6 +613,9 @@ These are application rollback checks with disposable credentials.
 Replacing a signed host binary and restoring platform credentials still
 need separate verification.
 
+For a larger workspace, [check 1,000 tasks and repeat both browser rollbacks](./exact/measure-web-list.md).
+The signed-in restore client must support the workspace picker.
+
 ### Measure offline catch-up
 
 With the same Mac host, Go fixture and environment as above, stop any

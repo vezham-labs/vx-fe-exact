@@ -32,8 +32,9 @@ the Exact 3 renderer and preview payloads. The [Android emulator workflow](./exa
 verified six updates from the developer Mac in one process on 29 December 2026.
 The [results](./exact/native-go-android.md#lab-observations-on-29-december-2026)
 cover the two in-memory pilots. The [iPhone, iPad and Duo reader checks](./exact/native-go-ios.md)
-remain open. Keep protocol 2 kits
-separate. Verify each reader with its own GitHub Actions build before changing
+remain open. [Three requests](./exact/native-go-ios.md#runner-availability-on-29-december-2026)
+ended before GitHub assigned a runner. Keep protocol 2 kits separate.
+Verify each reader with its own GitHub Actions build before changing
 the team's default workflow.
 
 ## Native Go launch checks
@@ -502,6 +503,12 @@ At `d3696918` the [first web visit](./exact/measure-web-start.md) check
 opened 16 new Chrome processes across Todos and Notes. Each client
 accepted typing in a fresh profile.
 
+On 29 December 2026 the [React Todos editor](./exact/measure-web-list.md)
+recovered the offline edit exactly once in all 12 runs with 1,000 tasks.
+In alternating runs the median typing p95 fell from 359.9 to 32.2 ms
+with the revised editor. The first batch's slower sync did not
+repeat. Both the anonymous and signed-in rollback checks passed.
+
 At `e8397d25` the [first Mac edit](./exact/measure-mac-start.md) check
 verified 160 text updates across eight fresh development processes.
 Median time from launch to the first confirmed edit was
@@ -651,6 +658,11 @@ At `d5ae5114` both local builds matched the 96 normalized files from the
 previous browser tests. On 28 December 2026 [two independent hosted builds](./web-release.md#verified-hosted-comparison-on-28-december-2026)
 matched all 96 normalized files at `50372792`. Both downloaded report
 hashes matched the job log.
+
+At `7f248361` the [29 December comparison](./web-release.md#verified-hosted-comparison-on-29-december-2026)
+matched both web products on separate GitHub runners. The normalized
+Todos files matched the local build used for the editor measurements
+and recovery checks.
 
 For a quick comparison of two sets of assets in one checkout, start at
 the frontend root with pinned tools and dependencies. Keep both copies

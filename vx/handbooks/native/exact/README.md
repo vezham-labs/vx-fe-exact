@@ -13,6 +13,9 @@ For the side-by-side port and its acceptance checks, see the [Exact 3 migration]
 startup measurements for repeat runs. Use the [mobile draft checks](./mobile-drafts.md)
 to verify text entry, action state and unchanged storage after closing an unsaved edit.
 
+For the React product, [measure the 1,000-task list](./measure-web-list.md)
+and repeat the service worker rollback after changing the editor.
+
 Use the [unsigned Mac build comparison](./mac-release.md) to verify
 the packaged pilot separately from the host automation tests.
 

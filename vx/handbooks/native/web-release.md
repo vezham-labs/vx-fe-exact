@@ -109,3 +109,23 @@ The local review copies are `web/first.json` and `web/second.json`
 under `dist/release/503727921e495ecbe08e03a6e6c84494b8b783f4/`.
 This comparison covers the React production assets. Repeat it for any
 new release candidate. The Exact hosts have separate checks.
+
+## Verified hosted comparison on 29 December 2026
+
+[Run 52383340847](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52383340847),
+attempt 1, built `7f248361fd86768840634e75bba4616d22bd691d` twice on
+separate Linux runners. A third runner verified the reports. The two archive
+hashes matched the GitHub artifact records. The local verifier reproduced
+the combined digest and both report hashes from the comparison log.
+
+| Evidence                   | SHA-256                                                            |
+| -------------------------- | ------------------------------------------------------------------ |
+| Hosted build               | `0926c3dc2820a7a3189a06d94c572501e072f4324641a49241bf637b57d027e9` |
+| First report               | `a6ff3f93e2d4021e247f54b1b10d5d7097378a9594115579bad23d77083027cb` |
+| Second report              | `7906a36efbcd2ba1762af09171a91fb0bf9b24e2b57f785e2201d7a1f4628b94` |
+| Normalized Todos, 50 files | `9f15ff73b57c3532c2c648e4bc0ac68c5124edbb34d531c3a0f8833633e756ae` |
+| Normalized Notes, 46 files | `77174a6e276bf0819ef8a9021126a35a291a73e49bb6f364d98679f73f4c34ae` |
+
+The Todos digest also matches the local [typing and rollback checks](./exact/measure-web-list.md).
+Build IDs differ by design. Keep these normalized results separate from
+signed native packages and repeat after changing product inputs.
