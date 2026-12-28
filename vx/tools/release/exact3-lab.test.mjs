@@ -404,3 +404,70 @@ test('Native Go on Exact 3 builds an isolated Android emulator APK only for a pi
   )
   assert.doesNotMatch(text, /secrets\.|pull_request|testflight|exact2/i)
 })
+test('only the optional Native Go Intel builder uses x64 tools and still produces arm64 Simulator binaries', () => {
+  const flow = parse(read('.github/workflows/exact3-native-go-ios.yml'))
+  const inputs = flow.on.workflow_dispatch.inputs
+  assert.equal(inputs.use_intel.type, 'boolean')
+  assert.equal(inputs.use_intel.default, false)
+  assert.equal(inputs.use_macos_26.default, false)
+  const job = flow.jobs.preview
+  assert.equal(
+    job['runs-on'],
+    "${{ inputs.use_intel && 'macos-26-intel' || inputs.use_macos_26 && 'macos-26' || vars.VX_IOS_RUNNER || 'xcode-27' }}"
+  )
+  assert.equal(
+    job.env.VX_IOS_HOST_ARCH,
+    "${{ inputs.use_intel && 'x64' || 'arm64' }}"
+  )
+  assert(job.if.includes('!(inputs.use_intel && inputs.use_macos_26)'))
+  assert.deepEqual(flow.permissions, { contents: 'read' })
+  const arm = parse(read('.github/workflows/exact3-mobile-lab.yml')).jobs.lab
+  assert.equal(arm.env.VX_IOS_HOST_ARCH, undefined)
+  assert.deepEqual(job.steps.slice(0, -2), arm.steps.slice(0, -2))
+  const compiler = read('apps-internals/native-go/tools/exact3/ios-hosted.mjs')
+  for (const part of [
+    'assert.equal(process.arch, env.VX_IOS_HOST_ARCH)',
+    "'ARCHS=arm64'",
+    "target: 'aarch64-apple-ios-sim'",
+    "'lipo', '-archs'",
+    "'vtool', '-show-build'",
+    'platform(app, false)',
+    'platform(runner, true)'
+  ])
+    assert(compiler.includes(part), part)
+  // vx-bot/NOTE: Exercise only host selection, with no network, SDK or installer.
+  const script = read('vx/tools/native/prepare-exact3-lab.sh')
+  const start = script.indexOf('    case "${VX_IOS_HOST_ARCH')
+  const end = script.indexOf('    extra=', start)
+  assert(start >= 0 && end > start)
+  const select = (machine, arch = '') =>
+    execFileSync(
+      'bash',
+      [
+        '-c',
+        [
+          'set -eu',
+          'uname() { echo "$MACHINE"; }',
+          script.slice(start, end),
+          'echo "$platform $target"'
+        ].join('\n')
+      ],
+      {
+        env: { MACHINE: machine, VX_IOS_HOST_ARCH: arch },
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe']
+      }
+    ).trim()
+  assert.equal(select('Darwin arm64'), 'darwin-arm64 aarch64-apple-ios-sim')
+  assert.equal(
+    select('Darwin x86_64', 'x64'),
+    'darwin-x64 aarch64-apple-ios-sim'
+  )
+  for (const args of [
+    ['Darwin x86_64'],
+    ['Darwin arm64', 'x64'],
+    ['Linux x86_64', 'x64'],
+    ['Darwin arm64', 'unexpected']
+  ])
+    assert.throws(() => select(...args))
+})

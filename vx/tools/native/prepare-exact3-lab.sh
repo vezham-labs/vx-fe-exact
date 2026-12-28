@@ -11,8 +11,12 @@ test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
 
 case "$VX_TARGET" in
   ios)
-    test "$(uname -sm)" = 'Darwin arm64'
-    platform=darwin-arm64
+    # The standard simulator workflow omits VX_IOS_HOST_ARCH and requires Apple silicon.
+    case "${VX_IOS_HOST_ARCH:-arm64}:$(uname -sm)" in
+      "arm64:Darwin arm64") platform=darwin-arm64 ;;
+      "x64:Darwin x86_64") platform=darwin-x64 ;;
+      *) echo "Unexpected iOS compiler host" >&2; exit 1 ;;
+    esac
     target=aarch64-apple-ios-sim
     extra=(-p exact-apple-tool --bin exact-apple-tool)
     xcrun --sdk iphonesimulator --show-sdk-version

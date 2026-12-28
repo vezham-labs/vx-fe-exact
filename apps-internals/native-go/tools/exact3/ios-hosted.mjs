@@ -31,7 +31,15 @@ const {
   GITHUB_RUN_ATTEMPT: attempt
 } = env
 assert.equal(process.platform, 'darwin')
-assert.equal(process.arch, 'arm64')
+// vx-bot/NOTE: The host runs Node and Rust tools. Both outputs must still target arm64 Simulator.
+assert(['arm64', 'x64'].includes(env.VX_IOS_HOST_ARCH))
+assert.equal(process.arch, env.VX_IOS_HOST_ARCH)
+assert.equal(env.RUNNER_ENVIRONMENT, 'github-hosted')
+console.log(
+  'Native Go compiler architecture',
+  process.arch,
+  'target aarch64-apple-ios-sim'
+)
 assert.equal(env.GITHUB_ACTIONS, 'true')
 assert.equal(env.GITHUB_EVENT_NAME, 'workflow_dispatch')
 assert.equal(env.GITHUB_REPOSITORY, 'vezham-labs/vx-fe-exact')

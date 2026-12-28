@@ -3,6 +3,10 @@ run-name: Exact 3 Native Go · iOS · ${{ github.sha }}
 on:
   workflow_dispatch:
     inputs:
+      use_intel:
+        description: Cross-compile for arm64 Simulator on a macOS 26 Intel runner
+        type: boolean
+        default: false
       use_macos_26:
         description: Use the macOS 26 compatibility runner
         type: boolean
@@ -17,11 +21,12 @@ permissions:
 
 jobs:
   preview:
-    if: github.repository == 'vezham-labs/vx-fe-exact' && github.ref == 'refs/heads/timeline' && github.sha == inputs.commit
-    runs-on: ${{ inputs.use_macos_26 && 'macos-26' || vars.VX_IOS_RUNNER || 'xcode-27' }}
+    if: github.repository == 'vezham-labs/vx-fe-exact' && github.ref == 'refs/heads/timeline' && github.sha == inputs.commit && !(inputs.use_intel && inputs.use_macos_26)
+    runs-on: ${{ inputs.use_intel && 'macos-26-intel' || inputs.use_macos_26 && 'macos-26' || vars.VX_IOS_RUNNER || 'xcode-27' }}
     timeout-minutes: 110
     env:
       VX_TARGET: ios
+      VX_IOS_HOST_ARCH: ${{ inputs.use_intel && 'x64' || 'arm64' }}
       VX_COMMIT: ${{ inputs.commit }}
       EXACT3: ${{ github.workspace }}/exact3
       EXACT_FEEDBACK: '0'
