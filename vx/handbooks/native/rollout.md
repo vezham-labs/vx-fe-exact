@@ -26,6 +26,11 @@ at `8d330bdc` passed local fixture tests for both apps on iOS and
 Android. Both products still need hosted packages and recovery tests
 in the lab. Keep Exact 2 on hold.
 
+At `c87090c2` the [provider checks](./exact/mobile-lab.md#provider-results-on-28-december-2026)
+linked both storage modules for iOS Simulator. Their shared recovery
+tests passed on macOS and the JVM. Full app verification on iPhone,
+iPad, Duo and Android remains open.
+
 ## Native Go launch checks
 
 Use the [simulator lab](./live-simulators.md) for mobile acceptance. Run the

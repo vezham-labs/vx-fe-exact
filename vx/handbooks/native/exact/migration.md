@@ -68,8 +68,33 @@ Both targets passed locally at `b4b17a2`. Todos exposed seven operations
 and Notes exposed two. The 56 release-tooling tests passed, including checks
 that reject mismatched providers and missing test activity.
 
-**Mobile verification remains open.** These checks do not link the Swift
-bindings or run UIKit. Use the [standalone pilot workflow](./mobile-lab.md) on GitHub Actions
+## Check the Apple storage providers
+
+Run this test before requesting simulator builds when a module declaration,
+Swift provider or shared sync rule changes. Use Apple silicon, the
+[pinned checkout and tools](#run-the-local-pilot), the iOS Simulator SDK
+and the [loopback Go binary](./connected-todos.md#reproduce-locally).
+Export `TODO_API_BIN` as an absolute path. The target uses cached Cargo
+dependencies offline. It removes its build directory and test stores on exit.
+
+```sh
+pnpm nx run @vx:test:exact3-apple-providers --skipNxCache
+```
+
+| Stage                                                               | What a pass establishes                                                                                                                                                                                          |
+| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Generate](../../../tools/native/host-tests/bindings.rs)            | The pinned Exact schema compiler and Apple adapter generator read the staged module declarations. Their operation names match the [pilot catalog](../../../tools/release/exact3-payload.mjs).                    |
+| [Link for Simulator](../../../tools/native/host-tests/swift.mjs)    | Swift 6 links each provider with its generated calls and the Exact runtime modules. The Mach-O files target arm64 iOS Simulator with a minimum of iOS 17.0.                                                      |
+| [Run on macOS](../../../tools/native/host-tests/ProviderTest.swift) | The staged TypeScript calls the same Swift code through a local process. Each new session starts a fresh process. The test checks SQLite and the disposable Go fixture through the generated operation adapters. |
+
+The [recovery scenarios](../../../tools/native/host-tests/exercise.mjs) also run
+against [Kotlin on the JVM](./android-providers.md#run-the-checks).
+The harness uses pipes in place of the app's call transport. The Apple
+generator covers these two storage modules only. Recheck the adapter
+and its imports when changing the Exact pin.
+
+**Mobile verification remains open.** The link check stops at the provider
+libraries. Use the [standalone pilot workflow](./mobile-lab.md) on GitHub Actions
 before exercising SQLite, sync and recovery in the simulator lab. Supply
 the Todos test database inside the app container and run the disposable
 Go fixture on the simulator Mac. A loopback address points to that Mac.

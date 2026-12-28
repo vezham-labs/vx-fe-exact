@@ -62,7 +62,7 @@ try {
   assert.equal(result.target, target)
   verifyNativeModules(product, target, result.surface)
   if (target === 'ios') {
-    // vx-bot/NOTE: Parse the real Apple provider. Only a hosted build can verify the generated Swift bindings and link the app.
+    // vx-bot/NOTE: This fast check parses Swift. The Apple provider target links the bindings and the hosted job builds the app.
     const swift = todos
       ? 'todo-store/apple/TodoStore.swift'
       : 'notebook/apple/Notebook.swift'

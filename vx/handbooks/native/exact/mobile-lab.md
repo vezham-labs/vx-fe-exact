@@ -27,6 +27,22 @@ pnpm nx run @vx:test:release --skipNxCache
 pnpm nx run-many -p todos-native notes-native -t check-exact3-ios check-exact3-android --parallel=1 --skipNxCache
 ```
 
+### Provider results on 28 December 2026
+
+At `c87090c2` the [Apple provider target](./migration.md#check-the-apple-storage-providers)
+linked all seven Todos operations and both Notes operations for arm64
+iOS Simulator with SDK 27.2. Two separate checks renamed `enter` and
+`writeBook` in throwaway copies. Swift rejected both at the generated call.
+
+On macOS and the JVM, the same TypeScript scenarios verified a lost
+acknowledgement, rollback, one owner retry with the same operation ID,
+workspace switching and rejection of three incompatible Todo stores.
+Notes preserved the old schema after a failed upgrade and accepted a
+legacy edit after a successful upgrade. Trash and restore also passed.
+The four mobile compiler and Contract targets passed separately.
+No app was installed. UIKit, Android rendering, application lifecycle
+and the packaged network settings still require lab runs.
+
 ## After publication is approved
 
 1. Review the published `timeline` commit and the Exact 3 pin
