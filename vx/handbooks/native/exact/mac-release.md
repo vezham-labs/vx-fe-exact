@@ -67,9 +67,9 @@ private staging directory under the resolved temporary directory. It keeps
 the full path at 96 bytes so object file paths have a consistent length
 at link time. Choose a short `TMPDIR` on a volume with room for compilation.
 The helper sets the eight private source copies to mode `0644` and runs
-the compiler with umask `022`. The staging directory is mode `0700` and
-the caller's mask is restored before the recovery test. No app output
-is rewritten to make it match. The
+the compiler and the temporary app copy with umask `022`. The staging
+directory is mode `0700`. The worker restores the caller's mask after
+each operation. It compares the original app without rewriting it. The
 [shared runner](../../../tools/native/exact3.mjs) verifies the Exact revision.
 Use the pinned Rust toolchain with `rust-src`, Bun, esbuild and TypeScript
 from the [setup](./migration.md#run-the-local-pilot). Set

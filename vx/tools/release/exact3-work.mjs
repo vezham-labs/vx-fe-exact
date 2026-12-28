@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { chmodSync, mkdtempSync, realpathSync } from 'node:fs'
+import { chmodSync, cpSync, mkdtempSync, realpathSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -22,7 +22,7 @@ export const stageInputs = source => {
   return manifest(source)
 }
 
-// vx-bot/NOTE: The single-purpose worker calls the compiler synchronously. Keep the surrounding CLI and local test stores under the caller's mask.
+// vx-bot/NOTE: Only synchronous compiler and app copy operations use this mask. Keep the surrounding CLI and local test stores under the caller's mask.
 export const withBuildMask = compile => {
   const original = process.umask(0o022)
   try {
@@ -30,4 +30,13 @@ export const withBuildMask = compile => {
   } finally {
     process.umask(original)
   }
+}
+
+// vx-bot/NOTE: Recursive copies on macOS can apply a restrictive caller mask to every item. Verify the exact resource and executable modes before signing.
+export const copyForRecovery = (source, copy, expected) => {
+  assert.deepEqual(manifest(source), expected)
+  withBuildMask(() =>
+    cpSync(source, copy, { recursive: true, errorOnExist: true, force: false })
+  )
+  assert.deepEqual(manifest(copy), expected)
 }

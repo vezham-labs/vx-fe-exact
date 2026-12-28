@@ -24,6 +24,7 @@ import {
   verifyBuild,
   verifyLinkerStamp
 } from './exact3-payload.mjs'
+import { copyForRecovery } from './exact3-work.mjs'
 
 const root = resolve(import.meta.dirname, '../../..')
 const scratch = t => {
@@ -475,4 +476,26 @@ test('stage the same guarded Todo delete action for the Mac swipe and both butto
   assert(!browser.includes(' delete='))
   assert.equal(mac.replace(' delete=' + action, ''), browser)
   assert.notEqual(mac, browser)
+})
+
+test('a restrictive calling mask preserves every mode in the private rollback copy', t => {
+  const { report, check, exe, file } = productFiles(t, 'todos')
+  chmodSync(exe, 0o755)
+  chmodSync(file('Info.plist'), 0o644)
+  const expected = check()
+  const dir = scratch(t)
+  const copy = join(dir, 'ConnectedTodos.app')
+  const saved = process.umask(0o077)
+  try {
+    copyForRecovery(report.result.bundle, copy, expected)
+    assert.deepEqual(manifest(copy), expected)
+    assert.equal(process.umask(), 0o077)
+    chmodSync(exe, 0o700)
+    assert.throws(() =>
+      copyForRecovery(report.result.bundle, join(dir, 'bad'), expected)
+    )
+    assert.equal(process.umask(), 0o077)
+  } finally {
+    process.umask(saved)
+  }
 })

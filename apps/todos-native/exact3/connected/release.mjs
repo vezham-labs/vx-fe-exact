@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { cpSync, mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { cli, env, invoke } from '../../../../vx/tools/native/exact3.mjs'
@@ -9,6 +9,7 @@ import {
   manifest,
   proofDigest
 } from '../../../../vx/tools/release/exact3-payload.mjs'
+import { copyForRecovery } from '../../../../vx/tools/release/exact3-work.mjs'
 import { verifyLaunches } from './recovery.mjs'
 import { connected } from './run.mjs'
 
@@ -26,12 +27,10 @@ export const recoverRelease = async (folder, proof) => {
   assert.equal(proofDigest(proof), proof.digest)
   const bundle = 'ConnectedTodos.app'
   const source = join(folder, 'payload', bundle)
-  assert.deepEqual(manifest(source), proof.payload)
   const dir = mkdtempSync(join(folder, 'recovery-'))
   try {
     const copy = join(dir, bundle)
-    cpSync(source, copy, { recursive: true, errorOnExist: true, force: false })
-    assert.deepEqual(manifest(copy), proof.payload)
+    copyForRecovery(source, copy, proof.payload)
     execFileSync('/usr/bin/codesign', [
       '--force',
       '--sign',
