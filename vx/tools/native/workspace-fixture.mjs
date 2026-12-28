@@ -87,19 +87,26 @@ export const workspaceFixture = folder => {
       write()
       return res.writeHead(204).end()
     }
-    const mutation =
-      req.method === 'POST' &&
-      /^\/api\/v1\/workspaces\/(north|south)\/mutations$/.test(path)
-    if (
-      !mutation &&
-      !(
-        req.method === 'GET' &&
-        /^\/api\/v1\/workspaces\/(north|south)\/changes$/.test(path)
-      )
-    )
+    const target =
+      /^\/api\/v1\/workspaces\/(north|south)\/(mutations|changes)$/.exec(path)
+    const mutation = target?.[2] === 'mutations'
+    if (!target || req.method !== (mutation ? 'POST' : 'GET'))
       return res.writeHead(404).end()
-    write()
+    const denied = () => {
+      const lease = leases.get(key)
+      if (!lease) return 401
+      if (lease.until <= Date.now()) {
+        write()
+        return 401
+      }
+      const role = lease.roles[target[1]]
+      if (!role || (mutation && role !== 'editor')) return 403
+    }
+    // vx-bot/NOTE: A slow upload can outlive the grant. Publish the access file only after reading the body.
     const body = mutation ? await read(req) : undefined
+    const refusal = denied()
+    if (refusal) return res.writeHead(refusal).end()
+    write()
     if (body) operations.push(JSON.parse(body).operation_id)
     const result = await fetch(api + path + url.search, {
       method: req.method,
@@ -108,17 +115,18 @@ export const workspaceFixture = folder => {
       signal: AbortSignal.timeout(5000),
       headers: { authorization, 'content-type': 'application/json' }
     })
-    if (!result.ok) {
-      if (result.status === 409) {
-        const conflict = await result.text()
-        return res
-          .writeHead(409, { 'content-type': 'application/json' })
-          .end(conflict)
-      }
+    if (!result.ok && result.status !== 409) {
       await result.body?.cancel()
       return res.writeHead(result.status).end()
     }
     const payload = await result.text()
+    // vx-bot/NOTE: Both successful and conflict replies can include private rows.
+    const revoked = denied()
+    if (revoked) return res.writeHead(revoked).end()
+    if (result.status === 409)
+      return res
+        .writeHead(409, { 'content-type': 'application/json' })
+        .end(payload)
     if (corruptPage && !mutation && url.searchParams.get('after') === '0') {
       corruptPage = false
       return res
