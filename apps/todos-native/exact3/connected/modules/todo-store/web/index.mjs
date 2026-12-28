@@ -11,19 +11,31 @@ const access = async (key, change, valid) => {
     return await new Promise((resolve, reject) => {
       const tx = db.transaction(table, change ? 'readwrite' : 'readonly')
       const store = tx.objectStore(table)
-      const request = store.get(key)
+      // vx-bot/NOTE: An absent key is a new workspace. A stored empty or null value must never be overwritten as one.
+      const request = store.openCursor(key)
       let result
       request.onsuccess = () => {
         if (!valid()) {
           tx.abort()
           return
         }
-        const value = request.result ?? ''
+        const cursor = request.result
+        if (
+          cursor &&
+          (typeof cursor.value !== 'string' ||
+            !cursor.value.length ||
+            !cursor.value.isWellFormed())
+        ) {
+          tx.abort()
+          return
+        }
+        const value = cursor ? cursor.value : ''
         result = change ? value === change.previous : value
         if (change && result) store.put(change.next, key)
       }
       tx.oncomplete = () => resolve(result)
-      tx.onabort = () => reject(tx.error)
+      tx.onabort = () =>
+        reject(tx.error ?? new Error('Invalid or unavailable Todo snapshot'))
     })
   } finally {
     db.close()
