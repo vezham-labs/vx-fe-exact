@@ -493,8 +493,14 @@ reopening. Mac timings cover host dispatch.
 
 At `d3696918` the [first web visit](./exact/measure-web-start.md) check
 opened 16 new Chrome processes across Todos and Notes. Each client
-accepted typing in a fresh profile. End-to-end input latency, native
-cold starts, peak memory, mobile results and owner-approved limits remain open.
+accepted typing in a fresh profile.
+
+At `e8397d25` the [first Mac edit](./exact/measure-mac-start.md) check
+verified 160 text updates across eight fresh development processes.
+Median time from launch to the first confirmed edit was
+328 ms for Todos and 402 ms for Notes.
+Measure optimized startup, physical input through display and mobile
+performance before agreeing on release limits.
 
 ### Notes simulator preparation
 
