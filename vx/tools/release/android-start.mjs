@@ -55,8 +55,8 @@ export const androidRss = (text, pid, bundle) => {
   return readMetric(text, /\bTOTAL RSS:\s*(\d+)\b/g)
 }
 
-export const visibleStartup = (xml, product, bundle) => {
-  const nodes = Array.from(xml.matchAll(/<node\s+([^>]+)>/g), match =>
+export const appNodes = (xml, bundle) =>
+  Array.from(xml.matchAll(/<node\s+([^>]+)>/g), match =>
     Object.fromEntries(
       Array.from(match[1].matchAll(/([\w-]+)="([^"]*)"/g), pair => [
         pair[1],
@@ -64,6 +64,9 @@ export const visibleStartup = (xml, product, bundle) => {
       ])
     )
   ).filter(node => node.package === bundle)
+
+export const visibleStartup = (xml, product, bundle) => {
+  const nodes = appNodes(xml, bundle)
   const labels =
     product === 'notes'
       ? ['1 note', 'Vezham Notes', 'On this device']
