@@ -1,0 +1,59 @@
+name: Build Native Go for Exact 3 Android Emulator
+run-name: Exact 3 Native Go · Android · ${{ github.sha }}
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Full reviewed timeline commit
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    if: github.repository == 'vezham-labs/vx-fe-exact' && github.ref == 'refs/heads/timeline' && github.sha == inputs.commit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 110
+    env:
+      VX_TARGET: android
+      VX_COMMIT: ${{ inputs.commit }}
+      EXACT3: ${{ github.workspace }}/exact3
+      EXACT_FEEDBACK: '0'
+      RUSTUP_TOOLCHAIN: 1.100.1
+      CARGO_INCREMENTAL: '0'
+      CARGO_BUILD_JOBS: '3'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: frontend
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: exact3
+          repository: expo/exact
+          ref: c4ad19469dad4a860ec2389223e894a86c683187
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: frontend/package.json
+          package-manager-cache: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version: '1.4.5'
+      - name: Prepare pinned Exact 3 tools
+        working-directory: frontend
+        run: bash vx/tools/native/prepare-exact3-lab.sh
+      - name: Check isolated previews and build the emulator host
+        working-directory: frontend
+        run: node apps-internals/native-go/tools/exact3/android.mjs --hosted
+      - name: Keep only the verified emulator APK and its receipt
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: exact3-native-go-android-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.sha }}
+          path: ${{ runner.temp }}/exact3-kit/
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0

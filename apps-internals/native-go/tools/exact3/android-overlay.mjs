@@ -1,0 +1,62 @@
+import { constants, copyFileSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+import { edit } from './source.mjs'
+
+// vx-bot/NOTE: Patch only the isolated Android host in a disposable checkout.
+// Keep upstream's dynamic development engine, manifest and APK verification.
+export const patchAndroid = root => {
+  const host = join(root, 'app/src/main/java/exact/android')
+  const patch = (name, ...edits) => {
+    const path = join(host, name)
+    let out = readFileSync(path, 'utf8')
+    for (const pair of edits) out = edit(out, ...pair)
+    writeFileSync(path, out)
+  }
+  copyFileSync(
+    join(import.meta.dirname, 'VxPreview.kt'),
+    join(host, 'VxPreview.kt'),
+    constants.COPYFILE_EXCL
+  )
+  patch('DeliveryStub.kt', [
+    'open(assets.open("app.plan")',
+    'open(vxRelease.plan ?: assets.open("app.plan")'
+  ])
+  patch('ibex/ExactIbexBoot.kt', [
+    'val ibcBytes = context.releaseFiles()',
+    'val ibcBytes = (context as ExactActivity).vxRelease.ibc ?: context.releaseFiles()'
+  ])
+  patch(
+    'ExactActivity.kt',
+    [
+      '    private val presentations =',
+      '    internal val vxRelease = VxPreview.current\n    private val presentations ='
+    ],
+    [
+      '        super.onCreate(savedInstanceState)',
+      '        VxPreview.checkHost(this)\n        super.onCreate(savedInstanceState)'
+    ],
+    [
+      '        super.dump(prefix, fd, writer, args)',
+      '        if (VxPreview.inspect(this, writer, args, splashExit.backgroundCleared && sessionHandle != 0L)) return\n        super.dump(prefix, fd, writer, args)'
+    ],
+    [
+      '        super.onSaveInstanceState(outState)',
+      '        super.onSaveInstanceState(outState)\n        if (vxRelease !== VxPreview.current) { outState.clear(); return }'
+    ],
+    // vx-bot/NOTE: The default application caches its first plan. Instead each activity owns
+    // one native app and retires it after closing its session on the owner queue.
+    [
+      `                val ownApp = if (EVENT_STREAMS && appHost == null) Native.appCreate(plan) else null
+                val sharedApp = urlApp(plan, appHost?.sharedAppHandle(plan) ?: ownApp)`,
+      `                val sharedApp = if (ROOT_SETTINGS) {
+                    createApp(plan, getSharedPreferences("exact.state", android.content.Context.MODE_PRIVATE))
+                } else Native.appCreate(plan)
+                check(sharedApp != 0L)`
+    ],
+    [
+      'if (OWNS_APP && application !is ExactAppHost) {',
+      'if (appHandle != 0L) {'
+    ]
+  )
+}

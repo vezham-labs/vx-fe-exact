@@ -370,3 +370,37 @@ test('both clean builders install the CLI Markdown reader target alongside the r
     }
   }
 })
+
+test('Native Go on Exact 3 builds an isolated Android emulator APK only for a pinned manual dispatch', () => {
+  const base = parse(read('.github/workflows/exact3-mobile-lab.yml')).jobs.lab
+  const text = read('.github/workflows/exact3-native-go.yml')
+  const job = parse(text)
+  assert.deepEqual(job.permissions, { contents: 'read' })
+  assert.deepEqual(Object.keys(job.on), ['workflow_dispatch'])
+  assert.deepEqual(Object.keys(job.on.workflow_dispatch.inputs), ['commit'])
+  assert.equal(job.on.workflow_dispatch.inputs.commit.required, true)
+  assert.deepEqual(Object.keys(job.jobs), ['preview'])
+  const preview = job.jobs.preview
+  assert.equal(preview['runs-on'], 'ubuntu-24.04')
+  assert.equal(
+    preview.if,
+    "github.repository == 'vezham-labs/vx-fe-exact' && github.ref == 'refs/heads/timeline' && github.sha == inputs.commit"
+  )
+  assert.equal(preview.env.VX_TARGET, 'android')
+  assert.deepEqual(preview.steps.slice(0, -2), base.steps.slice(0, -2))
+  assert.equal(
+    preview.steps.at(-2).run,
+    'node apps-internals/native-go/tools/exact3/android.mjs --hosted'
+  )
+  const upload = preview.steps.at(-1)
+  assert.deepEqual(
+    { ...upload.with, name: '' },
+    { ...base.steps.at(-1).with, name: '' }
+  )
+  assert.equal(upload.uses, base.steps.at(-1).uses)
+  assert.equal(
+    upload.with.name,
+    'exact3-native-go-android-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.sha }}'
+  )
+  assert.doesNotMatch(text, /secrets\.|pull_request|testflight|exact2/i)
+})

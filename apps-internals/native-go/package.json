@@ -27,6 +27,7 @@
     "test-cli": "node tools/verify-cli.mjs",
     "test-connected-reports": "node ../../vx/tools/native/connected-evidence.mjs",
     "test-device": "node tools/verify-device.mjs",
+    "test-exact3-android": "node tools/exact3/android.mjs",
     "test-exact3-mac": "node tools/exact3/verify.mjs",
     "test-generator": "node tools/verify-generator.mjs",
     "test-host": "node --test tools/*.test.mjs",
@@ -181,6 +182,9 @@
         "cache": false
       },
       "test-generator": {
+        "cache": false
+      },
+      "test-exact3-android": {
         "cache": false
       },
       "test-exact3-mac": {
