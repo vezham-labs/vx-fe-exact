@@ -21,6 +21,7 @@ import {
   manifest,
   verifyNativeModules
 } from './exact3-payload.mjs'
+import { withBuildMask } from './exact3-work.mjs'
 
 const workspace = resolve(import.meta.dirname, '../../..')
 const run = (cwd, env, tool, ...args) =>
@@ -78,6 +79,14 @@ export const validateApple = (product, info, arch, build, files) => {
   assert.equal(arch, 'arm64')
   assert.match(build, /^\s*platform\s+IOSSIMULATOR\s*$/m)
   assert(!files.some(row => row.file.endsWith('.mobileprovision')))
+  // vx-bot/NOTE: Simulator installs the executable as 0755 and the resources as 0644.
+  // A private shell mask can otherwise change the signed bundle fingerprint at install time.
+  for (const row of files)
+    assert.equal(
+      row.mode,
+      row.file === info.CFBundleExecutable ? 0o755 : 0o644,
+      'Unexpected simulator file mode for ' + row.file
+    )
   for (const name of ['hello.plan', 'app.ibc', info.CFBundleExecutable])
     assert(
       files.some(row => row.file === name && row.size > 0),
@@ -176,7 +185,9 @@ const packageSimulator = (bundle, output) => {
 
 const apple = (exec, product, args, output, dir) => {
   mkdirSync(dir)
-  const report = JSON.parse(exec('target/debug/exact-apple-tool', ...args))
+  const report = JSON.parse(
+    withBuildMask(() => exec('target/debug/exact-apple-tool', ...args))
+  )
   assert.equal(report.verdict, 'pass')
   assert.deepEqual(report.findings, [])
   const { identifier } = report.result

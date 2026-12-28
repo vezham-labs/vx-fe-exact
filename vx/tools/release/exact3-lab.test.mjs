@@ -152,6 +152,7 @@ for (const [product, app] of Object.entries(apps)) {
       }
       const files = ['pilot', 'hello.plan', 'app.ibc'].map(file => ({
         file,
+        mode: file === 'pilot' ? 0o755 : 0o644,
         size: 1
       }))
       const verify = (
@@ -168,6 +169,21 @@ for (const [product, app] of Object.entries(apps)) {
           rows
         )
       verify()
+      for (const [index, mode] of [
+        [0, 0o700],
+        [0, 0o644],
+        [1, 0o600],
+        [2, 0o755],
+        [1, 0o666]
+      ]) {
+        const changed = files.map((row, i) =>
+          i === index ? { ...row, mode } : row
+        )
+        assert.throws(
+          () => verify({}, 'arm64', 'IOSSIMULATOR', changed),
+          /file mode/
+        )
+      }
       assert.throws(() => verify({ CFBundleIdentifier: 'app.vezham.todos' }))
       assert.throws(() => verify({ UIDeviceFamily: [1] }))
       assert.throws(() => verify({}, 'x86_64'))
