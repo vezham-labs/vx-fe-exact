@@ -363,6 +363,12 @@ also recovered a pending Mac edit and an offline browser draft through
 one SQLite rollback. Go recorded one change per operation and one
 receipt per owner. This evidence covers the pinned local Go fixture.
 
+The [invalid first page check](./exact/connected-todos.md#validate-access-before-showing-cached-tasks)
+passed in Exact 3 on web and optimized macOS, and in React after rollback.
+A malformed read left the owner signed out with the private queue intact.
+A mismatched write receipt also kept the original operation pending in the
+shared client tests.
+
 Keep generating clients from the Go API schema. Before v0.9 closes, use
 the real Vezham sign-in flow against a test tenant. Store tokens in the platform
 credential store. Scope the data store, cursors and pending operations to
@@ -569,6 +575,8 @@ with two local browser payloads and two modules on the same Mac host.
 also passed in Chromium and on macOS. On 28 December 2026 the
 [Exact 3 Todos checks](./exact/connected-todos.md#storage-checks-on-28-december-2026)
 verified damaged-store handling and recovery in Chromium and both Mac build modes.
+The [optimized sign-in and rollback run](./exact/mac-release.md#todos-sign-in-and-rollback)
+at `bc72ee4` passed 163 steps in 29 launches on one Mac.
 Independent native builds, signed
 binary and mobile rollback, credential recovery with the real provider
 and approval of performance budgets remain open.

@@ -271,6 +271,8 @@ host targets. Keep the tool and binary exports from [the setup](#reproduce-local
 
 ```sh
 pnpm nx run @vx/todos:check-workspace --skipNxCache
+pnpm nx run @vx/todos:test --skipNxCache
+pnpm nx run @vx/todos:test-connected-go --skipNxCache
 pnpm nx run @vx/todos:test-workspace-go --skipNxCache
 pnpm nx run todos-native:test-exact3-connected-web --skipNxCache
 pnpm nx run todos-native:test-exact3-connected-mac --skipNxCache
@@ -290,6 +292,35 @@ The local test broker can issue a fresh grant to a previously revoked test
 account. The 401 and 403 cases check that the old session stops and a new
 sign-in is required. They do not establish production identity policy,
 token renewal or removal of local data from a shared device.
+
+### Validate access before showing cached tasks
+
+On sign-in the [shared client](../../../../packages/vx/products/todos/src/connected.ts)
+requests the first page from Go before opening the workspace. This check
+does not advance the stored cursor. An empty page must keep the requested
+cursor and report no further pages. A nonempty page must advance by at
+least the number of returned tasks. The client checks the page, every task
+and conflict responses against the expected fields, including both creation
+times on server rows. A successful write also has to match the queued
+task's ID, version, title, flags and original client creation time. A
+malformed reply leaves the operation available for retry under the same ID.
+
+To exercise the failure, the local fixture returns a negative cursor on
+one successful read after the owner has saved a private task offline.
+The picker must stay visible, the task must stay hidden and the stored
+queue must remain unchanged. The server must receive no write during
+that attempt. The next valid session can resume work.
+
+On 28 December 2026 the shared client (`b6ed681`) and host checks
+(`bc72ee4`) passed with local identities and the pinned Go fixture.
+Both Go integration targets and the generated client check passed.
+Chromium passed 11 connected scenarios, including the invalid first page
+in Exact 3 and after rollback to React. The separate React PWA tests
+covered a cold offline reload and account switching. The
+[optimized Mac check](./mac-release.md#todos-sign-in-and-rollback)
+ran the same access failure with a private edit in SQLite. The failure
+is synthetic and tests client behavior. The Go service still has to
+authorize every request.
 
 ### Evidence from 28 December 2026
 
