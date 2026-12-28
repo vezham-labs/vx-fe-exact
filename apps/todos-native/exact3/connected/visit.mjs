@@ -25,20 +25,25 @@ export const visitWeb = async (page, expected) => {
   const windows = await page.getByTestId('tasks').evaluate(async list => {
     const frame = () => new Promise(requestAnimationFrame)
     const windows = []
-    list.scrollTop = 0
-    for (let i = 0; i < 500; i++) {
+    const readAt = async offset => {
+      list.scrollTop = offset
       await frame()
       await frame()
       const rows = Array.from(
         list.querySelectorAll('[data-testid^="title-"]'),
         element => [element.dataset.testid.slice(6), element.textContent]
       )
+      return { rows, top: list.scrollTop }
+    }
+    let offset = 0
+    for (let i = 0; i < 500; i++) {
+      const { rows, top } = await readAt(offset)
       windows.push(rows)
-      const rest = list.scrollHeight - list.clientHeight - list.scrollTop
+      const rest = list.scrollHeight - list.clientHeight - top
       if (rest < 2) {
         return windows
       }
-      list.scrollTop += list.clientHeight * 0.8
+      offset = top + list.clientHeight * 0.8
     }
     throw new Error('Browser traversal did not reach the end')
   })

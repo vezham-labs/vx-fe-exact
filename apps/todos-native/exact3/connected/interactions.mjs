@@ -32,15 +32,18 @@ export const exerciseWeb = async page => {
     if (list.scrollHeight < 4 * list.clientHeight || !list.clientHeight)
       throw new Error('Expected a long list')
     const results = []
-    const frame = () => new Promise(requestAnimationFrame)
     const top = list.scrollTop
-    let previous = await frame()
+    const move = fraction => {
+      list.scrollTop = (list.scrollHeight - list.clientHeight) * fraction
+      return new Promise(resolve =>
+        requestAnimationFrame(time => resolve({ time, offset: list.scrollTop }))
+      )
+    }
+    let previous = await move(0)
     for (let i = 1; i <= 60; i++) {
-      const old = list.scrollTop
-      list.scrollTop = ((list.scrollHeight - list.clientHeight) * i) / 60
-      const now = await frame()
-      if (list.scrollTop <= old) throw new Error('No scroll movement')
-      results.push(now - previous)
+      const now = await move(i / 60)
+      if (now.offset <= previous.offset) throw new Error('No scroll movement')
+      results.push(now.time - previous.time)
       previous = now
     }
     if (Math.abs(list.scrollHeight - list.clientHeight - list.scrollTop) > 2)
@@ -50,8 +53,10 @@ export const exerciseWeb = async page => {
   })
   const input = page.getByTestId('new-todo')
   const delays = []
+  let typed = ''
   for (const key of 'abcdefghijklmnopqrst') {
-    await input.evaluate(field => {
+    await input.evaluate((field, expected) => {
+      if (field.value !== expected) throw new Error('Lost an editor update')
       field.finished = null
       field.addEventListener(
         'input',
@@ -65,8 +70,9 @@ export const exerciseWeb = async page => {
         },
         { once: true }
       )
-    })
+    }, typed)
     await input.press(key)
+    typed += key
     delays.push(await input.evaluate(field => field.finished))
   }
   assert.equal(await input.inputValue(), 'abcdefghijklmnopqrst')
@@ -115,5 +121,11 @@ export const exerciseMac = async ({ send, waitFor }) => {
     edits.push(performance.now() - start)
   }
   await send('type', { testId: 'new-todo', text: '' })
-  return { scrollCommandP95Ms: p95(scroll), inputRoundTripP95Ms: p95(edits) }
+  const { view_count: views } = await send('metrics')
+  assert(views > 0)
+  return {
+    views,
+    scrollCommandP95Ms: p95(scroll),
+    inputRoundTripP95Ms: p95(edits)
+  }
 }

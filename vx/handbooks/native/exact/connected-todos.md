@@ -86,6 +86,14 @@ The [Exact 3 performance rehearsal](./measure-todos.md) checks two accounts,
 target now runs ten converter tests and three recovery checks that
 reject inconsistent data even when the client counts match.
 
+The virtualized task list shares the same keyed rows on both platforms.
+Review conflicts in the separate scroll area above the tasks. Use the
+visible Delete button on either host. The [staging helper](../../../tools/native/exact3-stage.mjs)
+also maps the same guarded operation to a Mac row swipe. The browser
+compiler does not accept that attribute. The automated check completes
+and deletes the final task after scrolling through all 1,000 titles and
+verifies the task ID and both base versions in each queue.
+
 ## Convert and roll back a disposable copy
 
 Stop all writers. Use a consistent SQLite backup. Do not copy only the

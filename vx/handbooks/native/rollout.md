@@ -408,12 +408,13 @@ clients migrate.
 
 ### Exact 3 performance evidence
 
-On 28 December 2026 [three local runs](./exact/measure-todos.md) of
-connected Todos recovered 101 queued edits without duplicate writes.
-Both clients fetched nine further pages and rendered all 1,000 tasks.
-The report records launch, sync, scroll, input and memory measurements
-for Chromium and AppKit. Keep these development numbers separate from
-approved release budgets and mobile results.
+On 28 December 2026 [six local runs](./exact/measure-todos.md) covered
+connected Todos before and after virtualizing the list. Both clients
+recovered 101 queued edits without duplicate writes and displayed all
+1,000 tasks across the scroll range. On Mac, median time to fetch and
+display another 899 tasks fell from 4,594 to 326 ms. The p95 for large
+scroll commands increased. Keep fast-scroll profiling open for optimized
+builds. These development results do not establish approved budgets.
 
 ### Compare two GitHub Actions runners
 

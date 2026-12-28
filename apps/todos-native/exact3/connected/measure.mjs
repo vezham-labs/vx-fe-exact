@@ -154,7 +154,7 @@ const recover = async (folder, { accounts, network }, web, mac) => {
   console.log(
     'PASS Exact 3 matched 101 tasks, receipts and changes after repeated sync'
   )
-  return { webMs, macMs, pullMs }
+  return { times: { webMs, macMs, pullMs }, nextPull: network.pulls.length }
 }
 
 // vx-bot/NOTE: Grow the signed-in list through the same API after verifying the two offline queues.
@@ -186,7 +186,10 @@ const grow = async ({ accounts, origin }) => {
         body: JSON.stringify(row)
       }
     )
-    assert.equal(response.status, 200)
+    if (!response.ok || response.status !== 200) {
+      await response.body?.cancel()
+      throw new Error('Local task creation returned HTTP ' + response.status)
+    }
     const saved = await response.json()
     assert.equal(saved.resource_id, row.resource_id)
     assert.equal(saved.title, row.title)
@@ -196,10 +199,11 @@ const grow = async ({ accounts, origin }) => {
   return added
 }
 
-const largeList = async (lab, web, mac) => {
+const largeList = async (lab, web, mac, nextPull) => {
   const added = await grow(lab)
-  const pull = async client => {
-    const offset = lab.network.pulls.length
+  // vx-bot/NOTE: The clients take turns using one ordered request log. The next pull must begin where the previous one finished.
+  const pull = async (client, offset) => {
+    assert.equal(lab.network.pulls.length, offset)
     const start = performance.now()
     await client.sync(count(1000, 0, 1000), done)
     const ms = elapsed(start)
@@ -212,12 +216,10 @@ const largeList = async (lab, web, mac) => {
     assert.equal(state.cursor, 1000)
     assert.deepEqual(state.queue, [])
     for (const [id, item] of added) assert.deepEqual(state.rows[id].row, item)
-    return ms
+    return { ms, state, next: offset + 9 }
   }
-  const webMs = await pull(web)
-  const macMs = await pull(mac)
-  const browser = await web.read()
-  const desktop = mac.read()
+  const { ms: webMs, state: browser, next } = await pull(web, nextPull)
+  const { ms: macMs, state: desktop } = await pull(mac, next)
   for (const [id, entry] of Object.entries(browser.rows))
     assert.deepEqual(desktop.rows[id].row, entry.row)
   const expected = new Map(
@@ -250,17 +252,23 @@ export const measure = async (folder, lab, app) => {
       { VX_TODO_DATABASE: database, VX_TODO_PORT: lab.port },
       async host => {
         const mac = await macClient(host, database)
-        const times = await recover(folder, lab, web, mac)
-        const { pages, expected } = await largeList(lab, web, mac)
+        const { times, nextPull } = await recover(folder, lab, web, mac)
+        const { pages, expected } = await largeList(lab, web, mac, nextPull)
         memory.push(await browserMemory(cdp))
         const webInteraction = await exerciseWeb(web.page)
         memory.push(await browserMemory(cdp))
         const macInteraction = await exerciseMac(host)
-        const { view_count } = await host.send('metrics')
-        assert(view_count > 0)
-        macInteraction.views = view_count
-        webInteraction.peakMounted = await visitWeb(web.page, expected)
-        macInteraction.peakMounted = await visitMac(host, expected)
+        assert.equal(
+          lab.accounts.operations.length,
+          1000,
+          'The timed interactions submitted an edit'
+        )
+        const [webPeak, macPeak] = await Promise.all([
+          visitWeb(web.page, expected),
+          visitMac(host, expected)
+        ])
+        webInteraction.peakMounted = webPeak
+        macInteraction.peakMounted = macPeak
         console.log('PASS all 1,000 rendered titles and task IDs on both hosts')
         await editLast(expected, web, mac, host)
         assert.equal(lab.accounts.operations.length, 1000)
