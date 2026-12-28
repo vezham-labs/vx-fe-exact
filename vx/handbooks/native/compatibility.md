@@ -29,6 +29,9 @@ The [1,000-note measurements](./exact/measure-notes.md) at `0dc8543`
 used that same Mac application payload and the Exact 3 web client.
 The [first web visit](./exact/measure-web-start.md) at `d3696918` also
 verified empty profiles across both React and Exact 3 clients.
+The [two fresh React builds](./web-release.md#local-comparison-on-28-december-2026)
+at `d5ae5114` matched the previously exercised assets after route time
+normalization. Retain separate hosted evidence before approval.
 
 The [local rollback replay](./exact/mac-release.md#replay-a-local-rollback-without-compiling)
 at `a04b7b5b` verified the current Todos inputs. It refused the older

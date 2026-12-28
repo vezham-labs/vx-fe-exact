@@ -541,7 +541,10 @@ packages, uses Apple signing material or contacts the simulator lab.
 | Web                             | Frozen pnpm install, repository and installed lockfiles, Node version, app manifests and normalized production assets for Todos and Notes. The private HeroUI install token is limited to the web dependency step. |
 | macOS, iOS Simulator or Android | Pinned Exact revision and dependency locks, runtime target, app identities, manifests and grants. Each runner compiles the standalone `app.plan`, `app.hbc`, `app.js` and `app.module.json` for both apps.         |
 
-Open each sample's job summary to compare the component digests.
+For web, [verify both build reports](./web-release.md). Check the two
+report hashes against the comparison summary and retain both JSON files.
+A rerun must repeat both jobs in the same attempt. For the pinned native
+baseline, inspect each sample's summary to compare component digests.
 Retain the run ID, attempt, revision and target with the release evidence.
 The comparison covers application payloads. Native host executables, signed
 archives, installation, rollback and performance still need separate checks.
@@ -594,8 +597,13 @@ fresh source export of that revision produced the same normalized digest
 dependencies. The 11 web payload and pilot comparison tests passed.
 Independent GitHub runners are still required for release evidence.
 
-For a local repeatability check, start at the frontend root with pinned
-tools and dependencies. Keep both copies outside the project tree.
+For release evidence, follow the [fresh checkout procedure](./web-release.md#rehearse-on-one-mac).
+At `d5ae5114` both local builds matched the 96 normalized files from the
+previous browser tests. Independent hosted builds remain open.
+
+For a quick comparison of two sets of assets in one checkout, start at
+the frontend root with pinned tools and dependencies. Keep both copies
+outside the project tree. This command does not generate build reports.
 
 ```sh
 set -eu

@@ -1,0 +1,92 @@
+# Compare production web builds
+
+Open [Pilot reproducibility](../../../.github/workflows/pilot-compare.yml) on `timeline` and select **web** with the
+reviewed 40-character commit. The two [web workers](../../../.github/workflows/pilot-sample.yml)
+install from the frozen lockfile. Only that step receives the private
+HeroUI installation token. Each [build](../../../vx/tools/release/web-build.mjs)
+runs uncached type checks and production builds for both apps and
+reserves a separate build ID. It refuses a dirty checkout, existing app
+output, inherited `V_APP_ID`, `V_APP_NAME` or `V_APP_VER` and a different pnpm
+version. A failed compilation produces no usable report.
+
+## Review the hosted reports
+
+Keep both artifacts before their 14-day retention expires. Each contains
+one report, `pilot-web-first.json` or `pilot-web-second.json`. Record
+the commit, run, attempt, two report SHA-256 values and combined build
+digest from the comparison job. Download only the reports from that
+attempt and run the [verifier](../../../vx/tools/release/web-evidence.mjs)
+from the reviewed checkout.
+
+```sh
+reviewed=$(git rev-parse HEAD)
+node vx/tools/release/web-evidence.mjs "$reviewed" \
+  /path/to/pilot-web-first.json /path/to/pilot-web-second.json
+```
+
+Match both printed report hashes with the original comparison summary.
+The report hashes bind the raw files' digests, build IDs and run details.
+The combined digest covers the commit, host OS and architecture,
+Node and pnpm versions, workspace and package manifests, both lockfiles,
+prepared HeroUI Pro distribution, product IDs through the checked
+configuration and normalized production files. A report pair alone
+cannot authenticate its origin. Check the Actions run before promotion.
+
+On failure, review the dependency and product fields in both reports.
+A changed script, different file count, repeated build ID or mismatch
+in revision, slot or run attempt fails the check. Rerun both jobs
+together.
+
+## Rehearse on one Mac
+
+Use two fresh local checkouts of the same revision and run a frozen
+workspace install in each. Verify both have the same prepared HeroUI
+Pro package. Keep the evidence outside both checkouts. Use one shell
+and replace the paths below with the two workspace roots.
+
+```sh
+cd /path/to/first/checkout
+evidence=$(mktemp -d)
+reviewed=$(git rev-parse HEAD)
+node vx/tools/release/web-build.mjs "$reviewed" first "$evidence/first.json"
+cd /path/to/second/checkout
+node vx/tools/release/web-build.mjs "$reviewed" second "$evidence/second.json"
+node vx/tools/release/web-evidence.mjs "$reviewed" \
+  "$evidence/first.json" "$evidence/second.json"
+```
+
+The local check exercises the same build and comparison code. The
+hosted check additionally requires two successful job results, the
+matching job digests and the expected run and attempt.
+
+## Local comparison on 28 December 2026
+
+At `d5ae5114`, two clean checkouts on this Mac used
+Node 24.20.0 and pnpm 12.14.0. Each checkout ran an offline frozen
+install with lifecycle scripts disabled and used the existing prepared
+HeroUI Pro files. All 538 package file hashes matched in each checkout.
+Both ran the uncached Nx type checks and production builds in sequence.
+
+Raw digests differed in both products. Only the [prerendered route
+timestamps](./rollout.md#web-build-comparison) are normalized.
+Each normalized file set also matched the one exercised by the
+[first visit checks](./exact/measure-web-start.md) at `d3696918`.
+
+| Product | Files | Normalized SHA-256                                                 |
+| ------- | ----: | ------------------------------------------------------------------ |
+| Todos   |    50 | `df699a97bf989be467bedc498b2557af52263a61787ad3f71256dc4b46d730d5` |
+| Notes   |    46 | `77174a6e276bf0819ef8a9021126a35a291a73e49bb6f364d98679f73f4c34ae` |
+
+The web build digest was `b9fe0a8dcab666a8bae8c332623bfc16230f69289544800040e1dff9bbb4c584`.
+The two local reports remain outside Git at
+`dist/release/d5ae51140ce7a4632d6d6687242122224b3a9ed4/web/`.
+
+| Report        | SHA-256                                                            |
+| ------------- | ------------------------------------------------------------------ |
+| `first.json`  | `1640016573ef9829928a030c2527ab1241939cb272708567fed1e4e227a623d9` |
+| `second.json` | `a34c450e8bd8b32527ee0adb58c269c648eaa0b7d7032ad389046e21475b8969` |
+
+The local release suite passed all 84 tests. The tests exercised
+workflow wiring, replayed reports, mismatched builds, stale files,
+missing reports and mixed attempts. The hosted run and independent
+runner verification remain open.
