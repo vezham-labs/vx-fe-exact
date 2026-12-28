@@ -12,14 +12,18 @@ import { join } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
 
 import { readClosedNotebook } from '../../../apps/notes-native/exact3/mobile-session.mjs'
-import { writeDatabase } from '../../../apps/todos-native/exact3/connected/migrate.mjs'
 import { simulatorKit } from '../native/exact3-simulator.mjs'
 import { verifyKit } from './exact3-kit.mjs'
 import { verifyMobileReports } from './exact3-mobile-evidence.mjs'
 import { hash } from './exact3-payload.mjs'
+import {
+  repeats,
+  settleMs,
+  startupSeed,
+  summarizeLaunches,
+  verifyStartupSeed
+} from './mobile-start.mjs'
 
-const repeats = 5
-const settleMs = 20_000
 const positive = n => Number.isFinite(n) && n > 0
 
 export const startupStats = launches => {
@@ -45,49 +49,7 @@ export const startupStats = launches => {
     )
     assert.deepEqual(row.viewport, launches[0].viewport, 'Viewport changed')
   }
-  const later = launches
-    .slice(1)
-    .map(x => x.launchProxyMs)
-    .sort((a, b) => a - b)
-  return {
-    firstMs: launches[0].launchProxyMs,
-    repeatMedianMs: later[2],
-    repeatMinMs: later[0],
-    repeatMaxMs: later[4],
-    maxObservedRssKiB: Math.max(...launches.map(x => x.rssKiB))
-  }
-}
-
-export const startupSeed = (product, folder, env) => {
-  if (product === 'notes') {
-    // vx-bot/NOTE: Use the closed synthetic seed from the matching recovery run.
-    assert.match(env.VX_NOTES_SEED_SHA256 ?? '', /^[a-f0-9]{64}$/)
-    const bytes = readClosedNotebook(env.VX_NOTES_SEED)
-    assert.equal(hash(bytes), env.VX_NOTES_SEED_SHA256, 'Unexpected Notes seed')
-    return bytes
-  }
-  assert.equal(product, 'todos')
-  const db = join(folder, 'empty.sqlite')
-  writeDatabase(db, [])
-  return readClosedNotebook(db)
-}
-
-const sqliteWriter = version => {
-  assert.match(version, /^3\.\d{1,3}\.\d{1,3}$/)
-  const [, minor, patch] = version.split('.').map(Number)
-  return 3000000 + minor * 1000 + patch
-}
-
-// vx-bot/NOTE: Reproduce only the writer version in a private reference buffer.
-// Never rewrite the simulator seed or normalize any supplied database.
-export const emptySeedDigest = (folder, version = process.versions.sqlite) => {
-  const reference = startupSeed('todos', folder, {})
-  assert.equal(
-    reference.readUInt32BE(96),
-    sqliteWriter(process.versions.sqlite)
-  )
-  reference.writeUInt32BE(sqliteWriter(version), 96)
-  return hash(reference)
+  return summarizeLaunches(launches, x => x.launchProxyMs)
 }
 
 export const measureIOS = async (env, root) => {
@@ -186,25 +148,24 @@ export const verifyIOSStart = (env, report) => {
     'packageSHA256'
   ])
     assert.deepEqual(report[key], recovered[key], 'Different recovery ' + key)
-  assert.match(report.seedSHA256, /^[a-f0-9]{64}$/)
   if (product === 'notes') {
-    assert.equal(
-      report.seedSHA256,
-      env.VX_NOTES_SEED_SHA256,
-      'Different Notes input'
+    // vx-bot/NOTE: One approved synthetic note can be used across the three models.
+    const recorded = ['iphone', 'ipad', 'duo'].map(
+      model =>
+        JSON.parse(readFileSync(join(reports, model + '-notes.json'), 'utf8'))
+          .storage.sha256.seed
     )
-  } else {
-    const root = mkdtempSync(join(tmpdir(), 'vx-start-seed-'))
-    try {
-      assert.equal(
-        report.seedSHA256,
-        emptySeedDigest(root, env.VX_IOS_SQLITE_VERSION),
-        'Different Todo input'
-      )
-    } finally {
-      rmSync(root, { recursive: true, force: true })
-    }
+    assert(
+      recorded.includes(report.seedSHA256),
+      'Seed is absent from the verified recovery records'
+    )
   }
+  verifyStartupSeed(
+    report,
+    product,
+    env.VX_NOTES_SEED_SHA256,
+    env.VX_IOS_SQLITE_VERSION
+  )
   const stats = startupStats(report.launches)
   assert.deepEqual(report.stats, stats, 'Incorrect timing summary')
   return { name, family, launches: report.launches.length, stats }

@@ -19,10 +19,12 @@ import { gunzipSync } from 'node:zlib'
 import { certificateDigest } from '../native/android-fixture/signer.mjs'
 import { fixtureTransfer } from '../native/android-fixture/transfer.mjs'
 import { stageConnected, stageNotes } from '../native/exact3-stage.mjs'
+import { androidStats, verifyAndroidStart } from './android-start.mjs'
 import { kitName, kitRevision, kitSummary, verifyKit } from './exact3-kit.mjs'
 import { verifyMobileReports } from './exact3-mobile-evidence.mjs'
 import { apps, digest, hash, manifest } from './exact3-payload.mjs'
 import { startupStats, verifyIOSStart } from './ios-start.mjs'
+import { emptySeedDigest } from './mobile-start.mjs'
 
 const fixture = (t, product = 'todos', target = 'ios') => {
   const root = mkdtempSync(join(tmpdir(), 'vx-kit-'))
@@ -333,6 +335,47 @@ test('the installed Android reports must belong to this kit and verify a single 
     return verifyMobileReports(dir, name, sha, root)
   }
   assert.deepEqual(check(), { name, recoveryLaunches: 6, foldRuns: 0 })
+  const env = {
+    VX_KIT_DIR: dir,
+    VX_KIT_NAME: name,
+    VX_KIT_RECEIPT_SHA256: sha,
+    VX_LAB_REPORTS: root
+  }
+  const launches = report.launches.map(({ pid }, i) => ({
+    label: i ? 'repeat-' + i : 'first',
+    pid,
+    am: [
+      'Status: ok',
+      'LaunchState: COLD',
+      'Activity: ' + proof.bundle + '/exact.android.ExactActivity',
+      'TotalTime: 160',
+      'Complete'
+    ].join('\n'),
+    totalTimeMs: 160,
+    rssKiB: 212000,
+    uiSHA256: hash('screen')
+  }))
+  const startup = {
+    ...report,
+    kind: 'android-startup',
+    product: 'todos',
+    start: new Date().toISOString(),
+    settleMs: 20000,
+    seedSHA256: emptySeedDigest(root),
+    launches,
+    stats: androidStats(launches, proof.bundle)
+  }
+  assert.equal(verifyAndroidStart(env, startup).launches, 6)
+  for (const delta of [
+    { system: 'other' },
+    { api: '35' },
+    { serial: 'physical' },
+    { receipt: hash('other') },
+    { seedSHA256: hash('not empty') },
+    { stats: { ...startup.stats, firstMs: 12 } }
+  ]) {
+    assert.throws(() => verifyAndroidStart(env, { ...startup, ...delta }))
+  }
   assert.throws(() => check({ receipt: hash('unrelated') }))
   assert.throws(() => check({ kit: name + '-other' }))
   assert.throws(() => check({ storage: { ...report.storage, receipts: 2 } }))
@@ -441,6 +484,15 @@ test('Apple evidence requires all three recovery suites and the same Duo across 
     seedSHA256: copies.seed
   }
   assert.equal(verifyIOSStart(env, startup).launches, 6)
+  const unknown = hash('outside the recovery matrix')
+  assert.throws(
+    () =>
+      verifyIOSStart(
+        { ...env, VX_NOTES_SEED_SHA256: unknown },
+        { ...startup, seedSHA256: unknown }
+      ),
+    /absent from the verified recovery records/
+  )
   for (const delta of [
     { device: duo },
     { kind: 'recovery' },

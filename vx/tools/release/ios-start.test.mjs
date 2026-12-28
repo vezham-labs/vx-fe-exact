@@ -5,7 +5,8 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 
 import { hash } from './exact3-payload.mjs'
-import { emptySeedDigest, startupSeed, startupStats } from './ios-start.mjs'
+import { startupStats } from './ios-start.mjs'
+import { emptySeedDigest, startupSeed } from './mobile-start.mjs'
 
 const series = () =>
   [7955, 350, 300, 380, 290, 320].map((launchProxyMs, i) => ({
