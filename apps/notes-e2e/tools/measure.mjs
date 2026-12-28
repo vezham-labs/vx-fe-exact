@@ -2,41 +2,12 @@ import { chromium } from '@playwright/test'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 
+import { seedBook, workshop } from './fixture.mjs'
 import { loadSite, serveNotes } from './site.mjs'
 
 const current = loadSite()
 const { normalized } = current
 const { site } = serveNotes(current)
-
-const seed = count =>
-  new Promise((resolve, reject) => {
-    const request = indexedDB.open('app.vezham.notes', 1)
-    request.onupgradeneeded = () =>
-      request.result.createObjectStore('notebooks')
-    request.onerror = () => reject(request.error)
-    request.onsuccess = () => {
-      const db = request.result
-      const tx = db.transaction('notebooks', 'readwrite')
-      tx.objectStore('notebooks').put(
-        {
-          revision: count,
-          items: Array.from({ length: count }, (_, i) => ({
-            id: i + 1,
-            version: i + 1,
-            title: 'Workshop ' + (i + 1),
-            body: 'A synthetic meeting note for the release pilot. '.repeat(6),
-            folder: 'Project ' + (i % 10),
-            pinned: false,
-            trashed: false
-          }))
-        },
-        'personal'
-      )
-      tx.oncomplete = () => resolve()
-      tx.onabort = () => reject(tx.error)
-      db.close()
-    }
-  })
 
 const instrument = () => {
   const heap = []
@@ -96,7 +67,7 @@ const measure = async (browser, origin, count) => {
   try {
     const page = await context.newPage()
     await page.goto(origin + '/seed')
-    await page.evaluate(seed, count)
+    await page.evaluate(seedBook, workshop(count))
     await page.addInitScript(instrument)
     await page.goto(origin, { waitUntil: 'domcontentloaded' })
     await page.waitForFunction(

@@ -6,7 +6,7 @@ import { join } from 'node:path'
 
 import { loadSite, serveNotes, stored } from '../../notes-e2e/tools/site.mjs'
 
-const exactSite = dir => {
+export const exactSite = dir => {
   const assets = new Map()
   for (const file of readdirSync(dir, { recursive: true })) {
     if (!file.endsWith('.mjs') && file !== 'index.html') continue

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { realpathSync } from 'node:fs'
+import { realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
 import { stageNotes } from '../../../vx/tools/native/exact3-stage.mjs'
@@ -12,6 +12,10 @@ const web = target === 'web'
 const source = import.meta.dirname
 const root = resolve(source, '../../..')
 const dir = resolve(source, '../target/exact3', target)
+const measure = web && process.argv[3] === '--measure'
+assert.equal(process.argv.length, measure ? 4 : 3)
+const report = join(dir, 'performance.json')
+if (measure) rmSync(report, { force: true })
 stageNotes(dir, web)
 if (web) {
   const mod = 'modules/note-preview'
@@ -33,14 +37,24 @@ if (web) {
 }
 assert.equal(invoke(dir, 'check', 'check', target).result.ok, true)
 if (web) {
-  const { webTest } = await import('./web-test.mjs')
   const site = join(dir, 'dist')
   execFileSync(cli, ['--static-web', 'build', '.', '--out', site], {
     env,
     cwd: dir,
     stdio: 'inherit'
   })
-  await webTest(site)
+  if (measure) {
+    const { measureWeb } = await import('./measure-web.mjs')
+    const data = await measureWeb(site, root, env.EXACT_ROOT)
+    writeFileSync(report, JSON.stringify(data, null, 2) + '\n', {
+      flag: 'wx',
+      mode: 0o600
+    })
+    console.log('PASS verified Exact 3 web samples', report)
+  } else {
+    const { webTest } = await import('./web-test.mjs')
+    await webTest(site)
+  }
 } else {
   const { macTest } = await import('./mac-test.mjs')
   const { result } = invoke(dir, 'build', 'build', 'macos')
