@@ -6,6 +6,7 @@ import { join, resolve } from 'node:path'
 
 import { checkControls } from '../../../../vx/tools/native/exact3-stage.mjs'
 import { invoke } from '../../../../vx/tools/native/exact3.mjs'
+import { checkWire } from './ios-wire.mjs'
 import { compileMobile, overlayTools } from './mobile.mjs'
 import { pilotSources } from './source.mjs'
 
@@ -46,6 +47,7 @@ try {
     '../../../../apps/todos-native/exact3'
   )
   checkControls(source, join(base, 'todos'), 'ios', invoke)
+  checkWire(base)
   console.log('PASS iOS source and engine only', JSON.stringify(assets))
 } finally {
   rmSync(base, { recursive: true, force: true })

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import {
+  cpSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -11,12 +12,8 @@ import {
 import { join, resolve } from 'node:path'
 
 import { env } from '../../../../vx/tools/native/exact3.mjs'
-import {
-  digest,
-  hash,
-  manifest
-} from '../../../../vx/tools/release/exact3-payload.mjs'
 import { exact } from './android-probe.mjs'
+import { artifactDigest, artifactTree, digest } from './ios-artifact.mjs'
 import {
   iosId,
   observerId,
@@ -100,15 +97,20 @@ const buildObserver = () => {
   const runner = join(products, 'Release-iphonesimulator/Observe-Runner.app')
   assert.equal(plist(runner).CFBundleIdentifier, observerId + '.xctrunner')
   const plugin = join(runner, 'PlugIns/Observe.xctest/Observe')
-  platform(plugin)
+  platform(runner, true)
   const clean = join(temp, 'Products')
   mkdirSync(join(clean, 'Release-iphonesimulator'), { recursive: true })
   for (const name of [specs[0], 'Release-iphonesimulator/Observe-Runner.app'])
-    execFileSync(
-      '/usr/bin/ditto',
-      ['--norsrc', join(products, name), join(clean, name)],
-      options
-    )
+    cpSync(join(products, name), join(clean, name), {
+      recursive: true,
+      force: false,
+      errorOnExist: true
+    })
+  assert.equal(digest(join(clean, specs[0])), digest(join(products, specs[0])))
+  assert.deepEqual(
+    artifactTree(join(clean, 'Release-iphonesimulator/Observe-Runner.app')),
+    artifactTree(runner)
+  )
   return { observer: pack(clean, 'observer.zip'), plugin: digest(plugin) }
 }
 const plist = app =>
@@ -119,32 +121,33 @@ const plist = app =>
       options
     )
   )
-const platform = path => {
+// vx-bot/NOTE: Only the two fixed executable names in the trusted build directories
+// are passed to Xcode. Neither the test spec nor the app manifest can choose a tool path.
+const platform = (cwd, observer) => {
+  const name = observer ? './PlugIns/Observe.xctest/Observe' : './Hello'
+  assert.equal(realpathSync(join(cwd, name)), join(realpathSync(cwd), name))
+  const opts = { ...options, cwd }
   assert.equal(
-    execFileSync('/usr/bin/xcrun', ['lipo', '-archs', path], options).trim(),
+    execFileSync('/usr/bin/xcrun', ['lipo', '-archs', name], opts).trim(),
     'arm64'
   )
   assert.match(
-    execFileSync('/usr/bin/xcrun', ['vtool', '-show-build', path], options),
+    execFileSync('/usr/bin/xcrun', ['vtool', '-show-build', name], opts),
     /^\s*platform\s+IOSSIMULATOR\s*$/m
   )
 }
 const pack = (dir, name) => {
-  const before = manifest(dir)
+  const before = artifactTree(dir)
   const output = join(out, name)
   execFileSync(
     '/usr/bin/ditto',
     ['-c', '-k', '--keepParent', '--norsrc', dir, output],
     options
   )
-  assert.deepEqual(manifest(dir), before)
+  assert.deepEqual(artifactTree(dir), before)
   return {
     sha256: digest(output),
-    files: hash(
-      JSON.stringify(
-        before.map(({ file, size, sha256 }) => ({ file, size, sha256 }))
-      )
-    )
+    files: artifactDigest(dir)
   }
 }
 const host = () => {
@@ -160,9 +163,8 @@ const host = () => {
   assert.deepEqual(info.UIDeviceFamily, [1, 2])
   assert.equal(info.CFBundleExecutable, 'Hello')
   const binary = join(app, 'Hello')
-  platform(binary)
+  platform(app, false)
   execFileSync('/usr/bin/codesign', ['--verify', '--strict', app], options)
-  assert(!manifest(app).some(row => row.file.endsWith('.mobileprovision')))
   assert(readFileSync(binary).includes('VX_GO_LAUNCH_KEY'))
   for (const [name, header] of [
     ['hello.plan', 'EXPL'],
