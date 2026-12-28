@@ -543,6 +543,46 @@ is preliminary evidence. Run the release check in two clean environments
 using the same reviewed revision, lockfile and toolchain, then compare
 native artifacts separately.
 
+### Paired web and Mac verification
+
+On 28 December 2026 two checkouts of `5930ca1` passed uncached
+type checks and production builds of Todos and Notes. Both used Node
+24.20.0 and pnpm 12.14.0. The second checkout used a frozen offline
+install with scripts disabled. The private package's install step
+normally downloads its CSS. For this rehearsal the second checkout
+used the locally installed HeroUI Pro React 1.0.0-beta.11 files. All
+538 package file hashes matched. This verifies reuse of one prepared
+dependency on the same Mac. A fresh authenticated install on the
+independent runners remains open.
+
+The [web sampler](../../../vx/tools/release/pilot-sample.mjs) checked
+app identities, manifests, workspace and installed lockfiles. Only
+prerender timestamps differed. Both reports produced the same combined
+digest, `0c1d2aacb222368df101fa00279047a09e58fad43ff5ead972ba93b65a84e93b`.
+
+| Product | Files | Digest     | SHA-256                                                            |
+| ------- | ----: | ---------- | ------------------------------------------------------------------ |
+| Todos   |    50 | First raw  | `de6460be726d3c8839f7a8c2d7024f582ae54e5862fed18634418807ce7b1d59` |
+| Todos   |    50 | Second raw | `c841da9169cf45307a5b79baaf2199cbd5d688e0bd143af26f575b598769ba76` |
+| Todos   |    50 | Normalized | `05e7dee73be2427ba2133f85c85ea54aa119eff367fb2d73460832225c8b283f` |
+| Notes   |    46 | First raw  | `1ea998bc5010c74526c6147d4844114acb4d3919d4e8a689fc8da3210cfd8151` |
+| Notes   |    46 | Second raw | `1e17c86f0efbf4cfeba3e36a58b147f8afc79b86d9b0e3d9df13a81efd3e4cfd` |
+| Notes   |    46 | Normalized | `77174a6e276bf0819ef8a9021126a35a291a73e49bb6f364d98679f73f4c34ae` |
+
+The [Todos workspace rollback](./connected-todos.md#recover-a-signed-in-workspace)
+and [Notes browser rollback](./notes.md#rehearse-notes-recovery)
+used `4ee77cd` as the previous web build. The eight checks
+passed. Todos kept a private queue through offline reload and account
+switches, replayed its original operation once and sent no duplicate
+after upgrading again. Notes kept the offline edit and pin through the
+same sequence and left a future schema untouched. The ignored reports
+are `first.json`, `second.json` and `restore.json` under
+`dist/release/<full-commit>/web/` on the original Mac.
+
+The [two optimized Todos builds](./exact/mac-release.md#repeatable-todos-rollback)
+used this same frontend commit. Both passed SQLite rollback. Keep these
+results separate from independent runner and standalone mobile evidence.
+
 ### Local web release rehearsal
 
 On 19 December 2026 two separate archives of `9ce7d8b` on one Mac passed

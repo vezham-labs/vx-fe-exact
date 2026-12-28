@@ -40,8 +40,9 @@ The [comparison tool](../../../tools/release/exact3-evidence.mjs) checks
 the requested product, revision, tool versions, dependency locks, eight
 staged inputs and the app manifest. It recomputes each build digest before
 comparing the two payloads. The workflow also checks the repository, branch,
-run ID and attempt. The two slot names identify jobs. Review the runner
-details separately to confirm they used independent machines.
+run ID and attempt. The two slot names identify jobs. The sampler also
+issues a fresh `buildId` for each build. Review the runner details
+separately to confirm the jobs used independent machines.
 
 To review saved reports offline, use the reviewed frontend SHA and the
 directory containing the two extracted files.
@@ -58,6 +59,23 @@ relying on downloaded files.
 The existing [pilot workflow](../../../../.github/workflows/pilot-compare.yml)
 checks web assets and the pinned Exact 2 payloads. Keep its results separate.
 The new worker builds the actual Mac executable using Exact 3.
+
+## Check for duplicate reports
+
+Use the [report verifier](../../../tools/release/exact3-evidence.mjs) on
+the two original JSON files. It rejects two paths to the same file,
+a copied report under a second name, a repeated build ID and a mix of
+old and current report formats. The build ID stays outside the unsigned
+app and its digest. It identifies one sampler invocation. It cannot prove
+who ran that invocation or where it ran. Check the job provenance and the
+saved report hashes before using GitHub results.
+
+Current Mac comparisons require two different UUIDs in `buildId` and
+one matching executable UUID in `symbolUuid`. The external symbol ZIPs
+can be identical. The tool labels older local pairs without build IDs as
+archived and rejects them when their symbol ZIP hashes are identical.
+Those older reports have no other way to distinguish a second local run
+from a copy. The workflow always requires build IDs.
 
 ## Rehearse locally
 
@@ -98,6 +116,44 @@ VX_MAC_REPORT="$reports/first.json" pnpm nx run @vx:sample-exact3-mac:todos --sk
 VX_MAC_REPORT="$reports/second.json" pnpm nx run @vx:sample-exact3-mac:todos --skipNxCache
 node vx/tools/release/exact3-evidence.mjs todos "$(git rev-parse HEAD)" \
   "$reports/first.json" "$reports/second.json"
+```
+
+## Repeatable Todos rollback
+
+On 28 December 2026 two clean local builds of `5930ca1`
+matched on Apple silicon. The first ran in the main checkout with
+`umask 077`. The second used a separate checkout, frozen offline
+dependencies and `umask 022`. Each build had a fresh compiler directory.
+All eight inputs, the toolchain, file permissions and five unsigned app
+files matched. The app files also matched the [previous sign-in run](#todos-sign-in-and-rollback).
+
+Each temporary copy passed 163 steps in 29 launches. Both checked
+rejection of a malformed sign-in, SQLite rollback with two private
+queues, a second upgrade and one server write per original operation.
+The restore executable and Go fixture hashes matched across both runs.
+All 51 release tests passed in both checkouts. A copied report failed
+the [duplicate check](#check-for-duplicate-reports).
+
+| Evidence              | Value                                                              |
+| --------------------- | ------------------------------------------------------------------ |
+| Frontend              | `5930ca101dd69f6d194dae754e307d459dd80071`                         |
+| First build ID        | `5ac6f81e-ced3-447b-b5af-010a3384d342`                             |
+| Second build ID       | `0e35a940-12bd-4a76-9581-83543b6819cd`                             |
+| Build digest          | `1d30d82b27030c78b72241b3cc76f8cc1b565337f5775e1084d4445a43ff0b9c` |
+| Executable SHA-256    | `09fff0263d5bdb9b80a42f77483edf14f6dccc9a9694b711c0993322d75d231f` |
+| arm64 UUID            | `A0CAC3E8-8F45-3ECF-BEEF-FC8CED11E9D5`                             |
+| First report SHA-256  | `480759eb93b5a92b5de82384e3f46364533cc82285f48b2c05ddb9533681e6f8` |
+| Second report SHA-256 | `6d09cc99392aff9a8cfac4744a329d5857bc1d673378d16c405c07a54e55795d` |
+
+Recheck the ignored reports on the original workstation from the
+frontend root. These two builds used one Mac. The independent GitHub
+jobs remain open.
+
+```sh
+revision=$(git rev-parse 5930ca1)
+reports="apps/todos-native/target/exact3/reports/$revision"
+node vx/tools/release/exact3-evidence.mjs todos "$revision" \
+  "$reports/rollback.json" "$reports/repeat.json"
 ```
 
 ## Todos sign-in and rollback
@@ -222,7 +278,7 @@ result. If either report includes rollback data, the comparison requires
 two local reports with matching launch records and matching fixture
 hashes. The [probe verifier](../../../tools/release/exact3-probes.mjs)
 checks the ordered labels and step counts for each report. The current
-Todos suite uses the label `admission` and requires all 29 launches,
+Todos suite requires the label `admission` and all 29 launches,
 including `invalid-proof`. Archived 28-launch `storage`, 24-launch
 `handoff` and original 22-launch reports retain their own sequences.
 The verifier rejects a missing check, a changed order or a mix of

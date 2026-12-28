@@ -12,10 +12,12 @@ uses `app.vezham.todos.exact3.connected` on Mac. Its disposable session
 and restore checks cover [two offline queues across web and Mac](./exact/connected-todos.md#two-accounts-across-mac-and-web).
 [Local performance checks](./exact/measure-todos.md)
 also cover offline replay and a 1,000-task list on these two hosts.
-Two [optimized Todos builds](./exact/mac-release.md#two-clean-builds-with-rollback)
-at `03081bc` matched across different temporary paths and file creation masks.
-The temporary ad hoc copies passed the rollback scenarios. This covers an internal pilot on Apple
-silicon with Xcode 27.2 and disposable accounts.
+Two [optimized Todos builds](./exact/mac-release.md#repeatable-todos-rollback)
+at `5930ca1` matched across two local checkouts. Each temporary copy
+passed 163 steps in 29 launches with disposable accounts. The
+[React products](./rollout.md#paired-web-and-mac-verification) also
+passed repeat builds and browser rollback. These checks used one Apple
+silicon Mac with Xcode 27.2.
 [Notes](./exact/notes.md) uses
 `app.vezham.notes.exact3` on Mac and a disposable origin for browser
 recovery. Its [two clean optimized builds](./exact/mac-release.md#two-clean-notes-builds)

@@ -391,8 +391,9 @@ export. The earlier Mac client used isolated, disposable stores for rollback.
 
 [Two optimized Mac builds](./mac-release.md#two-clean-builds-with-rollback)
 at `03081bc` matched all app files and passed the same 133 steps each.
-They establish a local comparison. Keep the independent release jobs
-separate from the development runs above.
+The [later comparison](./mac-release.md#repeatable-todos-rollback) at
+`5930ca1` also covered the second queue, damaged stores and failed
+sign-in. Both copies passed 163 steps each on one Mac.
 
 The separate in-memory browser test timed out once while Chrome was
 creating its first context during a concurrent build. Both engine cases
