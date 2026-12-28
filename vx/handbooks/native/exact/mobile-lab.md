@@ -258,9 +258,17 @@ five launches with the `1ec4c738` test. The saved note kept its offline
 body and pin across Trash and restore. The newer database matched
 the input byte for byte. All 89 release-tooling tests passed.
 The Kotlin provider completed the same five checkpoints on the JVM.
-The disk guard stopped the Swift provider rerun during compilation.
-Repeat that target before recording a new iOS Simulator link result.
-These results leave the optimized app and mobile UI checks open.
+
+At `b2af5cf2` the Apple provider target passed on a separate run after
+earlier disk interruptions. Both `TodoStore` and `Notebook` linked for
+arm64 iOS Simulator with an iOS 17.0 deployment target. On macOS the
+generated Swift calls completed all five Notes handoffs. The same run
+verified Todos rollback, lost acknowledgements, owner-only replay,
+workspace isolation and revocation against the local Go fixture.
+This run used temporary build storage and started with 1,126 MiB free.
+The lowest observed value was 840 MiB. These measurements describe the
+provider check alone. The current optimized app and mobile UI checks
+remain open.
 
 ## Lab acceptance still required
 

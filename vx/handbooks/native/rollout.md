@@ -500,7 +500,9 @@ cold starts, peak memory, mobile results and owner-approved limits remain open.
 
 The [closed-copy check](./exact/mobile-lab.md#rehearse-notes-with-closed-sqlite-copies)
 passed 30 steps across five AppKit launches on the development client.
-Use the same five checkpoints with each standalone mobile build.
+The same five checkpoints passed on the JVM and in Swift on macOS.
+Both Apple providers linked for arm64 iOS Simulator at `b2af5cf2`.
+Repeat the checkpoints with each standalone mobile build.
 Record the UI checks, OS and build digest separately for each target.
 
 ### Optimized Mac rollback
