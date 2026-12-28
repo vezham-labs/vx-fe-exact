@@ -15,7 +15,31 @@ const equal = (a, b) =>
 const minute = 60_000
 
 // vx-bot/NOTE: One worker per developer and product. The QR carries no authorization material.
-export const listen = async ({
+export const listen = async options => {
+  const { project, client } = options
+  assert(Object.hasOwn(products, project), 'Unknown preview project')
+  assert.equal(
+    client.protocol,
+    2,
+    'Rebuild Native Go for the new pairing protocol'
+  )
+  return start(options)
+}
+
+export const previewClient = Object.freeze({
+  protocol: 3,
+  exact: 'c4ad19469dad4a860ec2389223e894a86c683187',
+  target: 'aarch64-apple-darwin',
+  compatibilityId: 'app.vezham.native.go.exact3'
+})
+
+// vx-bot/NOTE: This local pilot never inherits the lab listener or remote hostname.
+export const listenExact3 = async ({ project, onInvite }) => {
+  assert(['todos', 'notes'].includes(project), 'Unknown Exact 3 preview')
+  return start({ project, client: previewClient, onInvite })
+}
+
+const start = async ({
   project,
   client,
   clock = Date.now,
@@ -26,12 +50,6 @@ export const listen = async ({
   onApplied = () => undefined,
   onChange = () => undefined
 }) => {
-  assert(Object.hasOwn(products, project), 'Unknown preview project')
-  assert.equal(
-    client.protocol,
-    2,
-    'Rebuild Native Go for the new pairing protocol'
-  )
   const identity = JSON.stringify(client)
   const server = createListener(
     { maxHeaderSize: 4096, requestTimeout: 5000, headersTimeout: 5000 },
