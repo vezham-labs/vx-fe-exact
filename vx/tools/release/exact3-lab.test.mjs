@@ -5,6 +5,7 @@ import { resolve } from 'node:path'
 import { test } from 'node:test'
 import { parse } from 'yaml'
 
+import { kitRevision } from './exact3-kit.mjs'
 import {
   buildArgs,
   labRun,
@@ -71,7 +72,7 @@ test('manual mobile workflow pins Exact 3 and limits output to one lab kit', () 
     assert.equal(step.with['persist-credentials'], false)
   assert.equal(fe.with.ref, '${{ github.sha }}')
   assert.equal(exact.with.repository, 'expo/exact')
-  assert.match(exact.with.ref, /^[a-f0-9]{40}$/)
+  assert.equal(exact.with.ref, kitRevision)
   assert(read('vx/tools/native/exact3.mjs').includes(exact.with.ref))
   const [prepare, build, upload] = job.steps.slice(-3)
   assert.equal(prepare.run, 'bash vx/tools/native/prepare-exact3-lab.sh')
@@ -81,6 +82,10 @@ test('manual mobile workflow pins Exact 3 and limits output to one lab kit', () 
     'node vx/tools/native/exact3-mobile.mjs "$VX_PRODUCT" "$VX_TARGET" --hosted'
   )
   assert.match(upload.uses, /^actions\/upload-artifact@/)
+  assert.equal(
+    upload.with.name,
+    'exact3-${{ inputs.product }}-${{ inputs.target }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.sha }}'
+  )
   assert.equal(upload.with.path, '${{ runner.temp }}/exact3-kit/')
   assert.equal(upload.with['if-no-files-found'], 'error')
   assert.equal(upload.with['retention-days'], 3)

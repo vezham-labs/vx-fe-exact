@@ -1,10 +1,17 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
+import {
+  appendFileSync,
+  mkdirSync,
+  readFileSync,
+  unlinkSync,
+  writeFileSync
+} from 'node:fs'
 import { basename, join, resolve } from 'node:path'
 
 import { androidContributions } from '../native/exact3-android-libs.mjs'
 import { stageConnected, stageNotes } from '../native/exact3-stage.mjs'
+import { kitSummary } from './exact3-kit.mjs'
 import {
   apps,
   digest,
@@ -249,5 +256,6 @@ export const buildKit = ({
     JSON.stringify(proof, null, 2) + '\n',
     { flag: 'wx' }
   )
+  appendFileSync(env.GITHUB_STEP_SUMMARY, kitSummary(dir, proof))
   console.log('Packaged', identity.bundle, file, proof.sha256)
 }
