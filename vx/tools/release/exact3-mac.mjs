@@ -123,7 +123,11 @@ const sample = (product, folder, commit) => {
   const report = JSON.parse(built.stdout)
   const payload = verifyBuild(product, output, report)
   // vx-bot/NOTE: The compiler has exited. Release only this build's scratch files before unpacking symbols and starting recovery on low-space Macs.
-  if (rollback) rmSync(join(output, 'work'), { recursive: true, force: true })
+  if (rollback)
+    rmSync(join(source, '.exact', 'build', 'macos', 'work'), {
+      recursive: true,
+      force: true
+    })
   const binary = verifyApp(product, report.result.bundle)
   const symbolUuid = verifySymbols(binary, report.result.dsym_archive, folder)
   assert.equal(revision(workspace), commit)
