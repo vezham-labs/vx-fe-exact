@@ -20,6 +20,7 @@ jobs:
   first:
     uses: ./.github/workflows/pilot-sample.yml
     with:
+      slot: first
       target: ${{ inputs.target }}
       commit: ${{ inputs.commit }}
     secrets:
@@ -27,6 +28,7 @@ jobs:
   second:
     uses: ./.github/workflows/pilot-sample.yml
     with:
+      slot: second
       target: ${{ inputs.target }}
       commit: ${{ inputs.commit }}
     secrets:
@@ -40,6 +42,7 @@ jobs:
         env:
           FIRST_STATUS: ${{ needs.first.result }}
           SECOND_STATUS: ${{ needs.second.result }}
+          TARGET: ${{ inputs.target }}
           FIRST: ${{ needs.first.outputs.digest }}
           SECOND: ${{ needs.second.outputs.digest }}
         shell: bash
@@ -53,4 +56,27 @@ jobs:
             echo 'Missing or mismatched digests. Compare the two sample reports.' >&2
             exit 1
           fi
-          echo "Both pilot samples matched at $GITHUB_SHA with digest $FIRST" >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$TARGET" != web ]]; then
+            echo "Both pilot samples matched at $GITHUB_SHA with digest $FIRST" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        if: inputs.target == 'web'
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        if: inputs.target == 'web'
+        with:
+          node-version-file: package.json
+          package-manager-cache: false
+      - name: Verify the two web builds against this attempt
+        if: inputs.target == 'web'
+        env:
+          FIRST_STATUS: ${{ needs.first.result }}
+          SECOND_STATUS: ${{ needs.second.result }}
+          FIRST_DIGEST: ${{ needs.first.outputs.digest }}
+          SECOND_DIGEST: ${{ needs.second.outputs.digest }}
+          FIRST_REPORT: ${{ needs.first.outputs.report }}
+          SECOND_REPORT: ${{ needs.second.outputs.report }}
+          COMMIT: ${{ inputs.commit }}
+        run: node vx/tools/release/web-evidence.mjs "$COMMIT"

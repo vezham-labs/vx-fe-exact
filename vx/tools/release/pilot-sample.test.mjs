@@ -103,7 +103,12 @@ test('manual comparison needs two successes with the same nonempty digest', t =>
   const { on, jobs, permissions } = workflow('pilot-compare')
   assert.deepEqual(Object.keys(on), ['workflow_dispatch'])
   assert.deepEqual(permissions, { contents: 'read' })
-  assert.deepEqual(jobs.first, jobs.second)
+  assert.equal(jobs.first.with.slot, 'first')
+  assert.equal(jobs.second.with.slot, 'second')
+  assert.deepEqual(jobs.first, {
+    ...jobs.second,
+    with: { ...jobs.second.with, slot: 'first' }
+  })
   assert.equal(jobs.first.uses, './.github/workflows/pilot-sample.yml')
   assert.deepEqual(jobs.compare.needs, ['first', 'second'])
   const expected = digest('release')
@@ -115,6 +120,7 @@ test('manual comparison needs two successes with the same nonempty digest', t =>
       {
         stdio: 'pipe',
         env: {
+          TARGET: 'macos',
           FIRST: expected,
           SECOND: expected,
           FIRST_STATUS: 'success',

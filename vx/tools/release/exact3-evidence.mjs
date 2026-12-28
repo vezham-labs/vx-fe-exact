@@ -216,7 +216,7 @@ export const compare = (product, commit, first, second, env) => {
   return first.digest
 }
 
-const readPair = paths => {
+export const readPair = paths => {
   assert.equal(paths.length, 2, 'Expected two saved JSON reports')
   const [a, b] = paths.map(file => statSync(file))
   assert(a.dev !== b.dev || a.ino !== b.ino, 'Choose two separate reports')
