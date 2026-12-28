@@ -64,3 +64,77 @@ control. They do not establish physical key-to-display latency, a cold
 OS cache, optimized performance or a release budget. The
 [web measurements](./measure-web-start.md) use different clocks and
 include browser animation frames.
+
+## Optimized startup on 28 December 2026
+
+Run the two archived apps with the [rollback tooling](./mac-release.md#replay-a-local-rollback-without-compiling).
+Set `EXACT3`, `RUSTUP_TOOLCHAIN`, `TODO_API_BIN`, `TODO_RESTORE_MAC`
+and `NOTES_MAC_APP` as for a replay. Use the original Go executable
+and the matching previous clients. Select two absolute archive paths
+and their separately recorded report digests. This example uses the
+[reviewed archives](./mac-release.md#current-notes-header-and-both-optimized-mac-replays)
+on the development Mac.
+
+```sh
+set -eu
+todos=106f0d332846e4262ee3507bbbd055eb721a86f8
+notes=69a18011d21b46b246b9294dc86d79c3e87aa821
+export VX_TODOS_MAC_ARCHIVE="$PWD/apps/todos-native/target/exact3/reports/$todos/retained"
+export VX_NOTES_MAC_ARCHIVE="$PWD/apps/notes-native/target/exact3/reports/$notes/retained"
+export VX_TODOS_MAC_ARCHIVE_SHA256=0cb7b524a2f42475514520bed7be807c799e6975618e0ff80428ce1fd06746b5
+export VX_NOTES_MAC_ARCHIVE_SHA256=00d64a1f0a64cb560afcd7874a10e027391d3cf9a74ab1839f546eca37b4b6cc
+reports=$(mktemp -d)
+VX_MAC_START_REPORT="$reports/optimized.json" pnpm nx run @vx:measure:mac-start-release --skipNxCache
+```
+
+The [archive checks](../../../../vx/tools/release/exact3-mac-inputs.mjs)
+verify both toolchains, inputs, unsigned payloads and fixtures. The runner
+signs temporary local copies and checks the original files again after
+the run. It starts a disposable Go service before timing. No task reaches
+the mutation endpoint. The reports preserve the original build IDs.
+
+The release host omits the development control socket. The
+[release probe](../../../../vx/tools/release/mac-start-probe.mjs) times each
+process until the host publishes its JSON report, with a 2 ms polling
+interval. The check verifies the visible text and rejects missed or
+timed-out actions. A separate process measures each of three checkpoints.
+
+- **Control** waits for a new note or the Alice workspace picker.
+- **First edit** opens the editor, types one character and verifies it.
+  Todos also selects Alice’s North workspace.
+- **Series** types 20 successive prefixes and checks the complete draft.
+  Peak RSS comes from `/usr/bin/time` for that process. The report also
+  records host dispatch timing for the script, including the initial press.
+
+At `94a27864` all 24 launches passed on one Apple silicon Mac. Each
+number is a median across four runs, except the range. The apps alternated
+which ran first. All durations are milliseconds. RSS is in MiB.
+
+| Product | Control | First edit | First edit range | Series | Series peak RSS |
+| ------- | ------: | ---------: | ---------------: | -----: | --------------: |
+| Todos   |   160.2 |      170.4 |      165.3–196.4 |  222.4 |            63.7 |
+| Notes   |   156.4 |      198.2 |      190.2–544.8 |  251.6 |            96.1 |
+
+The Notes outlier came from the first round. Report SHA-256 was
+`b77413b64f370c006323e8e93ddb6006acdde4ff1a08573d80347186aebbe23b`.
+These intervals include launch, the test commands and probe publication.
+The development test uses different timing boundaries. Measure physical
+input through display separately before agreeing on a release budget.
+
+### Repeat after isolating the rollback site
+
+At `b5f8b3a7` the original development test accepted all 160 edits
+across eight launches. The default Todos staging directory had two stale
+inputs. The test used a freshly staged development app on the same Mac.
+
+A second optimized run passed all 24 launches against the same archives.
+
+| Product | Control | First edit | First edit range | Series | Series peak RSS |
+| ------- | ------: | ---------: | ---------------: | -----: | --------------: |
+| Todos   |   214.7 |      225.9 |      201.8–235.7 |  284.4 |            63.4 |
+| Notes   |   187.7 |      275.0 |      244.5–400.6 |  367.4 |            96.2 |
+
+The second report SHA-256 was
+`46b1da5eda6c5b0c71d66f1d040769c7fc3da075a6ef5a263f035e93c11c9668`.
+The second run immediately followed the development run. The difference
+between runs warrants an idle-host baseline before setting thresholds.

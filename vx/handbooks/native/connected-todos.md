@@ -349,6 +349,23 @@ its version to force a restore.
 
 ## Verify the Go workspace contract
 
+Use the existing Go server in `27-vx-be/apps/todo-api` for the pilot.
+The [local session helper](../../../vx/tools/native/workspace-fixture.mjs)
+issues temporary tickets, checks expiry and publishes grants to the
+loopback service. Go checks the token and current workspace permissions
+for every read, write and replay. Removing a grant revokes access. The
+Go test tokens alone have no built-in expiry. Keep the API on loopback
+and use synthetic data.
+
+On 28 December 2026 the installed and freshly compiled servers both
+reported a clean `436aef2` checkout and Go 1.25.14. Their executable
+hashes differed. Keep the original executable with its matching rollback
+archives. The fresh server passed all four Go race tests and the six
+TypeScript integration scenarios below. The generated client matched the
+OpenAPI schema. These tests cover local grants. To verify a real Vezham
+account, use the approved sign-in service and test credential renewal,
+secure storage and revocation against a non-production workspace.
+
 The Go service owns `apps/todo-api/openapi.v1.json`. React and Exact 3
 share one [generated client](../../../packages/vx/products/todos/src/generated/workspace.generated.ts).
 Keep its [reviewed OpenAPI copy](../../../packages/vx/products/todos/src/generated/openapi.v1.json)
@@ -546,8 +563,9 @@ and paired Mac check from `9532d64`.
 The paired test used fresh payloads on one Mac host. The default
 `/connected` demo and the embedded Mac restore client still use the legacy
 test transport. [Connected simulator builds](./connected-mobile.md#rehearse-the-todos-scenario-on-macos)
-now select the versioned Todos workspace client. The mobile matrix needs a
-new Actions build and four reports. Before v0.9 closes, repeat with the
+use the versioned Todos workspace client. The separate [Exact 3 Todos pilot](./exact/mobile-lab.md#hosted-recovery-totals)
+passed its local identity checks on all four mobile targets. Before
+v0.9 closes, repeat with the
 approved sign-in provider, a non-production tenant and real credential
 storage, including offline sign-out, renewal and server-side revocation.
 

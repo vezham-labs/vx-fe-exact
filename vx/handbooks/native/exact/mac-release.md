@@ -34,8 +34,9 @@ GitHub cancelled both Xcode 27 jobs in the
 at `a2e32cfe` before assigning workers. The comparison failed because it
 had no reports. [Frontend QA](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52324257014)
 passed at the same revision. The [macOS 26 comparison](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52327423294)
-uses the same revision and two fresh slots. Require both products to
-match within that run before accepting the comparison.
+used the same revision. GitHub reported capacity constraints and
+cancelled both samples before runner assignment. That attempt produced
+no artifacts. Repeat both slots together when capacity returns.
 
 ## Independent builds
 
@@ -529,6 +530,14 @@ with its own archive and digest. If the staged source, toolchain,
 restore executable, Go fixture or any archived app file differs, stop
 and build a new archive. Never replace the expected digest to get
 past a failed check.
+
+At `b5f8b3a7` the [Todos runner](../../../../apps/todos-native/exact3/connected/run.mjs)
+uses a new site inside the private build folder for every release
+rehearsal. A previous site without a matching Exact build record had
+blocked a retry. Leave that site alone. The fresh site is removed
+with the temporary build folder. Both optimized suites matched their
+original results across 166 Todos steps and 73 Notes steps. The previous
+five-file web output retained its original digest.
 
 The runner signs a temporary copy and repeats the full recovery suite.
 The result has `kind` set to `rollback-replay`. It records the original

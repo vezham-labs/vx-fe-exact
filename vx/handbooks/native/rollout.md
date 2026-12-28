@@ -497,8 +497,10 @@ At `e8397d25` the [first Mac edit](./exact/measure-mac-start.md) check
 verified 160 text updates across eight fresh development processes.
 Median time from launch to the first confirmed edit was
 328 ms for Todos and 402 ms for Notes.
-Measure optimized startup, physical input through display and mobile
-performance before agreeing on release limits.
+The [optimized Mac probes](./exact/measure-mac-start.md#optimized-startup-on-28-december-2026)
+also passed two sets of 24 launches using the archived release builds.
+First-edit medians varied between runs. Measure physical input through
+display and mobile performance before agreeing on release limits.
 
 ### Notes simulator preparation
 

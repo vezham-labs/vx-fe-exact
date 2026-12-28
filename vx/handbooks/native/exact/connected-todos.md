@@ -58,8 +58,9 @@ The replay used the original `106f0d33` app and a cached legacy client
 for rollback. It adds no independent build.
 
 These runs cover local test identities, the loopback API and disposable
-data. Keep Exact 2 on hold. Real tenant access, mobile app acceptance
-and independent release builds remain open.
+data. Keep Exact 2 on hold. [Installed mobile recovery](./mobile-lab.md#hosted-recovery-totals)
+passed on all four test targets. Real tenant access and independent
+Mac release builds remain open.
 
 ## Reproduce locally
 
@@ -375,8 +376,8 @@ scenarios. The React PWA passed seven connected and four signed-in checks.
 The generated TypeScript client matched the Go schema at `436aef2`.
 The [optimized Mac run](./mac-release.md#todos-queue-integrity) covered
 the two private queues with disposable local identities. The iOS compiler
-and control checks passed. Simulator recovery and production sign-in
-remain open.
+and control checks passed. Later [mobile tests](./mobile-lab.md#hosted-recovery-totals)
+covered SQLite recovery with local accounts. Production sign-in remains open.
 
 ## Two accounts across Mac and web
 
