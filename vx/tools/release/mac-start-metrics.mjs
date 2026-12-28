@@ -1,6 +1,29 @@
 import assert from 'node:assert/strict'
 
 import { p95 } from '../native/browser-measure.mjs'
+import { archiveOptions } from './exact3-archive.mjs'
+
+export const startArchives = (env, args) => {
+  if (args.length === 0) return
+  assert.deepEqual(args, ['--release'], 'Expected --release or no arguments')
+  const read = name =>
+    archiveOptions(
+      {
+        GITHUB_ACTIONS: env.GITHUB_ACTIONS,
+        VX_MAC_ARCHIVE: env['VX_' + name + '_MAC_ARCHIVE'],
+        VX_MAC_ARCHIVE_SHA256: env['VX_' + name + '_MAC_ARCHIVE_SHA256']
+      },
+      '--replay'
+    )
+  const todos = read('TODOS')
+  const notes = read('NOTES')
+  assert.notEqual(
+    todos.expected,
+    notes.expected,
+    'Select one trusted archive per product'
+  )
+  return { todos, notes }
+}
 
 // vx-bot/NOTE: Each client goes first twice. Four runs per app show variation without claiming a tail distribution for startup.
 export const schedule = [

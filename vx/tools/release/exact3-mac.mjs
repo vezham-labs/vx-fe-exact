@@ -1,111 +1,30 @@
 import assert from 'node:assert/strict'
-import { execFileSync, spawnSync } from 'node:child_process'
+import { spawnSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { appendFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
-import { isAbsolute, join, resolve } from 'node:path'
+import { isAbsolute, join } from 'node:path'
 
-import { stageConnected, stageNotes } from '../native/exact3-stage.mjs'
 import { cli, env } from '../native/exact3.mjs'
 import {
   archiveOptions,
-  openRollback,
   replayResult,
   saveRollback
 } from './exact3-archive.mjs'
 import { runInfo, serializeReport } from './exact3-evidence.mjs'
 import {
-  apps,
-  digest,
-  proofDigest,
-  verifyBuild,
-  verifyLinkerStamp
-} from './exact3-payload.mjs'
+  command,
+  exact,
+  payload,
+  retained,
+  revision,
+  stage,
+  verifyApp,
+  versions,
+  workspace
+} from './exact3-mac-inputs.mjs'
+import { apps, digest, proofDigest, verifyBuild } from './exact3-payload.mjs'
 import { verifySymbols } from './exact3-symbols.mjs'
-import {
-  copyForRecovery,
-  createBuildRoot,
-  stageInputs,
-  withBuildMask
-} from './exact3-work.mjs'
-
-const workspace = resolve(import.meta.dirname, '../../..')
-const exact = env.EXACT_ROOT
-const command = (program, ...args) =>
-  execFileSync(program, args, { env, encoding: 'utf8' }).trim()
-const revision = dir => {
-  const git = (...args) => command('git', '-C', dir, ...args)
-  assert.equal(git('status', '--porcelain'), '', 'Use a clean checkout: ' + dir)
-  return git('rev-parse', 'HEAD')
-}
-
-const versions = () => {
-  const tools = env.EXACT_TS_TOOLS_DIR
-  assert(tools, 'Install the pinned Exact TypeScript tools')
-  const tsc = join(tools, 'lib/tsc')
-  const esbuild = join(tools, 'bin/esbuild')
-  const standard = join(
-    command('rustc', '--print', 'sysroot'),
-    'lib/rustlib/src/rust/library/Cargo.lock'
-  )
-  const toolchain = {
-    exact: revision(exact),
-    node: process.version,
-    swift: command('xcrun', 'swiftc', '--version'),
-    xcode: command('xcodebuild', '-version'),
-    sdk: command('xcrun', '--sdk', 'macosx', '--show-sdk-build-version'),
-    mac: command('sw_vers', '-buildVersion'),
-    rust: command('rustc', '--version'),
-    cargo: command('cargo', '--version'),
-    bun: command('bun', '--version'),
-    esbuild: command(esbuild, '--version'),
-    typescript: command(tsc, '--version'),
-    esbuildDigest: digest(esbuild),
-    typescriptDigest: digest(tsc),
-    standardLock: digest(standard),
-    cargoLock: digest(join(exact, 'Cargo.lock')),
-    bunLock: digest(join(exact, 'bun.lock')),
-    pnpmLock: digest(join(workspace, 'pnpm-lock.yaml'))
-  }
-  assert.match(toolchain.rust, /^rustc 1\.100\.1 /)
-  assert.equal(toolchain.bun, '1.4.5')
-  assert.equal(toolchain.typescript, 'Version 7.0.2')
-  assert.equal(toolchain.esbuild, '0.28.2')
-  return toolchain
-}
-
-const verifyApp = (product, bundle) => {
-  const info = JSON.parse(
-    command(
-      'plutil',
-      '-convert',
-      'json',
-      '-o',
-      '-',
-      join(bundle, 'Contents/Info.plist')
-    )
-  )
-  const { id, executable } = apps[product]
-  assert.equal(info.CFBundleIdentifier, id)
-  assert.equal(info.CFBundleExecutable, executable)
-  assert.equal(info.CFBundleVersion, '1')
-  assert.equal(info.CFBundleShortVersionString, '1.0.0')
-  const binary = join(bundle, 'Contents/MacOS', executable)
-  assert.equal(command('xcrun', 'lipo', '-archs', binary), 'arm64')
-  const stamp = spawnSync('/usr/bin/codesign', ['-d', '--verbose=4', binary], {
-    env,
-    encoding: 'utf8'
-  })
-  if (stamp.error) throw stamp.error
-  assert.equal(stamp.status, 0, stamp.stderr)
-  verifyLinkerStamp(stamp.stderr)
-  return binary
-}
-
-const stage = (product, source) => {
-  if (product === 'todos') stageConnected(source)
-  else stageNotes(source)
-  return stageInputs(source)
-}
+import { createBuildRoot, withBuildMask } from './exact3-work.mjs'
 
 const sample = (product, folder, commit) => {
   const source = join(folder, 'source')
@@ -260,30 +179,12 @@ Object.assign(env, {
   TZ: 'UTC',
   LC_ALL: 'C'
 })
-const retained = folder => {
-  const current = {
-    inputs: stage(product, join(folder, 'source')),
-    toolchain: versions(),
-    restore: digest(
-      product === 'todos'
-        ? join(env.TODO_RESTORE_MAC, 'Contents/MacOS/Connected Todos')
-        : join(env.NOTES_MAC_APP, 'Contents/MacOS/Vezham Notes')
-    ),
-    api: product === 'todos' ? digest(env.TODO_API_BIN) : undefined
-  }
-  const { bundle, proof } = openRollback(archive, product, current)
-  const path = payload(folder)
-  copyForRecovery(bundle, path, proof.payload)
-  verifyApp(product, path)
-  return proof
-}
-
-const payload = folder =>
-  join(folder, 'payload', apps[product].executable + '.app')
 const folder = createBuildRoot(product)
 try {
   const proof =
-    replay || lab ? retained(folder) : sample(product, folder, commit)
+    replay || lab
+      ? retained(product, archive, folder)
+      : sample(product, folder, commit)
   let result = proof
   if (check) {
     const outcome = await check(folder, proof)
@@ -302,7 +203,7 @@ try {
     else {
       proof[measure ? 'performance' : 'rollback'] = outcome
       if (archive) {
-        const sha = saveRollback(archive.dir, payload(folder), proof)
+        const sha = saveRollback(archive.dir, payload(product, folder), proof)
         console.log('Retained local rollback report SHA-256', sha)
       }
     }

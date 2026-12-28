@@ -18,8 +18,20 @@ import { writeDatabase } from '../../../apps/todos-native/exact3/connected/migra
 import { withMacControl } from '../native/exact3-control.mjs'
 import { stageConnected, stageNotes } from '../native/exact3-stage.mjs'
 import { env } from '../native/exact3.mjs'
+import { retained } from './exact3-mac-inputs.mjs'
 import { apps, digest, hash, manifest } from './exact3-payload.mjs'
-import { checkLayout, schedule, summarize } from './mac-start-metrics.mjs'
+import { withRecoveryCopy } from './exact3-recovery.mjs'
+import {
+  checkLayout,
+  schedule,
+  startArchives,
+  summarize
+} from './mac-start-metrics.mjs'
+import {
+  probeStart,
+  releaseSchedule,
+  summarizeRelease
+} from './mac-start-probe.mjs'
 
 const root = resolve(import.meta.dirname, '../../..')
 const git = (cwd, ...args) =>
@@ -60,12 +72,42 @@ const inputs = (folder, client) => {
     }
   }
 }
+const archives = startArchives(env, process.argv.slice(2))
+if (archives)
+  for (const key of ['TODO_API_BIN', 'TODO_RESTORE_MAC', 'NOTES_MAC_APP']) {
+    assert(
+      env[key] && isAbsolute(env[key]),
+      'Set ' + key + ' to an absolute fixture path'
+    )
+  }
 const inspect = folder => {
-  const todos = inputs(folder, 'todos')
-  const notes = inputs(folder, 'notes')
+  const client = product => {
+    if (!archives) return inputs(folder, product)
+    const archive = archives[product]
+    const work = mkdtempSync(join(folder, product + '-optimized-'))
+    const build = retained(product, archive, work)
+    return {
+      work,
+      build,
+      proof: {
+        commit: build.commit,
+        originalBuildId: build.buildId,
+        rollbackFile: archive.expected,
+        inputs: hash(JSON.stringify(build.inputs)),
+        bundle: hash(JSON.stringify(build.payload)),
+        plan: build.payload.find(
+          row => row.file === 'Contents/Resources/plan.bin'
+        ).sha256
+      }
+    }
+  }
+  const todos = client('todos')
+  const notes = client('notes')
   return {
-    binary: { todos: todos.binary, notes: notes.binary },
+    todos,
+    notes,
     source: {
+      flavor: archives ? 'release' : 'development',
       revision: git(root, 'rev-parse', 'HEAD'),
       exact: git(env.EXACT_ROOT, 'rev-parse', 'HEAD'),
       clean: [root, env.EXACT_ROOT].every(
@@ -79,7 +121,7 @@ const inspect = folder => {
     }
   }
 }
-const launch = async (folder, lab, client, binary) => {
+const launch = async (folder, lab, client, binary, phase) => {
   const notes = client === 'notes'
   const home = mkdtempSync(join(folder, client + '-'))
   const database = join(home, 'store.sqlite')
@@ -89,7 +131,8 @@ const launch = async (folder, lab, client, binary) => {
     : { VX_TODO_DATABASE: database, VX_TODO_PORT: lab.port }
   const control = notes ? 'new' : 'alice-north'
   const testId = notes ? 'body' : 'new-todo'
-  const draft = randomBytes(10).toString('hex')
+  const draft = 'f' + randomBytes(10).toString('hex').slice(1)
+  if (phase) return probeStart(home, binary, extra, client, phase, draft)
   return withMacControl(
     home,
     binary,
@@ -143,10 +186,13 @@ const collect = async (folder, binary) => {
   const lab = await startLab(folder, site, site, true)
   try {
     const rows = []
-    await schedule.reduce(
-      (prior, client) =>
+    const plan = archives
+      ? releaseSchedule
+      : schedule.map(client => ({ client }))
+    await plan.reduce(
+      (prior, { client, phase }) =>
         prior.then(async () => {
-          rows.push(await launch(folder, lab, client, binary[client]))
+          rows.push(await launch(folder, lab, client, binary[client], phase))
         }),
       Promise.resolve()
     )
@@ -156,6 +202,19 @@ const collect = async (folder, binary) => {
     await lab.stop()
   }
 }
+// vx-bot/NOTE: Prepare and sign both temporary copies before timing. Never launch the retained originals or count a measurement as a new build.
+const measure = async (folder, { todos, notes }) => {
+  if (!archives)
+    return collect(folder, { todos: todos.binary, notes: notes.binary })
+  return withRecoveryCopy(todos.work, todos.build, 'todos', todoApp =>
+    withRecoveryCopy(notes.work, notes.build, 'notes', notesApp =>
+      collect(folder, {
+        todos: macBinary(todoApp),
+        notes: notesBinary(notesApp)
+      })
+    )
+  )
+}
 const output = process.env.VX_MAC_START_REPORT
 assert(
   output && isAbsolute(output),
@@ -163,9 +222,10 @@ assert(
 )
 const folder = mkdtempSync('/private/tmp/vx-start-')
 try {
-  const { binary, source } = inspect(folder)
-  const rows = await collect(folder, binary)
-  const medians = summarize(rows)
+  const clients = inspect(folder)
+  const { source } = clients
+  const rows = await measure(folder, clients)
+  const medians = archives ? summarizeRelease(rows) : summarize(rows)
   assert.deepEqual(
     inspect(folder).source,
     source,

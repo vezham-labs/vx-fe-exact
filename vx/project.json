@@ -301,6 +301,11 @@
       "command": "node vx/tools/native/host-tests/jvm.mjs",
       "cache": false
     },
+    "measure:mac-start-release": {
+      "command": "node vx/tools/release/mac-start.mjs --release",
+      "parallelism": false,
+      "cache": false
+    },
     "measure:mac-start": {
       "command": "node vx/tools/release/mac-start.mjs",
       "parallelism": false,
