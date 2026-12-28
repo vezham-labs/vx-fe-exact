@@ -71,6 +71,23 @@ across a Contract reload, a TypeScript update and a return to the original
 sources. It also checks narrow and wide layouts around the 620-point split.
 The standalone suite runs in Exact's disposable test storage.
 
+### Offline editing in Edge
+
+Run `pnpm nx run notes-e2e:e2e --skipNxCache` for the browser matrix.
+The [offline test](../../../apps/notes-e2e/src/app.test.ts) waits for
+pending editor assets before disconnecting. Edge classifies the favicon
+and pinned-tab icon as `other`. Disconnecting during a fallback icon request
+raised `ERR_INTERNET_DISCONNECTED` in five of twelve fresh Edge profiles.
+Including those requests in the wait passed twelve fresh profiles on
+29 December 2026. The console error assertions remain active. All 14 Notes
+cases and 21 Todos cases then passed without retries on the developer Mac.
+
+Check the icons separately before publishing Notes. On the same date,
+HEAD requests for `favicon-light.png` and `safari-pinned-tab.svg` under
+`https://static.cdn.vezham.com/apps/notes/` with `?vx=27.0.0` returned
+HTML with HTTP 404. Verify both published files have the correct media
+types. The editor check waits for completion and does not validate icon content.
+
 ## Measure the web client
 
 Use a quiet developer Mac with Chromium installed for Playwright. This

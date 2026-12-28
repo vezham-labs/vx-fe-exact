@@ -6,11 +6,12 @@ test('write offline, format, pin, find, trash and restore a local note', async (
   page,
   context
 }) => {
-  // vx-bot/NOTE: Disconnect after the editor assets finish loading.
+  // vx-bot/NOTE: Edge reports favicon and pinned-tab requests as 'other'. Wait for
+  // those requests as well as the editor assets before taking the page offline.
   const pending = new Set<Request>()
   page.on('request', request => {
     if (
-      ['font', 'image', 'manifest', 'script', 'stylesheet'].includes(
+      ['font', 'image', 'manifest', 'other', 'script', 'stylesheet'].includes(
         request.resourceType()
       )
     )
