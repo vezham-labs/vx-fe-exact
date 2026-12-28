@@ -1,13 +1,14 @@
-import { useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 
-import { Button, Checkbox, Input } from '@vezham/react-v3'
+import { Button, Input } from '@vezham/react-v3'
 
-import { type TodoDraft, draftReader, visibleTodos } from '@vx/todos/connected'
+import { type TodoDraft, visibleTodos } from '@vx/todos/connected'
 import type { LabSession } from '@vx/todos/lab-session'
 
 import { ConflictReview } from './conflict-review'
 import { DraftEditor, fresh } from './draft-editor'
 import type { SyncState } from './session'
+import { TaskRows } from './task-rows'
 import { useSession } from './use-session'
 
 const labels: Record<SyncState, string> = {
@@ -68,6 +69,29 @@ export const TaskList = ({
   const [entry, setEntry] = useState('')
   const [draft, setDraft] = useState<TodoDraft>()
   const [saving, setSaving] = useState(false)
+  const list = useMemo(() => visibleTodos(snapshot, scope), [snapshot, scope])
+  const commit = useCallback(
+    async (value: TodoDraft, done?: () => void) => {
+      if (!session || saving) return
+      setSaving(true)
+      setMessage('')
+      try {
+        const result = await session.save(value)
+        if (result === 'queued') done?.()
+        if (result === 'invalid')
+          setMessage('Enter a title with 1 to 200 characters.')
+        if (result === 'stale')
+          setMessage(
+            'This task changed elsewhere. Your draft is still here. Cancel to use the latest version, or save a copy.'
+          )
+      } catch {
+        setMessage('Could not save on this device. Try again.')
+      } finally {
+        setSaving(false)
+      }
+    },
+    [session, saving]
+  )
   if (available === false)
     return (
       <section className="todos">
@@ -77,28 +101,7 @@ export const TaskList = ({
     )
   if (status === 'upgrade' || status === 'storage')
     return <StorageNotice status={status} entry={entry} draft={draft} />
-  const list = visibleTodos(snapshot, scope)
-  const draftFor = draftReader(snapshot, scope)
   const errors = Object.keys(snapshot.blocked)
-  const commit = async (value: TodoDraft, done?: () => void) => {
-    if (!session || saving) return
-    setSaving(true)
-    setMessage('')
-    try {
-      const result = await session.save(value)
-      if (result === 'queued') done?.()
-      if (result === 'invalid')
-        setMessage('Enter a title with 1 to 200 characters.')
-      if (result === 'stale')
-        setMessage(
-          'This task changed elsewhere. Your draft is still here. Cancel to use the latest version, or save a copy.'
-        )
-    } catch {
-      setMessage('Could not save on this device. Try again.')
-    } finally {
-      setSaving(false)
-    }
-  }
   return (
     <section className="todos connected" aria-labelledby="list-name">
       <header className="todos__header">
@@ -170,49 +173,13 @@ export const TaskList = ({
           Your list is clear. Add a task to get started.
         </p>
       )}
-      <ul aria-label="Tasks">
-        {list.items.map(item => {
-          const edit = draftFor(item.resource_id)
-          const disabled = !edit || saving || !!draft
-          return (
-            <li key={item.resource_id} className="todos__row">
-              <Checkbox
-                className="todos__checkbox"
-                isSelected={item.done}
-                isDisabled={disabled}
-                onChange={done => {
-                  if (edit) void commit({ ...edit, done })
-                }}>
-                <Checkbox.Content>
-                  <Checkbox.Control>
-                    <Checkbox.Indicator />
-                  </Checkbox.Control>
-                  <span className="todos__title">{item.title}</span>
-                </Checkbox.Content>
-              </Checkbox>
-              <div className="connected__actions">
-                <Button
-                  variant="ghost"
-                  aria-label={'Edit ' + item.title}
-                  isDisabled={disabled}
-                  onPress={() => setDraft(edit)}>
-                  Edit
-                </Button>
-                <Button
-                  variant="ghost"
-                  className="todos__delete"
-                  aria-label={'Delete ' + item.title}
-                  isDisabled={disabled}
-                  onPress={() => {
-                    if (edit) void commit({ ...edit, deleted: true })
-                  }}>
-                  Delete
-                </Button>
-              </div>
-            </li>
-          )
-        })}
-      </ul>
+      <TaskRows
+        items={list.items}
+        snapshot={snapshot}
+        locked={saving || !!draft}
+        onEdit={setDraft}
+        commit={commit}
+      />
     </section>
   )
 }
