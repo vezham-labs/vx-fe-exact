@@ -2,12 +2,15 @@ import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
 import {
   copyFileSync,
+  globSync,
+  lstatSync,
   mkdirSync,
+  realpathSync,
   rmSync,
   symlinkSync,
   writeFileSync
 } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { join } from 'node:path'
 
 import { writeDatabase } from '../../../../apps/todos-native/exact3/connected/migrate.mjs'
 import { apps } from '../../release/exact3-payload.mjs'
@@ -19,15 +22,14 @@ const exact = env.EXACT_ROOT
 const providers = { todos: 'TodoStore', notes: 'Notebook' }
 
 // vx-bot/NOTE: Use Exact's locked schema crate and Apple call generator without building the whole host.
-// Cargo can put each dependency in its own directory. Read the artifact paths from Cargo itself.
 const compiler = dir => {
   const target = join(dir, 'schema')
-  const raw = execFileSync(
+  execFileSync(
     'cargo',
     [
       'build',
-      '--manifest-path',
-      'modules/schema/Cargo.toml',
+      '--package',
+      'exact-module-schema',
       '--lib',
       '--locked',
       '--offline',
@@ -35,30 +37,29 @@ const compiler = dir => {
       'profile.dev.package."*".opt-level=0',
       '--jobs',
       '2',
-      '--message-format=json',
       '--target-dir',
       target
     ],
     {
       cwd: exact,
-      encoding: 'utf8',
-      maxBuffer: 8 * 1024 * 1024,
       env: { ...env, CARGO_INCREMENTAL: '0', CARGO_PROFILE_DEV_DEBUG: '0' },
-      stdio: ['ignore', 'pipe', 'inherit']
+      stdio: 'inherit'
     }
   )
-  const deps = new Set()
-  let schema
-  for (const line of raw.trim().split('\n')) {
-    const item = JSON.parse(line)
-    if (item.reason !== 'compiler-artifact') continue
-    for (const file of item.filenames) {
-      deps.add('-Ldependency=' + dirname(file))
-      if (item.target.name === 'exact_module_schema' && file.endsWith('.rlib'))
-        schema = file
+  // vx-bot/NOTE: Search only this run's Cargo output. The pinned toolchain keeps dependencies in per-crate directories.
+  const debug = join(target, 'debug')
+  const schema = join(debug, 'libexact_module_schema.rlib')
+  assert.equal(realpathSync(schema), schema)
+  assert(lstatSync(schema).isFile())
+  const deps = globSync(['deps', 'build/*/*/out'], { cwd: debug }).map(
+    folder => {
+      const path = join(debug, folder)
+      assert.equal(realpathSync(path), path)
+      assert(lstatSync(path).isDirectory())
+      return '-Ldependency=' + path
     }
-  }
-  assert(schema, 'Missing compiled Exact module schema')
+  )
+  assert(deps.length, 'Missing compiler dependencies')
   symlinkSync(exact, join(dir, 'exact'))
   copyFileSync(join(here, 'bindings.rs'), join(dir, 'bindings.rs'))
   const tool = join(dir, 'bindings')
@@ -153,12 +154,15 @@ const simulator = (dir, modules) => {
   for (const { name, files } of modules) {
     const file = join(dir, 'lib' + name + '.dylib')
     swift('-emit-library', '-module-name', name, ...files, '-o', file)
-    const inspect = (...args) =>
-      execFileSync('xcrun', [...args, file], { encoding: 'utf8' })
-    assert.equal(inspect('lipo', '-archs').trim(), 'arm64')
-    const metadata = inspect('vtool', '-show-build')
-    assert.match(metadata, /platform\s+IOSSIMULATOR\b/)
-    assert.match(metadata, /minos\s+17\.0\b/)
+    const arch = execFileSync('xcrun', ['lipo', '-archs', file], {
+      encoding: 'utf8'
+    })
+    const build = execFileSync('xcrun', ['vtool', '-show-build', file], {
+      encoding: 'utf8'
+    })
+    assert.equal(arch.trim(), 'arm64')
+    assert.match(build, /^\s*platform\s+IOSSIMULATOR\s*$/m)
+    assert.match(build, /^\s*minos\s+17\.0\s*$/m)
     console.log('PASS arm64 iOS Simulator 17.0 provider link', name)
   }
 }
