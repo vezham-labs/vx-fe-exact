@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
 import { join } from 'node:path'
 
+import { recoverInterrupted } from './interrupted.mjs'
 import { legacyMac } from './legacy.mjs'
 import { driver } from './mac-test.mjs'
-import { migrate, readDatabase, validate, writeDatabase } from './migrate.mjs'
+import { readDatabase, validate, writeDatabase } from './migrate.mjs'
 import { confirmCreations } from './recovery.mjs'
 import { browserDraft, scope } from './workspace-web.mjs'
 
@@ -137,7 +138,7 @@ export const workspaceMac = async (folder, lab, app, releaseLog) => {
   assert.deepEqual(restored.entries, transfer)
   assert.equal(accounts.operations.length, accepted)
   const forward = join(folder, 'forward.sqlite')
-  const upgrade = migrate(old, forward, 'upgrade')
+  const upgrade = recoverInterrupted(old, forward, 'upgrade')
   assert.deepEqual(upgrade.entries, transfer)
   assert.deepEqual(
     await start(

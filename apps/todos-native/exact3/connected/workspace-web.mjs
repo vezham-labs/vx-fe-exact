@@ -2,7 +2,8 @@ import { chromium, expect } from '@playwright/test'
 import assert from 'node:assert/strict'
 import { join } from 'node:path'
 
-import { migrate, validate, writeDatabase } from './migrate.mjs'
+import { recoverInterrupted } from './interrupted.mjs'
+import { validate, writeDatabase } from './migrate.mjs'
 import { exportWeb, importWeb } from './web-copy.mjs'
 
 const north = 'alice-north'
@@ -256,7 +257,11 @@ export const workspaceWeb = async (folder, lab) => {
     assert.deepEqual(scope(before, 'alice', 'north'), initial)
     await page.context().close()
     writeDatabase(file('current'), before)
-    const restored = migrate(file('current'), file('restore'), 'rollback')
+    const restored = recoverInterrupted(
+      file('current'),
+      file('restore'),
+      'rollback'
+    )
     const old = await pageFor(browser, origin, restored.entries, true)
     await expect(
       old.getByRole('button', { name: 'Bob · North', exact: true })
@@ -300,7 +305,11 @@ export const workspaceWeb = async (folder, lab) => {
     assert.equal(back.length, 3)
     await old.context().close()
     writeDatabase(file('returned'), back, 1)
-    const upgraded = migrate(file('returned'), file('again'), 'upgrade')
+    const upgraded = recoverInterrupted(
+      file('returned'),
+      file('again'),
+      'upgrade'
+    )
     const last = await pageFor(browser, origin, upgraded.entries)
     await enter(last, north)
     await counts(last, 1, 0, 1)

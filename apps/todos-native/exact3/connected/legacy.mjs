@@ -4,6 +4,7 @@ import { mkdirSync, readFileSync, realpathSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { macSession } from '../../../../vx/tools/native/connected-mac.mjs'
+import { recoverInterrupted } from './interrupted.mjs'
 import { migrate, readDatabase, validate } from './migrate.mjs'
 
 export const checkPrivateView = (entries, tree) => {
@@ -39,7 +40,8 @@ export const legacyMac = async (folder, source, privateRows = false) => {
   const database = join(data, 'connected.db')
   if (source) {
     mkdirSync(data, { recursive: true })
-    migrate(source, database, 'rollback')
+    if (privateRows) recoverInterrupted(source, database, 'rollback')
+    else migrate(source, database, 'rollback')
   }
   const client = await macSession({
     app,

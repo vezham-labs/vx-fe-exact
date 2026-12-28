@@ -8,10 +8,11 @@ import {
   lstatSync,
   mkdtempSync,
   openSync,
+  readdirSync,
   rmSync
 } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 
 import { readTodoSnapshot } from '../../../../packages/vx/products/todos/src/connected.ts'
@@ -143,13 +144,39 @@ const cleanPath = (path, role) => {
     )
 }
 
+// vx-bot/NOTE: An exit between linkSync and cleanup leaves the verified file under two names.
+// Account for every link before copying. Either name could have its own SQLite journal.
+const partialName =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.partial$/
+const publicationLink = (path, info) => {
+  assert.equal(
+    info.nlink,
+    2n,
+    'Interrupted publication requires exactly two links'
+  )
+  const prefix = basename(path) + '.'
+  for (const name of readdirSync(dirname(path))) {
+    if (!name.startsWith(prefix)) continue
+    const suffix = name.slice(prefix.length)
+    if (!partialName.test(suffix)) continue
+    const partial = path + '.' + suffix
+    const link = lstatSync(partial, { bigint: true })
+    if (link.dev !== info.dev || link.ino !== info.ino) continue
+    cleanPath(partial, 'Publication link')
+    return partial
+  }
+  assert.fail('Missing matching SQLite publication link')
+}
+
 // vx-bot/NOTE: A read-only connection can see the previous commit during a write. Check the closed source again immediately before publishing.
-const identity = path => {
+const identity = (path, recovering) => {
   cleanPath(path, 'Source')
   const info = lstatSync(path, { bigint: true })
   assert(info.isFile(), 'Use a regular SQLite source file')
-  assert.equal(info.nlink, 1n, 'Use a SQLite source without hard links')
-  return [info.dev, info.ino, info.size, info.mtimeNs, info.ctimeNs]
+  if (!recovering)
+    assert.equal(info.nlink, 1n, 'Use a SQLite source without hard links')
+  const other = recovering ? publicationLink(path, info) : null
+  return [info.dev, info.ino, info.size, info.mtimeNs, info.ctimeNs, other]
 }
 
 // vx-bot/NOTE: Publish only a complete, checked copy. linkSync cannot replace an existing store.
@@ -213,14 +240,22 @@ const readClosed = (source, verify) => {
 }
 
 export const migrate = (source, destination, direction) => {
-  const before = identity(source)
+  const recovering = direction === 'recover'
+  const before = identity(source, recovering)
   const verify = () =>
     assert.deepEqual(
-      identity(source),
+      identity(source, recovering),
       before,
       'Source changed during migration'
     )
   const { version, entries } = readClosed(source, verify)
+  if (recovering) {
+    assert(
+      version === 1 || version === 2,
+      'Expected a published upgrade or rollback'
+    )
+    return publish(destination, entries, version, verify)
+  }
   if (direction === 'upgrade')
     assert(version === 0 || version === 1, 'Expected a legacy database')
   else {
@@ -233,8 +268,11 @@ export const migrate = (source, destination, direction) => {
 if (import.meta.main) {
   const [direction, source, destination] = process.argv.slice(2)
   assert(
-    source && destination && ['upgrade', 'rollback'].includes(direction),
-    'Use upgrade|rollback SOURCE NEW_FILE'
+    process.argv.length === 5 &&
+      source &&
+      destination &&
+      ['upgrade', 'rollback', 'recover'].includes(direction),
+    'Use upgrade|rollback|recover SOURCE NEW_FILE'
   )
   const { version, entries } = migrate(source, destination, direction)
   console.log(

@@ -15,6 +15,7 @@ import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import test from 'node:test'
 
+import { recoverInterrupted } from './interrupted.mjs'
 import { checkPrivateView } from './legacy.mjs'
 import { migrate, readDatabase, validate, writeDatabase } from './migrate.mjs'
 
@@ -405,4 +406,114 @@ test('a commit while the destination is being verified cancels publication', t =
     validate(migrate(legacy, current, 'upgrade').entries[0]).cursor,
     12
   )
+})
+
+test('recover stopped publication in both directions with conflicts, cursors and both private queues', t => {
+  const { legacy, current, restore } = files(t)
+  const entries = [entry('North'), entry('South')]
+  writeDatabase(legacy, entries, 0)
+  const before = readFileSync(legacy)
+  recoverInterrupted(legacy, current, 'upgrade')
+  const change = new DatabaseSync(current)
+  try {
+    change
+      .prepare(
+        "UPDATE snapshots SET body=json_set(body,'$.cursor', 10) WHERE id=?"
+      )
+      .run(entries[0].id)
+  } finally {
+    change.close()
+  }
+  const latest = readDatabase(current)
+  const restored = recoverInterrupted(current, restore, 'rollback')
+  assert.deepEqual(restored.entries, latest.entries)
+  assert.equal(validate(restored.entries[0]).cursor, 10)
+  assert.deepEqual(
+    validate(restored.entries[0]).queue,
+    validate(entries[0]).queue
+  )
+  assert.deepEqual(readFileSync(legacy), before)
+  assert.throws(
+    () => migrate(current + '.interrupted', restore, 'rollback'),
+    /hard links/
+  )
+})
+
+test('recovery requires exactly two names for the same published file and preserves existing destinations', t => {
+  const { legacy, current, restore } = files(t)
+  const rows = [entry('North')]
+  const partial = current + '.' + randomUUID() + '.partial'
+  writeDatabase(current, rows)
+  const recover = () => migrate(current, restore, 'recover')
+  assert.throws(recover, /two links/)
+  linkSync(current, legacy)
+  writeDatabase(partial, rows)
+  assert.throws(recover, /publication link/)
+  rmSync(partial)
+  linkSync(current, partial)
+  assert.throws(recover, /two links/)
+  rmSync(legacy)
+  writeFileSync(restore, 'keep this file')
+  assert.throws(recover, { code: 'EEXIST' })
+  assert.equal(readFileSync(restore, 'utf8'), 'keep this file')
+  assert.equal(statSync(partial).nlink, 2)
+})
+
+test('a journal at either publication name prevents recovery and stays intact', t => {
+  const { current, restore } = files(t)
+  writeDatabase(current, [entry('North')])
+  const partial = current + '.' + randomUUID() + '.partial'
+  linkSync(current, partial)
+  for (const name of [current, partial]) {
+    for (const suffix of ['-journal', '-shm', '-wal']) {
+      writeFileSync(name + suffix, 'pending')
+      assert.throws(() => migrate(current, restore, 'recover'), /sidecar/)
+      assert.equal(readFileSync(name + suffix, 'utf8'), 'pending')
+      assert.throws(() => statSync(restore), { code: 'ENOENT' })
+      rmSync(name + suffix)
+    }
+  }
+  assert.equal(migrate(current, restore, 'recover').version, 2)
+})
+
+test('a live transaction through the temporary name blocks recovery until its latest commit', t => {
+  const { current, restore } = files(t)
+  const row = entry('North')
+  writeDatabase(current, [row])
+  const partial = current + '.' + randomUUID() + '.partial'
+  linkSync(current, partial)
+  const writer = new DatabaseSync(partial)
+  try {
+    writer.exec(
+      "BEGIN IMMEDIATE; UPDATE snapshots SET body=json_set(body,'$.cursor', 11)"
+    )
+    const journal = readFileSync(partial + '-journal')
+    assert.throws(
+      () => migrate(current, restore, 'recover'),
+      /Publication link has SQLite sidecar/
+    )
+    assert.deepEqual(readFileSync(partial + '-journal'), journal)
+    assert.throws(() => statSync(restore), { code: 'ENOENT' })
+    writer.exec('COMMIT')
+  } finally {
+    writer.close()
+  }
+  const copy = migrate(current, restore, 'recover')
+  assert.deepEqual(validate(copy.entries[0]), { ...validate(row), cursor: 11 })
+})
+
+test('stop recovery if a writer opens the other name during verification', t => {
+  const { current, restore } = files(t)
+  writeDatabase(current, [entry('North')])
+  const partial = current + '.' + randomUUID() + '.partial'
+  linkSync(current, partial)
+  const close = DatabaseSync.prototype.close
+  t.mock.method(DatabaseSync.prototype, 'close', function () {
+    const writing = this.location().endsWith('.partial')
+    close.call(this)
+    if (writing) writeFileSync(partial + '-wal', 'unrecovered')
+  })
+  assert.throws(() => migrate(current, restore, 'recover'), /sidecar/)
+  assert.throws(() => statSync(restore), { code: 'ENOENT' })
+  assert.equal(readFileSync(partial + '-wal', 'utf8'), 'unrecovered')
 })
