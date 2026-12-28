@@ -157,6 +157,10 @@ Each checkpoint used a fresh process and a closed database copy.
 Use the linked builds when reviewing the evidence. A second successful
 build for the same revision has its own receipt and disposable signing key.
 
+A separate [Android startup check](./measure-android-start.md) ran 12
+cold launches against these same kits. Exclude those launches from the
+recovery totals.
+
 ### Hosted recovery totals
 
 | Target                             | Todos | Notes | Additional checks          |

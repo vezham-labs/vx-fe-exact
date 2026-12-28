@@ -509,7 +509,11 @@ passed on all four targets. The [42 additional simulator launches](./exact/measu
 measured time to the first display-link target and sampled RSS for
 both products. The two completed Duo Notes series started in 1,657 ms
 and 3,096 ms. The earlier 7,955 ms observation remains an outlier.
-Use an idle host and trace input through presentation before setting budgets.
+The [Android timing runs](./exact/measure-android-start.md) used these
+same hosted Android kits for 12 cold starts and verified each local store
+after closing the app. Keep all 54 timing launches separate from the
+44 mobile recovery launches and the two fold checks. Use an idle host
+and trace input through presentation before setting budgets.
 
 The [closed-copy check](./exact/mobile-lab.md#rehearse-notes-with-closed-sqlite-copies)
 passed 30 steps across five AppKit launches on the development client.
