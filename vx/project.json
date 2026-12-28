@@ -284,6 +284,10 @@
         }
       }
     },
+    "test:exact3-apple-providers": {
+      "command": "node vx/tools/native/host-tests/swift.mjs",
+      "cache": false
+    },
     "test:exact3-providers": {
       "command": "node vx/tools/native/host-tests/jvm.mjs",
       "cache": false
