@@ -27,6 +27,31 @@ const syncLabel = (status: SyncState, conflicts: number, pending: number) => {
   return labels[status]
 }
 
+const StorageNotice = ({
+  status,
+  entry,
+  draft
+}: {
+  status: 'storage' | 'upgrade'
+  entry: string
+  draft: TodoDraft | undefined
+}) => (
+  <section className="todos">
+    <h1>My tasks</h1>
+    <div className="connected__sync">
+      <p role={status === 'upgrade' ? 'alert' : 'status'}>{labels[status]}</p>
+    </div>
+    {status === 'storage' && (
+      <p>
+        Copy any draft below before reloading. If the error continues, keep this
+        browser’s site data for recovery.
+      </p>
+    )}
+    {entry && <p>{entry}</p>}
+    {draft && <p>{draft.title}</p>}
+  </section>
+)
+
 export const TaskList = ({
   identity,
   onDenied
@@ -51,18 +76,7 @@ export const TaskList = ({
       </section>
     )
   if (status === 'upgrade' || status === 'storage')
-    return (
-      <section className="todos">
-        <h1>My tasks</h1>
-        <div className="connected__sync">
-          <p role={status === 'upgrade' ? 'alert' : 'status'}>
-            {labels[status]}
-          </p>
-        </div>
-        {entry && <p>{entry}</p>}
-        {draft && <p>{draft.title}</p>}
-      </section>
-    )
+    return <StorageNotice status={status} entry={entry} draft={draft} />
   const list = visibleTodos(snapshot, scope)
   const draftFor = draftReader(snapshot, scope)
   const errors = Object.keys(snapshot.blocked)

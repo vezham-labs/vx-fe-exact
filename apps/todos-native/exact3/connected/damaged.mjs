@@ -52,22 +52,34 @@ const rawSnapshot = async ({ key, value, write, legacy }) => {
 
 export const checkDamagedBrowser = async (browser, lab, entry) => {
   const duplicate = duplicateOperation(entry)
-  const check = async (value, legacy = 0) => {
+  const check = async (value, legacy = 0, draft = '') => {
     const context = await browser.newContext({ serviceWorkers: 'block' })
     const calls = []
     try {
       const page = await context.newPage()
+      if (draft) {
+        await page.goto(lab.origin + '/connected')
+        await expect(page.locator('.connected__sync [role=status]')).toHaveText(
+          'Up to date',
+          { timeout: 20000 }
+        )
+        await page.getByRole('textbox', { name: 'New todo' }).fill(draft)
+      } else await page.goto(lab.origin + '/empty')
       page.on('request', req => {
         if (new URL(req.url()).pathname.startsWith('/api/'))
           calls.push(req.method())
       })
-      await page.goto(lab.origin + '/empty')
       const args = { key: entry.id, legacy }
       assert.deepEqual(
         await page.evaluate(rawSnapshot, { ...args, value, write: true }),
         [value]
       )
-      await page.goto(lab.origin + (legacy ? '/connected' : '/reference'))
+      if (draft) {
+        await page.getByRole('button', { name: 'Sync now' }).click()
+        await expect(page.getByText(draft, { exact: true })).toBeVisible()
+        await expect(page.getByText(/Copy any draft below/)).toBeVisible()
+      } else
+        await page.goto(lab.origin + (legacy ? '/connected' : '/reference'))
       await expect(
         page.getByText('Local storage unavailable', { exact: false })
       ).toBeVisible({ timeout: 20000 })
@@ -89,6 +101,7 @@ export const checkDamagedBrowser = async (browser, lab, entry) => {
   await check(JSON.parse(duplicate), 2)
   await check(null, 2)
   await check(undefined, 2)
+  await check(JSON.parse(duplicate), 2, 'Unsaved text to copy')
   console.log(
     'PASS invalid IndexedDB snapshots stay unchanged without API calls in Exact, React and React upgrade'
   )
