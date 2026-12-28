@@ -3,7 +3,10 @@ type Review = { id: string, operation: string, version: number, local: string, s
 type Snapshot = { choose: bool, epoch: string, account: string, lifetime: number, items: Task[], remaining: number, queued: number, cursor: number, reviews: Review[] }
 type Change = { saved: bool, message: string }
 
+type Page = { platform: string }
+
 component ConnectedTodos:
+  resource page = exactPage() as shape Page
   state draft = ""
   state message = "Sync to share local changes."
   state adding = false
@@ -109,7 +112,10 @@ component ConnectedTodos:
             list flex=1 min-height=0 virtualized=true estimated-item-height=54 testId="tasks":
               for task in data.items key=task.id:
                 row gap=10 align-items="center" min-height=42 margin-bottom=12 delete=change(task.id, task.version, task.operation, true, task.done) disabled=(task.locked || busy):
-                  input type="checkbox" checked=task.done disabled=(task.locked || busy) change=change(task.id, task.version, task.operation, false) aria-label=task.title testId=`toggle-${task.id}`
+                  if page.platform == "ios":
+                    button (task.done ? "✓" : "○") min-width=44 min-height=44 aria-pressed=task.done disabled=(task.locked || busy) press=change(task.id, task.version, task.operation, false, !task.done) aria-label=task.title testId=`toggle-${task.id}`
+                  else:
+                    input type="checkbox" checked=task.done disabled=(task.locked || busy) change=change(task.id, task.version, task.operation, false) aria-label=task.title testId=`toggle-${task.id}`
                   text task.title flex=1 min-width=0 text-decoration=(task.done ? "line-through" : "none") testId=`title-${task.id}`
                   button "Delete" press=change(task.id, task.version, task.operation, true, task.done) disabled=(task.locked || busy) destructive=true testId=`remove-${task.id}`
           if data.items.length == 0 && data.reviews.length == 0:

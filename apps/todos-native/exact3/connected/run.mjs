@@ -4,7 +4,10 @@ import { existsSync, mkdtempSync, realpathSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
-import { stageConnected } from '../../../../vx/tools/native/exact3-stage.mjs'
+import {
+  checkControls,
+  stageConnected
+} from '../../../../vx/tools/native/exact3-stage.mjs'
 import { startLab } from './lab.mjs'
 import { macTest } from './mac-test.mjs'
 import { webTest } from './web-test.mjs'
@@ -41,7 +44,7 @@ export const connected = async ({ target, cli, env, invoke, releaseApp }) => {
     )
   const web = join(root, 'web')
   const site = join(web, 'dist')
-  stageConnected(web, true)
+  stageConnected(web, 'web')
   assert.equal(invoke(web, 'check', 'check', 'web').result.ok, true)
   execFileSync(cli, ['--static-web', 'build', '.', '--out', site], {
     env,
@@ -49,6 +52,7 @@ export const connected = async ({ target, cli, env, invoke, releaseApp }) => {
     stdio: 'inherit'
   })
   assert(existsSync(join(site, 'index.html')))
+  if (!native) checkControls(source, web, 'web', invoke)
   let bundle = releaseApp
   if (native && !release) {
     const mac = join(root, 'macos')
@@ -57,6 +61,7 @@ export const connected = async ({ target, cli, env, invoke, releaseApp }) => {
     const { result } = invoke(mac, 'build', 'build', 'macos')
     assert.equal(result.flavor, 'development')
     assert.equal(result.distributable, false)
+    if (!measuring) checkControls(source, mac, 'macos', invoke)
     bundle = result.bundle
     assert.equal(
       realpathSync(bundle),

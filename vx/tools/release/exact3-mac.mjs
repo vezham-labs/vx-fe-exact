@@ -95,7 +95,7 @@ const sample = (product, folder, commit) => {
   const output = join(folder, 'payload')
   const toolchain = versions()
   if (product === 'todos') stageConnected(source)
-  else stageNotes(source, false)
+  else stageNotes(source)
   const inputs = stageInputs(source)
   const args = [
     'build',

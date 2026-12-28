@@ -1,0 +1,35 @@
+test "complete, reopen and delete with the visible row version":
+  answer call "localTasks" with {"choose":false,"epoch":"north","account":"Alice","lifetime":0,"items":[{"id":"a","title":"Milk","done":false,"version":4,"operation":"first","locked":false},{"id":"b","title":"Bread","done":true,"version":7,"operation":"second","locked":false},{"id":"c","title":"Review","done":false,"version":8,"operation":"third","locked":true}],"remaining":2,"queued":3,"cursor":12,"reviews":[]}
+  answer call "changeTask" with {"saved":true,"message":"Saved"}
+  clock data
+  expect enabled "toggle-a"
+  expect disabled "toggle-c"
+  expect disabled "remove-c"
+  defer send changed
+  tap "toggle-a"
+  expect disabled "toggle-b"
+  expect disabled "remove-b"
+  expect sent changeTask times == 1
+  expect sent changeTask.0 == "north"
+  expect sent changeTask.1 == "a"
+  expect sent changeTask.2 == 4
+  expect sent changeTask.3 == "first"
+  expect sent changeTask.4 == true
+  expect sent changeTask.5 == false
+  release send changed
+  clock data
+  tap "toggle-b"
+  clock data
+  expect sent changeTask times == 2
+  expect sent changeTask.1 == "b"
+  expect sent changeTask.2 == 7
+  expect sent changeTask.3 == "second"
+  expect sent changeTask.4 == false
+  expect sent changeTask.5 == false
+  tap "remove-b"
+  clock data
+  expect sent changeTask times == 3
+  expect sent changeTask.1 == "b"
+  expect sent changeTask.4 == true
+  expect sent changeTask.5 == true
+  expect no failures

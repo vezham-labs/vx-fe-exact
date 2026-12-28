@@ -3,7 +3,10 @@ import { execFileSync } from 'node:child_process'
 import { realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
-import { stageNotes } from '../../../vx/tools/native/exact3-stage.mjs'
+import {
+  checkControls,
+  stageNotes
+} from '../../../vx/tools/native/exact3-stage.mjs'
 import { cli, env, invoke } from '../../../vx/tools/native/exact3.mjs'
 
 const target = process.argv[2]
@@ -16,7 +19,7 @@ const measure = web && process.argv[3] === '--measure'
 assert.equal(process.argv.length, measure ? 4 : 3)
 const report = join(dir, 'performance.json')
 if (measure) rmSync(report, { force: true })
-stageNotes(dir, web)
+stageNotes(dir, target)
 if (web) {
   const mod = 'modules/note-preview'
   execFileSync(
@@ -52,6 +55,7 @@ if (web) {
     })
     console.log('PASS verified Exact 3 web samples', report)
   } else {
+    checkControls(source, dir, target, invoke)
     const { webTest } = await import('./web-test.mjs')
     await webTest(site)
   }
@@ -64,5 +68,6 @@ if (web) {
     realpathSync(result.bundle),
     join(realpathSync(dir), '.exact/build/macos/VezhamNotes.app')
   )
+  checkControls(source, dir, target, invoke)
   await macTest(result.bundle)
 }

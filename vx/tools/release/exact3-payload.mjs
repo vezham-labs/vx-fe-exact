@@ -62,6 +62,32 @@ export const verifyLinkerStamp = details => {
   assert.doesNotMatch(details, /^Authority=/m)
 }
 
+export const verifyAppleModules = (product, host, metadata) => {
+  assert(Object.hasOwn(apps, product))
+  assert(host === 'macos' || host === 'ios')
+  const { id, provider, operations } = apps[product]
+  const { surface, grants, implementations, target } = metadata
+  assert.equal(target, host)
+  assert.equal(surface.artifact_id, id)
+  assert.equal(surface.artifact_kind, 'main-executable')
+  assert.deepEqual(grants, [])
+  assert.deepEqual(Object.keys(implementations), [provider])
+  assert.match(implementations[provider], /^[0-9a-f]{64}$/)
+  assert.deepEqual(
+    surface.entries
+      .map(entry => {
+        assert.equal(entry.package_id, provider)
+        assert.equal(entry.symbol_kind, 'operation')
+        assert.equal(entry.provider, 'default')
+        assert.equal(entry.slice, 'core')
+        assert.match(entry.target_schema_digest, /^[0-9a-f]{64}$/)
+        return entry.symbol_name
+      })
+      .sort(),
+    operations
+  )
+}
+
 export const verifyBuild = (product, output, report) => {
   assert(Object.hasOwn(apps, product))
   const { result } = report
@@ -78,7 +104,7 @@ export const verifyBuild = (product, output, report) => {
   assert.equal(result.notarized, false)
   assert.equal(result.build_mode, 'local-xcode')
   assert.match(result.plan_digest, /^[a-f0-9]{64}$/)
-  const { id, executable, provider, operations } = apps[product]
+  const { executable } = apps[product]
   const bundle = join(output, executable + '.app')
   assert.equal(result.bundle, bundle)
   assert.equal(
@@ -110,25 +136,10 @@ export const verifyBuild = (product, output, report) => {
   requireFile('Info.plist')
   requireFile('Resources/app.ibc')
   const metadata = requireFile('Resources/ExactModules.json')
-  const { surface, grants, implementations, target } = JSON.parse(
-    readFileSync(join(bundle, metadata.file), 'utf8')
-  )
-  assert.equal(target, 'macos')
-  assert.equal(surface.artifact_id, id)
-  assert.equal(surface.artifact_kind, 'main-executable')
-  assert.deepEqual(grants, [])
-  assert.deepEqual(Object.keys(implementations), [provider])
-  assert.match(implementations[provider], /^[0-9a-f]{64}$/)
-  assert.deepEqual(
-    surface.entries
-      .map(entry => {
-        assert.equal(entry.package_id, provider)
-        assert.equal(entry.symbol_kind, 'operation')
-        assert.equal(entry.provider, 'default')
-        return entry.symbol_name
-      })
-      .sort(),
-    operations
+  verifyAppleModules(
+    product,
+    'macos',
+    JSON.parse(readFileSync(join(bundle, metadata.file), 'utf8'))
   )
   assert.equal(requireFile('Resources/plan.bin').sha256, result.plan_digest)
   assert(

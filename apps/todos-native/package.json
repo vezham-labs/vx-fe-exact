@@ -9,6 +9,7 @@
     "build-ios": "./exact.mjs ios --no-install",
     "build-ios-ci": "node ../../vx/tools/native/ios.mjs simulator",
     "build-mac": "./exact.mjs mac",
+    "check-exact3-ios": "node ../../vx/tools/native/exact3-ios.mjs todos",
     "check-native": "./exact.mjs contract types app.contract -o app.contract.d.ts && tsc -p tsconfig.json --noEmit",
     "dev": "node ../../apps-internals/native-go/tools/dev.mjs",
     "distribute-ios": "node ../../vx/tools/native/ios.mjs testflight",
@@ -38,6 +39,9 @@
       "native-go:preview"
     ],
     "targets": {
+      "check-exact3-ios": {
+        "cache": false
+      },
       "build-ios-ci": {
         "cache": false
       },

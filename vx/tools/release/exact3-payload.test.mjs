@@ -14,13 +14,18 @@ import { join, resolve } from 'node:path'
 import { test } from 'node:test'
 import { parse } from 'yaml'
 
-import { stageConnected, stageNotes } from '../native/exact3-stage.mjs'
+import {
+  checkControls,
+  stageConnected,
+  stageNotes
+} from '../native/exact3-stage.mjs'
 import { compare, runInfo, serializeReport } from './exact3-evidence.mjs'
 import {
   apps,
   hash,
   manifest,
   proofDigest,
+  verifyAppleModules,
   verifyBuild,
   verifyLinkerStamp
 } from './exact3-payload.mjs'
@@ -82,6 +87,8 @@ const productFiles = (t, product) => {
         symbol_name,
         provider: 'default',
         package_id: provider,
+        slice: 'core',
+        target_schema_digest: hash('schema'),
         symbol_kind: 'operation'
       }))
     }
@@ -103,7 +110,7 @@ const productFiles = (t, product) => {
 for (const product of ['notes', 'todos']) {
   test(product + ' stages fresh Mac source without a preview adapter', t => {
     const dir = scratch(t)
-    if (product === 'notes') stageNotes(dir, false)
+    if (product === 'notes') stageNotes(dir)
     else stageConnected(dir)
     const app = JSON.parse(readFileSync(join(dir, 'app.json'), 'utf8'))
     assert.equal(app.app.id, apps[product].id)
@@ -218,7 +225,7 @@ const fromBuild = (report, slot) => ({
 
 const sampleReport = (t, product) => {
   const dir = scratch(t)
-  if (product === 'notes') stageNotes(dir, false)
+  if (product === 'notes') stageNotes(dir)
   else stageConnected(dir)
   const toolchain = {
     exact: 'c'.repeat(40),
@@ -533,7 +540,7 @@ test('only accepts the Apple silicon linker stamp without a signing team', () =>
 test('stage the same guarded Todo delete action for the Mac swipe and both buttons', t => {
   const view = web => {
     const dir = scratch(t)
-    stageConnected(dir, web)
+    stageConnected(dir, web ? 'web' : 'macos')
     return readFileSync(join(dir, 'app.contract'), 'utf8')
   }
   const action =
@@ -700,4 +707,106 @@ test('reject the wrong product and mismatched build digest before signing a loca
     assert.AssertionError
   )
   assert.equal(ran, false)
+})
+
+for (const product of ['todos', 'notes']) {
+  test(
+    product + ' iOS uses the same Apple provider, app ID and rules as the Mac',
+    t => {
+      const ios = scratch(t)
+      const mac = scratch(t)
+      const todos = product === 'todos'
+      const stage = todos ? stageConnected : stageNotes
+      stage(mac)
+      stage(ios, 'ios')
+      const app = JSON.parse(readFileSync(join(ios, 'app.json'), 'utf8'))
+      assert.deepEqual(app.host, {
+        ios: { minimumOS: '17.0', deviceFamily: ['iphone', 'ipad'] }
+      })
+      assert.equal(app.app.id, apps[product].id)
+      assert.deepEqual(app.packages, [apps[product].provider])
+      const inputs = manifest(mac)
+        .filter(
+          entry => entry.file !== 'app.json' && !entry.file.includes('/web/')
+        )
+        .map(entry => ({
+          ...entry,
+          file: entry.file.replace('/macos/', '/apple/')
+        }))
+      const staged = manifest(ios).filter(entry => entry.file !== 'app.json')
+      assert.deepEqual(staged, inputs)
+      assert(staged.some(entry => entry.file.endsWith('.swift')))
+      assert.throws(() => stage(scratch(t), 'unknown'))
+    }
+  )
+  test(
+    product + ' rejects unexpected iOS providers, metadata or operations',
+    t => {
+      const { metadata } = productFiles(t, product)
+      const check = input => verifyAppleModules(product, 'ios', input)
+      assert.throws(() => check(metadata))
+      const data = { ...metadata, target: 'ios' }
+      check(data)
+      for (const change of [
+        obj => {
+          obj.surface.artifact_id += '.other'
+        },
+        obj => {
+          obj.surface.entries.pop()
+        },
+        obj => {
+          obj.surface.entries.push(obj.surface.entries[0])
+        },
+        obj => {
+          obj.surface.entries[0].slice = 'extension'
+        },
+        obj => {
+          obj.surface.entries[0].target_schema_digest = 'missing'
+        },
+        obj => {
+          obj.surface.entries[0].provider = 'other'
+        },
+        obj => {
+          obj.grants.push('extra')
+        },
+        obj => {
+          obj.implementations.extra = hash('unexpected')
+        }
+      ]) {
+        const invalid = structuredClone(data)
+        change(invalid)
+        assert.throws(() => check(invalid))
+      }
+    }
+  )
+}
+
+test('rejects missing, wrong-target and unexercised hostless control cases', t => {
+  const dir = scratch(t)
+  const source = scratch(t)
+  writeFileSync(
+    join(source, 'controls.test.contract'),
+    'test "x":\n  tap "a"\n'
+  )
+  const run = tests =>
+    checkControls(source, dir, 'ios', () => ({ result: { tests } }))
+  const row = {
+    name: 'x',
+    file: 'controls.test.contract',
+    inputs: ['open /', 'press a'],
+    checkpoint: 'seed',
+    platform: 'ios',
+    failures: []
+  }
+  run([row])
+  for (const cases of [
+    [],
+    [row, row],
+    [{ ...row, inputs: ['open /'] }],
+    [{ ...row, platform: 'web' }],
+    [{ ...row, failures: ['failed'] }],
+    [{ ...row, checkpoint: null }]
+  ]) {
+    assert.throws(() => run(cases))
+  }
 })

@@ -1,0 +1,31 @@
+test "keep a new draft through narrow and wide editor changes":
+  answer call "readNotes" with {"available":true,"items":[],"folders":[],"count":"No notes"}
+  answer call "saveNote" with {"saved":true,"message":"Saved"}
+  resize 390x844
+  clock data
+  expect text "heading" == "Vezham Notes"
+  expect enabled "new"
+  tap "new"
+  expect disabled "save"
+  expect tree missing "library"
+  type "title" "Trip"
+  type "body" "Find tickets"
+  resize 1024x768
+  clock data
+  expect tree has "library"
+  expect tree has "detail"
+  expect text "title" == "Trip"
+  resize 390x844
+  clock data
+  expect tree missing "library"
+  expect text "body" == "Find tickets"
+  tap "save"
+  clock data
+  expect sent saveNote times == 1
+  expect sent saveNote.0 == 0
+  expect sent saveNote.1 == 0
+  expect sent saveNote.2 == "Trip"
+  expect sent saveNote.3 == "Find tickets"
+  expect tree has "library"
+  expect tree missing "detail"
+  expect no failures
