@@ -65,16 +65,16 @@ const checkLimits = async (origin, session) => {
         signal: AbortSignal.timeout(5000)
       })
   })
-  for (const send of [
-    () => guest.listChanges(0),
-    () => guest.applyMutation(first)
-  ]) {
-    const response = await send()
+  const denied = async response => {
     await response.body?.cancel()
     assert.equal(response.status, 401)
     assert.equal(response.headers.get('www-authenticate'), 'Bearer')
     assert.equal(response.headers.get('cache-control'), 'no-store')
   }
+  await Promise.all([
+    guest.listChanges(0).then(denied),
+    guest.applyMutation(first).then(denied)
+  ])
   assert.throws(
     () => owner.client.listChanges(Number.MAX_SAFE_INTEGER + 1),
     /Invalid cursor/
@@ -97,12 +97,16 @@ const checkLimits = async (origin, session) => {
   for (let i = 1; i <= 100; i++)
     owner.save('Task ' + i, randomUUID(), randomUUID())
   const queued = owner.read().queue
-  while (owner.read().queue.length) {
-    const before = owner.read().queue.length
-    const { writes } = await owner.sync()
+  // vx-bot/NOTE: Each batch starts from the cursor committed by the previous batch.
+  const drain = async before => {
+    const { writes, more } = await owner.sync()
+    const left = owner.read().queue.length
     assert(writes > 0)
-    assert.equal(owner.read().queue.length, before - writes)
+    assert.equal(left, before - writes)
+    assert.equal(more, left > 0)
+    if (more) return drain(left)
   }
+  await drain(queued.length)
   assert.equal(owner.read().cursor, 101)
   const stored = owner.read().rows[first.resource_id].row
   assert.equal(stored.title, title)
