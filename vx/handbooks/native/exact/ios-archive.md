@@ -121,7 +121,7 @@ The comparison still requires the full executable bytes and UUID to match.
 
 ## Matching files in separate runs on 29 December 2026
 
-**The two-build comparison remains open.** At `6e3806cc` all 165 local
+These separate runs did not qualify. At `6e3806cc` all 165 local
 release tests and the [nine QA jobs](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52553690213)
 passed. The [first Apple silicon sample](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52556874698/job/162613556120)
 built and inspected an unsigned Connected Todos archive with Xcode 26.6
@@ -154,7 +154,32 @@ These results help diagnose the earlier linker mismatch. The verifier
 correctly rejected the reports together because they came from separate
 runs. Both used test settings. Neither installed an app.
 
-The local change at `4abb11be` requests the second Mac after the first
-succeeds. All 168 release tests passed locally. The change still needs
-a hosted run and [verification](../hosted-builds.md#collect-and-verify)
-of both samples from one attempt before the comparison can pass.
+The change at `4abb11be` requests the second Mac after the first
+succeeds. All 168 release tests passed locally.
+
+## Verified iOS comparison on 30 December 2026
+
+At `918fe437f9e96a6395322e1750fcd6227aabed7d` the
+[Apple silicon attempt](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52581641299)
+ended without a runner. The [Intel comparison](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52584758849)
+passed on attempt 1. Two distinct Intel Macs built the arm64 iPhone and
+iPad application in sequence with Xcode 26.6 (17F113). The comparison
+matched all ten files, their modes, both plans, the toolchain and the five
+staged inputs. The executable was 8,234,824 bytes with UUID
+`0D3B67CD-E1E5-31B9-9BDB-2B6264B15FA3`.
+
+| Report                                                                                         | SHA-256                                                            |
+| ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| [First](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52584758849/job/162710647333)  | `540413f7fcafed506e07c83f9b00d00f00c9338fd9b5bdf83dc2da8334465aa9` |
+| [Second](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52584758849/job/162769466730) | `02c53bd88d3e760755431095e50ec09d81f99e9103765831089ac760bef1c020` |
+
+The [local verifier](../hosted-builds.md#collect-and-verify) with the
+`1458762a` worker log checks confirmed the GitHub ZIP checksums, runner
+identities and report hashes in the two build logs and comparison log.
+The offline replay returned the same build digest,
+`77c6b6c61001b45dcb8952b47d51b0268fc7c376d923eaee2d4a67c4b69dc852`.
+A clean export of the reviewed source reproduced all five input hashes.
+
+This covers the unsigned Connected Todos archive with test settings.
+Signing, installation, provisioned Keychain access and rollback on a
+device require their own evidence.

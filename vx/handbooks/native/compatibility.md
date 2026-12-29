@@ -81,7 +81,8 @@ at `cdaa956d` used Bun 1.4.5 and Xcode 27.2. Their archive replays matched
 all 239 steps. Keep the earlier toolchain table for the Exact 2 baseline.
 
 The [hosted comparisons at `918fe437`](./hosted-builds.md#workspace-access-revision)
-matched the two React sites and both Android pilots. Earlier installed
+matched the two React sites, both Android pilots and the unsigned
+Connected Todos archive for iPhone and iPad. Earlier installed
 simulator results still refer to the kit revisions above. GitHub did
 not assign an Apple silicon Mac to the Mac comparisons.
 
@@ -113,7 +114,8 @@ service before the browser. Restore the browser before reverting Go.
 | Three clients `554e5e0e`          | `1e56b85`   | [Shared workspace](./connected-todos.md#verify-one-workspace-across-web-apple-and-android) passed with Chromium, Swift on macOS and Kotlin on the JVM using two public client IDs.                        |
 | Apple packaging `a5445a2f`        | Offline     | [System host](./connected-todos.md#prepare-a-standalone-apple-account-build) verified on one unsigned Mac build. iOS development plan passed. Direct iOS release is blocked.                              |
 | iOS preflight `e2fa7a38`          | Offline     | [Archive inputs](./exact/ios-archive.md#local-checks-on-29-december-2026) passed. The account host uses test origins for unsigned build comparisons.                                                      |
-| iOS worker `6e3806cc`             | Offline     | [Two unsigned archives](./exact/ios-archive.md#matching-files-in-separate-runs-on-29-december-2026) matched across separate runs. A single successful attempt is still required.                          |
+| iOS worker `6e3806cc`             | Offline     | [Two unsigned archives](./exact/ios-archive.md#matching-files-in-separate-runs-on-29-december-2026) matched across separate runs. These were diagnostic only.                                             |
+| iOS worker `918fe437`             | Offline     | [Two builds in one attempt](./exact/ios-archive.md#verified-ios-comparison-on-30-december-2026) matched all ten files and the executable UUID on separate Intel Macs.                                     |
 
 Real tenant delivery, provisioned Keychain access, Android Auth Tab,
 system Keystore and the current mobile pairing remain open. Keep account credentials out of Native Go.

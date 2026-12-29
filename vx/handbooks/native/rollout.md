@@ -769,10 +769,11 @@ device payload for iPhone and iPad. Verify the reports against the
 workflow run with `VX_RELEASE_PLATFORM=ios`. Keep simulator observations,
 signed-app access and rollback as separate requirements.
 
-At `6e3806cc` [two unsigned archives](./exact/ios-archive.md#matching-files-in-separate-runs-on-29-december-2026)
-from different runs matched all ten app files. Each run lost a job to
-runner availability. Keep the comparison open until both jobs pass in
-one attempt. The local scheduling change requests one Mac at a time.
+At `918fe437` the [unsigned iOS comparison](./exact/ios-archive.md#verified-ios-comparison-on-30-december-2026)
+passed in one attempt. Two different Intel runners produced identical
+arm64 Connected Todos app files. The local verifier matched the reports
+to both jobs, the comparison and a clean export of the inputs. Keep
+`ios-first.json`, `ios-second.json` and `verification.json` together.
 
 ### Android build comparison
 
