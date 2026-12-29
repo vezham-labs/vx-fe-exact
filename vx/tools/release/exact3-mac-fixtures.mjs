@@ -168,8 +168,9 @@ export const iosPair = t => {
       inputs: hash('files'),
       icon: hash('icon'),
       privacy: hash('PrivacyInfo.xcprivacy'),
-      plan: hash('hello.plan')
+      plan: hash('classification')
     },
+    linkedPlan: hash('hello.plan'),
     payload
   }
   return ['first', 'second'].map(slot => ({

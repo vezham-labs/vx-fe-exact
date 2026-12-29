@@ -51,6 +51,13 @@ checks the dSYM against the executable UUID. It never receives signing
 credentials. The generated privacy manifest is a test input. Review
 the app and its dependencies separately before distribution.
 
+Keep the two plan digests separate. The [CLI](https://github.com/expo/exact/blob/c4ad19469dad4a860ec2389223e894a86c683187/apple/stamp/src/classify.rs#L244-L285)
+records `inputs.plan` before the [Apple linker](https://github.com/expo/exact/blob/c4ad19469dad4a860ec2389223e894a86c683187/apple/tool/src/build/origin.rs#L85-L110)
+selects native scroll views. The worker checks the resulting `hello.plan`
+against the device compiler receipt. The verifier checks the sealed archive
+and the packaged file against `linkedPlan`. Each digest must match its
+counterpart in the other build.
+
 The verifier checks the worker inventory, app identity, device SDK,
 minimum OS, arm64 slice, linked plan, requested Keychain group, callback,
 `auth.redirect` grant and seven store operations. Both archives must have

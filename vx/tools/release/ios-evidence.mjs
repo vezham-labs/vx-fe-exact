@@ -28,7 +28,8 @@ const verifyPayload = build => {
   ])
   const files = new Map(payload.map(row => [row.file, row]))
   assert(files.get(executable).mode & 0o111)
-  assert.equal(files.get('hello.plan').sha256, inputs.plan)
+  assert.match(build.linkedPlan, sha)
+  assert.equal(files.get('hello.plan').sha256, build.linkedPlan)
   assert.equal(files.get('PrivacyInfo.xcprivacy').sha256, inputs.privacy)
   for (const name of files.keys()) {
     assert(

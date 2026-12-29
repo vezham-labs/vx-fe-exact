@@ -135,14 +135,19 @@ const compile = root => {
   assert.equal(receipt.rehearsal, true)
   assert.equal(receipt.product, 'ios')
   assert.equal(receipt.expect, digest(join(output, 'input.json')))
-  return receipt.expect
+  return { approval: receipt.expect, linkedPlan: receipt.plan }
 }
 
-const inspect = (root, approval, inputs, toolchain) => {
+const inspect = (root, { approval, linkedPlan }, inputs, toolchain) => {
   const meta = worker(root, 'inspect', approval)
   assert.equal(meta.compiler, toolchain.exact)
   assert.equal(meta.source, inputs.source)
-  assert.equal(meta.plan, inputs.plan)
+  // vx-bot/NOTE: The worker selects native scroll views after the CLI hashes its classification plan.
+  assert.equal(
+    meta.plan,
+    linkedPlan,
+    'Archived plan differs from the Exact worker receipt'
+  )
   assert.equal(meta.id, apps.todos.id)
   verifyAppleInfo(meta.info, rehearsalSettings, 'ios')
   assert.equal(meta.info.MinimumOSVersion, '17.0')
@@ -159,6 +164,7 @@ const inspect = (root, approval, inputs, toolchain) => {
     id: meta.id,
     executable,
     uuid: meta.native.toUpperCase(),
+    linkedPlan,
     toolchain,
     inputs,
     payload: manifest(app)
@@ -172,12 +178,12 @@ const sample = (root, inputs, job) => {
     hostArch: process.arch,
     deviceSdk: command('xcrun', '--sdk', 'iphoneos', '--show-sdk-build-version')
   }
-  const approval = withBuildMask(() => compile(root))
+  const receipt = withBuildMask(() => compile(root))
   const report = {
     ...job,
     kind: 'unsigned-ios-rehearsal',
     distributable: false,
-    ...inspect(root, approval, inputs, toolchain)
+    ...inspect(root, receipt, inputs, toolchain)
   }
   assert.equal(revision(workspace), job.commit)
   assert.equal(revision(exact), toolchain.exact)

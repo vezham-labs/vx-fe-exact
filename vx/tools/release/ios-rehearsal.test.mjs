@@ -101,6 +101,13 @@ test('independent rehearsal jobs must match every application byte, mode, input 
       b.inputs.source = hash('other')
     },
     b => {
+      b.inputs.plan = hash('other classification')
+    },
+    b => {
+      b.linkedPlan = hash('other linked plan')
+      b.payload.find(row => row.file === 'hello.plan').sha256 = b.linkedPlan
+    },
+    b => {
       b.uuid = 'FFFFFFFF-1234-2222-1111-123456789011'
     },
     b => {
@@ -126,6 +133,24 @@ test('independent rehearsal jobs must match every application byte, mode, input 
   }
 })
 
+test('the worker and archive must agree after UIKit selects native scrolling', t => {
+  const pair = iosPair(t)
+  for (const { build } of pair) {
+    assert.notEqual(build.inputs.plan, build.linkedPlan)
+    assert.equal(
+      build.payload.find(row => row.file === 'hello.plan').sha256,
+      build.linkedPlan
+    )
+  }
+  compareIos(repoRun.GITHUB_SHA, pair)
+  for (const sample of pair) {
+    sample.build.payload.find(row => row.file === 'hello.plan').sha256 =
+      sample.build.inputs.plan
+    sample.digest = hash(JSON.stringify(sample.build))
+  }
+  assert.throws(() => compareIos(repoRun.GITHUB_SHA, pair))
+})
+
 test('two identical incomplete or substituted iOS products do not qualify', t => {
   const pair = iosPair(t)
   for (const mutate of [
@@ -136,7 +161,13 @@ test('two identical incomplete or substituted iOS products do not qualify', t =>
       b.payload[0].mode = 0o644
     },
     b => {
-      b.inputs.plan = hash('other plan')
+      b.linkedPlan = b.inputs.plan
+    },
+    b => {
+      delete b.linkedPlan
+    },
+    b => {
+      b.inputs.plan = ''
     },
     b => {
       b.inputs.privacy = hash('different')
