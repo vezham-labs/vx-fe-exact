@@ -1,0 +1,56 @@
+"""Check the pinned Exact worker's inputs without compiling or signing."""
+import json
+import os
+from pathlib import Path
+import plistlib
+import sys
+
+sys.path.insert(0, str(Path(os.environ["EXACT_ROOT"]) / "toolchain"))
+import mobile_release as release
+import mobile_worker as worker
+from mobile_release import check
+
+
+def check_project(root, ios, meta):
+    # This is the stock packaging project before the device link. No executable exists here.
+    check(ios["deviceFamily"] == ["iphone", "ipad"], "expected iPhone and iPad")
+    info = {"CFBundleExecutable": meta["name"], "MinimumOSVersion": ios["minimumOS"]}
+    project = worker.archive_project(root, info, meta, [1, 2])
+    objects = plistlib.loads((project / "project.pbxproj").read_bytes())["objects"]
+    settings, = [item["buildSettings"] for item in objects.values() if item.get("buildSettings")]
+    expected = {
+        "ARCHS": "arm64", "SDKROOT": "iphoneos", "CODE_SIGNING_ALLOWED": "NO",
+        "IPHONEOS_DEPLOYMENT_TARGET": "17.0", "TARGETED_DEVICE_FAMILY": "1,2",
+        "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon", "PRODUCT_BUNDLE_IDENTIFIER": meta["id"],
+    }
+    for key, value in expected.items():
+        check(settings.get(key) == value, f"unexpected worker setting {key}")
+
+
+def preflight(root, icon):
+    source = root / "source"
+    identifier, name = release.identity(source, "ios")
+    release.version_check("1.0.0", "1")
+    config = json.loads((source / "app.json").read_bytes())
+    check(config["grants"] == ["auth.redirect"], "unexpected capability grants")
+    ios = config["host"]["ios"]
+    path = root / "entitlements.plist"
+    groups = worker.keychain_request(path, "sha256:" + release.sha(path))
+    expected = [release.APP_PREFIX + identifier]
+    check(plistlib.loads(path.read_bytes()) == {release.KEYCHAIN: expected},
+          "unexpected release entitlements")
+    meta = {"id": identifier, "name": name, "product": "ios", release.KEYCHAIN: groups}
+    release.approve_keychain(ios, meta)
+    check_project(root, ios, meta)
+    privacy = plistlib.loads((root / "PrivacyInfo.xcprivacy").read_bytes())
+    check(privacy.get("NSPrivacyTracking") is False, "unexpected tracking declaration")
+    rows = release.run("sips", "-g", "pixelWidth", "-g", "pixelHeight", "-g", "hasAlpha",
+                       "-g", "format", icon).splitlines()
+    for row in ("  pixelWidth: 1024", "  pixelHeight: 1024", "  hasAlpha: no", "  format: png"):
+        check(row in rows, "expected an opaque 1024 by 1024 PNG")
+    return {"source": release.source_id(source), "id": identifier, "name": name}
+
+
+if __name__ == "__main__":
+    _, directory, icon_path = sys.argv
+    print(json.dumps(preflight(Path(directory), Path(icon_path))))

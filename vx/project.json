@@ -309,6 +309,11 @@
       "command": "node vx/tools/native/verify-exact3-generator.mjs",
       "cache": false
     },
+    "check-exact3-ios-archive": {
+      "command": "node vx/tools/release/ios-archive.mjs preflight",
+      "cache": false,
+      "parallelism": false
+    },
     "prepare-exact3-apple-account": {
       "executor": "nx:run-commands",
       "cache": false,
@@ -438,7 +443,7 @@
       "cache": false
     },
     "test:release": {
-      "command": "tsx --test vx/tools/release/run-release.test.ts vx/tools/release/web-payload.test.mjs vx/tools/release/web-start.test.mjs vx/tools/release/web-list.test.mjs vx/tools/release/mac-start.test.mjs vx/tools/release/ios-start.test.mjs vx/tools/release/ios-draft.test.mjs vx/tools/release/android-start.test.mjs vx/tools/release/android-draft.test.mjs apps/notes-native/exact3/mobile-session.test.mjs vx/tools/release/web-evidence.test.mjs vx/tools/release/hosted-reports.test.mjs vx/tools/release/pilot-sample.test.mjs vx/tools/release/exact3-payload.test.mjs vx/tools/release/apple-account.test.mjs vx/tools/release/exact3-notes-pair.test.mjs vx/tools/release/exact3-symbols.test.mjs vx/tools/release/exact3-lab.test.mjs vx/tools/release/exact3-android-evidence.test.mjs vx/tools/release/exact3-kit.test.mjs",
+      "command": "tsx --test vx/tools/release/run-release.test.ts vx/tools/release/web-payload.test.mjs vx/tools/release/web-start.test.mjs vx/tools/release/web-list.test.mjs vx/tools/release/mac-start.test.mjs vx/tools/release/ios-start.test.mjs vx/tools/release/ios-draft.test.mjs vx/tools/release/android-start.test.mjs vx/tools/release/android-draft.test.mjs apps/notes-native/exact3/mobile-session.test.mjs vx/tools/release/web-evidence.test.mjs vx/tools/release/hosted-reports.test.mjs vx/tools/release/pilot-sample.test.mjs vx/tools/release/exact3-payload.test.mjs vx/tools/release/apple-account.test.mjs vx/tools/release/ios-rehearsal.test.mjs vx/tools/release/exact3-notes-pair.test.mjs vx/tools/release/exact3-symbols.test.mjs vx/tools/release/exact3-lab.test.mjs vx/tools/release/exact3-android-evidence.test.mjs vx/tools/release/exact3-kit.test.mjs",
       "cache": false
     }
   }
