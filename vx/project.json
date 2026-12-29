@@ -309,6 +309,42 @@
       "command": "node vx/tools/native/verify-exact3-generator.mjs",
       "cache": false
     },
+    "prepare-exact3-apple-account": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "parallelism": false,
+      "options": { "forwardAllArgs": false },
+      "configurations": {
+        "macos": {
+          "command": "node vx/tools/release/prepare-apple-account.mjs macos"
+        },
+        "ios": {
+          "command": "node vx/tools/release/prepare-apple-account.mjs ios"
+        },
+        "ios-release": {
+          "command": "node vx/tools/release/prepare-apple-account.mjs ios-release"
+        }
+      },
+      "defaultConfiguration": "macos"
+    },
+    "inspect-exact3-apple-account": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "parallelism": false,
+      "options": { "forwardAllArgs": false },
+      "configurations": {
+        "macos-unsigned": {
+          "command": "node vx/tools/release/inspect-apple-account.mjs macos-unsigned"
+        },
+        "macos": {
+          "command": "node vx/tools/release/inspect-apple-account.mjs macos"
+        },
+        "ios": {
+          "command": "node vx/tools/release/inspect-apple-account.mjs ios"
+        }
+      },
+      "defaultConfiguration": "macos-unsigned"
+    },
     "test:exact3-apple-window": {
       "command": "node vx/tools/native/host-tests/window-check.mjs",
       "cache": false,

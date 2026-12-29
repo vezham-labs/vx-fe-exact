@@ -8,6 +8,11 @@ import {
   appleInfo,
   stageAppleDeployment
 } from '../../../apps/todos-native/exact3/connected/native-account/stage.mjs'
+import {
+  verifyAppleAccess,
+  verifyAppleInfo,
+  verifyApplePlan
+} from './apple-account.mjs'
 import { manifest } from './exact3-payload.mjs'
 
 const settings = {
@@ -94,3 +99,127 @@ for (const target of ['macos', 'ios'])
         assert.deepEqual(config.host.ios.deviceFamily, ['iphone', 'ipad'])
     }
   )
+
+test('Apple plans reject a successful CLI envelope with a blocked or unlinked app', () => {
+  const ios = {
+    build_mode: 'local-xcode',
+    target: 'ios',
+    flavor: 'development',
+    profile: 'direct',
+    release: false,
+    info_plist: expected,
+    sdk: 'device',
+    module_link: true,
+    host: { target: 'aarch64-apple-ios' },
+    grants: ['module.local/todo-store'],
+    plan_digest: 'a'.repeat(64)
+  }
+  const check = plan => verifyApplePlan(plan, settings, 'ios', false)
+  check(ios)
+  for (const patch of [
+    { state: 'blocked' },
+    { blockers: ['link'] },
+    { sdk: 'simulator' },
+    { module_link: false },
+    { grants: [] },
+    { host: null },
+    { info_plist: {} },
+    { release: true }
+  ]) {
+    assert.throws(() => check({ ...ios, ...patch }))
+  }
+  const mac = {
+    build_mode: 'local-xcode',
+    target: 'macos',
+    flavor: 'release',
+    profile: 'direct',
+    release: true,
+    info_plist: expected,
+    state: 'prepared',
+    blockers: []
+  }
+  verifyApplePlan(mac, settings, 'macos', true)
+  assert.throws(() =>
+    verifyApplePlan({ ...mac, state: 'unknown' }, settings, 'macos', true)
+  )
+  assert.throws(() =>
+    verifyApplePlan(
+      {
+        ...mac,
+        info_plist: { ...expected, VxIssuer: 'https://wrong.example.invalid' }
+      },
+      settings,
+      'macos',
+      true
+    )
+  )
+})
+
+test('Apple bundle checks reject unexpected callbacks, public settings and transport exceptions', () => {
+  const info = {
+    CFBundleIdentifier: app,
+    CFBundleExecutable: 'ConnectedTodos',
+    CFBundleURLTypes: [{ CFBundleURLSchemes: [app] }],
+    ...expected
+  }
+  verifyAppleInfo(info, settings, 'macos')
+  for (const bad of [
+    { CFBundleIdentifier: 'other' },
+    { CFBundleExecutable: 'other' },
+    { CFBundleURLTypes: [] },
+    { CFBundleURLTypes: [{ CFBundleURLSchemes: [app, 'other'] }] },
+    { VxKeychainGroup: 'other' },
+    { VxSecret: 'extra' },
+    { NSAppTransportSecurity: { NSAllowsArbitraryLoads: true } },
+    { NSAppTransportSecurity: { NSExceptionDomains: {} } }
+  ]) {
+    assert.throws(() => verifyAppleInfo({ ...info, ...bad }, settings, 'macos'))
+  }
+  const ios = { ...info, DTPlatformName: 'iphoneos', UIDeviceFamily: [1, 2] }
+  verifyAppleInfo(ios, settings, 'ios')
+  assert.throws(() =>
+    verifyAppleInfo({ ...ios, UIDeviceFamily: [1] }, settings, 'ios')
+  )
+  assert.throws(() =>
+    verifyAppleInfo(
+      { ...ios, DTPlatformName: 'iphonesimulator' },
+      settings,
+      'ios'
+    )
+  )
+})
+
+test('Apple entitlement checks require the private app group and production access for each OS', () => {
+  const identifier = expected.VxKeychainGroup
+  const groups = [identifier]
+  const mac = {
+    'com.apple.application-identifier': identifier,
+    'com.apple.security.app-sandbox': true,
+    'com.apple.security.network.client': true,
+    'keychain-access-groups': groups
+  }
+  const ios = {
+    'application-identifier': identifier,
+    'keychain-access-groups': groups
+  }
+  for (const [target, rights] of [
+    ['macos', mac],
+    ['ios', ios]
+  ]) {
+    const check = value => verifyAppleAccess(value, settings, target)
+    check(rights)
+    for (const key of Object.keys(rights)) {
+      const invalid = { ...rights }
+      delete invalid[key]
+      assert.throws(() => check(invalid))
+    }
+    for (const bad of [
+      { 'keychain-access-groups': [identifier, 'extra'] },
+      { 'keychain-access-groups': ['other'] },
+      { 'get-task-allow': true },
+      { 'com.apple.security.get-task-allow': true }
+    ]) {
+      assert.throws(() => check({ ...rights, ...bad }))
+    }
+  }
+})
