@@ -85,25 +85,54 @@ const id = n => {
   return String(n)
 }
 
-const checkJobs = (jobs, count, { run, attempt, commit }) => {
-  assert.equal(count, 3)
-  assert.deepEqual(jobs.map(j => j.name).sort(), [
-    'compare',
-    'first / sample',
-    'second / sample'
+// vx-bot/NOTE: GitHub can attach the push workflow's summary check to a concurrent comparison on the same SHA.
+const checkSummary = job => {
+  assert.equal(job.name, '🧾 QA Summary (🎉 All checks passed)')
+  assert.equal(job.head_branch, 'timeline')
+  assert.equal(job.html_url, 'https://github.com/' + repo + '/runs/' + job.id)
+  assert.equal(
+    job.check_run_url,
+    'https://api.github.com/repos/' + repo + '/check-runs/' + job.id
+  )
+  assert.deepEqual(job.steps, [])
+  assert.deepEqual(job.labels, [])
+  for (const key of [
+    'runner_name',
+    'runner_id',
+    'runner_group_name',
+    'runner_group_id'
   ])
-  assert.equal(new Set(jobs.map(j => id(j.runner_id))).size, 3)
-  assert.equal(new Set(jobs.map(j => id(j.id))).size, 3)
-  assert.equal(new Set(jobs.map(j => j.runner_name)).size, 3)
+    assert.equal(job[key], null)
+  assert(Number.isFinite(Date.parse(job.started_at)))
+  assert.equal(job.started_at, job.completed_at)
+  return job.id
+}
+
+const checkJobs = (jobs, count, { run, attempt, commit }) => {
+  assert.equal(count, jobs.length)
+  assert(count === 3 || count === 4)
+  assert.equal(new Set(jobs.map(j => id(j.id))).size, count)
   for (const job of jobs) {
-    assert(job.runner_name)
     assert.equal(id(job.run_id), run)
     assert.equal(id(job.run_attempt), attempt)
     assert.equal(job.head_sha, commit)
     assert.equal(job.status, 'completed')
     assert.equal(job.conclusion, 'success')
   }
-  return jobs.find(j => j.name === 'compare')
+  const workers = jobs.filter(job => job.runner_id !== null)
+  assert.deepEqual(workers.map(j => j.name).sort(), [
+    'compare',
+    'first / sample',
+    'second / sample'
+  ])
+  assert.equal(new Set(workers.map(j => id(j.runner_id))).size, 3)
+  assert.equal(new Set(workers.map(j => j.runner_name)).size, 3)
+  for (const worker of workers) assert(worker.runner_name)
+  const summary = jobs.find(job => job.runner_id === null)
+  return {
+    comparison: workers.find(j => j.name === 'compare'),
+    qaSummary: summary && checkSummary(summary)
+  }
 }
 
 const download = (api, artifacts, name, { run, commit, repositoryId }) => {
@@ -207,7 +236,11 @@ export const collectReports = (
   const { jobs, total_count: count } = json(
     base + '/attempts/' + attempt + '/jobs'
   )
-  const comparison = checkJobs(jobs, count, { run, attempt, commit })
+  const { comparison, qaSummary } = checkJobs(jobs, count, {
+    run,
+    attempt,
+    commit
+  })
   const log = api('jobs/' + comparison.id + '/logs').toString()
   const batch = json(base + '/artifacts?per_page=100')
   assert.equal(
@@ -280,6 +313,7 @@ export const collectReports = (
     attempt,
     commit,
     comparison: comparison.id,
+    ...(qaSummary ? { qaSummary } : {}),
     archives,
     digests,
     reports: Object.fromEntries(

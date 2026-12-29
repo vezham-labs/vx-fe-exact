@@ -212,6 +212,62 @@ test('hosted iOS checks bind both unsigned reports to the GitHub runner and comp
   }
 })
 
+test('a concurrent runnerless QA check is recorded separately and cannot stand in for a worker', t => {
+  const { api, jobs } = setup(t, true)
+  const summary = {
+    ...jobs[0],
+    id: 13,
+    name: '🧾 QA Summary (🎉 All checks passed)',
+    head_branch: 'timeline',
+    html_url: 'https://github.com/vezham-labs/vx-fe-exact/runs/13',
+    check_run_url:
+      'https://api.github.com/repos/vezham-labs/vx-fe-exact/check-runs/13',
+    started_at: '2026-12-29T23:43:53Z',
+    completed_at: '2026-12-29T23:43:53Z',
+    runner_id: null,
+    runner_name: null,
+    runner_group_id: null,
+    runner_group_name: null,
+    steps: [],
+    labels: []
+  }
+  const collect = (rows, count = rows.length) =>
+    collectReports({ ...input, platform: 'ios' }, path =>
+      path === root + '/attempts/' + attempt + '/jobs'
+        ? Buffer.from(JSON.stringify({ total_count: count, jobs: rows }))
+        : api(path)
+    )
+  const normal = collect(jobs).summary
+  const withCheck = collect([jobs[0], summary, ...jobs.slice(1)]).summary
+  assert.deepEqual(withCheck, { ...normal, qaSummary: summary.id })
+  assert.throws(() => collect([jobs[0], summary, jobs[2]]))
+  assert.throws(() => collect([...jobs, summary, { ...summary, id: 14 }]))
+  assert.throws(() => collect(jobs, 4))
+  assert.throws(() => collect([...jobs, summary], 3))
+  for (const patch of [
+    { name: 'other' },
+    { name: 'compare' },
+    { status: 'queued' },
+    { conclusion: 'failure' },
+    { id: jobs[2].id },
+    { head_sha: 'a'.repeat(40) },
+    { head_branch: 'main' },
+    { run_id: 100 },
+    { run_attempt: Number(attempt) + 1 },
+    { runner_id: 88 },
+    { runner_name: 'other' },
+    { runner_group_id: 0 },
+    { runner_group_name: 'other' },
+    { labels: ['macos-26'] },
+    { steps: [{ name: 'build' }] },
+    { html_url: 'other' },
+    { check_run_url: 'other' },
+    { completed_at: null },
+    { started_at: 'invalid', completed_at: 'invalid' }
+  ])
+    assert.throws(() => collect([...jobs, { ...summary, ...patch }]))
+})
+
 test('hosted verification saves four checked Mac reports once, without unpacking the archives', t => {
   const { api } = setup(t)
   const result = collectReports(input, api)
