@@ -39,7 +39,11 @@ repository and revision, workflow, three jobs and distinct runners. It
 compares each archive digest to GitHub's record and reads only the expected
 JSON members in memory. It checks the run, attempt and slot, matches each
 report hash against the comparison log and repeats the platform comparison
-locally. Only a successful comparison writes the original JSON files and
+locally. For Android and iOS it also reads the log of the job that
+produced each archive. Each expected filename and report hash must
+appear there exactly once. A missing log or conflicting receipt stops
+verification. The verifier keeps the reports and discards the worker logs.
+Only a successful comparison writes the original JSON files and
 `verification.json`. An existing output directory is never replaced.
 
 Retain the reports privately with the release review before the Actions

@@ -24,7 +24,7 @@ const request = path =>
     'gh',
     ['api', '--hostname', 'github.com', 'repos/' + repo + '/actions/' + path],
     {
-      maxBuffer: 8 * 1024 * 1024,
+      maxBuffer: (path.endsWith('/logs') ? 24 : 8) * 1024 * 1024,
       timeout: 60000
     }
   )
@@ -47,6 +47,19 @@ export const readReports = (bytes, names) => {
     )
     return report
   })
+}
+
+// vx-bot/NOTE: The comparison job cannot stand in for the job that built the app.
+// Accept only the filename and digest lines emitted by the mobile workers.
+export const verifySampleLog = (log, reports) => {
+  const pending = new Set(
+    Array.from(reports, ([file, raw]) => file + ' SHA-256 ' + hash(raw))
+  )
+  const receipt =
+    /^(?:[0-9T:.-]+Z )?((?:android|ios)-[a-z-]+\.json SHA-256 [a-f0-9]{64})$/gm
+  for (const [, line] of log.matchAll(receipt))
+    assert(pending.delete(line), 'Unexpected or duplicate mobile build receipt')
+  assert.equal(pending.size, 0, 'Missing report digest in mobile sample log')
 }
 
 const layout = (platform, slot) => {
@@ -235,6 +248,11 @@ export const collectReports = (
         files.set(names[i], raw)
         reports.push(report)
       }
+      if (platform === 'android' || platform === 'ios')
+        verifySampleLog(
+          api('jobs/' + job.id + '/logs').toString(),
+          names.map(file => [file, files.get(file)])
+        )
       archives.push({
         id: archive.id,
         name,

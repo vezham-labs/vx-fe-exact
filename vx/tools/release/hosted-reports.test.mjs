@@ -17,6 +17,7 @@ import {
   collectReports,
   readReports,
   saveReports,
+  verifySampleLog,
   withBrowserChecks
 } from './hosted-reports.mjs'
 
@@ -76,6 +77,7 @@ const setup = (t, ios = false) => {
   const artifacts = []
   const archives = {}
   const logs = []
+  const samples = []
   const add = (slot, prefix, name, text) => {
     const bytes = zip([[name, text, false]])
     const id = artifacts.length + 1
@@ -101,6 +103,7 @@ const setup = (t, ios = false) => {
       jobs[i].runner_name = slot
       add(slot, 'ios-rehearsal', 'ios-' + slot + '.json', text)
       logs.push(slot + ' report SHA-256 ' + hash(text))
+      samples.push('ios-' + slot + '.json SHA-256 ' + hash(text))
       if (i === 0)
         logs.push(
           'Matched two unsigned Todos iOS rehearsals ' +
@@ -142,15 +145,43 @@ const setup = (t, ios = false) => {
   }
   const api = path => {
     if (path === 'jobs/12/logs') return Buffer.from(logs.join('\n'))
+    if (ios && path === 'jobs/10/logs') return Buffer.from(samples[0])
+    if (ios && path === 'jobs/11/logs') return Buffer.from(samples[1])
     if (archives[path]) return archives[path]
     assert(routes[path], 'Unexpected GitHub request')
     return Buffer.from(JSON.stringify(routes[path]))
   }
-  return { api, metadata, artifacts, jobs, logs }
+  return { api, metadata, artifacts, jobs, logs, samples }
 }
 
+test('Android requires both named digests from the producing job exactly once', () => {
+  const reports = new Map([
+    ['android-first-notes.json', 'notes'],
+    ['android-first-todos.json', 'todos']
+  ])
+  const line = product =>
+    '2026-12-29T18:19:09.9307167Z android-first-' +
+    product +
+    '.json SHA-256 ' +
+    hash(product)
+  const a = line('todos')
+  const b = line('notes')
+  const good = [a, 'Uploading the reports', b].join('\r\n')
+  verifySampleLog(good, reports)
+  for (const log of [
+    a,
+    b,
+    good + '\n' + b,
+    good.replace('first-', 'second-'),
+    good.replace(hash('notes'), hash('todos')),
+    good.replace(hash('notes'), hash('notes') + '0'),
+    good.replace('Z android-', 'Z unrelated-android-')
+  ])
+    assert.throws(() => verifySampleLog(log, reports))
+})
+
 test('hosted iOS checks bind both unsigned reports to the GitHub runner and comparison log', t => {
-  const { api, jobs, logs, artifacts } = setup(t, true)
+  const { api, jobs, logs, artifacts, samples } = setup(t, true)
   const collect = () => collectReports({ ...input, platform: 'ios' }, api)
   const { files, summary } = collect()
   assert.deepEqual([...files.keys()], ['ios-first.json', 'ios-second.json'])
@@ -164,6 +195,9 @@ test('hosted iOS checks bind both unsigned reports to the GitHub runner and comp
   for (const [object, key, change] of [
     [jobs[1], 'runner_name', 'replacement'],
     [artifacts[1], 'digest', 'sha256:' + hash('other')],
+    [samples, 0, samples[1]],
+    [samples, 1, ''],
+    [samples, 1, samples[1] + '\n' + samples[1]],
     [logs, 0, 'stale report'],
     [logs, 1, 'other comparison']
   ]) {
