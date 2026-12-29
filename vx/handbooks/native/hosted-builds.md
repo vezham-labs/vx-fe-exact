@@ -58,3 +58,34 @@ verified evidence as historical and use a new comparison for new evidence.
 This command covers reproducibility. Keep QA, simulator observations,
 performance, private data recovery and owner approval as separate
 [release requirements](./rollout.md#10-release-and-roll-back-the-first-cohort).
+
+## Pilot results on 29 December 2026
+
+All four workflows ran on `timeline` at [`cdaa956d`](https://github.com/vezham-labs/vx-fe-exact/commit/cdaa956df3282d269ae7cfe7d4aac98f2f7bc970),
+attempt 1. The local verifier at `e2449e01` passed all 145 release tests.
+It retrieved the six web and Android reports, checked the GitHub archive
+digests and reproduced the comparisons. A separate download matched each
+of the six reports byte for byte.
+
+| Check                                                                                | Result                                                                                                                |
+| ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| [Repository QA](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52449708685) | All nine jobs passed, including the web install and accessibility step.                                               |
+| [Web](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52449741762)           | Both hosted builds and the local build matched on normalized files for Todos and Notes.                               |
+| [Android](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52449753691)       | Both builds matched on unsigned content for each app. The signed APK hashes differed as expected.                     |
+| [Mac](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52449747705)           | Neither `xcode-27` job acquired a runner in 15 minutes. Both ran zero steps. The comparison failed with no artifacts. |
+
+For each Android app, the inputs, tool versions and 11 unsigned payload
+entries also matched the [previous comparison](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52389606220).
+This checks build outputs only. It does not exercise the Android emulator.
+
+Local browser checks recorded 16 states per product with no automated
+accessibility violations or horizontal overflow. The local offline install
+lacked the generated HeroUI Pro CSS, so the check reused the matching
+prepared package on this Mac. The two hosted builds installed independently.
+The local connected checks used a Go test server built from `436aef2`.
+
+Keep the cohort on hold. Repeat the Mac comparison on available Apple
+silicon workers and run the simulator matrix on the chosen revision.
+The previous lab results apply to their original revisions. A real test
+tenant, platform credential storage, the deployed API, performance limits,
+recovery checks and owner approval are still required for release.

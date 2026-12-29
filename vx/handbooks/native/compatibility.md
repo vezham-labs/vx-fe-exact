@@ -103,6 +103,12 @@ the actual devices, runtimes and commits tested.
 
 ## Check the product inventory
 
+At [the 29 December review](./hosted-builds.md#pilot-results-on-29-december-2026),
+`native-go:inventory` covered the earlier catalog pinned to `539a36b9`.
+It included Reminders, which had no Exact 3 targets. The Exact 3 pilots
+at `c4ad1946` were Todos and Notes. Their web apps, native apps and
+preview sources shared `@vx/todos` and `@vx/notes` respectively.
+
 Run `pnpm nx run native-go:inventory --skipNxCache` from the workspace root
 before adding a group of products. It reads the Native Go registrations
 and the Nx project graph. It checks each registered product's shared rules
