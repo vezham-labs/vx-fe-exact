@@ -33,7 +33,12 @@ export const workspaceFixture = folder => {
     for (const [sha256, lease] of leases) {
       if (lease.until <= Date.now()) leases.delete(sha256)
       else
-        grants.push({ sha256, account: lease.account, workspaces: lease.roles })
+        grants.push({
+          sha256,
+          account: lease.account,
+          expires_at_ms: lease.until,
+          workspaces: lease.roles
+        })
     }
     writeFileSync(file + '.tmp', JSON.stringify(grants), { mode: 0o600 })
     renameSync(file + '.tmp', file)

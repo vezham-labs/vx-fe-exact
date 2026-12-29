@@ -346,6 +346,12 @@ mini verifies the corresponding APK and reports emulator shutdown.
 
 ### 9. Verify signed-in workspaces
 
+On 29 December 2026 the [local Go deadline checks](./connected-todos.md#local-ticket-expiry)
+passed with the broker, shared TypeScript client, React rollback and
+a retained Exact 3 Mac client. The earlier simulator results used the
+previous API. Keep the new API pairing separate until the mobile rerun.
+Real identity, credential storage and access to a test tenant remain open.
+
 The [Todo isolation tests](./connected-todos.md#workspace-isolation-proof)
 cover account binding, client expiry, revocation and interrupted writes
 against a local Go service. The [browser and macOS test](./connected-todos.md#exercise-disposable-identities-on-web-and-macos)

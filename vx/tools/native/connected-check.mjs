@@ -39,6 +39,7 @@ export const verifyConnected = async ({
   const grant = (account, credential) => ({
     account,
     sha256: createHash('sha256').update(credential).digest('hex'),
+    expires_at_ms: Date.now() + 300000,
     workspaces: { north: 'editor' }
   })
   const listen = async (server, port = 0) => {

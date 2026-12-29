@@ -47,6 +47,29 @@ const setup = t => {
   return { lab, send, ttlMs: session.ttlMs }
 }
 
+test('a new ticket never extends an existing Go grant', t => {
+  let now = Date.now()
+  t.mock.method(Date, 'now', () => now)
+  const { lab, ttlMs } = setup(t)
+  const deadline = now + ttlMs
+  const policy = () => JSON.parse(readFileSync(lab.file, 'utf8'))
+  const [first] = policy()
+  assert.equal(first.expires_at_ms, deadline)
+  now += 100
+  const fresh = lab.issue('alice', 'north')
+  const [original, second] = policy()
+  assert.deepEqual(original, first)
+  assert.equal(second.expires_at_ms, now + fresh.ttlMs)
+  assert.notEqual(original.sha256, second.sha256)
+  assert(!readFileSync(lab.file, 'utf8').includes(fresh.ticket))
+  now = deadline
+  lab.issue('bob', 'north')
+  const remaining = policy()
+  assert.equal(remaining.length, 2)
+  assert(!remaining.some(grant => grant.sha256 === first.sha256))
+  assert.deepEqual(remaining[0], second)
+})
+
 test('expiry while a write uploads leaves Go untouched until the owner retries', async t => {
   let now = Date.now()
   t.mock.method(Date, 'now', () => now)

@@ -112,7 +112,7 @@ write. To apply a different change, start a new edit on the current task.
 
 The in-memory smoke app remains independent. The connected queue lives in
 [`@vx/todos/connected`](../../../packages/vx/products/todos/src/connected.ts).
-With Node 24, the sibling Go checkout at `693463e`, Go 1.25 and SQLite's
+With Node 24, the sibling Go checkout at `20838e7`, Go 1.25 and SQLite's
 C compiler dependencies available, run these commands from this repository.
 
 ```sh
@@ -292,7 +292,7 @@ leaves the old schema and queued edits intact. The restore client can
 still read and write the original `id` and `body` columns.
 
 Use Node 24 on Apple silicon, the pinned Exact checkout, the Go test
-binary at `436aef2` from the [workspace test](#workspace-isolation-proof)
+binary at `20838e7` from the [workspace test](#workspace-isolation-proof)
 and a trusted, signed **development** build of `Connected Todos.app`
 that still creates schema 0. Use a retained output of the
 [Mac cross-client check](#cross-client-mac-check) from `2f596f6` or
@@ -353,9 +353,35 @@ Use the existing Go server in `27-vx-be/apps/todo-api` for the pilot.
 The [local session helper](../../../vx/tools/native/workspace-fixture.mjs)
 issues temporary tickets, checks expiry and publishes grants to the
 loopback service. Go checks the token and current workspace permissions
-for every read, write and replay. Removing a grant revokes access. The
-Go test tokens alone have no built-in expiry. Keep the API on loopback
-and use synthetic data.
+for every read, write and replay. Removing a grant revokes access.
+Use synthetic data on loopback.
+
+### Local ticket expiry
+
+Use the local `27-vx-be` branch `codex/feat-todos-workspaces` at
+`20838e7319809c28a0d01d0107966126615210e0` with these test helpers.
+The private access file now requires `expires_at_ms`, the original Unix
+deadline in milliseconds. Issuing another ticket preserves that deadline.
+The OpenAPI routes and generated client are unchanged. Pair the old
+`436aef2` server with its original helpers for archived runs. Mixing
+versions fails because each version rejects the other grant format.
+
+Go checks the ticket on arrival, after reading a write, before committing
+to SQLite and before returning a private response. Expiry returns HTTP
+401 even if the helper stops. Revoked workspace membership returns 403.
+A deadline after commit can suppress the reply. Reopen the same account
+and workspace with a fresh ticket and retry the original operation ID.
+An access file update and a SQLite commit remain separate operations.
+
+On 29 December 2026, all ten Go tests passed with the race detector and
+all six broker tests passed. The seventh workspace integration case kept
+the file unchanged while a ticket expired. Go denied the feed, receipt
+replay and new write. A fresh session recovered two queued operations at
+cursor 2 and sent no additional write on its next sync. The React browser
+workspace and rollback targets passed. The cached `106f0d33` Mac client
+also passed 166 steps across 30 launches against this API. That local
+compatibility check left its original release report and payload intact.
+New mobile runs and a real tenant are still required.
 
 On 28 December 2026 the installed and freshly compiled servers both
 reported a clean `436aef2` checkout and Go 1.25.14. Their executable
@@ -375,7 +401,7 @@ with it. Neither file contains tokens or tenant settings.
 | ---------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Frontend checkout      | `test-workspace-contract` | Run six contract tests, regenerate from the reviewed copy in a temporary directory and compare TypeScript bytes. [QA](../../../.github/workflows/qa.yml) runs this without a backend checkout. |
 | Frontend and Go source | `check-workspace`         | Compare the Go document with the reviewed JSON, then regenerate from that document and check the client.                                                                                       |
-| Local Go binary        | `test-workspace-go`       | Exercise the generated client against disposable workspaces. Verify read and write permissions, replay, revocation, response bodies and pagination.                                            |
+| Local Go binary        | `test-workspace-go`       | Exercise the generated client against disposable workspaces. Verify read and write permissions, replay, revocation, expiry, response bodies and pagination.                                    |
 
 Run the source check whenever the service changes. Frontend QA alone cannot
 detect a newer backend revision. With a cold cache, pnpm needs access to
@@ -405,7 +431,7 @@ title. An isolated generation test also rejected a stale client.
 ## Workspace isolation proof
 
 Use the local `codex/feat-todos-workspaces` branch of `27-vx-be` at
-`436aef2`. Its `apps/todo-api/openapi.v1.json` defines the two v1 routes.
+`20838e7`. Its `apps/todo-api/openapi.v1.json` defines the two v1 routes.
 Build the binary into the same temporary location as above. Set
 `TODO_OPENAPI` to select a different local source file for the
 [Go contract check](#verify-the-go-workspace-contract).
@@ -494,9 +520,9 @@ browser profile to discard the local IndexedDB data too.
 
 **Test data only.** Any local tester can choose these sample accounts. The
 fixture issues a fresh random ticket for one account and workspace. The Go
-access file contains the ticket digest, membership and role. The browser
-and Mac keep tickets in memory. The loopback broker enforces expiry before
-forwarding requests. Go enforces the access file on every v1 request.
+access file contains the ticket digest, deadline, membership and role.
+The browser and Mac keep tickets in memory. The broker and the Go API
+both enforce [ticket expiry](#local-ticket-expiry).
 Sign-out hides the draft and closes the worker. Offline sign-out can leave a
 server ticket valid until expiry. A fresh sign-in can issue a new test grant
 after simulated revocation. The real identity provider must determine who

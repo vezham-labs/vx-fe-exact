@@ -66,7 +66,9 @@ Mac release builds remain open.
 
 Start at the frontend root. Follow the [pinned host setup](./migration.md#run-the-local-pilot)
 and keep its shell exports, including Chrome. Use the API built from the sibling backend checkout with Go 1.25
-and CGO. The developer Mac needs no simulator.
+and CGO. Use [the matching local service](../connected-todos.md#local-ticket-expiry)
+at `20838e7` for the current workspace helpers. Preserve older binaries
+with their original evidence. The developer Mac needs no simulator.
 
 ```sh
 scratch=$(mktemp -d)

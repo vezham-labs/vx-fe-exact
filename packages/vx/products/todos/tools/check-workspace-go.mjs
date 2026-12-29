@@ -4,6 +4,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { once } from 'node:events'
 import {
   mkdtempSync,
+  readFileSync,
   realpathSync,
   renameSync,
   rmSync,
@@ -28,10 +29,13 @@ assert(process.env.TODO_API_BIN, 'Set TODO_API_BIN to the v1 Go reference')
 const binary = realpathSync(process.env.TODO_API_BIN)
 const folder = mkdtempSync(join(tmpdir(), 'vx-workspaces-'))
 const file = join(folder, 'test-access.json')
-const identity = (account, workspaces) => {
+const identity = (account, workspaces, lifetime = 300000) => {
   const token = randomBytes(32).toString('hex')
   const sha256 = createHash('sha256').update(token).digest('hex')
-  return { token, grant: { account, sha256, workspaces } }
+  return {
+    token,
+    grant: { account, sha256, workspaces, expires_at_ms: Date.now() + lifetime }
+  }
 }
 const alice = identity('alice', { north: 'editor' })
 const bob = identity('bob', { north: 'reader', south: 'editor' })
@@ -137,6 +141,69 @@ const checkLimits = async (origin, session) => {
   )
 }
 
+// vx-bot/NOTE: Leave the policy file untouched to simulate a stopped broker.
+// The worker still has a minute on its own clock when the API grant expires.
+const checkDeadline = async session => {
+  const old = identity('owner', { aging: 'editor' }, 2000)
+  const fresh = identity('owner', { aging: 'editor' })
+  authorize(old, fresh)
+  const policy = readFileSync(file)
+  const original = session(old, 'aging')
+  const renewed = session(fresh, 'aging')
+  try {
+    const first = original.save('Private receipt', randomUUID(), randomUUID())
+    const pending = original.save('Private draft', randomUUID(), randomUUID())
+    const submit = (actor, body) =>
+      actor.api.mutate({ scope: actor.scope, body })
+    const receipt = await submit(original, first)
+    assert.equal(receipt.status, 200)
+    await delay(Math.max(0, old.grant.expires_at_ms - Date.now()) + 5)
+    const denied = async request => {
+      const response = await request
+      assert.equal(response.status, 401)
+      assert.equal(response.headers.get('www-authenticate'), 'Bearer')
+      assert.equal(response.headers.get('cache-control'), 'no-store')
+      assert.equal(await response.text(), 'authentication required\n')
+    }
+    await Promise.all([
+      denied(original.client.listChanges(0)),
+      denied(original.client.applyMutation(first)),
+      denied(original.client.applyMutation(pending))
+    ])
+    await assert.rejects(original.sync(), {
+      name: 'TodoAccessError',
+      status: 401
+    })
+    assert.deepEqual(original.read().queue, [first, pending])
+    assert.equal(original.read().cursor, 0)
+    assert.deepEqual(await submit(renewed, first), receipt)
+    const changes = () => renewed.api.changes(renewed.scope, 0)
+    assert.equal((await changes()).cursor, 1)
+    await original.close()
+    const resumed = original.start(renewed.client)
+    try {
+      await resumed.sync()
+      assert.deepEqual(original.read().queue, [])
+      assert.equal(original.read().cursor, 2)
+      assert.equal((await resumed.sync()).writes, 0)
+    } finally {
+      await resumed.close()
+    }
+    const page = await changes()
+    assert.equal(page.cursor, 2)
+    assert.deepEqual(
+      page.items.map(row => row.resource_id),
+      [first.resource_id, pending.resource_id]
+    )
+    assert(readFileSync(file).equals(policy))
+    console.log(
+      'PASS expired Go grant blocks reads, replays and writes without broker cleanup. A fresh ticket recovers both edits once'
+    )
+  } finally {
+    await Promise.all([original.close(), renewed.close()])
+  }
+}
+
 let server
 try {
   authorize(alice, bob, carol)
@@ -183,7 +250,8 @@ try {
         current = fn(current)
       }
     }
-    const start = () => workspaceSync(store, scope, client, Date.now() + 60000)
+    const start = (transport = client) =>
+      workspaceSync(store, scope, transport, Date.now() + 60000)
     const worker = start()
     const save = (title, itemId, op) => {
       const draft = {
@@ -322,6 +390,7 @@ try {
     'PASS switch during an accepted write, isolated retry and exactly one server change'
   )
   await checkLimits(origin, session)
+  await checkDeadline(session)
 } finally {
   if (server?.pid && server.exitCode === null && server.signalCode === null) {
     const exit = once(server, 'exit')
