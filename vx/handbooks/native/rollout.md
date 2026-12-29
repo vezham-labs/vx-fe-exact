@@ -359,13 +359,22 @@ mini verifies the corresponding APK and reports emulator shutdown.
 
 ### 9. Verify signed-in workspaces
 
+The [Apple workspace screen](./connected-todos.md#exercise-the-apple-workspace-screen)
+at `bacf5124` passed 88 steps in 11 AppKit launches with a disposable
+issuer and Go `76808d1`. The account now comes from the provider.
+The tests covered switching users in one window, expiry, retry and
+an outage during sign-out. Both Apple targets passed two Contract
+cases each. The 151 release tests at `f1165ae9` include Apple source
+reproducibility. Keep the system sign-in sheet, platform credential
+storage, packaged mobile runtime and independent binaries open.
+
 The [standalone Apple sign-in check](./connected-todos.md#check-the-standalone-apple-sign-in-adapter)
 passed locally on 29 December 2026 with `98d88c1a` and Go `76808d1`.
 The macOS process used a synthetic browser callback and memory-only
 credentials. The existing TypeScript sync loop recovered one queued
 edit for its owner after revocation and restart. Sign-out canceled a
 pending read even while the issuer was still checking access.
-The iOS result covers linking only. Next, test a provisioned standalone
+That earlier iOS result covered linking only. Next, test a provisioned standalone
 app with the actual sign-in sheet and an approved tenant. Keep the
 Android account provider and signed release checks open.
 

@@ -862,7 +862,7 @@ The anonymous example and lab ticket client both omit browser cookies.
 ### Check the standalone Apple sign-in adapter
 
 This is a local integration check for Connected Todos. The normal Contract
-app still offers disposable accounts. The [staging code](../../tools/native/host-tests/apple-account.mjs)
+app still offers disposable accounts. The [staging code](../../../apps/todos-native/exact3/connected/native-account/stage.mjs)
 selects the [Swift account adapter](../../../apps/todos-native/exact3/connected/native-account/Account.swift)
 only in a temporary copy. It keeps the original SQLite methods, generated
 Exact calls and TypeScript sync logic. The test uses a pipe for calls and
@@ -895,7 +895,8 @@ write to Keychain or make a provisioned app.
 rejected unsolicited sign-in, canceled login, incorrect callback path,
 state or issuer, duplicated code, a fragment and a redirected token request.
 A mismatched account, absent membership, reader grant or missing write
-scope left the editor closed. The selected identity is a test expectation.
+scope left the editor closed. That earlier probe supplied an expected identity.
+The [workspace screen](#exercise-the-apple-workspace-screen) uses the provider identity directly.
 Go maps the provider subject and decides membership. Require a successful
 initial feed read before loading cached tasks.
 
@@ -933,8 +934,9 @@ same Go binary. The browser tests ran with native routes disabled.
    access token in memory and requires a fresh login after restart.
    Test [access-token revocation](https://datatracker.ietf.org/doc/html/rfc7009)
    separately from browser back-channel logout.
-3. Replace the test account picker with a provider-backed workspace
-   selection and confirm real user activation reaches the module.
+3. Package the [workspace screen](#exercise-the-apple-workspace-screen) with
+   the system browser and wire the migrated database to app-private storage.
+   The test runner currently supplies its path through `VX_TODO_DATABASE`.
    Check [ASWebAuthenticationSession](https://developer.apple.com/documentation/authenticationservices/aswebauthenticationsession)
    presentation, cancellation, two windows and expiry on the packaged
    client. Verify the policy for retained local data, secure storage and
@@ -945,6 +947,51 @@ disable the native client at the provider and revoke outstanding grants.
 Remove the optional `native` policy object before starting the older Go
 service. Preserve account bindings and SQLite files. The browser rollback
 suite covers browser data recovery. A signed native rollback remains open.
+
+### Exercise the Apple workspace screen
+
+Run this after changing the sign-in view, workspace selection or the
+Apple provider. Prepare `TODO_API_BIN` and the Exact checkout with the
+[adapter instructions](#check-the-standalone-apple-sign-in-adapter).
+The window check also needs a signed-in macOS desktop session for AppKit.
+
+```sh
+pnpm nx run @vx:test:exact3-apple-window --skipNxCache
+pnpm nx run @vx:test:release --skipNxCache
+```
+
+The [standalone view](../../../apps/todos-native/exact3/connected/native-account/workspace.contract)
+asks for a workspace ID. A press calls `present enter(workspace: string)`
+directly from [Contract](../../../apps/todos-native/exact3/connected/native-account/signin.contract).
+Exact checks for a foreground user gesture. Go maps the provider subject
+to the account and checks current editor membership. The app passes an
+opaque session ID to [TypeScript](../../../apps/todos-native/exact3/connected/native-account/confirm.ts.template),
+which validates the first change page before opening that account's local
+snapshot. Neither the form nor its module operation accepts an account name.
+
+The [window runner](../../tools/native/host-tests/window-check.mjs) builds
+a disposable development app under a temporary directory. Only that copy
+uses a [test browser](../../tools/native/host-tests/FixtureHost.swift) that
+accepts loopback endpoints. The system browser stays in the separate SDK
+link check. Never distribute this test binary. The ordinary lab targets
+retain their sample account picker and ticket transport.
+
+| Local check on 29 December 2026        | Verified result                                                                                                                                                                                                                                                             |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Exact 3 at `c4ad1946`                  | Both Apple targets passed the compiler and two Contract cases each. They cover a single sign-in while pending and hiding the editor during sign-out.                                                                                                                        |
+| AppKit at `bacf5124` with Go `76808d1` | 11 launches, 88 scripted steps and zero missed steps. The [window tests](../../tools/native/host-tests/apple-window.mjs) rejected malformed IDs, canceled login, missing membership and read-only access.                                                                   |
+| Same-window account switch             | Alba queued a task and typed a second draft. Bob opened the same workspace with no draft, no private task and an empty queue.                                                                                                                                               |
+| Expiry, restart and retry              | The queue survived expiry. Alba reopened and synced twice. Go returned one revision. Bob then saw the shared task. A failed revocation request closed the editor with a warning.                                                                                            |
+| Source isolation at `f1165ae9`         | All 151 release tests passed. Two new cases repeat each Apple source export and compare normalized manifests. They exclude the fixture, web implementation and sample selectors. The ordinary Todos and Notes inputs matched `9528454b` across web, macOS, iOS and Android. |
+
+The local report and screenshots are under
+`dist/release/bacf5124da4548ffd3d2999c16070e227558d60d/`. Open
+`apple-window.json` for the build and test revisions. This covers synthetic
+sign-in with memory-only credentials. Repeat with the system sheet, a
+provisioned build, platform credential storage and an approved tenant before
+enabling this flow. The iOS results cover the compiler, Contract engine and
+library link only. Independent release binaries and signed rollback still
+need separate verification.
 
 ### Native sign-in requirements at the Exact 3 pin
 

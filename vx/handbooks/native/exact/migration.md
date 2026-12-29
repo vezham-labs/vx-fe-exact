@@ -97,6 +97,9 @@ For account work, run the separate
 [Apple sign-in check](../connected-todos.md#check-the-standalone-apple-sign-in-adapter)
 against the newer Go binary. It uses the same generated Swift calls,
 checks token revocation during sync and keeps the normal lab flow intact.
+Use the [workspace screen check](../connected-todos.md#exercise-the-apple-workspace-screen)
+to exercise the foreground sign-in button through the real AppKit call
+transport. The window test supplies a synthetic browser callback.
 
 **Test each packaged app.** The link check stops at the provider
 libraries. Use the [standalone pilot workflow](./mobile-lab.md) on GitHub Actions
