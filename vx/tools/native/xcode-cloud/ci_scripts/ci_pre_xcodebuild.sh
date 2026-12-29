@@ -1,14 +1,20 @@
 #!/bin/bash
 # One clean macOS Build action per shared scheme. Never prepare an archive or deployment.
 set -euo pipefail
-[[ "$CI_XCODE_CLOUD" == TRUE && "$CI_START_CONDITION" == manual ]]
-[[ "$CI_PRODUCT_PLATFORM" == macOS && "$CI_XCODEBUILD_ACTION" == build ]]
-[[ "$CI_BUNDLE_ID" == app.vezham.todos.exact3.connected ]]
-[[ "$CI_XCODE_SCHEME" == ExactMacFirst || "$CI_XCODE_SCHEME" == ExactMacSecond ]]
-[[ "$CI_COMMIT" =~ ^[a-f0-9]{40}$ && "$CI_COMMIT" == "$VX_REVIEWED_COMMIT" ]]
-[[ "$(uname -sm)" == "Darwin arm64" ]]
+# Bash 3.2 can continue after a failed compound test even with errexit.
+reject() { echo "Xcode Cloud check failed: $1" >&2; exit 1; }
+[[ "$CI_XCODE_CLOUD" == TRUE && "$CI_START_CONDITION" == manual ]] || reject "CI_XCODE_CLOUD"
+[[ "$CI_PRODUCT_PLATFORM" == macOS && "$CI_XCODEBUILD_ACTION" == build ]] || reject "CI_PRODUCT_PLATFORM"
+# Build-only products have an Xcode Cloud product ID and may lack an App Store bundle ID.
+[[ "$CI_PRODUCT" == ConnectedTodos ]] || reject "CI_PRODUCT"
+[[ "$CI_PRODUCT_ID" =~ ^[[:xdigit:]]{8}(-[[:xdigit:]]{4}){3}-[[:xdigit:]]{12}$ ]] || reject "CI_PRODUCT_ID"
+[[ "$CI_PROJECT_FILE_PATH" == "$CI_PRIMARY_REPOSITORY_PATH/vx/tools/native/xcode-cloud/ConnectedTodos.xcodeproj" ]] || reject "CI_PROJECT_FILE_PATH"
+[[ -z "${CI_BUNDLE_ID+x}" || "${CI_BUNDLE_ID:-}" == app.vezham.todos.exact3.connected ]] || reject "CI_BUNDLE_ID"
+[[ "$CI_XCODE_SCHEME" == ExactMacFirst || "$CI_XCODE_SCHEME" == ExactMacSecond ]] || reject "CI_XCODE_SCHEME"
+[[ "$CI_COMMIT" =~ ^[a-f0-9]{40}$ && "$CI_COMMIT" == "$VX_REVIEWED_COMMIT" ]] || reject "CI_COMMIT"
+[[ "$(uname -sm)" == "Darwin arm64" ]] || reject "Apple silicon host"
 cd "$CI_PRIMARY_REPOSITORY_PATH"
-[[ "$(git rev-parse HEAD)" == "$CI_COMMIT" && -z "$(git status --porcelain)" ]]
+[[ "$(git rev-parse HEAD)" == "$CI_COMMIT" && -z "$(git status --porcelain)" ]] || reject "clean reviewed checkout"
 root="$PWD"
 work="$root/vx/tools/native/xcode-cloud/.pilot"
 mkdir -m 700 "$work"

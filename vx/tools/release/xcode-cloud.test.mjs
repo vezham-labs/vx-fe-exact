@@ -21,7 +21,11 @@ const env = {
   CI_PRODUCT_PLATFORM: 'macOS',
   CI_START_CONDITION: 'manual',
   CI_XCODEBUILD_ACTION: 'build',
-  CI_BUNDLE_ID: apps.todos.id,
+  CI_PRODUCT: 'ConnectedTodos',
+  CI_PRODUCT_ID: randomUUID(),
+  CI_PRIMARY_REPOSITORY_PATH: '/Volumes/workspace/repository',
+  CI_PROJECT_FILE_PATH:
+    '/Volumes/workspace/repository/vx/tools/native/xcode-cloud/ConnectedTodos.xcodeproj',
   CI_XCODEBUILD_EXIT_CODE: '0',
   CI_WORKFLOW_ID: randomUUID(),
   CI_BUILD_ID: randomUUID(),
@@ -30,6 +34,7 @@ const env = {
   CI_XCODE_SCHEME: 'ExactMacFirst'
 }
 const expected = {
+  VX_XCODE_PRODUCT_ID: env.CI_PRODUCT_ID,
   VX_XCODE_WORKFLOW_ID: env.CI_WORKFLOW_ID,
   VX_XCODE_BUILD_ID: env.CI_BUILD_ID,
   VX_REVIEWED_COMMIT: env.CI_COMMIT
@@ -62,6 +67,9 @@ test('manual unsigned Mac builds require a reviewed revision and two action logs
     CI_XCODE_CLOUD: 'FALSE',
     CI_START_CONDITION: 'push',
     CI_XCODEBUILD_ACTION: 'archive',
+    CI_PRODUCT: 'Notes',
+    CI_PRODUCT_ID: '',
+    CI_PROJECT_FILE_PATH: '/other/ConnectedTodos.xcodeproj',
     CI_BUNDLE_ID: apps.notes.id,
     CI_XCODEBUILD_EXIT_CODE: '1',
     CI_PRODUCT_PLATFORM: 'iOS',
@@ -85,6 +93,7 @@ test('manual unsigned Mac builds require a reviewed revision and two action logs
   assert.equal(out.digests.notes, pair[0].reports.notes.digest)
   assert.throws(() => checkCloud(expected, [pair[0], pair[0]]))
   for (const change of [
+    b => (b.action.product = randomUUID()),
     b => (b.action.build = randomUUID()),
     b => (b.action.workflow = randomUUID()),
     b => (b.action.commit = 'f'.repeat(40)),
@@ -155,10 +164,50 @@ test('only the unchanged Xcode application produces a complete log receipt', t =
     writeFileSync(join(dest, name + '.json'), serializeReport(item))
   const actual = {
     ...env,
+    CI_PROJECT_FILE_PATH: join(
+      root,
+      'vx/tools/native/xcode-cloud/ConnectedTodos.xcodeproj'
+    ),
     CI_PRIMARY_REPOSITORY_PATH: root,
     CI_DERIVED_DATA_PATH: root
   }
   assert.deepEqual(decodeLog(emit(actual).join('\n')), record)
   writeFileSync(join(built, 'sample'), 'changed')
   assert.throws(() => emit(actual), /Xcode changed/)
+})
+
+test('build-only Apple products must match the reviewed project and authenticated product ID', t => {
+  const file = resolve(
+    import.meta.dirname,
+    '../native/xcode-cloud/ci_scripts/ci_pre_xcodebuild.sh'
+  )
+  const script = readFileSync(file, 'utf8')
+  const end = script.indexOf('[[ "$(uname -sm)"')
+  assert(end > 0)
+  const preflight = values =>
+    execFileSync('bash', ['-eu', '-c', script.slice(0, end)], {
+      env: values,
+      stdio: 'pipe'
+    })
+  for (const values of [env, { ...env, CI_BUNDLE_ID: apps.todos.id }]) {
+    preflight(values)
+    assert.equal(cloudAction(values).product, env.CI_PRODUCT_ID)
+  }
+  for (const bad of [
+    { CI_PRODUCT: 'Notes' },
+    { CI_PRODUCT_ID: 'invalid' },
+    { CI_BUNDLE_ID: '' },
+    { CI_BUNDLE_ID: apps.notes.id },
+    { CI_PROJECT_FILE_PATH: '/tmp/Other.xcodeproj' },
+    { CI_START_CONDITION: 'push' },
+    { CI_COMMIT: 'd'.repeat(40) }
+  ]) {
+    const values = { ...env, ...bad }
+    assert.throws(() => preflight(values), JSON.stringify(bad))
+    assert.throws(() => cloudAction(values))
+  }
+  const pair = pairFor(t)
+  assert.throws(() =>
+    checkCloud({ ...expected, VX_XCODE_PRODUCT_ID: randomUUID() }, pair)
+  )
 })
