@@ -64,13 +64,17 @@ with the full frontend commit SHA. Choose `both` for a cohort check or
 `todos` or `notes` to investigate one product. The
 [manual comparison](../../../../.github/workflows/exact3-mac-compare.yml)
 calls the [read-only worker](../../../../.github/workflows/exact3-mac-sample.yml)
-twice. Each job needs a fresh Apple silicon runner with the same macOS and
-Xcode versions. The worker uses the project's Mac runner selection. Confirm
-the two runner identities and retain the JSON reports with the job URLs.
-The two jobs must run in the same workflow attempt. Rerun both jobs after a
-failure. A skipped job, old attempt, duplicate slot or mismatched commit
-fails the comparison. Neither job needs signing credentials, registry
-credentials for the React product, a device nor a simulator.
+twice in sequence. GitHub requests the second Mac only after the first
+job succeeds and saves its reports. This requires only one available Mac at
+a time, but a full comparison can take longer. Each job still needs a fresh
+Apple silicon runner with the same macOS and Xcode versions. Verify that
+the runner identities differ and retain the JSON reports with the job URLs.
+
+Both jobs must run in the same workflow attempt. After a failure,
+rerun the entire workflow, including the first job. A skipped job, old
+attempt, duplicate slot or mismatched commit fails the comparison.
+Neither job needs signing credentials, registry credentials for the
+React product, a device nor a simulator.
 
 Leave both compatibility options off for the default runner. If that
 pool is busy, select **one** of `use_macos_26` or `use_macos_15`. The

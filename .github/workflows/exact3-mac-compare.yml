@@ -34,6 +34,8 @@ jobs:
       product: ${{ inputs.product }}
       commit: ${{ inputs.commit }}
   second:
+    # Free the first hosted Mac before requesting a fresh runner for the second build.
+    needs: first
     uses: ./.github/workflows/exact3-mac-sample.yml
     with:
       use_macos_15: ${{ inputs.use_macos_15 }}

@@ -303,6 +303,9 @@ test('two independent read-only jobs must return matching complete reports', t =
   assert.deepEqual(Object.keys(child.on), ['workflow_call'])
   for (const job of [parent, child])
     assert.deepEqual(job.permissions, { contents: 'read' })
+  assert.equal(parent.jobs.first.needs, undefined)
+  assert.equal(parent.jobs.second.needs, 'first')
+  assert.equal(parent.jobs.second.if, undefined)
   for (const job of [parent.jobs.first, parent.jobs.second]) {
     assert.equal(job.uses, './.github/workflows/exact3-mac-sample.yml')
     assert.equal(job.secrets, undefined)
