@@ -6,7 +6,7 @@ import { DatabaseSync } from 'node:sqlite'
 
 import { inspect } from '../../../vx/tools/release/inspect-page.mjs'
 
-const checkScreen = async (page, state) => {
+export const checkScreen = async (page, state) => {
   if (!(await page.evaluate(() => Boolean(window.axe))))
     await page.addScriptTag({ content: axe.source })
   const failures = []
@@ -127,14 +127,16 @@ export const verifyReceipt = (folder, operation) => {
 }
 
 const checkBadResponses = async (page, server) => {
-  const apiCalls = server.apiCalls
   for (const failure of [
     'missing generation',
     'missing lifetime',
     'invalid lifetime',
     'cacheable session',
-    'changed login'
+    'changed login',
+    'invalid role',
+    'missing role'
   ]) {
+    const apiCalls = server.apiCalls
     const verified = server.failNext(failure)
     await page.reload()
     await expect(button(page, 'Check session')).toBeVisible()
@@ -142,11 +144,12 @@ const checkBadResponses = async (page, server) => {
     verified()
     assert.equal(
       server.apiCalls,
-      apiCalls + (failure === 'changed login' ? 1 : 0)
+      apiCalls +
+        (failure === 'changed login' || failure.endsWith(' role') ? 1 : 0)
     )
   }
   console.log(
-    'PASS absent account headers and a mismatched API response withheld private snapshots'
+    'PASS missing or invalid roles, absent account headers and a changed login withheld private snapshots'
   )
 }
 

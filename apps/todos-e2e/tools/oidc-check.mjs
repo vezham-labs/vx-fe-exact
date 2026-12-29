@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 
 import {
   button,
+  checkScreen,
   field,
   open,
   rows,
@@ -112,13 +113,21 @@ export const checkOidc = async ({ browser, origin, provider, folder }) => {
     assert.equal(pending.queue.length, 1)
     const operation = pending.queue[0].operation_id
     assert(operation)
-    // vx-bot/NOTE: Drop the editor before reconnecting. End the old login in a clean
-    // workspace so its waiting mutation cannot upload in the background.
-    await page.goto('about:blank')
+    provider.policy('reader')
     await context.setOffline(false)
-    await page.goto(origin + '/connected#account/south')
+    await button(page, 'Check session').click()
+    await expect(page.getByText('Read only', { exact: true })).toBeVisible()
+    await expect(page.getByText(title, { exact: true })).toHaveCount(0)
+    assert.equal(provider.writes.length, 0)
+    assert.deepEqual(
+      (await rows(page)).find(r => r.scope.workspaceId === 'north'),
+      pending
+    )
     await exit(page)
-    await page.goto(north)
+    provider.policy()
+    console.log(
+      'PASS downgrading the offline editor stopped the pending POST before upload'
+    )
     await enter('bob')
     await open(page, 'bob')
     await expect(saved).toHaveCount(0)
@@ -142,6 +151,24 @@ export const checkOidc = async ({ browser, origin, provider, folder }) => {
     await expect(field(page)).toHaveCount(0)
     assert.equal(provider.writes.length, 0)
     await exit(page)
+    provider.policy('reader')
+    await enter('alice')
+    const readOnly = page.getByText('Read only', { exact: true })
+    await expect(readOnly).toBeVisible()
+    await expect(field(page)).toHaveCount(0)
+    await expect(page.getByText(title, { exact: true })).toHaveCount(0)
+    await expect(button(page, 'Add')).toHaveCount(0)
+    assert.deepEqual(
+      (await rows(page)).find(
+        r => r.scope.workspaceId === 'north' && r.scope.accountId === 'alice'
+      ),
+      pending
+    )
+    assert.equal(provider.writes.length, 0)
+    await exit(page)
+    console.log(
+      'PASS the reader view withheld offline edits and preserved the original queue'
+    )
     provider.policy()
     provider.drop()
     await enter('alice')
@@ -156,8 +183,17 @@ export const checkOidc = async ({ browser, origin, provider, folder }) => {
     console.log(
       'PASS revoked membership held the queue and a lost reply retried the original ID with one SQLite receipt'
     )
+    provider.policy('reader')
+    await button(page, 'Sync now').click()
+    await button(page, 'Check session').click()
+    await expect(readOnly).toBeVisible()
+    await expect(page.getByText(title, { exact: true })).toBeVisible()
+    await expect(page.getByText('1 item left', { exact: true })).toBeVisible()
+    await expect(field(page)).toHaveCount(0)
+    await expect(saved).toHaveCount(0)
+    await checkScreen(page, 'workspace reader')
     provider.policy('')
-    await page.reload()
+    await button(page, 'Refresh').click()
     await expect(
       page.getByText('Access to this workspace was denied.')
     ).toBeVisible()

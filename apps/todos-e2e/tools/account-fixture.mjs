@@ -122,6 +122,11 @@ export const accountFixture = lab => {
       res.setHeader('Exact-Login', 'changed')
       fault = undefined
     }
+    if (fault === 'missing role' || fault === 'invalid role') {
+      if (fault === 'invalid role') res.setHeader('Vx-Workspace-Role', 'admin')
+      fault = undefined
+    } else if (req.method === 'GET')
+      res.setHeader('Vx-Workspace-Role', 'editor')
     apiCalls++
     if (req.method === 'POST') writes.push(user.subject)
     // vx-bot/NOTE: Reuse the real loopback proxy and Go grant checks with

@@ -1,6 +1,9 @@
 import {
   TodoAccessError,
   type TodoStore,
+  applyChanges,
+  emptySnapshot,
+  visibleTodos,
   workspaceService,
   workspaceSync
 } from '@vx/todos/connected'
@@ -128,20 +131,57 @@ export const accountLogin = async (signal: AbortSignal, workspace: string) => {
   const open = async (workspaceId: string) => {
     if (!subject) throw invalid()
     const scope = Object.freeze({ accountId: subject, workspaceId })
+    const grant: { role?: 'editor' | 'reader' } = {}
     const client = todoWorkspaceClient(workspaceId, {
       accountId: subject,
-      send: (path, body) => send(path, body)
+      async send(path, body) {
+        const reply = await send(path, body)
+        if (body === undefined && reply.status === 200) {
+          const role = reply.headers.get('Vx-Workspace-Role')
+          if (
+            (role !== 'editor' && role !== 'reader') ||
+            (grant.role && grant.role !== role)
+          ) {
+            await reply.body?.cancel().catch(() => undefined)
+            throw invalid()
+          }
+          grant.role = role
+        }
+        return reply
+      }
     })
     // vx-bot/NOTE: Authenticate the workspace and validate its first page
     // before opening the local database, including after a reload.
     const service = workspaceService(scope, client)
-    await service.changes(scope, 0)
-    await current()
+    const first = await service.changes(scope, 0)
     const assertActive = () => {
       if (signal.aborted || Date.now() >= expiresAt) throw invalid()
     }
+    // vx-bot/NOTE: A reader must never open the editor's local database,
+    // including drafts queued before a downgrade. Read all pages in memory.
+    if (grant.role === 'reader') {
+      let page = first
+      let snapshot = applyChanges(emptySnapshot(scope), scope, 0, page)
+      while (page.more) {
+        assertActive()
+        const after = snapshot.cursor
+        page = await service.changes(scope, after)
+        snapshot = applyChanges(snapshot, scope, after, page)
+      }
+      await current()
+      assertActive()
+      return {
+        role: 'reader' as const,
+        scope,
+        expiresAt,
+        list: visibleTodos(snapshot, scope)
+      }
+    }
+    if (grant.role !== 'editor') throw invalid()
+    await current()
     assertActive()
     return {
+      role: 'editor' as const,
       scope,
       expiresAt,
       account: true as const,

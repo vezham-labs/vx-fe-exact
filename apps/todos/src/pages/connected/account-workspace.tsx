@@ -5,12 +5,14 @@ import { Button } from '@vezham/react-v3'
 import { TodoAccessError } from '@vx/todos/connected'
 
 import { accountLogin } from './account-session'
+import { ReaderTasks } from './reader-tasks'
 import { TaskList } from './task-list'
 
 type Login = Awaited<ReturnType<typeof accountLogin>>
 type Identity = Awaited<ReturnType<Login['open']>>
 type View = {
   identity?: Identity
+  refresh?: () => void
   message?: string
   label: string
   action: () => void
@@ -26,11 +28,13 @@ const watchAccount = (
   let owner = new AbortController()
   let timer: ReturnType<typeof setTimeout> | undefined
   let login: Login | undefined
+  let reading = false
   let disposed = false
   const clear = () => {
     owner.abort()
     clearTimeout(timer)
     login = undefined
+    reading = false
     owner = new AbortController()
     return owner.signal
   }
@@ -84,12 +88,14 @@ const watchAccount = (
       }
       const identity = await result.open(workspace)
       if (signal.aborted) return
+      reading = identity.role === 'reader'
       timer = setTimeout(
         () => fail('Check your session to continue.'),
         Math.max(0, identity.expiresAt - Date.now())
       )
       show({
         identity,
+        refresh: check,
         label: 'Sign out',
         action,
         denied: message => {
@@ -116,7 +122,13 @@ const watchAccount = (
     })
   }
   const focus = () => {
-    if (!document.hidden && navigator.onLine) recheck()
+    if (document.hidden || !navigator.onLine) return
+    if (reading) void check()
+    else recheck()
+  }
+  // vx-bot/NOTE: Editors already revalidate in the sync queue on reconnect.
+  const online = () => {
+    if (reading) focus()
   }
   channel.onmessage = event => {
     if (event.data === 'changed') changed()
@@ -124,6 +136,7 @@ const watchAccount = (
   }
   window.addEventListener('pagehide', changed)
   document.addEventListener('visibilitychange', focus)
+  window.addEventListener('online', online)
   void check()
   return () => {
     disposed = true
@@ -131,6 +144,7 @@ const watchAccount = (
     channel.close()
     window.removeEventListener('pagehide', changed)
     document.removeEventListener('visibilitychange', focus)
+    window.removeEventListener('online', online)
   }
 }
 
@@ -162,7 +176,11 @@ export const AccountWorkspace = ({ workspace }: { workspace: string }) => {
         </strong>
         {button}
       </div>
-      <TaskList identity={identity} onDenied={view.denied} />
+      {identity.role === 'reader' ? (
+        <ReaderTasks list={identity.list} refresh={view.refresh} />
+      ) : (
+        <TaskList identity={identity} onDenied={view.denied} />
+      )}
     </>
   )
 }
