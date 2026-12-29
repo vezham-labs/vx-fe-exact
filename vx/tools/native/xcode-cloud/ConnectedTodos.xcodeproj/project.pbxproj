@@ -1,0 +1,58 @@
+// !$*UTF8*$!
+{
+ archiveVersion = 1;
+ classes = {};
+ objectVersion = 56;
+ rootObject = A30000000000000000000001;
+ objects = {
+  A30000000000000000000001 = {
+   isa = PBXProject;
+   compatibilityVersion = "Xcode 14.0";
+   buildConfigurationList = A30000000000000000000003;
+   mainGroup = A30000000000000000000002;
+   productRefGroup = A3000000000000000000000A;
+   targets = (A30000000000000000000005);
+  };
+  A30000000000000000000002 = {isa = PBXGroup; children = (A3000000000000000000000A); sourceTree = "<group>"; };
+  A30000000000000000000003 = {isa = XCConfigurationList; buildConfigurations = (A30000000000000000000004); defaultConfigurationName = Release; };
+  A30000000000000000000004 = {isa = XCBuildConfiguration; name = Release; buildSettings = { SDKROOT = macosx; MACOSX_DEPLOYMENT_TARGET = 14.0; ARCHS = arm64; ALWAYS_SEARCH_USER_PATHS = NO; }; };
+  A30000000000000000000005 = {
+   isa = PBXNativeTarget;
+   name = ConnectedTodos;
+   productName = ConnectedTodos;
+   productReference = A30000000000000000000009;
+   productType = "com.apple.product-type.application";
+   buildConfigurationList = A3000000000000000000000B;
+   buildPhases = (A30000000000000000000006);
+  };
+  A30000000000000000000006 = {
+   isa = PBXShellScriptBuildPhase;
+   name = "Copy the verified Exact application";
+   buildActionMask = 2147483647;
+   files = ();
+   inputPaths = ("$(SRCROOT)/.pilot/ConnectedTodos.app");
+   outputPaths = ("$(TARGET_BUILD_DIR)/$(FULL_PRODUCT_NAME)/Contents", "$(TARGET_BUILD_DIR)/$(FULL_PRODUCT_NAME)/Contents/Info.plist", "$(TARGET_BUILD_DIR)/$(FULL_PRODUCT_NAME)/Contents/MacOS/ConnectedTodos");
+   runOnlyForDeploymentPostprocessing = 0;
+   shellPath = /bin/bash;
+   shellScript = "set -eu\ntest \"$ACTION\" = build\ntest \"$CODE_SIGNING_ALLOWED\" = NO\n/usr/bin/ditto \"$SCRIPT_INPUT_FILE_0/Contents\" \"$SCRIPT_OUTPUT_FILE_0\"\n";
+  };
+  A30000000000000000000009 = {isa = PBXFileReference; path = ConnectedTodos.app; sourceTree = BUILT_PRODUCTS_DIR; explicitFileType = wrapper.application; };
+  A3000000000000000000000A = {isa = PBXGroup; children = (A30000000000000000000009); name = Products; sourceTree = "<group>"; };
+  A3000000000000000000000B = {isa = XCConfigurationList; buildConfigurations = (A3000000000000000000000C); defaultConfigurationName = Release; };
+  A3000000000000000000000C = {
+   isa = XCBuildConfiguration;
+   name = Release;
+   buildSettings = {
+    PRODUCT_NAME = ConnectedTodos;
+    PRODUCT_BUNDLE_IDENTIFIER = app.vezham.todos.exact3.connected;
+    MARKETING_VERSION = 1.0.0;
+    CURRENT_PROJECT_VERSION = 1;
+    GENERATE_INFOPLIST_FILE = NO;
+    CODE_SIGNING_ALLOWED = NO;
+    CODE_SIGNING_REQUIRED = NO;
+    ENABLE_USER_SCRIPT_SANDBOXING = YES;
+    COPY_PHASE_STRIP = NO;
+   };
+  };
+ };
+}

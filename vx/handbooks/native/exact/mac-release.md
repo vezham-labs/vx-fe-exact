@@ -74,6 +74,61 @@ uses the builder architecture. An Intel build cannot establish the
 Apple silicon result. Keep the [local recovery evidence](#fresh-builds-and-archive-replays-on-29-december-2026)
 and the hosted comparison separate.
 
+### Compare with Xcode Cloud
+
+Use the [Connected Todos project](../../../tools/native/xcode-cloud/ConnectedTodos.xcodeproj/project.pbxproj)
+when GitHub cannot assign Apple silicon runners. This is an unsigned build
+check. Keep Xcode Cloud evidence separate from GitHub run IDs and from signing,
+installation and recovery checks.
+
+1. Check the team's [remaining compute hours](https://developer.apple.com/documentation/xcode/reviewing-xcode-cloud-usage-data)
+   in App Store Connect under Users and Access → Xcode Cloud. Both actions
+   consume compute time. Use the included allowance only.
+2. Start Xcode's [first workflow setup](https://developer.apple.com/documentation/xcode/configuring-your-first-xcode-cloud-workflow)
+   for the reviewed Git revision. Open `vx/tools/native/xcode-cloud/ConnectedTodos.xcodeproj`.
+   The product needs the Vezham team's macOS record for `app.vezham.todos.exact3.connected`.
+   Check for an existing record before creating one. A registered identifier
+   alone is insufficient. Scope source access to `vezham-labs/vx-fe-exact`.
+3. Use manual start only and pin one macOS and Xcode version. Set the
+   workflow environment variable `VX_REVIEWED_COMMIT` to the full reviewed
+   SHA. Set up two macOS **Build** actions in the same workflow, one for
+   `ExactMacFirst` and one for `ExactMacSecond`. Use Release. Disable automatic
+   builds, distribution, notifications and post-actions. Skip the initial
+   build if the wizard has not yet applied these settings.
+4. Start one manual build at that SHA. Apple [isolates actions in temporary environments](https://developer.apple.com/documentation/xcode/configuring-your-xcode-cloud-workflow-s-actions).
+   Each [pre-build script](../../../tools/native/xcode-cloud/ci_scripts/ci_pre_xcodebuild.sh)
+   checks the reviewed revision and host, installs pinned tools, and builds
+   Todos and Notes from source. Xcode packages the inspected Todos app.
+   Notes is a second unsigned comparison in each action. No Notes app record
+   is used. The [post-build script](../../../tools/native/xcode-cloud/ci_scripts/ci_post_xcodebuild.sh)
+   checks the packaged files against the Exact report before emitting log lines.
+5. Confirm the product, repository, revision, two successful actions, workflow
+   ID and build ID in Apple’s authenticated results. Save the two original
+   post-build logs privately. The [offline verifier](../../../tools/release/xcode-cloud.mjs)
+   checks their checksums, the four distinct compilation IDs, toolchain,
+   inputs, executable UUIDs and file contents. Use the IDs from Apple and
+   the original reviewed SHA. Log checksums alone cannot prove their origin.
+
+```sh
+export VX_REVIEWED_COMMIT='<reviewed Git SHA>'
+export VX_XCODE_WORKFLOW_ID='<Apple workflow UUID>'
+export VX_XCODE_BUILD_ID='<Apple build UUID>'
+export VX_XCODE_FIRST_LOG='/private/path/to/first.log'
+export VX_XCODE_SECOND_LOG='/private/path/to/second.log'
+pnpm nx run @vx:verify:xcode-cloud --skipNxCache
+```
+
+Keep the comparison open if an action fails, the logs are incomplete, or
+the workflow cannot run both schemes separately. Never combine actions
+from different builds. Use the existing GitHub workflow if Apple capacity
+or setup is unavailable.
+
+**Local check on 30 December 2026.** On this Mac both shared schemes packaged
+the retained `cdaa956d` Connected Todos application into separate output
+directories. Each copy matched all five original file digests and modes.
+The local check reused one executable. Fresh compilation on Apple workers
+and the team's remaining hours still need confirmation.
+
 ### Run the two samples
 
 Once a reviewed revision is on `timeline`, run **Compare Exact 3 Mac releases**
