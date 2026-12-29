@@ -5,11 +5,12 @@ The reviewer needs Node 24, pnpm, Python 3 and GitHub CLI with read access to
 the repository's Actions runs, artifacts and logs. Use a trusted local
 checkout for the verifier. The command does not build, deploy or sign apps.
 
-| Platform  | Workflow                                                                          | Required comparison                        |
-| --------- | --------------------------------------------------------------------------------- | ------------------------------------------ |
-| `web`     | [Pilot reproducibility](../../../.github/workflows/pilot-compare.yml)             | Select `web` for both React products       |
-| `macos`   | [Exact 3 Mac releases](../../../.github/workflows/exact3-mac-compare.yml)         | Select `both` for unsigned Todos and Notes |
-| `android` | [Exact 3 Android payloads](../../../.github/workflows/exact3-android-compare.yml) | Compare both release builds                |
+| Platform  | Workflow                                                                          | Required comparison                            |
+| --------- | --------------------------------------------------------------------------------- | ---------------------------------------------- |
+| `web`     | [Pilot reproducibility](../../../.github/workflows/pilot-compare.yml)             | Select `web` for both React products           |
+| `macos`   | [Exact 3 Mac releases](../../../.github/workflows/exact3-mac-compare.yml)         | Select `both` for unsigned Todos and Notes     |
+| `ios`     | [Unsigned iOS archives](../../../.github/workflows/exact3-ios-rehearsal.yml)      | Compare standalone Connected Todos on two Macs |
+| `android` | [Exact 3 Android payloads](../../../.github/workflows/exact3-android-compare.yml) | Compare both release builds                    |
 
 ## Collect and verify
 
@@ -86,6 +87,9 @@ Leave `VX_RELEASE_CHECK_WEB` unset to download the hosted evidence alone.
   dependencies. Raw prerender timestamps can differ.
 - [Mac](./exact/mac-release.md) compares the unsigned bundles, toolchains
   and input manifests. The two apps must pass in one workflow attempt.
+- [iOS](./exact/ios-archive.md) compares two unsigned Todos applications
+  built for iPhone and iPad. It requires matching toolchains, application
+  files and symbol UUIDs. Only the reports are retained.
 - [Android](./exact/android-compare.md) compares APK contents with separate
   disposable signatures. The verifier checks each report's runner digest.
 

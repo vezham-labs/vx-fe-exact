@@ -742,6 +742,14 @@ The same eight file checks passed again on `0cc77ca` after the Notes storage
 changes. The local comparison used the same cached compiler for both copies.
 Keep those older native checks separate from the Exact 3 comparisons.
 
+### iOS device build comparison
+
+Use the [unsigned Todos rehearsal](./exact/ios-archive.md) for the
+standalone account host. Two GitHub jobs must agree on the arm64
+device payload for iPhone and iPad. Verify the reports against the
+workflow run with `VX_RELEASE_PLATFORM=ios`. Keep simulator observations,
+signed-app access and rollback as separate requirements.
+
 ### Android build comparison
 
 The [Android release comparison](./exact/android-compare.md#verified-comparison-on-29-december-2026)

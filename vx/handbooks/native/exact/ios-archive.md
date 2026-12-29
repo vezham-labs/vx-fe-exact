@@ -1,0 +1,94 @@
+# Rehearse the Connected Todos iOS archive
+
+Use this check to compare two independent, unsigned builds for iPhone
+and iPad. It builds the standalone account host with the Swift store,
+shared TypeScript and Contract view. Use the [simulator kit](./mobile-lab.md)
+for interactive testing.
+
+## Check the inputs on a Mac
+
+Use the [pinned checkout and tools](./migration.md#run-the-local-pilot)
+and Python 3.9 or later. From the frontend root run
+
+```sh
+pnpm nx run @vx:check-exact3-ios-archive --skipNxCache
+```
+
+The [preflight](../../../tools/release/ios-archive.mjs) uses fixed
+`.invalid` origins, a public test client and the synthetic prefix
+`TESTTEAM01`. It ignores deployment settings. The command stages the
+standalone host in a private directory and runs the compiler on a separate
+copy. It discards both directories when done.
+
+At the pinned revision the [direct release command](../connected-todos.md#prepare-a-standalone-apple-account-build)
+returns a blocked plan with exit code zero. The preflight accepts only the
+specific request for a per-app catalogue link. It checks the development
+plan against the release plan, including their Contract digests, Swift module,
+public settings and generated privacy manifests. The
+[worker checks](../../../tools/release/ios-worker.py) confirm the opaque
+1024-pixel icon, app-only Keychain request and unsigned Xcode project
+settings for iOS 17 and both device families. The preflight produces
+no device binary.
+
+## Run the comparison on GitHub
+
+Select [Compare unsigned Todos iOS rehearsals](../../../../.github/workflows/exact3-ios-rehearsal.yml)
+on `timeline`. Enter the full SHA currently at the tip of the reviewed branch.
+The default requests two Apple silicon Macs. If those jobs end without a
+runner, select `use_intel` for a fresh pair of Intel Macs. Both jobs in a
+pair use the same host architecture. For the Intel option run
+
+```sh
+gh workflow run exact3-ios-rehearsal.yml --ref timeline \
+  -f commit="$(git rev-parse HEAD)" -f use_intel=true
+```
+
+Each [job](../../../../.github/workflows/exact3-ios-sample.yml) runs
+[Exact's iOS worker](https://github.com/expo/exact/blob/c4ad19469dad4a860ec2389223e894a86c683187/toolchain/mobile_worker.py)
+in rehearsal mode. The worker links the app-specific catalogue for
+`aarch64-apple-ios`, packages the executable and icon with Xcode, and
+checks the dSYM against the executable UUID. It never receives signing
+credentials. The generated privacy manifest is a test input. Review
+the app and its dependencies separately before distribution.
+
+The verifier checks the worker inventory, app identity, device SDK,
+minimum OS, arm64 slice, linked plan, requested Keychain group, callback,
+`auth.redirect` grant and seven store operations. Both archives must have
+matching toolchains, source hashes, build inputs, symbol UUIDs and complete
+unsigned application manifests. The comparison includes the executable,
+every resource and file modes. Archive timestamps and dSYM bytes stay
+outside the application comparison. Each report records its own worker
+receipt and symbol digests.
+
+## Retain the proof
+
+Only the JSON reports are uploaded. The archives and dSYMs remain on the
+disposable runners. Within 14 days of a successful comparison, follow the
+[hosted verification procedure](../hosted-builds.md#collect-and-verify)
+with `VX_RELEASE_PLATFORM=ios`. Keep `ios-first.json`, `ios-second.json` and
+`verification.json` together. To repeat the application comparison offline,
+use the full reviewed commit and the saved files in slot order.
+
+```sh
+node vx/tools/release/ios-evidence.mjs "$VX_RELEASE_COMMIT" \
+  "$VX_RELEASE_REPORTS/ios-first.json" "$VX_RELEASE_REPORTS/ios-second.json"
+```
+
+An offline comparison cannot establish GitHub provenance on its own.
+A successful rehearsal cannot be signed for distribution or installed
+as a test kit. Before opening a cohort, use reviewed tenant settings,
+verify [the signed application](../connected-todos.md#inspect-an-already-signed-app),
+exercise a real browser callback and Keychain access, and repeat
+[the rollback and performance checks](../rollout.md#10-release-and-roll-back-the-first-cohort).
+
+## Local checks on 29 December 2026
+
+At `e2fa7a38` all 164 release tests passed. Three local preflights across
+the initial and updated runner code agreed on the staged source and plan.
+A separate rejection test used temporary archive fixtures. It refused a
+debug entitlement, a non-rehearsal input, an extra Keychain group, changed
+source, the wrong platform, a Mac executable with iOS metadata, modified
+Contract bytes and a mismatched worker approval. The hosted verifier also
+refused a pending job without saving reports. These checks cover inputs
+and rejection paths. A successful hosted comparison requires two complete
+device builds.

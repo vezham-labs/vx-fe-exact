@@ -1010,12 +1010,13 @@ export VX_TODOS_APPLE_BUNDLE="$out/payload/ConnectedTodos.app"
 pnpm nx run @vx:inspect-exact3-apple-account:macos-unsigned
 ```
 
-**iOS release is blocked at this pin.** To check the direct release route
+**The direct iOS release route is blocked at this pin.** To check the direct release route
 independently, run the next command. The plan can exit zero with a
 `blocked` state. The Nx target refuses that result and writes no prepared
 output. The pinned [release command](https://github.com/expo/exact/blob/c4ad19469dad4a860ec2389223e894a86c683187/cli/src/ops/release.rs#L917-L930)
-requires a separate catalogue link for this app. Resolve that step on
-the central Apple worker and verify a real device package before release.
+requires a separate catalogue link for this app. Use the
+[iOS worker rehearsal](./exact/ios-archive.md) to check unsigned device
+archives on GitHub. Verify the signed package separately before release.
 
 ```sh
 VX_TODOS_APPLE_OUTPUT="$out/release" pnpm nx run @vx:prepare-exact3-apple-account:ios-release

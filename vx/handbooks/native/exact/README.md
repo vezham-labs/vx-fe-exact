@@ -16,7 +16,8 @@ to verify text entry, action state and unchanged storage after closing an unsave
 For the React product, [measure the 1,000-task list](./measure-web-list.md)
 and repeat the service worker rollback after changing the editor.
 
-Use the [unsigned Mac build comparison](./mac-release.md) and
+Use the [unsigned Mac build comparison](./mac-release.md),
+[Todos iOS archive rehearsal](./ios-archive.md) and
 [Android release comparison](./android-compare.md) to verify packaged
 pilots separately from host automation tests.
 
