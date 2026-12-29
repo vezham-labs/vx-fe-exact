@@ -18,6 +18,7 @@ import { writeDatabase } from '../../../apps/todos-native/exact3/connected/migra
 import { withMacControl } from '../native/exact3-control.mjs'
 import { stageConnected, stageNotes } from '../native/exact3-stage.mjs'
 import { env } from '../native/exact3.mjs'
+import { openApiCompatibility } from './exact3-archive.mjs'
 import { retained } from './exact3-mac-inputs.mjs'
 import { apps, digest, hash, manifest } from './exact3-payload.mjs'
 import { withRecoveryCopy } from './exact3-recovery.mjs'
@@ -81,17 +82,22 @@ if (archives)
     )
   }
 const inspect = folder => {
+  const api = digest(env.TODO_API_BIN)
   const client = product => {
     if (!archives) return inputs(folder, product)
     const archive = archives[product]
     const work = mkdtempSync(join(folder, product + '-optimized-'))
-    const build = retained(product, archive, work)
+    const reference = product === 'todos' ? archives.compatibility : undefined
+    const build = retained(product, archive, work, reference?.originalApi)
+    const compatibility =
+      reference && openApiCompatibility(build, reference, api)
     return {
       work,
       build,
       proof: {
         commit: build.commit,
         originalBuildId: build.buildId,
+        ...(compatibility && { compatibility }),
         rollbackFile: archive.expected,
         inputs: hash(JSON.stringify(build.inputs)),
         bundle: hash(JSON.stringify(build.payload)),
@@ -113,7 +119,7 @@ const inspect = folder => {
       clean: [root, env.EXACT_ROOT].every(
         cwd => !git(cwd, 'status', '--porcelain')
       ),
-      api: digest(process.env.TODO_API_BIN),
+      api,
       darwin: release(),
       arch: process.arch,
       todos: todos.proof,

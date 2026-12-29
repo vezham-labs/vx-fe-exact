@@ -128,3 +128,19 @@ export const apiCompatibility = (proof, verifiedAt, rollback, candidate) => {
     rollback
   }
 }
+
+// vx-bot/NOTE: A different server may be timed only after its own complete
+// rollback rehearsal. Recompute the expected report from the retained app.
+export const openApiCompatibility = (proof, { file, expected }, candidate) => {
+  assert(lstatSync(file).isFile(), 'Expected a regular compatibility report')
+  const bytes = readFileSync(file)
+  assert.equal(hash(bytes), expected, 'Compatibility report SHA-256 mismatch')
+  const { verifiedAt, rollback } = JSON.parse(bytes)
+  const record = apiCompatibility(proof, verifiedAt, rollback, candidate)
+  assert.equal(
+    bytes.toString(),
+    serializeReport(record),
+    'Wrong compatibility report'
+  )
+  return { verifiedAt, originalApi: record.originalApi, report: expected }
+}

@@ -409,6 +409,11 @@
       "parallelism": false,
       "cache": false
     },
+    "measure:mac-start-current-api": {
+      "command": "node vx/tools/release/mac-start.mjs --current-api",
+      "parallelism": false,
+      "cache": false
+    },
     "measure:mac-start-release": {
       "command": "node vx/tools/release/mac-start.mjs --release",
       "parallelism": false,

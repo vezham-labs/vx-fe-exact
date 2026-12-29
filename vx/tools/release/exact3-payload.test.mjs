@@ -17,6 +17,7 @@ import {
 import {
   apiCompatibility,
   archiveOptions,
+  openApiCompatibility,
   openRollback,
   replayResult,
   saveRollback
@@ -840,6 +841,39 @@ test('older Todos clients must repeat every restore step against a distinct Go b
   assert.throws(() =>
     apiCompatibility(archived(t, 'notes').proof, revision, result, api)
   )
+})
+
+test('startup measurements require recovery with this archive and candidate server', t => {
+  const { proof } = archived(t, 'todos')
+  const candidate = hash('current')
+  const revision = 'c'.repeat(40)
+  const rollback = { ...proof.rollback, api: candidate }
+  const report = apiCompatibility(proof, revision, rollback, candidate)
+  const file = join(scratch(t), 'compatibility.json')
+  const write = value => {
+    const bytes = serializeReport(value)
+    writeFileSync(file, bytes)
+    return { file, expected: hash(bytes) }
+  }
+  const reference = write(report)
+  const check = (ref, api = candidate) => openApiCompatibility(proof, ref, api)
+  assert.deepEqual(check(reference), {
+    verifiedAt: revision,
+    originalApi: proof.rollback.api,
+    report: reference.expected
+  })
+  assert.throws(() => check(reference, hash('other')))
+  assert.throws(() => check(reference, proof.rollback.api))
+  assert.throws(() => check({ file, expected: hash('wrong') }))
+  for (const change of [
+    { kind: 'rollback-replay' },
+    { originalBuildId: builds.second },
+    { originalApi: candidate },
+    { rollbackFile: hash('other archive') },
+    { rollback: { ...rollback, launches: rollback.launches.slice(1) } }
+  ])
+    assert.throws(() => check(write({ ...report, ...change })))
+  assert.throws(() => check(reference))
 })
 
 test('the current Go compatibility check is an uncached local Todos target', () => {

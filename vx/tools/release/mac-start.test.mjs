@@ -119,6 +119,28 @@ test('optimized startup requires both independent rollback receipts and cannot s
     startArchives({ ...env, GITHUB_ACTIONS: 'true' }, release)
   )
   assert.throws(() => startArchives(env, ['--wrong']))
+  const args = ['--current-api']
+  const current = {
+    ...env,
+    TODO_PREVIOUS_API_BIN: join(env.VX_TODOS_MAC_ARCHIVE, 'previous'),
+    VX_MAC_API_REPORT: join(env.VX_TODOS_MAC_ARCHIVE, 'compatibility.json'),
+    VX_MAC_API_REPORT_SHA256: 'c'.repeat(64)
+  }
+  assert.deepEqual(startArchives(current, release), startArchives(env, release))
+  assert.deepEqual(startArchives(current, args).compatibility, {
+    originalApi: current.TODO_PREVIOUS_API_BIN,
+    file: current.VX_MAC_API_REPORT,
+    expected: current.VX_MAC_API_REPORT_SHA256
+  })
+  for (const patch of [
+    { TODO_PREVIOUS_API_BIN: undefined },
+    { TODO_PREVIOUS_API_BIN: './previous' },
+    { VX_MAC_API_REPORT: 'relative' },
+    { VX_MAC_API_REPORT_SHA256: 'unverified' },
+    { GITHUB_ACTIONS: 'true' }
+  ])
+    assert.throws(() => startArchives({ ...current, ...patch }, args))
+  assert.throws(() => startArchives(current, [...release, ...args]))
 })
 
 const draft = 'f1234567890123456789'
