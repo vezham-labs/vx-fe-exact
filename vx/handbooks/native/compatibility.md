@@ -105,6 +105,7 @@ service before the browser. Restore the browser before reverting Go.
 | Apple stores `0cc33389`           | `76808d1`   | [Scoped databases](./connected-todos.md#verify-standalone-apple-databases) and AppKit replay passed with a test root. Recovery tests at `c35c69d3`.                                                       |
 | Android provider `064b1c4a`       | `11edaa0`   | [Standalone Android sign-in](./connected-todos.md#verify-standalone-android-sign-in) passed two Contract cases and JVM recovery at `3d452169` with a simulated browser and key.                           |
 | Concurrent first login `3d452169` | `11edaa0`   | [Private account bindings](./connected-todos.md#concurrent-first-sign-in) passed the Apple and Android provider checks. Use storage with hard link support and preserve the original owner files.         |
+| Three clients `554e5e0e`          | `1e56b85`   | [Shared workspace](./connected-todos.md#verify-one-workspace-across-web-apple-and-android) passed with Chromium, Swift on macOS and Kotlin on the JVM using two public client IDs.                        |
 
 Real tenant delivery, provisioned Keychain access, Android Auth Tab,
 system Keystore and the current mobile pairing remain open. Keep account credentials out of Native Go.

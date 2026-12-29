@@ -359,6 +359,14 @@ mini verifies the corresponding APK and reports emulator shutdown.
 
 ### 9. Verify signed-in workspaces
 
+The [three-client workspace check](./connected-todos.md#verify-one-workspace-across-web-apple-and-android)
+passed at `554e5e0e` with Go `1e56b85` and a disposable issuer. Chromium,
+Swift on macOS and Kotlin on the JVM converged at revision 3. Downgrading
+an editor blocked both native clients. Replaying a lost acknowledgement
+after restart produced one change. Before rollout, verify the same user
+maps to one account across the three real registrations, check revocation
+against the deployed API and repeat recovery with signed apps.
+
 The [standalone Android provider](./connected-todos.md#verify-standalone-android-sign-in)
 at `064b1c4a` passed two Contract cases and the JVM tests at `3d452169`
 against Go `11edaa0`. Android and Apple providers now share issuer,

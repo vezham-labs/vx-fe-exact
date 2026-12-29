@@ -870,7 +870,7 @@ a [local issuer](../../tools/native/host-tests/account-issuer.mjs) for the
 browser callback. Native Go never receives a token.
 
 Use the [Apple provider prerequisites](./exact/migration.md#check-the-apple-storage-providers),
-Node 24 and Go 1.25 with CGO. Check out `11edaa0` in the sibling
+Node 24 and Go 1.25 with CGO. Check out `1e56b85` in the sibling
 `27-vx-be` proof repository. Run from the frontend root.
 
 ```sh
@@ -1118,13 +1118,86 @@ Keep signed app rollback, real Apple file protection, Keychain access and
 the deployed API open. The iOS checks cover compilation, library linking
 and Contract behavior only.
 
+### Verify one workspace across web, Apple and Android
+
+Use this check when changing account mapping, sign-in, policy or retry
+behavior. Prepare the [Go binary and Apple tools](#check-the-standalone-apple-sign-in-adapter)
+at Go revision `1e56b85` or a compatible successor. Set `TODO_API_BIN`,
+use Exact 3 at `c4ad1946` and prepare the [Android JVM dependencies](./exact/android-providers.md#run-the-checks).
+Use an Apple silicon Mac with Playwright Chromium installed. From the
+frontend root, run the following uncached target.
+
+```sh
+pnpm nx run todos-e2e:test-oidc-native --skipNxCache
+```
+
+The [test](../../../apps/todos-e2e/tools/oidc-native.mjs) uses one temporary
+issuer and one Go service. React runs in Chromium. Swift runs in a macOS
+process and Kotlin runs on the JVM. Both providers exercise the shared
+TypeScript task logic and their own SQLite stores. The native browser
+callbacks and key stores use test substitutes. The iOS library is linked
+for Simulator. This check requires no tenant, simulator or device.
+
+**Local result on 29 December 2026.** Revision `554e5e0e` passed with two
+browser sign-ins and six native code exchanges. The three server changes
+have distinct receipts.
+
+| Revision | Action                                     | What the test verified                                                                                                                                                |
+| -------- | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1        | Bob added a task in Chromium.              | Both native clients read it as Alice. Removing her editor role blocked both editors and kept her queued Mac edit hidden when Bob signed in.                           |
+| 2        | Alice regained access and synced her edit. | Go committed before the response was lost. Restarting Go and Swift and replaying the same bytes produced one change for that operation.                               |
+| 3        | Alice completed the task from Kotlin.      | Swift and the reauthenticated browser saw the completion. Revoking the Android grant left Swift and the browser usable. Signing out of Swift left the browser usable. |
+
+The local report is `dist/release/554e5e0e3041736fe9f901149a0bcc8eef7f59d1/shared-issuer.json`.
+Keep packaged sign-in, real system credential storage and deployment checks
+open. Keep credentials out of Native Go.
+
+#### Configure separate client registrations
+
+- In the private Go policy, keep the browser registration at the top level.
+  For two public registrations, set `native.client_ids` to
+  `["todos-apple", "todos-android"]` using the actual registered IDs.
+  A single registration can still use `native.client_id`. Choose one field.
+  Keep the resource server ID and introspection secret on the server.
+- In an approved test tenant, sign the same disposable user into all three
+  clients. Confirm the same issuer and subject map to one account.
+  [Pairwise subject identifiers](https://openid.net/specs/openid-connect-core-1_0.html#SubjectIDTypes)
+  can differ across sectors. Stop on a mismatch and review the issuer
+  configuration. Never join accounts by email or replace existing bindings.
+- Confirm that [token introspection](https://datatracker.ietf.org/doc/html/rfc7662#section-2.2)
+  returns the requesting public client's ID in `client_id` and the API
+  resource in `aud`. Go requires an exact allowed ID. Check that an
+  unlisted client cannot read or write. Test token revocation separately
+  from browser logout and workspace removal.
+- Upgrade Go before enabling the list. Restart with the new private policy.
+  A running server rejects changed client settings until restarted. For a
+  downgrade, restore the single-client policy and the compatible binary
+  together. Preserve the databases and account bindings. The second client
+  loses access until the multi-client policy is restored.
+
+**Separate API rollback rehearsal.** With one temporary database, Go
+`11edaa0` accepted the Apple write and denied Android. On `1e56b85`,
+the Android client replayed the same operation for the same user and got
+the original receipt. Restoring the prior binary and policy denied Android
+again. Repeating the upgrade restored both clients at cursor 1. An unlisted
+registration could neither read nor write in any phase. This was a local
+test of API binaries and policies. Signed mobile app rollback remains open.
+
+The local evidence folder includes `policy-replay.mjs`. To repeat the
+rehearsal from the frontend root, set `PREVIOUS_TODOS` to a trusted Go
+binary built at `11edaa0` and `TODO_API_BIN` to the build at `1e56b85`.
+Run `node "$evidence/policy-replay.mjs"` with `evidence` set to the
+directory containing the report. The script creates its own temporary
+policy and database. The Nx target above exercises the current binary
+only and requires no previous build.
+
 ### Verify standalone Android sign-in
 
 The [Android account host](../../../apps/todos-native/exact3/connected/native-account/android/Host.kt)
 is an opt-in source variant for Connected Todos. The default lab and
 Native Go keep their existing test identities. Keep real credentials out
 of both. To reproduce the local test, set `TODO_API_BIN` to the same
-[Go proof binary](#check-the-standalone-apple-sign-in-adapter) at `11edaa0`
+[Go proof binary](#check-the-standalone-apple-sign-in-adapter) at `1e56b85`
 and prepare the [pinned Android libraries](./exact/android-providers.md#run-the-checks)
 with the `jvm` configuration. Use Node 24, JDK 17 and Exact `c4ad1946`.
 
