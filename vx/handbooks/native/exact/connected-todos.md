@@ -80,6 +80,10 @@ V_IS_DEBUG=false NODE_ENV=production pnpm nx run todos:build --skipNxCache
 pnpm nx run todos-native:test-exact3-connected-web --skipNxCache
 ```
 
+The two local web builders [select a directory for the current filesystem](./measure-web-start.md#repeat-builds-after-a-remount).
+Rerun the web targets after a remount. Keep older sites with their original
+receipts.
+
 The browser test uses the production React shell from
 `apps/todos/.output/public`. It blocks service workers in the isolated
 contexts to keep both client builds independent. Run the original

@@ -170,6 +170,14 @@ list. An offline edit that fails with HTTP 409 remains visible for review
 after reload. The user can discard the local chain. An open draft made
 stale by a refresh can instead be saved as a new task.
 
+The status element reports `data-offline-ready="true"` only while the
+activated service worker for the loaded connected module controls this
+tab. A previous build can still control a tab after registration succeeds.
+The eighth browser check keeps the page open, switches to a worker with a
+different build identifier and verifies that readiness turns off. It then
+restores the original worker and verifies that readiness returns. This flag
+tracks the web shell. The sync status separately describes unsent edits.
+
 On 16 December 2026 (IST), Chromium passed all six scenarios against the
 Go reference. These covered offline creation and reload, a lost response
 and retry, a remote completion during editing, deletion after restart,
@@ -230,6 +238,32 @@ pnpm nx run todos-e2e:test-rollback --skipNxCache
 4. With separate profiles, check that a blocking tab, a mismatched scope,
    a missing index or a future database version leaves the queued edit
    untouched and sends no API request.
+
+### Verify the retry after a lost response
+
+The [Nx target](../../../apps/todos-e2e/project.json) runs the full
+upgrade and restore twice, sequentially, with fresh browser profiles
+and Go databases. Both tests let the server commit before interrupting
+its reply. The first closes a fresh connection before sending headers.
+The second permits connection reuse and sends only the first byte of
+the receipt with its original content length.
+
+The [observer](../../../apps/todos-e2e/tools/rollback.mjs) requires two
+browser fetches. The first must fail and the second must return HTTP 200.
+Both must carry the same body and operation ID. The fixture also checks
+both requests on the server, a single change to the feed, an empty queue
+and the saved edit after reopening. The service worker must control the
+expected route with one versioned cache and no waiting replacement.
+
+On 29 December 2026 four of twelve original restores at `3d2ee167`
+timed out. A trace found two complete caches with the restore worker
+installed but waiting. On a reused socket Chromium could send two writes
+to the server for a single browser fetch. That did not demonstrate a retry
+by the app. The new observer rejected this case in a separate control.
+Each revised failure mode passed six exploratory profiles and all eight
+checks in its Nx run. The same 16-second worker limit applies. Keep the
+browser's waiting state separate from proof of a client retry. The tests
+do not establish what caused Chromium to delay activation.
 
 ### Web migration evidence
 

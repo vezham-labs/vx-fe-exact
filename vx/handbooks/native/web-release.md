@@ -31,10 +31,93 @@ overflow. Each result includes the normalized asset digest. Review any
 
 Keep the [metadata patch](../../../patches/vezham-config-27.0.0.patch)
 until `@vezham/config` generates both TanStack and offline pages without
-a zoom cap. Regenerate both apps after changing that dependency. AppFrame
+a zoom cap and supports the local install asset setting below. Regenerate
+both apps after changing that dependency. AppFrame
 already provides the main landmark. Use sections or ordinary containers
 inside it. Verify screen-reader announcements, real zoom, keyboard focus
 and native controls separately before rollout.
+
+## Check local install images
+
+The two pilots select `branding.assetHost: self` in `vx.app.yaml`.
+Use one origin per product. The install manifest, Apple touch icon, pinned
+tab, favicons and desktop tiles reference each app's own public files.
+App versions remain in image URLs. Other products keep the CDN default.
+The two pilots omit optional store screenshots and Apple startup images
+until the team supplies approved files. Review the provisional notebook
+and checkmark artwork before distribution.
+
+Run the [production browser check](../../../vx/tools/release/web-install.mjs)
+with Chromium installed for Playwright.
+
+```sh
+NODE_ENV=production V_IS_DEBUG=false RAYON_NUM_THREADS=1 pnpm nx run @vx:check:web-install --skipNxCache
+```
+
+On 29 December 2026 both earlier manifests passed Chromium's checks even
+though all eight sampled CDN icon URLs returned HTML with HTTP 404. The new
+check blocks external requests, decodes 15 different images per app and
+checks MIME types and pixel sizes, including the 192 and 512 pixel icons.
+It opens each manifest start URL and requires the correct control to be
+usable. Both production builds passed locally. Verify the deployed host
+and actual installation on Windows and Linux separately.
+
+## Reopen the home screen offline
+
+The [private web shell](../../../packages/vx/web-shell/src/lib/web-shell.js)
+is opt-in for the production React builds of Notes and Todos. Serve each
+product from the root of its own secure origin. Open it online first.
+After the worker installs, close the app, disconnect, and reopen it from
+the same browser profile. The home page, manifest start URL and Home
+shortcut should work. Clearing site data or browser storage eviction
+requires another online visit. Development mode skips registration.
+
+Notes saves edits in its existing IndexedDB notebook. The simple Todos
+home page still keeps tasks in memory for the current page. Reloading
+clears those tasks. For persistent queues and workspace isolation use the
+[connected rehearsal](./connected-todos.md#rehearse-a-web-rollback)
+on its separate loopback origin.
+
+The build creates `/home-offline.js` with an explicit list of public
+assets and their integrity values. The worker fetches the static
+`/_shell.html` without credentials and checks the product name and
+referenced assets. If the host redirects that path, it requests only
+the same-origin `/_shell` alias. The worker keeps navigation responses,
+workspace and API requests, arbitrary query strings and requests with
+authorization or range headers out of its cache. Home navigation tries
+the network first. Only a network failure uses the saved shell.
+
+Run `pnpm nx run @vx:check:web-install --skipNxCache` with the production
+environment above. The [offline test](../../tools/release/web-offline.mjs)
+uses fresh Chromium contexts and synthetic data. It checks the public
+cache inventory, rejects a damaged icon and a shell with stale asset
+references, then installs a repaired update. It closes the old tab and
+stops the server before reopening the app, exercising edits and trying
+excluded routes. It also verifies that an unrelated cache survives.
+The local server covers direct files and a simulated clean URL redirect.
+
+For an update or restore, publish the matching worker, shell and assets
+together and keep the worker URL revalidatable. Close older tabs to let
+the waiting worker activate. A failed installation leaves the previous
+worker active. An older release without this worker needs a tested
+retirement path before rollback. Removing its file alone can leave
+previous clients controlled. Keep the deployed HTTPS host, OS install,
+storage pressure and real deployment rollback on the release checklist.
+
+### Local restart results on 29 December 2026
+
+Two uncached builds from one working tree produced identical worker
+scripts for each product. Only prerender timestamps changed in the site
+output. Chromium reopened both apps with the server stopped. Notes
+cached 35 public files and retained a new note after reload. Todos
+cached 37 and cleared the in-memory task on reload. Both apps passed the
+rejected update checks. The 32 local accessibility states had no reported
+axe violations. Repeat this on the deployed origins before rollout.
+
+The [connected Todos restore](./connected-todos.md#verify-the-retry-after-a-lost-response)
+uses a different worker and a versioned database. Its two receipt failure
+cases check browser requests as well as server writes. Preserve any
+controller, module or cache diagnostics on failure.
 
 ## Review the hosted reports
 

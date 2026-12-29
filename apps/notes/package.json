@@ -5,6 +5,7 @@
   "type": "module",
   "dependencies": {
     "@vx/notes": "workspace:*",
-    "@vx/react": "workspace:*"
+    "@vx/react": "workspace:*",
+    "@vx/web-shell": "workspace:*"
   }
 }

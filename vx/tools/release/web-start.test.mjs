@@ -1,7 +1,40 @@
 import assert from 'node:assert/strict'
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync
+} from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { test } from 'node:test'
 
+import { localWebSite } from '../native/exact3-stage.mjs'
 import { clients, schedule, summarize } from './web-start-metrics.mjs'
+
+test('web rebuilds use the current device and preserve other sites', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'vx-static-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const device = statSync(dir, { bigint: true }).dev
+  const expected = join(dir, 'dist-' + device.toString(16))
+  const previous = [
+    join(dir, 'dist'),
+    join(dir, 'dist-' + (device + 1n).toString(16))
+  ]
+  for (const path of previous) {
+    mkdirSync(path)
+    writeFileSync(join(path, 'index.html'), 'untouched')
+  }
+  assert.equal(localWebSite(dir), expected)
+  mkdirSync(expected)
+  writeFileSync(join(expected, 'index.html'), 'current')
+  assert.equal(localWebSite(dir), expected)
+  assert.equal(readFileSync(join(expected, 'index.html'), 'utf8'), 'current')
+  for (const path of previous)
+    assert.equal(readFileSync(join(path, 'index.html'), 'utf8'), 'untouched')
+})
 
 const launches = () =>
   schedule.map((client, i) => ({

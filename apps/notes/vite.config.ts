@@ -6,12 +6,17 @@ import { nitro } from 'nitro/vite'
 
 import { defineConfig, getPrerenderPages } from '@vezham/config/presets/app'
 
+import { homeShell } from '@vx/web-shell'
+
 export default defineConfig({
   root: import.meta.dirname,
   // vx-bot/NOTE: Keep Nitro away from stale compiler output in dist.
   build: { outDir: '.nitro/vite/public' },
   plugins: [
-    nitro({ rollupConfig: { external: [/^@sentry\//] } }),
+    nitro({
+      hooks: { compiled: homeShell('notes') },
+      rollupConfig: { external: [/^@sentry\//] }
+    }),
     tanstackStart({
       spa: {
         enabled: true,

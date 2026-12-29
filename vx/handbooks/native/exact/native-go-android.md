@@ -89,6 +89,19 @@ Editing state resets. The test covers neither a general project watcher nor
 QR pairing, account access, SQLite persistence, physical devices or distribution.
 Keep the [standalone app checks](./mobile-lab.md) separate.
 
+### Confirm shutdown from the developer Mac
+
+Use matching runner files on both Macs. The APK stays unchanged. The mini
+keeps the last observation until the emulator process exits and the exact
+serial disappears from `adb devices`. A serial marked offline still counts
+as present. The developer Mac accepts `shutdown: true` only with the final
+observation and writes it into `VX_ANDROID_REPORT`. A failed shutdown
+leaves the run incomplete. Inspect the dedicated instance on the mini if
+the report is missing. Leave other sessions running.
+
+The older reports below predate this field. They used a separate confirmation
+from the mini. Their six updates alone cannot establish shutdown.
+
 ## Lab observations on 29 December 2026
 
 [GitHub Actions run 52366647910](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52366647910)

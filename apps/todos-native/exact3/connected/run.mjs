@@ -12,6 +12,7 @@ import { isAbsolute, join, resolve } from 'node:path'
 
 import {
   checkControls,
+  localWebSite,
   stageConnected
 } from '../../../../vx/tools/native/exact3-stage.mjs'
 import { startLab } from './lab.mjs'
@@ -67,8 +68,8 @@ export const connected = async ({
       'Build the React Todos product first'
     )
   const web = join(root, 'web')
-  const site = join(web, 'dist')
   stageConnected(web, 'web')
+  const site = release ? join(web, 'dist') : localWebSite(web)
   assert.equal(invoke(web, 'check', 'check', 'web').result.ok, true)
   execFileSync(cli, ['--static-web', 'build', '.', '--out', site], {
     env,

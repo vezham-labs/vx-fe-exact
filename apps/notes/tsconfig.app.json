@@ -49,6 +49,9 @@
     },
     {
       "path": "../../packages/vx/react/tsconfig.lib.json"
+    },
+    {
+      "path": "../../packages/vx/web-shell/tsconfig.lib.json"
     }
   ]
 }

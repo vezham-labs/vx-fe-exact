@@ -7,8 +7,8 @@ packages:
   - 'apps-*/*'
   - 'apps*/**/*-native'
 
-# vx-bot/NOTE: Keep zoom available in generated TanStack pages and their offline fallback.
-# Remove when the shared metadata generator drops its viewport scale limit.
+# vx-bot/NOTE: Preserve zoom and support opt-in local install assets.
+# Remove after both metadata changes ship in @vezham/config.
 patchedDependencies:
   '@vezham/config@27.0.0': patches/vezham-config-27.0.0.patch
 

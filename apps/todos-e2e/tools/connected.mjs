@@ -15,7 +15,7 @@ import { extname, join, resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 
 import { workspaceFixture } from '../../../vx/tools/native/workspace-fixture.mjs'
-import { rollbackBuilds, verifyRollback } from './rollback.mjs'
+import { observeReplay, rollbackBuilds, verifyRollback } from './rollback.mjs'
 import {
   measureCatchUp,
   verifyBrowser,
@@ -43,6 +43,11 @@ const folder = mkdtempSync(join(tmpdir(), 'vx-todos-web-'))
 const lab = process.argv.includes('--workspaces')
   ? workspaceFixture(folder)
   : undefined
+const truncate = process.argv.includes('--truncate-receipt')
+const freshConnections = !lab && !truncate && !process.argv.includes('--serve')
+if (truncate)
+  assert(releases && !lab, 'Truncation is confined to the local rollback test')
+
 const bind = async (server, port = 0) => {
   server.listen(port, '127.0.0.1')
   await once(server, 'listening')
@@ -66,6 +71,9 @@ const serve = async (req, res) => {
   const url = new URL(req.url, origin)
   const path = url.pathname
   res.setHeader('Cache-Control', 'no-store')
+  // vx-bot/NOTE: A dropped reply on a reused socket can be replayed below
+  // fetch. Isolate the headerless failure. The truncated case keeps reuse.
+  if (freshConnections) res.setHeader('Connection', 'close')
   if (req.headers.host !== new URL(origin).host || url.origin !== origin) {
     res.writeHead(403)
     return res.end()
@@ -119,9 +127,18 @@ const serve = async (req, res) => {
     return res.end(await response.text())
   }
   if (drop && mutation) {
-    await response.body?.cancel()
     drop = false
     lost++
+    if (truncate) {
+      const receipt = Buffer.from(await response.text())
+      assert(receipt.length > 1)
+      res.writeHead(response.status, {
+        'content-type': 'application/json',
+        'content-length': receipt.length
+      })
+      return res.write(receipt.subarray(0, 1), () => res.destroy())
+    }
+    await response.body?.cancel()
     return res.destroy()
   }
   const data = await response.text()
@@ -169,6 +186,31 @@ const refresh = async page => {
   await response
   await synced(page)
 }
+// vx-bot/NOTE: Keep the page open while a different build takes over.
+// A ready registration can still belong to the wrong connected module.
+const checkControllerChange = async page => {
+  const current = await page.evaluate(
+    () => navigator.serviceWorker.controller?.scriptURL
+  )
+  assert(current)
+  const other = new URL(current)
+  other.searchParams.set('build', origin + '/assets/connected-prior.js')
+  const switchTo = async script => {
+    await page.evaluate(async url => {
+      await navigator.serviceWorker.register(url, { scope: '/connected' })
+    }, script)
+    await page.waitForFunction(url => {
+      const controller = navigator.serviceWorker.controller
+      return controller?.scriptURL === url && controller.state === 'activated'
+    }, script)
+  }
+  await switchTo(other.href)
+  await expect(status(page)).toHaveAttribute('data-offline-ready', 'false')
+  await switchTo(current)
+  await expect(status(page)).toHaveAttribute('data-offline-ready', 'true')
+  console.log('PASS offline readiness followed the active connected worker')
+}
+
 const verifyConnectedClients = async () => {
   const mac = process.argv.includes('--mac')
     ? await import('./mac-cross.mjs')
@@ -189,12 +231,14 @@ const verifyConnectedClients = async () => {
   await expect(checked(one, 'Bring tea')).toBeVisible()
   assert.equal((await feed()).cursor, 0)
   console.log('PASS IndexedDB, offline creation and cold PWA reload')
+  const verifyReplay = observeReplay(first, origin)
   drop = true
   await first.setOffline(false)
   await expect.poll(() => lost).toBe(1)
   await synced(one)
   assert.equal(operations.length, 2)
   assert.equal(operations[0], operations[1])
+  await verifyReplay(operations[0])
   assert.equal((await feed()).cursor, 1)
   console.log(
     'PASS lost HTTP acknowledgement, same operation ID and one insert'
@@ -299,6 +343,7 @@ const verifyConnectedClients = async () => {
   console.log(
     'PASS offline deletion stayed reviewable after reload and kept the newer shared task'
   )
+  await checkControllerChange(one)
 }
 try {
   const temp = createServer()
@@ -343,6 +388,11 @@ try {
   const mac = workspaceMac?.prepareWorkspaceMac(folder)
   origin = await bind(site, mac?.port)
   if (releases) {
+    if (!lab)
+      console.log(
+        'Receipt failure:',
+        truncate ? 'truncated body' : 'closed before headers'
+      )
     browser = await chromium.launch()
     const activate = release => {
       bundle = load(release.root)

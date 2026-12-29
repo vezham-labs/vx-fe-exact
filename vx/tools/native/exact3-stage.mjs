@@ -1,5 +1,11 @@
 import assert from 'node:assert/strict'
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import {
+  copyFileSync,
+  mkdirSync,
+  readFileSync,
+  statSync,
+  writeFileSync
+} from 'node:fs'
 import { join, resolve } from 'node:path'
 
 import {
@@ -10,6 +16,11 @@ import {
 
 const workspace = resolve(import.meta.dirname, '../../..')
 const ios = { ios: { minimumOS: '17.0', deviceFamily: ['iphone', 'ipad'] } }
+
+// vx-bot/NOTE: Exact indexes web receipts by device and inode. A remount
+// can change the device number while leaving the old directory in place.
+export const localWebSite = dir =>
+  join(dir, 'dist-' + statSync(dir, { bigint: true }).dev.toString(16))
 
 const setMobileHost = (target, app) => {
   if (target === 'ios') app.host = ios

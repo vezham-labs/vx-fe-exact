@@ -201,12 +201,11 @@ export const observeAndroid = async ({
       rejected.length,
       'refusals'
     )
-    const answer = await control('/advance', { receipt, row })
     if (i === updates.length) {
-      assert.deepEqual(answer, { complete: true })
       assert.deepEqual(inspect(), status)
-      return
+      return row
     }
+    const answer = await control('/advance', { receipt, row })
     assert.equal(answer.complete, false)
     last = packetFor(answer.data, status)
     digest = last.digest
@@ -221,4 +220,34 @@ export const observeAndroid = async ({
     })
     previous = status
   }
+}
+
+// vx-bot/NOTE: Keep the final observation on the mini until the owned
+// process has exited and ADB no longer lists its serial, even as offline.
+export const finishAndroid = async ({
+  row,
+  receipt,
+  control,
+  alive,
+  serial,
+  devices,
+  pause = wait
+}) => {
+  assert.equal(row.status.generation, updates.length)
+  assert(!alive(), 'Check the dedicated emulator')
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const [header, ...lines] = devices().trim().split(/\r?\n/)
+    assert.equal(
+      header.trim(),
+      'List of devices attached',
+      'Unexpected ADB listing'
+    )
+    if (!lines.some(line => line.trim().split(/\s+/)[0] === serial)) {
+      const answer = await control('/advance', { receipt, row, shutdown: true })
+      assert.deepEqual(answer, { complete: true })
+      return
+    }
+    if (attempt < 19) await pause(500)
+  }
+  throw Error('Dedicated emulator still listed in ADB')
 }

@@ -221,7 +221,7 @@ overrides:
   fast-uri@>=3.0.0 <3.1.9: 3.1.9
 
 patchedDependencies:
-  '@vezham/config@27.0.0': afbba4f07e7d89ec48cc9d402261732d5b9f27468ea7daf795dc259991e2817d
+  '@vezham/config@27.0.0': a1822dfbcc3027d3f8b61e5fc01bc4fc5e634c463d32a408111797b03c27886e
 
 importers:
 
@@ -503,7 +503,7 @@ importers:
         version: 17.0.35
       '@vezham/config':
         specifier: 'catalog:'
-        version: 27.0.0(patch_hash=afbba4f07e7d89ec48cc9d402261732d5b9f27468ea7daf795dc259991e2817d)
+        version: 27.0.0(patch_hash=a1822dfbcc3027d3f8b61e5fc01bc4fc5e634c463d32a408111797b03c27886e)
       '@vezham/icons-react':
         specifier: 1.0.7
         version: 1.0.7(react@19.2.7)
@@ -668,6 +668,9 @@ importers:
       '@vx/react':
         specifier: workspace:*
         version: link:../../packages/vx/react
+      '@vx/web-shell':
+        specifier: workspace:*
+        version: link:../../packages/vx/web-shell
 
   apps/notes-e2e: {}
 
@@ -688,6 +691,9 @@ importers:
       '@vx/todos':
         specifier: workspace:*
         version: link:../../packages/vx/products/todos
+      '@vx/web-shell':
+        specifier: workspace:*
+        version: link:../../packages/vx/web-shell
 
   apps/todos-e2e: {}
 
@@ -702,6 +708,8 @@ importers:
   packages/vx/products/todos: {}
 
   packages/vx/react: {}
+
+  packages/vx/web-shell: {}
 
 packages:
 
@@ -18951,7 +18959,7 @@ snapshots:
       lodash: 4.18.1
       minimatch: 7.4.9
 
-  '@vezham/config@27.0.0(patch_hash=afbba4f07e7d89ec48cc9d402261732d5b9f27468ea7daf795dc259991e2817d)':
+  '@vezham/config@27.0.0(patch_hash=a1822dfbcc3027d3f8b61e5fc01bc4fc5e634c463d32a408111797b03c27886e)':
     dependencies:
       yaml: 2.9.1
 

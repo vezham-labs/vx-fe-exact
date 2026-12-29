@@ -41,7 +41,14 @@
     },
     "test-rollback": {
       "cache": false,
-      "command": "node apps/todos-e2e/tools/connected.mjs --rollback"
+      "executor": "nx:run-commands",
+      "options": {
+        "parallel": false,
+        "commands": [
+          "node apps/todos-e2e/tools/connected.mjs --rollback",
+          "node apps/todos-e2e/tools/connected.mjs --rollback --truncate-receipt"
+        ]
+      }
     },
     "serve-connected": {
       "cache": false,

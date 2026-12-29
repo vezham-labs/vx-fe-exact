@@ -30,6 +30,12 @@ export const liveSequence = (
     assert(n <= updates.length)
     assert.equal(input.receipt, receipt)
     if (ios) verifyAppleObservation(input.row, n, family, rows[0])
+    else
+      assert.equal(
+        input.shutdown,
+        n === updates.length ? true : undefined,
+        'Require Android shutdown confirmation only on the final observation'
+      )
     const status = verifyRow(input.row, n, rows.at(-1)?.status, digests[n])
     if (n === updates.length) {
       rows.push(input.row)
@@ -38,6 +44,7 @@ export const liveSequence = (
         report: {
           kind: ios ? 'native-go-exact3-ios' : 'native-go-exact3-android',
           receipt,
+          ...(ios ? {} : { shutdown: true }),
           rows
         }
       }

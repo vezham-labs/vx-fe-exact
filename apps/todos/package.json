@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@vx/todos": "workspace:*"
+    "@vx/todos": "workspace:*",
+    "@vx/web-shell": "workspace:*"
   }
 }

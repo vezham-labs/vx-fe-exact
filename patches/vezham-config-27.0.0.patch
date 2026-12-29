@@ -1,9 +1,29 @@
+diff --git a/dist/lib/metadata/runtime.js b/dist/lib/metadata/runtime.js
+--- a/dist/lib/metadata/runtime.js
++++ b/dist/lib/metadata/runtime.js
+@@ -64 +64 @@
+-	const versionedAssetUrl = createVersionedAssetUrl(getProjectAssetBaseUrl(projectRoot), core.version);
++	const versionedAssetUrl = createVersionedAssetUrl(config.branding.assetHost === "self" ? "" : getProjectAssetBaseUrl(projectRoot), core.version);
+diff --git a/dist/lib/metadata/public.js b/dist/lib/metadata/public.js
+--- a/dist/lib/metadata/public.js
++++ b/dist/lib/metadata/public.js
+@@ -66 +66 @@
+-	const versionedAssetUrl = createVersionedAssetUrl(getProjectAssetBaseUrl(projectRoot), core.version);
++	const versionedAssetUrl = createVersionedAssetUrl(config.branding.assetHost === "self" ? "" : getProjectAssetBaseUrl(projectRoot), core.version);
+diff --git a/dist/lib/metadata/types.d.ts b/dist/lib/metadata/types.d.ts
+--- a/dist/lib/metadata/types.d.ts
++++ b/dist/lib/metadata/types.d.ts
+@@ -10,0 +11 @@
++        assetHost?: "self";
 diff --git a/dist/lib/metadata/tanstack.js b/dist/lib/metadata/tanstack.js
 --- a/dist/lib/metadata/tanstack.js
 +++ b/dist/lib/metadata/tanstack.js
 @@ -10 +10 @@
 -				content: "width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=1, shrink-to-fit=no"
 +				content: "width=device-width, initial-scale=1.0, shrink-to-fit=no"
+@@ -190 +190 @@
+-		]
++		].filter((link) => config.branding.assetHost !== "self" || link.rel !== "icon" || !link.type)
 diff --git a/dist/lib/metadata/templates/offline.html b/dist/lib/metadata/templates/offline.html
 --- a/dist/lib/metadata/templates/offline.html
 +++ b/dist/lib/metadata/templates/offline.html

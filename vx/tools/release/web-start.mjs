@@ -10,16 +10,18 @@ import { loadSite, serveNotes } from '../../../apps/notes-e2e/tools/site.mjs'
 import { exactSite } from '../../../apps/notes-native/exact3/web-test.mjs'
 import { startLab } from '../../../apps/todos-native/exact3/connected/lab.mjs'
 import { browserMemory, inputDelay } from '../native/browser-measure.mjs'
+import { localWebSite } from '../native/exact3-stage.mjs'
 import { env } from '../native/exact3.mjs'
 import { digest, hash, manifest } from './exact3-payload.mjs'
 import { sample } from './pilot-sample.mjs'
 import { schedule, summarize } from './web-start-metrics.mjs'
 
 const root = resolve(import.meta.dirname, '../../..')
-const exactNotes = join(root, 'apps/notes-native/target/exact3/web/dist')
-const exactTodos = join(
-  root,
-  'apps/todos-native/target/exact3/connected-web/web/dist'
+const exactNotes = localWebSite(
+  join(root, 'apps/notes-native/target/exact3/web')
+)
+const exactTodos = localWebSite(
+  join(root, 'apps/todos-native/target/exact3/connected-web/web')
 )
 const git = (cwd, ...args) =>
   execFileSync('git', args, { cwd, encoding: 'utf8' }).trim()

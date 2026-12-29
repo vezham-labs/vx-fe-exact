@@ -7,7 +7,7 @@ import { test } from 'node:test'
 
 import { appNodes } from '../../../vx/tools/release/android-accessibility.mjs'
 import { liveSequence } from './exact3/android-link.mjs'
-import { readAppTree } from './exact3/android-observe.mjs'
+import { finishAndroid, readAppTree } from './exact3/android-observe.mjs'
 import {
   bundle,
   exact,
@@ -139,10 +139,20 @@ test('Android pairs six revisions and refuses stale or incomplete evidence', asy
     await assert.rejects(live({ receipt: sha('other'), row }))
     if (i === 1)
       await assert.rejects(live({ receipt, row: { ...row, rejected: [] } }))
-    const result = await live({ receipt, row })
-    assert.equal(result.complete, i === updates.length)
-    await assert.rejects(live({ receipt, row }))
+    const final = i === updates.length
+    if (final) {
+      await assert.rejects(live({ receipt, row }), /shutdown/)
+      for (const shutdown of [false, 1, 'true'])
+        await assert.rejects(live({ receipt, row, shutdown }), /shutdown/)
+    } else {
+      await assert.rejects(live({ receipt, row, shutdown: true }), /shutdown/)
+    }
+    const input = final ? { receipt, row, shutdown: true } : { receipt, row }
+    const result = await live(input)
+    assert.equal(result.complete, final)
+    await assert.rejects(live(input))
     if (result.complete) {
+      assert.equal(result.report.shutdown, true)
       assert.equal(result.report.rows.length, 7)
       return
     }
@@ -215,4 +225,71 @@ test('Android refuses a missing tree, lost foreground or a failed dump', async (
     ),
     /foreground changed/
   )
+})
+
+test('Android waits for the dedicated serial to leave ADB before the last advance', async () => {
+  const serial = 'emulator-5584'
+  const row = { status: { generation: updates.length } }
+  const header = 'List of devices attached\n'
+  const listings = [
+    header + serial + '\tdevice',
+    header + serial + '\toffline',
+    header + 'emulator-5586\tdevice'
+  ]
+  const events = []
+  await finishAndroid({
+    row,
+    receipt,
+    serial,
+    alive: () => false,
+    devices: () => listings.shift(),
+    pause: ms => events.push(ms),
+    control: (url, body) => {
+      events.push([url, body])
+      return { complete: true }
+    }
+  })
+  assert.equal(listings.length, 0)
+  assert.deepEqual(events, [
+    500,
+    500,
+    ['/advance', { receipt, row, shutdown: true }]
+  ])
+})
+
+test('No Android completion for a live AVD, unreadable listing or retained serial', async () => {
+  let requests = 0
+  const delays = []
+  const options = {
+    row: { status: { generation: updates.length } },
+    receipt,
+    serial: 'emulator-5584',
+    alive: () => false,
+    devices: () => 'List of devices attached',
+    pause: ms => delays.push(ms),
+    control: () => {
+      requests++
+      return { complete: true }
+    }
+  }
+  await assert.rejects(
+    finishAndroid({ ...options, alive: () => true }),
+    /dedicated emulator/
+  )
+  await assert.rejects(
+    finishAndroid({ ...options, devices: () => '' }),
+    /ADB listing/
+  )
+  await assert.rejects(
+    finishAndroid({
+      ...options,
+      devices: () => 'List of devices attached\nemulator-5584\toffline'
+    }),
+    /still listed/
+  )
+  await assert.rejects(
+    finishAndroid({ ...options, row: { status: { generation: 5 } } })
+  )
+  assert.equal(requests, 0)
+  assert.deepEqual(delays, Array(19).fill(500))
 })

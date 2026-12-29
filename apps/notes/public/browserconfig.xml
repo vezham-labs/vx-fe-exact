@@ -4,13 +4,13 @@
   <msapplication>
     <tile>
       <square70x70logo
-        src="https://static.cdn.vezham.com/apps/notes/icons/icon-square-70x70.png?vx=27.0.0" />
+        src="/icons/icon-square-70x70.png?vx=27.0.0" />
       <square150x150logo
-        src="https://static.cdn.vezham.com/apps/notes/icons/icon-square-150x150.png?vx=27.0.0" />
+        src="/icons/icon-square-150x150.png?vx=27.0.0" />
       <wide310x150logo
-        src="https://static.cdn.vezham.com/apps/notes/icons/icon-square-310x150.png?vx=27.0.0" />
+        src="/icons/icon-square-310x150.png?vx=27.0.0" />
       <square310x310logo
-        src="https://static.cdn.vezham.com/apps/notes/icons/icon-square-310x310.png?vx=27.0.0" />
+        src="/icons/icon-square-310x310.png?vx=27.0.0" />
       <tilecolor>transparent</tilecolor>
     </tile>
   </msapplication>

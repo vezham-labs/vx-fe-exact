@@ -1,0 +1,16 @@
+{
+  "name": "@vx/web-shell",
+  "version": "27.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/build.d.ts",
+      "default": "./src/index.js"
+    },
+    "./package.json": "./package.json",
+    "./client": "./src/client.ts"
+  },
+  "main": "./src/index.js",
+  "types": "./src/build.d.ts"
+}

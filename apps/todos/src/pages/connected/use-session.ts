@@ -11,6 +11,36 @@ import type { LabSession } from '@vx/todos/lab-session'
 import { type SyncState, connect } from './session'
 import { scope as fallback } from './transport'
 
+const workerPath =
+  '/todos-offline.js?build=' + encodeURIComponent(import.meta.url)
+const controlled = () => {
+  const worker = navigator.serviceWorker?.controller
+  return (
+    worker?.state === 'activated' &&
+    worker.scriptURL === window.location.origin + workerPath
+  )
+}
+
+// vx-bot/NOTE: Registration can resolve while the prior version still
+// controls the tab. Activation and takeover are separate browser events.
+const subscribeToWorker = (notify: () => void) => {
+  const workers = navigator.serviceWorker
+  if (!workers) return () => undefined
+  let current = workers.controller
+  const change = () => {
+    current?.removeEventListener('statechange', notify)
+    current = workers.controller
+    current?.addEventListener('statechange', notify)
+    notify()
+  }
+  current?.addEventListener('statechange', notify)
+  workers.addEventListener('controllerchange', change)
+  return () => {
+    workers.removeEventListener('controllerchange', change)
+    current?.removeEventListener('statechange', notify)
+  }
+}
+
 export const useSession = (
   identity?: LabSession,
   onDenied?: (message: string) => void
@@ -27,7 +57,11 @@ export const useSession = (
     () => ['localhost', '127.0.0.1'].includes(window.location.hostname),
     () => false
   )
-  const [cached, setCached] = useState(false)
+  const cached = useSyncExternalStore(
+    subscribeToWorker,
+    controlled,
+    () => false
+  )
   useEffect(() => {
     if (!available) return
     let active = true
@@ -60,17 +94,9 @@ export const useSession = (
       })
     if ('serviceWorker' in navigator && import.meta.env.PROD) {
       void navigator.serviceWorker
-        .register(
-          '/todos-offline.js?build=' + encodeURIComponent(import.meta.url),
-          { scope: '/connected' }
-        )
-        .then(() => navigator.serviceWorker.ready)
-        .then(registration => {
-          if (active && new URL(registration.scope).pathname === '/connected')
-            setCached(true)
-        })
+        .register(workerPath, { scope: '/connected' })
         .catch(() => {
-          if (active) setCached(false)
+          // vx-bot/NOTE: A failed update leaves any active controller in charge.
         })
     }
     return () => {

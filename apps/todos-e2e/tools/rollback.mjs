@@ -38,6 +38,40 @@ export const rollbackBuilds = () => {
   return { previous, candidate }
 }
 
+// vx-bot/NOTE: Two server writes alone can be a transparent socket retry.
+// Require two browser fetches with the same body and a visible first failure.
+export const observeReplay = (context, origin) => {
+  const requests = []
+  const observe = request => {
+    if (
+      request.method() === 'POST' &&
+      request.url() === origin + '/api/mutations'
+    )
+      requests.push(request)
+  }
+  context.on('request', observe)
+  return async id => {
+    context.off('request', observe)
+    assert.equal(requests.length, 2, 'Expected a retry from the browser client')
+    const [failed, replay] = requests
+    for (const request of requests) {
+      assert.equal(request.resourceType(), 'fetch')
+      assert.equal(request.serviceWorker(), null)
+      assert.equal(request.postDataJSON().operation_id, id)
+    }
+    assert.equal(
+      failed.postData(),
+      replay.postData(),
+      'The queued operation changed on retry'
+    )
+    assert(failed.failure(), 'The client must observe a lost acknowledgement')
+    assert.equal(replay.failure(), null)
+    const response = await replay.response()
+    assert.equal(response?.status(), 200)
+    assert.equal(await response.finished(), null)
+  }
+}
+
 // vx-bot/NOTE: Confirm the loaded module and the controlling worker both switched before cutting the network.
 export const controlledBy = async (page, route) => {
   await expect
@@ -45,22 +79,31 @@ export const controlledBy = async (page, route) => {
       () =>
         page.evaluate(async path => {
           const controller = navigator.serviceWorker.controller
-          if (!controller) return false
-          const build = new URL(controller.scriptURL).searchParams.get('build')
+          const build =
+            controller &&
+            new URL(controller.scriptURL).searchParams.get('build')
           const routeURL = new URL(path, location.href).href
-          if (
-            build !== routeURL ||
-            !performance.getEntriesByName(routeURL).length
-          )
-            return false
+          const registration = await navigator.serviceWorker.getRegistration()
           const active = (await caches.keys()).filter(key =>
             key.startsWith('vx-todos-shell-')
           )
-          return active.length === 1 && active[0] === 'vx-todos-shell-' + build
+          return {
+            expectedController: build === routeURL,
+            waiting: registration?.waiting?.state ?? null,
+            expectedModule: performance.getEntriesByName(routeURL).length > 0,
+            caches: active.length,
+            expectedCache: active.includes('vx-todos-shell-' + routeURL)
+          }
         }, route),
       { timeout: 16000, message: 'Waiting for offline shell ' + route }
     )
-    .toBe(true)
+    .toEqual({
+      expectedController: true,
+      waiting: null,
+      expectedModule: true,
+      caches: 1,
+      expectedCache: true
+    })
 }
 
 const inspect = page =>
@@ -234,17 +277,20 @@ export const verifyRollback = async ({
   await controlledBy(next, candidate.route)
   assert.deepEqual(await snapshot(next), pending)
   assert.equal((await feed()).cursor, 1)
+  const origin = new URL(next.url()).origin
   await next.close()
   console.log(
     'PASS candidate kept an unsent edit through offline reload',
     candidate.normalized
   )
 
+  const verifyReplay = observeReplay(context, origin)
   loseReply()
   await context.setOffline(false)
   const restored = await load(previous)
   await expect(checked(restored, 'Pending revision')).toBeVisible()
   assert.equal(lost(), 1)
+  await verifyReplay(id)
   const committed = await snapshot(restored)
   assert.equal(committed.cursor, 2)
   assert.deepEqual(committed.queue, [])
@@ -264,7 +310,7 @@ export const verifyRollback = async ({
   console.log(
     'PASS previous build retried the same operation after a lost receipt and committed the edit once'
   )
-  const origin = new URL(reopened.url()).origin
+  assert.equal(new URL(reopened.url()).origin, origin)
   await reopened.close()
   activate(candidate)
   for (const reason of ['blocked', 'wrong scope', 'missing index', 'future']) {
