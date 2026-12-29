@@ -129,3 +129,38 @@ silicon workers and run the simulator matrix on the chosen revision.
 The previous lab results apply to their original revisions. A real test
 tenant, platform credential storage, the deployed API, performance limits,
 recovery checks and owner approval are still required for release.
+
+## Notes search revision on 29 December 2026
+
+Review [`99bf1d71`](https://github.com/vezham-labs/vx-fe-exact/commit/99bf1d7181a7adfad97ccee3b88cdb685bb11551)
+separately from the earlier builds. The change affects React Notes and its
+tests. The [1,000-note comparison](./notes.md#search-with-a-full-notebook-on-29-december-2026)
+measured a drop in median search p95 from 133.85 ms to 21.15 ms across
+eight alternating runs. All 28 browser cases and the offline rollback passed.
+
+| Check                                                                          | Result                                                                                                                                                                                                                                 |
+| ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [QA](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52459975281)      | All nine jobs passed.                                                                                                                                                                                                                  |
+| [Web](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52459976016)     | Both hosted builds and both local builds matched after normalization across 66 Todos files and 62 Notes files. The Chromium check matched the same payloads in 32 states with no incomplete checks, violations or horizontal overflow. |
+| [Android](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52460129069) | The two builds per app matched on inputs, tools and all 11 unsigned entries. They also matched both builds at `cdaa956d`.                                                                                                              |
+| [Mac](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52460122112)     | GitHub reported an arm64 capacity shortage. Neither macOS 26 job acquired a runner. Both ran zero steps and the comparison failed.                                                                                                     |
+
+The isolated local web checkout reused the prepared HeroUI Pro dependency
+after its package manifest and distribution hashes matched the hosted reports.
+The [local verifier](../../tools/release/read-report-zip.mjs) now passes only
+the archive bytes to a fixed Python reader over standard input. It accepts
+one or two named JSON reports up to 1 MiB each, rejects duplicates and links,
+and checks the exact filenames for the selected job. All 149 local release
+tests and the repository audit passed.
+
+The [Mac recovery replay](./exact/mac-release.md#replay-a-local-rollback-without-compiling)
+used the retained `cdaa956d` apps on one Mac after verifying their inputs at
+`99bf1d71`. Todos and Notes passed 239 steps over 42 launches against the
+local `436aef2` Go fixture. Separate checks against local Go revision
+`20838e7` covered expired access, restart, pending writes and workspace isolation.
+
+Keep rollout on hold. Repeat the Mac comparison with two available workers
+and run the [simulator checks](./exact/mobile-lab.md) on the selected build.
+The local Go fixtures leave tenant sign-in, secure credential storage and
+the deployed API unverified. Record performance limits and owner approval
+before opening a cohort.
