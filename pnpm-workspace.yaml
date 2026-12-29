@@ -7,6 +7,11 @@ packages:
   - 'apps-*/*'
   - 'apps*/**/*-native'
 
+# vx-bot/NOTE: Keep zoom available in generated TanStack pages and their offline fallback.
+# Remove when the shared metadata generator drops its viewport scale limit.
+patchedDependencies:
+  '@vezham/config@27.0.0': patches/vezham-config-27.0.0.patch
+
 catalog:
   '@internationalized/date': 3.12.4
   # vx-bot/NOTE: Reserved for app keyboard shortcuts; keep the Fallow directive below intact.

@@ -1,5 +1,8 @@
 @layer components {
   .todos {
+    --todo-caption: color-mix(in srgb, var(--muted) 78%, var(--foreground));
+    --todo-delete: color-mix(in srgb, var(--danger) 72%, var(--foreground));
+
     width: min(100%, 38rem);
     margin: clamp(2.5rem, 6vw, 6rem) auto;
     padding-inline: 1.25rem;
@@ -22,7 +25,7 @@
 
   .todos__count,
   .todos__empty {
-    color: var(--muted);
+    color: var(--todo-caption);
     font-size: 0.9375rem;
   }
 
@@ -53,12 +56,12 @@
   }
 
   .todos__checkbox[data-selected] .todos__title {
-    color: var(--muted);
+    color: var(--todo-caption);
     text-decoration: line-through;
   }
 
   .todos__delete {
     flex-shrink: 0;
-    color: var(--danger);
+    color: var(--todo-delete);
   }
 }

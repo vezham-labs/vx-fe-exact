@@ -236,7 +236,7 @@ export const tanstackHead = {
     },
     {
       "name": "viewport",
-      "content": "width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=1, shrink-to-fit=no"
+      "content": "width=device-width, initial-scale=1.0, shrink-to-fit=no"
     },
     {
       "name": "author",

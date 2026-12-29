@@ -125,7 +125,7 @@ const Home = () => {
   }, [busy, draft])
   if (!book)
     return (
-      <main className="notes-loading">
+      <div className="notes-loading">
         {notice ? (
           <>
             <p role="alert">{notice}</p>
@@ -134,7 +134,7 @@ const Home = () => {
         ) : (
           'Opening notes…'
         )}
-      </main>
+      </div>
     )
   const items = matches(book, query, group)
   const note = items.find(item => item.id === selected) ?? items[0]
@@ -171,7 +171,7 @@ const Home = () => {
     !!draft?.id &&
     !book.items.some(n => n.id === draft.id && n.version === draft.version)
   return (
-    <main className="vx-notes" data-reading={!!draft || (reading && !!note)}>
+    <div className="vx-notes" data-reading={!!draft || (reading && !!note)}>
       <Library
         createButton={createButton}
         book={book}
@@ -218,7 +218,7 @@ const Home = () => {
           <Welcome start={start} />
         )}
       </section>
-    </main>
+    </div>
   )
 }
 

@@ -79,6 +79,12 @@
   font-weight: 540;
 }
 
+.vx-notes .button--ghost {
+  --button-fg: var(--ink);
+  --button-bg-hover: var(--active);
+  --button-bg-pressed: var(--active);
+}
+
 .vx-notes .button:disabled,
 .vx-notes [data-disabled] {
   cursor: default;

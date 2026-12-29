@@ -1,0 +1,12 @@
+diff --git a/dist/lib/metadata/tanstack.js b/dist/lib/metadata/tanstack.js
+--- a/dist/lib/metadata/tanstack.js
++++ b/dist/lib/metadata/tanstack.js
+@@ -10 +10 @@
+-				content: "width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=1, shrink-to-fit=no"
++				content: "width=device-width, initial-scale=1.0, shrink-to-fit=no"
+diff --git a/dist/lib/metadata/templates/offline.html b/dist/lib/metadata/templates/offline.html
+--- a/dist/lib/metadata/templates/offline.html
++++ b/dist/lib/metadata/templates/offline.html
+@@ -9 +9 @@
+-      content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=1, shrink-to-fit=no" />
++      content="width=device-width, initial-scale=1.0, shrink-to-fit=no" />

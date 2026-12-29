@@ -347,6 +347,12 @@
       "parallelism": false,
       "cache": false
     },
+    "check:web-accessibility": {
+      "command": "node vx/tools/release/web-accessibility.mjs",
+      "dependsOn": [{ "projects": ["notes", "todos"], "target": "build" }],
+      "parallelism": false,
+      "cache": false
+    },
     "measure:web-list": {
       "command": "node vx/tools/release/web-list.mjs",
       "dependsOn": [{ "projects": ["todos"], "target": "build" }],

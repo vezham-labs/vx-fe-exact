@@ -8,7 +8,7 @@
 
   .connected__sync {
     justify-content: space-between;
-    color: var(--muted);
+    color: var(--todo-caption);
     font-size: 0.875rem;
   }
 

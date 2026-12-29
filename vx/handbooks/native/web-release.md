@@ -9,6 +9,33 @@ reserves a separate build ID. It refuses a dirty checkout, existing app
 output, inherited `V_APP_ID`, `V_APP_NAME` or `V_APP_VER` and a different pnpm
 version. A failed compilation produces no usable report.
 
+## Check the production pages for accessibility
+
+Run the [web accessibility check](../../tools/release/web-accessibility.mjs)
+with Chromium installed. The GitHub QA browser job runs it after the
+Playwright suites.
+
+```sh
+NODE_ENV=production V_IS_DEBUG=false RAYON_NUM_THREADS=1 pnpm nx run @vx:check:web-accessibility --skipNxCache
+```
+
+The check serves the built public directories on loopback and blocks
+external requests. Each of eight fresh browser contexts checks four
+states with axe-core at 320 or 1366 CSS pixels, with light or dark
+mode requested. Todos covers an empty list, an open task, a completed
+task and the static offline page. Notes covers an empty library, an
+editor, a saved note and its offline page. The check also requires one
+main landmark, a viewport that permits zoom and no page-level horizontal
+overflow. Each result includes the normalized asset digest. Review any
+`incomplete` rules separately.
+
+Keep the [metadata patch](../../../patches/vezham-config-27.0.0.patch)
+until `@vezham/config` generates both TanStack and offline pages without
+a zoom cap. Regenerate both apps after changing that dependency. AppFrame
+already provides the main landmark. Use sections or ordinary containers
+inside it. Verify screen-reader announcements, real zoom, keyboard focus
+and native controls separately before rollout.
+
 ## Review the hosted reports
 
 Keep both artifacts before their 14-day retention expires. Each contains

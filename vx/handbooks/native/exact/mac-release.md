@@ -51,6 +51,12 @@ at `e236744b` also ended without either macOS 26 worker. GitHub cited
 arm64 runner capacity. The two jobs had zero steps and produced no
 artifacts. The Linux comparison rejected the missing samples.
 
+The [macOS 15 comparison](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52434086792)
+at `325a63ea` reached the same capacity limit. GitHub cancelled both
+jobs before assignment. Neither ran the Xcode check or compiled either
+app. The comparator rejected the absent samples. [Repository QA](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52434084675)
+passed separately. Keep the independent Mac comparison open.
+
 ## Independent builds
 
 Once a reviewed revision is on `timeline`, run **Compare Exact 3 Mac releases**

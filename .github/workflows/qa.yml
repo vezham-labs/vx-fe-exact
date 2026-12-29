@@ -223,6 +223,13 @@ jobs:
           npx playwright install --with-deps
           pnpm nx run-many -t e2e
 
+      - name: Check the production Todos and Notes pages for accessibility regressions
+        env:
+          NODE_ENV: production
+          V_IS_DEBUG: 'false'
+          RAYON_NUM_THREADS: '1'
+        run: pnpm nx run @vx:check:web-accessibility --skipNxCache
+
       - name: 🟠 · ⛭ NX • Post Ops
         if: always()
         uses: vezham/vx-deployer/.github/actions/nx/post-ops@timeline
