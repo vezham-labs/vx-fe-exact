@@ -5,6 +5,7 @@ import { join, resolve } from 'node:path'
 import { test } from 'node:test'
 import { parse } from 'yaml'
 
+import { stageAppleAccount } from '../../../apps/todos-native/exact3/connected/native-account/stage.mjs'
 import {
   checkControls,
   stageConnected,
@@ -37,7 +38,7 @@ import {
 } from './exact3-payload.mjs'
 import { verifyNotesLaunches } from './exact3-probes.mjs'
 import { withRecoveryCopy } from './exact3-recovery.mjs'
-import { copyForRecovery } from './exact3-work.mjs'
+import { copyForRecovery, stageInputs } from './exact3-work.mjs'
 
 const root = resolve(import.meta.dirname, '../../..')
 for (const product of ['notes', 'todos']) {
@@ -499,6 +500,68 @@ test('only accepts the Apple silicon linker stamp without a signing team', () =>
   ])
     assert.throws(() => verifyLinkerStamp(bad))
 })
+
+for (const host of ['macos', 'ios']) {
+  test(
+    host +
+      ' stages the same Apple account sources twice without a fixture or account selector',
+    t => {
+      const first = join(scratch(t), 'app')
+      const second = join(scratch(t), 'app')
+      const provider = stageAppleAccount(first, host)
+      stageAppleAccount(second, host)
+      assert.throws(() => stageAppleAccount(first, host), { code: 'EEXIST' })
+      const files = stageInputs(first)
+      assert.deepEqual(files, stageInputs(second))
+      const settings = JSON.parse(readFileSync(join(first, 'app.json'), 'utf8'))
+      assert.deepEqual(Object.keys(settings.host), [host])
+      assert.equal(settings.app.id, apps.todos.id)
+      const text = name => readFileSync(join(first, name), 'utf8')
+      const swift = readFileSync(join(provider, 'Host.swift'), 'utf8')
+      assert.match(swift, /parts\.scheme == "https"/)
+      assert.match(
+        swift,
+        /Bundle\.main\.bundleIdentifier == AppleLogin\.scheme/
+      )
+      assert.match(swift, /SystemLogin\(window\)/)
+      assert.match(
+        text('modules/todo-store/module.contract'),
+        /present enter\(workspace: string\) -> string/
+      )
+      assert.match(
+        text('app.contract'),
+        /send login = enter\(workspace=workspace\.trim\(\)\)/
+      )
+      assert.doesNotMatch(text('app.ts'), /\benter\b|chooseProfile/)
+      for (const { file } of files) {
+        assert.doesNotMatch(file, /\/web\/|Fixture|Probe/)
+        assert.doesNotMatch(
+          text(file),
+          /TEST_ISSUER|TEST_ORIGIN|VX_TODO_PORT|VX_TODO_REFERENCE|FixtureBrowser|__vx\/todos|Alice ·|Bob ·|introspection_secret/
+        )
+      }
+      const lab = scratch(t)
+      stageConnected(lab, host)
+      assert.equal(
+        readFileSync(join(lab, 'connected.ts'), 'utf8'),
+        text('connected.ts')
+      )
+      assert.equal(
+        readFileSync(join(lab, 'workspace.ts'), 'utf8'),
+        text('workspace.ts')
+      )
+      assert.match(
+        readFileSync(join(lab, 'app.contract'), 'utf8'),
+        /alice-north/
+      )
+      assert(
+        !manifest(lab).some(({ file }) =>
+          /Account\.swift|AppleLogin\.swift|Host\.swift/.test(file)
+        )
+      )
+    }
+  )
+}
 
 test('stage the same guarded Todo delete action for the Mac swipe and both buttons', t => {
   const view = web => {
