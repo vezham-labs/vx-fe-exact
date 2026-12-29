@@ -1,6 +1,7 @@
 import AuthenticationServices
 import ExactAppModules
 import Foundation
+import Security
 
 #if os(iOS)
 import UIKit
@@ -25,4 +26,27 @@ func makeAppleLogin(_ context: ExactModuleContext) throws -> AppleLogin {
         let origin = settings["VxResourceOrigin"] as? String,
         let client = settings["VxPublicClientID"] as? String else { throw LoginFailure.unavailable }
   return try AppleLogin(issuer: issuer, origin: origin, client: client, browser: SystemLogin(window))
+}
+
+// vx-bot/NOTE: The signed setting is the full app identifier, including the provisioning prefix.
+enum CredentialHost {
+  @MainActor
+  static var group: String? {
+    guard Bundle.main.bundleIdentifier == AppleLogin.scheme else { return nil }
+    return Bundle.main.infoDictionary?["VxKeychainGroup"] as? String
+  }
+
+  static func add(_ attributes: [String: Any]) -> OSStatus {
+    SecItemAdd(attributes as CFDictionary, nil)
+  }
+
+  static func read(_ query: [String: Any]) -> Data? {
+    var result: CFTypeRef?
+    guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess else { return nil }
+    return result as? Data
+  }
+
+  static func remove(_ query: [String: Any]) -> OSStatus {
+    SecItemDelete(query as CFDictionary)
+  }
 }

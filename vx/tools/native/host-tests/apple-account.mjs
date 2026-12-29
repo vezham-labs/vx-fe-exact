@@ -1,8 +1,20 @@
-import { spawn } from 'node:child_process'
+import assert from 'node:assert/strict'
+import { execFileSync, spawn } from 'node:child_process'
 import { dirname, join } from 'node:path'
 
 import { writeDatabase } from '../../../../apps/todos-native/exact3/connected/migrate.mjs'
 import { generate, runtime, simulator } from './swift-build.mjs'
+
+const checkKeychain = (file, system) => {
+  const symbols = execFileSync('xcrun', ['nm', '-u', file], {
+    encoding: 'utf8'
+  })
+  const calls = symbols.match(/_SecItem\w+/g) ?? []
+  assert.deepEqual(
+    calls.sort(),
+    system ? ['_SecItemAdd', '_SecItemCopyMatching', '_SecItemDelete'] : []
+  )
+}
 
 export const buildAccount = dir => {
   const [module] = generate(dir, { todos: 'TodoStore' })
@@ -12,6 +24,7 @@ export const buildAccount = dir => {
     bindings,
     store,
     join(source, 'Account.swift'),
+    join(source, 'Credential.swift'),
     join(source, 'AppleLogin.swift')
   ]
   const host = [...files, join(source, 'Host.swift')]
@@ -35,6 +48,12 @@ export const buildAccount = dir => {
     join(import.meta.dirname, 'Probe.swift'),
     '-o',
     executable
+  )
+  checkKeychain(join(dir, 'lib' + module.name + '.dylib'), true)
+  checkKeychain(join(dir, 'libAccount.dylib'), true)
+  checkKeychain(executable, false)
+  console.log(
+    'PASS system Keychain calls linked for both Apple targets and absent from the test executable'
   )
   const database = join(dir, 'todos.sqlite')
   writeDatabase(database, [])

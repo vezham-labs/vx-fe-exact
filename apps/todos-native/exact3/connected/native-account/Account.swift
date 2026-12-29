@@ -9,7 +9,7 @@ final class TodoAccount {
     let account: String
     let workspace: String
     let epoch: String
-    let token: String
+    let credential: WorkspaceCredential
     let deadline: ContinuousClock.Instant
     var ready = false
   }
@@ -27,7 +27,9 @@ final class TodoAccount {
   private var destroyed = false
 
   private func reset() {
+    let credential = active?.credential
     active = nil
+    if let credential { Task { _ = await credential.discard() } }
     timer?.cancel()
     timer = nil
     client?.close()
@@ -39,15 +41,32 @@ final class TodoAccount {
     reset()
   }
 
-  func current() -> Lease? {
+  private func current() -> Lease? {
     if let active, active.deadline <= .now { reset() }
     return active
+  }
+
+  // vx-bot/NOTE: Recheck after every suspension so a delayed read cannot reopen a closed window.
+  private func token(for lease: Lease) async throws -> String {
+    guard let value = try? await lease.credential.read() else {
+      if current()?.epoch == lease.epoch { reset() }
+      throw LoginFailure.rejected
+    }
+    guard current()?.epoch == lease.epoch, !Task.isCancelled else { throw LoginFailure.rejected }
+    return value
+  }
+
+  func checked(_ epoch: String? = nil) async -> Lease? {
+    guard let lease = current(), epoch == nil || epoch == lease.epoch,
+          (try? await token(for: lease)) != nil else { return nil }
+    return lease
   }
 
   func enter(_ context: ExactModuleContext, _ workspace: String) async throws -> String {
     guard !destroyed, current() == nil, client == nil,
           workspace.wholeMatch(of: #/[a-z][a-z0-9-]{0,62}/#) != nil
       else { throw LoginFailure.rejected }
+    let credential = try WorkspaceCredential(group: CredentialHost.group, application: AppleLogin.scheme)
     let auth = try makeAppleLogin(context)
     client = auth
     var issued: String?
@@ -64,21 +83,25 @@ final class TodoAccount {
         else { throw LoginFailure.rejected }
       let end = min(expires, start + .milliseconds(grant.ttlMs))
       guard end > .now else { throw LoginFailure.rejected }
+      try await credential.store(token)
+      guard client === auth, !Task.isCancelled, end > .now else { throw LoginFailure.rejected }
       let epoch = UUID().uuidString.lowercased()
-      active = Lease(account: grant.accountId, workspace: grant.workspaceId, epoch: epoch, token: token, deadline: end)
+      active = Lease(account: grant.accountId, workspace: grant.workspaceId, epoch: epoch,
+                     credential: credential, deadline: end)
       timer = Task { [weak self] in
         try? await Task.sleep(until: end, clock: .continuous)
         if !Task.isCancelled, self?.active?.epoch == epoch { self?.reset() }
       }
       return epoch
     } catch {
+      _ = await credential.discard()
       if let token = issued { _ = await auth.revoke(token) }
       if client === auth { reset() }
       throw LoginFailure.rejected
     }
   }
 
-  func leave(_ epoch: String) async -> Bool {
+  func leave(_ epoch: String) async throws -> Bool {
     guard let session = current(), session.epoch == epoch, let auth = client else { return false }
     active = nil
     timer?.cancel()
@@ -86,7 +109,11 @@ final class TodoAccount {
     client = nil
     auth.cancelRequests()
     defer { auth.close() }
-    return await auth.revoke(session.token)
+    let (token, removed) = await session.credential.take()
+    var revoked = false
+    if let token { revoked = await auth.revoke(token) }
+    guard removed else { throw LoginFailure.unavailable }
+    return revoked
   }
 
   func exchange(_ args: LocalTodoStore_ExchangeArgs) async throws -> String {
@@ -100,15 +127,17 @@ final class TodoAccount {
     guard first || session.ready,
           args.body.isEmpty ? suffix.wholeMatch(of: #/\/changes\?after=[0-9]+/#) != nil : suffix == "/mutations"
       else { throw LoginFailure.rejected }
+    let token = try await token(for: session)
     let status: Int, data: Data
     do {
-      (status, data) = try await auth.api(args.path, args.body, session.token, account: session.account)
+      (status, data) = try await auth.api(args.path, args.body, token, account: session.account)
     } catch { throw LoginFailure.unavailable }
     guard current()?.epoch == args.epoch, client === auth, !Task.isCancelled else { throw LoginFailure.rejected }
     if status == 401 || status == 403 {
       reset()
       return #"{"status":\#(status),"text":"{}"}"#
     }
+    guard await checked(args.epoch) != nil else { throw LoginFailure.rejected }
     if first && status == 200 {
       struct Feed: Decodable { let cursor: Int; let items: [Row]; let more: Bool }
       struct Row: Decodable {}
@@ -123,10 +152,8 @@ final class TodoAccount {
 }
 
 extension TodoStoreModule {
-  func current() -> TodoAccount.Lease? { account.current() }
-
-  func require(_ epoch: String, _ key: String) throws {
-    guard let lease = current(), lease.ready, lease.epoch == epoch,
+  func require(_ epoch: String, _ key: String) async throws {
+    guard let lease = await account.checked(epoch), lease.ready,
           key == "[\"\(lease.account)\",\"\(lease.workspace)\"]" else { throw LoginFailure.rejected }
   }
 
@@ -136,11 +163,11 @@ extension TodoStoreModule {
   }
 
   func leave(context: CallContext, args: LocalTodoStore_LeaveArgs) async throws -> Bool {
-    await account.leave(args.epoch)
+    try await account.leave(args.epoch)
   }
 
   func profile(context: CallContext, args: LocalTodoStore_ProfileArgs) async throws -> String {
-    guard let lease = current() else { return "null" }
+    guard let lease = await account.checked() else { return "null" }
     let remaining = (lease.deadline - .now).components
     let ms = remaining.seconds * 1000 + remaining.attoseconds / 1_000_000_000_000_000
     let data = try JSONSerialization.data(withJSONObject: [

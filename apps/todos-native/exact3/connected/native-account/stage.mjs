@@ -28,12 +28,17 @@ const selectAccount = store => {
     0,
     once(original, '  private final class LocalOnly:')
   )
-  assert.match(prefix, /func stamp\(/)
+  const checks = 'try require(args.epoch, args.key)'
+  const stamp = 'guard current()?.epoch == args.epoch'
+  assert.equal(prefix.split(checks).length, 3)
+  once(prefix, stamp)
   assert.doesNotMatch(prefix, /VX_TODO_REFERENCE|VX_TODO_PORT|__vx/)
   writeFileSync(
     store,
     [
-      prefix,
+      prefix
+        .replaceAll(checks, 'try await require(args.epoch, args.key)')
+        .replace(stamp, 'guard await account.checked(args.epoch) != nil'),
       '  let account = TodoAccount()',
       '  override func destroy() { account.destroy() }',
       '}'
@@ -99,7 +104,12 @@ export const stageAppleAccount = (dir, target) => {
     'modules/todo-store/' + (target === 'ios' ? 'apple' : 'macos')
   )
   selectAccount(join(root, 'TodoStore.swift'))
-  for (const key of ['Account.swift', 'AppleLogin.swift', 'Host.swift'])
+  for (const key of [
+    'Account.swift',
+    'AppleLogin.swift',
+    'Credential.swift',
+    'Host.swift'
+  ])
     copyFileSync(join(source, key), join(root, key))
   return root
 }
