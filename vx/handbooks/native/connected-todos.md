@@ -628,9 +628,9 @@ across restarts. This service currently owns sessions in one process.
 
 An event naming a subject ends all matching sessions. An event naming
 a session ID affects only that session. If the event includes both,
-both must match. The browser checks the current session every 30 seconds
-while visible and online when Go returns `Vx-Session-Recheck: 1`. Keep
-this header on the proxy. Offline tabs can still show local content
+both must match. When Go returns `Vx-Session-Recheck: 1`, the browser
+also checks the login during each [workspace access check](#idle-workspace-access).
+Keep this header on the proxy. Offline tabs can still show local content
 until their existing deadline. On reconnect the editor must prove
 access again before uploading. The app's **Sign out** action ends the
 local session. It does not end the provider's single sign-on session.
@@ -652,6 +652,24 @@ recreate the revoked session. Results are local to one Mac. Test
 actual delivery, key rotation, renewal and revocation with the approved
 tenant before closing v0.9. The generated report is
 `dist/release/e5d8315abe9940b0ba125187c6d43a472536a7d6/provider-logout.json`.
+
+### Idle workspace access
+
+A valid login can outlast a workspace membership. While a signed-in tab
+is visible and online, Todos checks the workspace every 30 seconds, even
+if the provider has no logout callback. It reads the changes feed using
+a separate in-memory cursor. This read cannot upload a queued edit,
+advance the saved sync cursor or extend the original session deadline.
+A network interruption leaves the draft alone until access can be checked
+again or the session expires.
+
+On 29 December 2026, before the fix, an idle editor still showed a
+private task 41 seconds after a downgrade. With React `76f58f7d`, Go
+`1e56b85` and a local issuer, `todos-e2e:test-oidc` closed that editor,
+then hid the reader after membership removal. Neither check changed
+the local database or sent a write. `todos-e2e:test-oidc-logout` also
+confirmed that an unaffected editor kept its unsaved input. Verify these
+cases against the deployed tenant before inviting a cohort.
 
 ### Local OpenID Connect results on 29 December 2026
 

@@ -291,3 +291,30 @@ format untouched.
 
 Use these measurements as local observations. Set release budgets with
 the product owners before expanding the pilot.
+
+## Local comparison after the workspace access change
+
+On 29 December 2026, two clean checkouts of `76f58f7d` on one Mac used
+separate frozen offline installs. Both matched the tested production pages
+after timestamp normalization. The raw timestamps differed. The combined
+comparison digest was `e13f2213af7a959837dc1b3f622ce4968705a7f11357600342102d0cb0d41b78`.
+
+| App   | Files | Normalized SHA-256                                                 |
+| ----- | ----: | ------------------------------------------------------------------ |
+| Todos |    66 | `4e4b6427710c3c78ba0f4ebe6673bcceb7d040f889bd7d5acc90c68e337eca21` |
+| Notes |    62 | `99e1f26b7f9d158e893cc1e7318da76c6f6c7b7ccc0fda525a1393cfb9e628dd` |
+
+All 28 Todos browser cases passed. A separate run passed the
+[account checks](./connected-todos.md#idle-workspace-access) with local
+identities. Both apps passed the offline restart and damaged asset checks.
+All 32 accessibility states matched the two payloads, with zero automated
+violations, incomplete checks or horizontal overflows.
+
+At `467efd15` the same Todos payload ran the [1,000-task workload](./exact/measure-web-list.md)
+with Go `1e56b85` and temporary workspaces. Median results across three
+fresh Chrome processes were 855 ms for the first pull, 2,095 ms for
+catch-up, 32 ms for input p95 and 33.5 ms for scrolling p95. Every run
+recovered a lost reply. These results describe this Mac and test data.
+The product owner still needs to approve performance budgets.
+Local reports and checksums are in
+`dist/release/467efd15d9f51768b93d2b6024b48b3485aa8f54/workspace-review/summary.json`.

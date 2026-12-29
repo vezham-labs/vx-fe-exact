@@ -582,11 +582,15 @@ since the build. It cannot establish who created an unknown app.
 
 ### Repeat the checks
 
-This example uses the existing Todos archive on the original Mac.
-Run it from the frontend root with the [pinned tools](./migration.md#run-the-local-pilot)
-already installed. The example uses the cached Go fixture and restore
-client. For another build, use the matching tools, fixtures, absolute
-archive path and independently recorded digest.
+Use the frontend revision and Go binary that produced the archive.
+The `436aef2` server expects the original grant format. Later helpers
+require [an expiry field](../connected-todos.md#local-ticket-expiry).
+Mixing them can fail even when the app and Go hashes match.
+
+For the `cdaa956d` archive, start in a clean checkout of that revision
+with the [pinned tools](./migration.md#run-the-local-pilot). Set `target`
+to the original Mac's absolute Todos target directory if the cached
+files live in another checkout. Keep the original restore client.
 
 ```sh
 export EXACT3="$(cd ../exact3 && pwd -P)"
@@ -595,11 +599,11 @@ export RUSTUP_TOOLCHAIN="1.100.1"
 target="$PWD/apps/todos-native/target"
 export TODO_API_BIN="$target/exact3/tools/todo-api"
 export TODO_RESTORE_MAC="$target/clients/63088f42c58a9f98221b245c/app.vezham.todos.lab/macos/Connected Todos.app"
-revision=106f0d332846e4262ee3507bbbd055eb721a86f8
+revision=cdaa956df3282d269ae7cfe7d4aac98f2f7bc970
 archive="$target/exact3/reports/$revision/retained"
 reports=$(mktemp -d)
 VX_MAC_ARCHIVE="$archive" \
-VX_MAC_ARCHIVE_SHA256="0cb7b524a2f42475514520bed7be807c799e6975618e0ff80428ce1fd06746b5" \
+VX_MAC_ARCHIVE_SHA256="47a36591e0452fe6ff3abb6db4c1d1491e75d4d113d4f31bf4decc380ef83546" \
 VX_MAC_REPORT="$reports/replay.json" \
 pnpm nx run todos-native:replay-exact3-release-rollback --skipNxCache
 ```
@@ -638,6 +642,36 @@ then installed frozen dependencies offline. A local disk monitor
 stopped compilation at 533 MiB free. It produced no app or rollback
 report. The [browser run](./notes.md#current-header-check) passed.
 All 67 release tests passed locally.
+
+### Test the archived client against a newer Go service
+
+From the current frontend checkout, use the same tools, `target`,
+`archive` and `TODO_RESTORE_MAC` as above. Set `CANDIDATE_GO` to the
+absolute path of a trusted local Go executable that accepts `expires_at_ms`.
+The original server is used only to verify the archive's input hash.
+The new server handles all recovery requests with disposable test data.
+
+```sh
+TODO_PREVIOUS_API_BIN="$target/exact3/tools/todo-api" \
+TODO_API_BIN="${CANDIDATE_GO:?Set the absolute path of the candidate server}" \
+VX_MAC_ARCHIVE="$archive" \
+VX_MAC_ARCHIVE_SHA256="47a36591e0452fe6ff3abb6db4c1d1491e75d4d113d4f31bf4decc380ef83546" \
+VX_MAC_REPORT="$(mktemp -d)/compatibility.json" \
+pnpm nx run todos-native:test-exact3-current-api --skipNxCache
+```
+
+On 29 December 2026 the original Todos and Notes replays reproduced both
+[report hashes](#fresh-builds-and-archive-replays-on-29-december-2026).
+The separate compatibility run at `467efd15` used Go `1e56b85` and
+matched all 166 Todos steps across 30 launches. Both owners recovered
+their own queued operations. The unsigned archive stayed unchanged.
+The runner rejected an incorrect original server and an identical
+candidate before launch. Neither rejection produced a report.
+
+The `mac-api-compatibility` report SHA-256 was
+`1ba7fcf1b14cc66591ab7d291c89795068d926a8f6a4bd4b58a63dfd8e9f00c1`.
+This checks client compatibility only. Independent builds and signed
+rollback still require their own evidence.
 
 ### Interrupted conversion
 

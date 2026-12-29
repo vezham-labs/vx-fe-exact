@@ -420,6 +420,11 @@ That earlier iOS result covered linking only. Next, test a provisioned standalon
 app with the actual sign-in sheet and an approved tenant. Keep the
 Android system integration and signed release checks open.
 
+On 29 December 2026, [idle access checks](./connected-todos.md#idle-workspace-access)
+at `76f58f7d` closed a downgraded editor and hid a removed reader.
+[Two local web builds](./web-release.md#local-comparison-after-the-workspace-access-change)
+matched the tested pages. The issuer and accounts were local.
+
 On 29 December 2026 React `e5d8315a` and Go `f4cd990` passed the
 [provider logout checks](./connected-todos.md#verify-provider-logout).
 The synthetic issuer ended one session, then all sessions belonging to
@@ -669,6 +674,11 @@ and repeat the checkpoints with each standalone mobile build.
 Record the UI checks, OS and build digest separately for each target.
 
 ### Optimized Mac rollback
+
+On 29 December 2026, the original Todos and Notes replays repeated 239
+steps across 42 launches. A [separate compatibility test](./exact/mac-release.md#test-the-archived-client-against-a-newer-go-service)
+at `467efd15` verified the archived Todos app with Go `1e56b85`.
+All 166 steps matched. Both checks used one Mac and local accounts.
 
 On 28 December 2026 [two clean optimized Todos builds](./exact/mac-release.md#two-clean-builds-with-rollback)
 at `03081bc` matched all five unsigned app files, including the arm64
