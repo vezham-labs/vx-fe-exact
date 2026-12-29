@@ -30,11 +30,24 @@
    name = "Copy the verified Exact application";
    buildActionMask = 2147483647;
    files = ();
-   inputPaths = ("$(SRCROOT)/.pilot/ConnectedTodos.app");
-   outputPaths = ("$(TARGET_BUILD_DIR)/$(FULL_PRODUCT_NAME)/Contents", "$(TARGET_BUILD_DIR)/$(FULL_PRODUCT_NAME)/Contents/Info.plist", "$(TARGET_BUILD_DIR)/$(FULL_PRODUCT_NAME)/Contents/MacOS/ConnectedTodos");
+   inputPaths = (
+    "$(SRCROOT)/.pilot/ConnectedTodos.app/Contents/Info.plist",
+    "$(SRCROOT)/.pilot/ConnectedTodos.app/Contents/MacOS/ConnectedTodos",
+    "$(SRCROOT)/.pilot/ConnectedTodos.app/Contents/Resources/ExactModules.json",
+    "$(SRCROOT)/.pilot/ConnectedTodos.app/Contents/Resources/app.ibc",
+    "$(SRCROOT)/.pilot/ConnectedTodos.app/Contents/Resources/plan.bin",
+   );
+   outputPaths = (
+    "$(TARGET_BUILD_DIR)/$(FULL_PRODUCT_NAME)/Contents/Info.plist",
+    "$(TARGET_BUILD_DIR)/$(FULL_PRODUCT_NAME)/Contents/MacOS/ConnectedTodos",
+    "$(TARGET_BUILD_DIR)/$(FULL_PRODUCT_NAME)/Contents/Resources/ExactModules.json",
+    "$(TARGET_BUILD_DIR)/$(FULL_PRODUCT_NAME)/Contents/Resources/app.ibc",
+    "$(TARGET_BUILD_DIR)/$(FULL_PRODUCT_NAME)/Contents/Resources/plan.bin",
+    "$(TARGET_BUILD_DIR)/$(FULL_PRODUCT_NAME)/Contents/Resources",
+   );
    runOnlyForDeploymentPostprocessing = 0;
    shellPath = /bin/bash;
-   shellScript = "set -eu\ntest \"$ACTION\" = build\ntest \"$CODE_SIGNING_ALLOWED\" = NO\n/usr/bin/ditto \"$SCRIPT_INPUT_FILE_0/Contents\" \"$SCRIPT_OUTPUT_FILE_0\"\n";
+   shellScript = "set -eu\ntest \"$ACTION\" = build\ntest \"$CODE_SIGNING_ALLOWED\" = NO\numask 022\n/bin/mkdir -p \"$SCRIPT_OUTPUT_FILE_5\"\n/bin/cp -X \"$SCRIPT_INPUT_FILE_0\" \"$SCRIPT_OUTPUT_FILE_0\"\n/bin/cp -X \"$SCRIPT_INPUT_FILE_1\" \"$SCRIPT_OUTPUT_FILE_1\"\n/bin/cp -X \"$SCRIPT_INPUT_FILE_2\" \"$SCRIPT_OUTPUT_FILE_2\"\n/bin/cp -X \"$SCRIPT_INPUT_FILE_3\" \"$SCRIPT_OUTPUT_FILE_3\"\n/bin/cp -X \"$SCRIPT_INPUT_FILE_4\" \"$SCRIPT_OUTPUT_FILE_4\"\n";
   };
   A30000000000000000000009 = {isa = PBXFileReference; path = ConnectedTodos.app; sourceTree = BUILT_PRODUCTS_DIR; explicitFileType = wrapper.application; };
   A3000000000000000000000A = {isa = PBXGroup; children = (A30000000000000000000009); name = Products; sourceTree = "<group>"; };

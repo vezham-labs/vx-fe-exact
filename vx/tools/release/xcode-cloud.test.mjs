@@ -130,6 +130,31 @@ test('Xcode project shares two schemes and refuses automatic and archive actions
   const source = readFileSync(join(project, 'project.pbxproj'), 'utf8')
   assert(source.includes('PRODUCT_BUNDLE_IDENTIFIER = ' + apps.todos.id + ';'))
   assert(source.includes('CODE_SIGNING_ALLOWED = NO;'))
+  assert(source.includes('ENABLE_USER_SCRIPT_SANDBOXING = YES;'))
+  const files = [
+    'Info.plist',
+    'MacOS/ConnectedTodos',
+    'Resources/ExactModules.json',
+    'Resources/app.ibc',
+    'Resources/plan.bin'
+  ]
+  const script = JSON.parse(source.match(/shellScript = (".*");/)[1])
+  for (const [i, file] of files.entries()) {
+    assert(
+      source.includes('$(SRCROOT)/.pilot/ConnectedTodos.app/Contents/' + file)
+    )
+    assert(
+      source.includes(
+        '$(TARGET_BUILD_DIR)/$(FULL_PRODUCT_NAME)/Contents/' + file
+      )
+    )
+    assert(
+      script.includes(
+        `/bin/cp -X "$SCRIPT_INPUT_FILE_${i}" "$SCRIPT_OUTPUT_FILE_${i}"`
+      )
+    )
+  }
+  assert(!script.includes('ditto'))
   for (const slot of ['First', 'Second']) {
     const scheme = readFileSync(
       join(project, 'xcshareddata/xcschemes/ExactMac' + slot + '.xcscheme'),
