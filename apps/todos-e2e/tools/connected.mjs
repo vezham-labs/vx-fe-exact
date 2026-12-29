@@ -186,6 +186,31 @@ const refresh = async page => {
   await response
   await synced(page)
 }
+// vx-bot/NOTE: Keep the page open while a different build takes over.
+// A ready registration can still belong to the wrong connected module.
+const checkControllerChange = async page => {
+  const current = await page.evaluate(
+    () => navigator.serviceWorker.controller?.scriptURL
+  )
+  assert(current)
+  const other = new URL(current)
+  other.searchParams.set('build', origin + '/assets/connected-prior.js')
+  const switchTo = async script => {
+    await page.evaluate(async url => {
+      await navigator.serviceWorker.register(url, { scope: '/connected' })
+    }, script)
+    await page.waitForFunction(url => {
+      const controller = navigator.serviceWorker.controller
+      return controller?.scriptURL === url && controller.state === 'activated'
+    }, script)
+  }
+  await switchTo(other.href)
+  await expect(status(page)).toHaveAttribute('data-offline-ready', 'false')
+  await switchTo(current)
+  await expect(status(page)).toHaveAttribute('data-offline-ready', 'true')
+  console.log('PASS offline readiness followed the active connected worker')
+}
+
 const verifyConnectedClients = async () => {
   const mac = process.argv.includes('--mac')
     ? await import('./mac-cross.mjs')
@@ -318,6 +343,7 @@ const verifyConnectedClients = async () => {
   console.log(
     'PASS offline deletion stayed reviewable after reload and kept the newer shared task'
   )
+  await checkControllerChange(one)
 }
 try {
   const temp = createServer()

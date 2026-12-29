@@ -170,6 +170,14 @@ list. An offline edit that fails with HTTP 409 remains visible for review
 after reload. The user can discard the local chain. An open draft made
 stale by a refresh can instead be saved as a new task.
 
+The status element reports `data-offline-ready="true"` only while the
+activated service worker for the loaded connected module controls this
+tab. A previous build can still control a tab after registration succeeds.
+The eighth browser check keeps the page open, switches to a worker with a
+different build identifier and verifies that readiness turns off. It then
+restores the original worker and verifies that readiness returns. This flag
+tracks the web shell. The sync status separately describes unsent edits.
+
 On 16 December 2026 (IST), Chromium passed all six scenarios against the
 Go reference. These covered offline creation and reload, a lost response
 and retry, a remote completion during editing, deletion after restart,
