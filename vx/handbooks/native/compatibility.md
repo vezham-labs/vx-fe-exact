@@ -80,10 +80,27 @@ The [fresh local Mac builds](./exact/mac-release.md#fresh-builds-and-archive-rep
 at `cdaa956d` used Bun 1.4.5 and Xcode 27.2. Their archive replays matched
 all 239 steps. Keep the earlier toolchain table for the Exact 2 baseline.
 
-For the [standalone Exact 3 generator](./exact/generator.md), pair local
-Vx Native CLI `d33696c` (27.1.0) with frontend runner `af5076cc`.
+For [Mac preview registration](./exact/generator.md#mac-registration-on-29-december-2026),
+use local Vx Native CLI `8719d0b` with the runner verified at `c68fc013`.
+The earlier [standalone generation check](./exact/generator.md#verification-on-29-december-2026)
+used CLI `d33696c` (27.1.0) and frontend `af5076cc`.
 The Check Ins sample uses `app.vezham.check-ins` on Apple and
 `app.vezham.check_ins` on Android. It has no Native Go preview protocol.
+
+## Connected Todos account compatibility
+
+These local results use the Go proof branch in `27-vx-be`. Upgrade the
+service before the browser. Restore the browser before reverting Go.
+
+| Client                            | Go revision | Verified scope                                                                                                                                                                    |
+| --------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| React `9a4e5324`                  | `b7f656f`   | [Initial browser sign-in](./connected-todos.md#local-openid-connect-results-on-29-december-2026) with an isolated issuer. This client lacks a read-only view.                     |
+| React `9bb5b8d8`                  | `5c7cff5`   | [Reader access and rollback](./connected-todos.md#rehearse-a-go-and-browser-rollback). The browser requires the server's workspace role.                                          |
+| React `e5d8315a`                  | `f4cd990`   | [Signed provider logout](./connected-todos.md#verify-provider-logout) on one server with a synthetic issuer. Preserve the session recheck header and the private logout database. |
+| Exact `c4ad1946` on web and macOS | `f4cd990`   | [Local ticket and recovery checks](./exact/connected-todos.md#go-service-compatibility-on-29-december-2026) with the development Mac app.                                         |
+
+Real tenant delivery, native credential storage and the current mobile
+pairing remain open. Keep account credentials out of Native Go.
 
 ## Runtime and build inputs
 

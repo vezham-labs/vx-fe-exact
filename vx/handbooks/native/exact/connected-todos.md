@@ -67,7 +67,7 @@ Mac release builds remain open.
 Start at the frontend root. Follow the [pinned host setup](./migration.md#run-the-local-pilot)
 and keep its shell exports, including Chrome. Use the API built from the sibling backend checkout with Go 1.25
 and CGO. Use [the matching local service](../connected-todos.md#local-ticket-expiry)
-at `20838e7` for the current workspace helpers. Preserve older binaries
+at `f4cd990` for the latest local run. Preserve older binaries
 with their original evidence. The developer Mac needs no simulator.
 
 ```sh
@@ -506,6 +506,23 @@ The local test broker can issue a fresh grant to a previously revoked test
 account. The 401 and 403 cases check that the old session stops and a new
 sign-in is required. They do not establish production identity policy,
 token renewal or removal of local data from a shared device.
+
+### Go service compatibility on 29 December 2026
+
+The [local setup](#reproduce-locally) passed with the Go proof branch at
+`f4cd990`, Exact `c4ad1946` and the React Todos production bundle from
+`e5d8315a`. All 33 migration tests passed. Both Contract suites completed,
+reopened and deleted a task. Web verified cross-client transfer, rejected
+invalid snapshots before sync and recovered pending writes after rollback.
+The macOS development run recorded 166 AppKit steps in 30 launches.
+It exercised workspace changes, expiry, denial and recovery through SQLite.
+Keep `AR` unset for the default archiver or point it to a working archiver
+executable if your build environment sets it.
+
+Only the [React provider test](../connected-todos.md#verify-provider-logout)
+used OpenID Connect. These Exact hosts used local tickets. The latest
+service still needs native credential and mobile testing. The existing
+optimized archive remains paired with its original Go binary.
 
 ### Recheck access during sync
 

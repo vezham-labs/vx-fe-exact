@@ -556,7 +556,7 @@ synthetic identities only. Keep it out of deployed servers.
 ### Verify the Go sign-in flow
 
 Use Go 1.25 with CGO, Node 24 and Playwright Chromium. The local
-`27-vx-be` proof branch at `5c7cff5` supplies the server. Start in the
+`27-vx-be` proof branch at `f4cd990` supplies the server. Start in the
 frontend workspace. Keep the two worktrees side by side.
 
 ```sh
@@ -601,6 +601,57 @@ provider-side revocation, key rotation and restart recovery still need
 verification on the deployed service. The current Go mode stores sessions in
 one process. Restarting it signs everyone out. Never enable its
 `test_loopback` option for a real provider.
+
+### Verify provider logout
+
+Run the [provider logout test](../../../apps/todos-e2e/tools/oidc-logout.mjs)
+with a local build of the Go proof branch at `f4cd990`. Use the
+[same prerequisites](#verify-the-go-sign-in-flow) and keep
+`V_TODOS_ACCOUNT_ORIGIN` unset. This target creates its own issuer, keys,
+browser profiles, API process and database. It waits for an idle tab to
+notice logout without a refresh.
+
+```sh
+export TODO_API_BIN="$scratch/todo-api"
+NODE_ENV=production V_IS_DEBUG=false pnpm nx run todos-e2e:test-oidc-logout --skipNxCache
+```
+
+The Go service enables the endpoint when discovery advertises
+`backchannel_logout_supported`. For an approved tenant, register
+`<origin>/auth/backchannel-logout` as the provider's
+[back-channel logout URI](https://openid.net/specs/openid-connect-backchannel-1_0.html).
+Allow HTTPS form posts from the provider to that path without cookies.
+Keep the posted token out of logs and caches. The service validates it
+with [go-oidc](https://pkg.go.dev/github.com/coreos/go-oidc/v3/oidc#IDTokenVerifier.VerifyLogout).
+Keep the private `.oidc-logout.sqlite` file with the workspace databases
+across restarts. This service currently owns sessions in one process.
+
+An event naming a subject ends all matching sessions. An event naming
+a session ID affects only that session. If the event includes both,
+both must match. The browser checks the current session every 30 seconds
+while visible and online when Go returns `Vx-Session-Recheck: 1`. Keep
+this header on the proxy. Offline tabs can still show local content
+until their existing deadline. On reconnect the editor must prove
+access again before uploading. The app's **Sign out** action ends the
+local session. It does not end the provider's single sign-on session.
+
+On 29 December 2026 the local run at `e5d8315a` passed four scenarios.
+
+- Go refused eleven invalid notifications. A valid notification with
+  mismatched selectors left all three sessions intact.
+- Signing out one of Alice's two sessions closed the idle editor while
+  her other session and Bob's remained active.
+- A subject logout blocked Alice's pending offline edit before upload.
+  Bob retained access. Alice recovered her original edit after sign-in.
+- Repeating a logout after restarting Go left the new session intact.
+  The test found one change, one receipt and no pending edit.
+
+All 19 Go tests passed with race detection. A logout during a paused
+upload prevented a commit. A sign-in already in progress could not
+recreate the revoked session. Results are local to one Mac. Test
+actual delivery, key rotation, renewal and revocation with the approved
+tenant before closing v0.9. The generated report is
+`dist/release/e5d8315abe9940b0ba125187c6d43a472536a7d6/provider-logout.json`.
 
 ### Local OpenID Connect results on 29 December 2026
 
@@ -702,6 +753,9 @@ on the same HTTPS origin as the page. Use a host-only `Secure`, `HttpOnly`,
 - A signed-in session reply includes `Vx-Session-Remaining-Ms` as a
   decimal integer from 1 through 900000. The browser deducts the time
   spent fetching the session. A missing or invalid value closes the editor.
+- For [provider logout](#verify-provider-logout), preserve
+  `Vx-Session-Recheck: 1` on signed-in responses. A background check
+  must never extend the local session deadline.
 - `POST /auth/sign-in` includes `X-Vx-Workspace` for the return screen.
   The server accepts only a workspace name and constructs the return URL.
   Membership is checked separately.

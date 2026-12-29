@@ -359,6 +359,17 @@ mini verifies the corresponding APK and reports emulator shutdown.
 
 ### 9. Verify signed-in workspaces
 
+On 29 December 2026 React `e5d8315a` and Go `f4cd990` passed the
+[provider logout checks](./connected-todos.md#verify-provider-logout).
+The synthetic issuer ended one session, then all sessions belonging to
+one user. Another user stayed signed in. Repeated delivery across a Go
+restart left a fresh login intact. The queued edit reached SQLite once.
+Verify the actual provider's registration and delivery before rollout.
+
+The [Exact 3 host checks](./exact/connected-todos.md#go-service-compatibility-on-29-december-2026)
+used temporary tickets with the same Go executable. They cover the
+workspace API and offline recovery. Native provider login remains open.
+
 React `9bb5b8d8` and Go `5c7cff5` passed the local reader checks on
 29 December 2026. A downgrade during offline editing blocked the next
 upload. The reader saw only the server list, and the original edit
