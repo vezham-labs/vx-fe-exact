@@ -40,6 +40,10 @@
       "dependsOn": ["^build"],
       "command": "node apps/todos-e2e/tools/connected.mjs"
     },
+    "test-account-rollback": {
+      "cache": false,
+      "command": "node apps/todos-e2e/tools/connected.mjs --workspaces --account --rollback"
+    },
     "test-workspace-rollback": {
       "cache": false,
       "command": "node apps/todos-e2e/tools/connected.mjs --workspaces --rollback"

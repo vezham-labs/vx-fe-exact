@@ -33,8 +33,9 @@ const checkScreen = async (page, state) => {
   )
 }
 
-const button = (page, name) => page.getByRole('button', { name, exact: true })
-const field = page => page.getByRole('textbox', { name: 'New todo' })
+export const button = (page, name) =>
+  page.getByRole('button', { name, exact: true })
+export const field = page => page.getByRole('textbox', { name: 'New todo' })
 const synced = page =>
   expect(page.locator('.connected__sync [role=status]')).toHaveText(
     'Up to date',
@@ -42,13 +43,13 @@ const synced = page =>
   )
 const title = 'Alice pending in North'
 const saved = page => page.getByRole('checkbox', { name: title, exact: true })
-const open = async (page, account) => {
+export const open = async (page, account) => {
   await expect(
     page.getByText(account + ' · north', { exact: true })
   ).toBeVisible()
   await synced(page)
 }
-const rows = page =>
+export const rows = page =>
   page.evaluate(
     () =>
       new Promise((resolve, reject) => {
@@ -72,7 +73,7 @@ const rows = page =>
 
 // vx-bot/NOTE: Emulate an external sign-in callback replacing the cookie
 // without a BroadcastChannel message to the tab holding a pending write.
-const replaceLogin = page =>
+export const replaceLogin = page =>
   page.evaluate(async () => {
     for (const action of ['out', 'in']) {
       const session = await fetch('/auth/session', { cache: 'no-store' })
@@ -90,7 +91,7 @@ const replaceLogin = page =>
     }
   })
 
-const verifyStorage = async (page, server) => {
+export const verifyStorage = async (page, server) => {
   const surfaces = await page.evaluate(async () => ({
     local: { ...localStorage },
     session: { ...sessionStorage },
@@ -108,7 +109,7 @@ const verifyStorage = async (page, server) => {
   assert(!surfaces.cached.flat().some(url => /\/(?:auth|api)\//.test(url)))
 }
 
-const verifyReceipt = (folder, operation) => {
+export const verifyReceipt = (folder, operation) => {
   const db = new DatabaseSync(
     join(folder, 'test.db.workspaces', 'north.sqlite'),
     { readOnly: true }

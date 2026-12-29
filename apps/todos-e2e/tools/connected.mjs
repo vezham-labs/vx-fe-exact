@@ -17,6 +17,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { workspaceFixture } from '../../../vx/tools/native/workspace-fixture.mjs'
 import { checkAccounts } from './account-check.mjs'
 import { accountFixture } from './account-fixture.mjs'
+import { verifyAccountRollback } from './account-rollback.mjs'
 import { observeReplay, rollbackBuilds, verifyRollback } from './rollback.mjs'
 import {
   measureCatchUp,
@@ -417,7 +418,17 @@ try {
     const activate = release => {
       bundle = load(release.root)
     }
-    if (lab)
+    if (account)
+      await verifyAccountRollback({
+        browser,
+        origin,
+        lab,
+        server: account,
+        folder,
+        releases,
+        activate
+      })
+    else if (lab)
       await verifyWorkspaceRollback({
         browser,
         origin,
