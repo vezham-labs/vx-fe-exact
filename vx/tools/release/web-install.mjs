@@ -4,6 +4,7 @@ import { once } from 'node:events'
 import { resolve } from 'node:path'
 
 import { loadSite, serveNotes } from '../../../apps/notes-e2e/tools/site.mjs'
+import { checkOffline } from './web-offline.mjs'
 
 const root = resolve(import.meta.dirname, '../../..')
 const products = { notes: 'Vezham Notes', todos: 'Vezham Todos' }
@@ -110,6 +111,7 @@ const review = async (browser, origin, product) => {
       files.length,
       'local install images and standalone launch'
     )
+    return start.href
   } finally {
     await context.close()
   }
@@ -119,14 +121,16 @@ const browser = await chromium.launch()
 try {
   for (const product of Object.keys(products)) {
     const build = loadSite(resolve(root, 'apps', product, '.output/public'))
-    const { site } = serveNotes(build)
+    // vx-bot/NOTE: Exercise direct static files as well as clean URL redirects.
+    const { site } = serveNotes(build, { cleanUrls: product === 'notes' })
     try {
       site.listen(0, '127.0.0.1')
       await once(site, 'listening')
       const origin = 'http://127.0.0.1:' + site.address().port
-      await review(browser, origin, product)
+      const start = await review(browser, origin, product)
+      await checkOffline(browser, origin, product, build.assets, site, start)
     } finally {
-      site.close()
+      if (site.listening) site.close()
       site.closeAllConnections()
     }
   }

@@ -632,6 +632,16 @@ on independent GitHub runners. Keep
 the four reports with their workflow, revision and attempt. The
 emulator kits exercise recovery with a separate build profile.
 
+### Offline web pilot checks
+
+Use the [home restart check](./web-release.md#reopen-the-home-screen-offline)
+before distributing either Windows or Linux PWA. The local Chromium test
+exercises offline edits and recovery from a rejected update. Keep hosted
+installation and restore checks separate from this local result. Use
+different retained Todos clients for the IndexedDB version 1 upgrade
+and for [signed-in recovery](./connected-todos.md#recover-a-signed-in-workspace).
+A client that already creates version 2 cannot prove the migration.
+
 ### Web build comparison
 
 The [keyboard fixes](./web-release.md#keyboard-fixes-on-29-december-2026)

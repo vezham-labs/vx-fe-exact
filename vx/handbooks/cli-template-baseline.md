@@ -109,6 +109,13 @@ For Todos and Notes, `branding.assetHost: self` in the app YAML selects
 The opt-in applies to install metadata only. Leave the default asset host
 for products using the shared CDN. Regenerate metadata through Nx.
 
+For the two React pilots, `@vx/web-shell` is a private workspace dependency.
+The Nitro compiled hook builds the public asset list. Only the home route
+registers the worker in production. Keep this opt-in local to the pilots
+until each product defines its offline data and update policy. Run the
+[offline restart check](./native/web-release.md#reopen-the-home-screen-offline)
+after changing a pilot template.
+
 Use [Vx Native CLI](./native/internal-preview.md#create-a-native-product)
 to create and register the native app. Run `pnpm nx g @vx-cli/native:app <product>`.
 For a new paired product, add `--withWeb` to generate the React and Playwright

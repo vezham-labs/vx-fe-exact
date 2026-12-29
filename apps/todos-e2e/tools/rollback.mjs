@@ -45,22 +45,28 @@ export const controlledBy = async (page, route) => {
       () =>
         page.evaluate(async path => {
           const controller = navigator.serviceWorker.controller
-          if (!controller) return false
-          const build = new URL(controller.scriptURL).searchParams.get('build')
+          const build =
+            controller &&
+            new URL(controller.scriptURL).searchParams.get('build')
           const routeURL = new URL(path, location.href).href
-          if (
-            build !== routeURL ||
-            !performance.getEntriesByName(routeURL).length
-          )
-            return false
           const active = (await caches.keys()).filter(key =>
             key.startsWith('vx-todos-shell-')
           )
-          return active.length === 1 && active[0] === 'vx-todos-shell-' + build
+          return {
+            expectedController: build === routeURL,
+            expectedModule: performance.getEntriesByName(routeURL).length > 0,
+            caches: active.length,
+            expectedCache: active.includes('vx-todos-shell-' + routeURL)
+          }
         }, route),
       { timeout: 16000, message: 'Waiting for offline shell ' + route }
     )
-    .toBe(true)
+    .toEqual({
+      expectedController: true,
+      expectedModule: true,
+      caches: 1,
+      expectedCache: true
+    })
 }
 
 const inspect = page =>

@@ -86,6 +86,11 @@ Notes now serves its own [install images](./web-release.md#check-local-install-i
 The editor test waits for downloads to finish. The separate install check
 verifies their contents and the manifest launch.
 
+The [offline restart check](./web-release.md#reopen-the-home-screen-offline)
+closes the tab and stops the server before loading the manifest start URL
+in a new tab. It creates a note, reloads offline and checks the saved
+title. Run it alongside the editor test after a web build change.
+
 ## Measure the web client
 
 Use a quiet developer Mac with Chromium installed for Playwright. This

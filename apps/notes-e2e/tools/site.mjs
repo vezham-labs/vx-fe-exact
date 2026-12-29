@@ -48,18 +48,24 @@ export const loadRestore = current => {
   return restore
 }
 
-export const serveNotes = initial => {
+export const serveNotes = (initial, { cleanUrls = false } = {}) => {
   let assets = initial.assets
   // vx-bot/NOTE: Use one disposable loopback origin. Seed only its empty test page, before loading any app code.
   const site = createServer((req, res) => {
     const path = req.url.split('?')[0]
-    const item = assets.get(path)
+    const item = assets.get(
+      cleanUrls && path === '/_shell' ? '/_shell.html' : path
+    )
     if (
       req.method !== 'GET' ||
       req.headers.host !== site.address().address + ':' + site.address().port ||
       (!item && path !== '/seed')
     ) {
       res.writeHead(404)
+      return res.end()
+    }
+    if (cleanUrls && path === '/_shell.html') {
+      res.writeHead(301, { Location: '/_shell', 'Cache-Control': 'no-store' })
       return res.end()
     }
     res.writeHead(200, {

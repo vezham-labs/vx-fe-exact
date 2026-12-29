@@ -46,6 +46,9 @@
   "references": [
     {
       "path": "../../packages/vx/products/todos/tsconfig.lib.json"
+    },
+    {
+      "path": "../../packages/vx/web-shell/tsconfig.lib.json"
     }
   ]
 }

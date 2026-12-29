@@ -28,6 +28,9 @@
     },
     {
       "path": "./packages/vx/products/notes"
+    },
+    {
+      "path": "./packages/vx/web-shell"
     }
   ],
   "compilerOptions": {
