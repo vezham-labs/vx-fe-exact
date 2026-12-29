@@ -84,6 +84,12 @@ lacked the generated HeroUI Pro CSS, so the check reused the matching
 prepared package on this Mac. The two hosted builds installed independently.
 The local connected checks used a Go test server built from `436aef2`.
 
+[Local optimized builds and archive replays](./exact/mac-release.md#fresh-builds-and-archive-replays-on-29-december-2026)
+passed at the same frontend revision. Each pair of Todos and Notes runs
+covered 239 steps in 42 launches. Keep these results in `mac-local/`
+beside the original `hosted/` reports. Both apps ran on one Mac.
+The independent build result is still missing.
+
 Keep the cohort on hold. Repeat the Mac comparison on available Apple
 silicon workers and run the simulator matrix on the chosen revision.
 The previous lab results apply to their original revisions. A real test

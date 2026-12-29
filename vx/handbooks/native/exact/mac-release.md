@@ -519,6 +519,40 @@ isolation and lost-reply retry checks all passed with disposable data.
 An independent hosted Mac build comparison and distribution signing
 rehearsal remain open.
 
+### Fresh builds and archive replays on 29 December 2026
+
+The public frontend revision `cdaa956df3282d269ae7cfe7d4aac98f2f7bc970`
+had a different pnpm lockfile. The archive check refused the older inputs.
+A clean checkout then built each optimized app on the same Apple silicon
+Mac with Xcode 27.2, Exact `c4ad1946`, Rust 1.100.1 and Bun 1.4.5.
+The staged product inputs, unsigned app manifests and recovery results
+matched the earlier Todos (`106f0d33`) and Notes (`69a18011`) builds.
+
+| Product | Steps per run | Launches per run | Unsigned app digest                                                |
+| ------- | ------------: | ---------------: | ------------------------------------------------------------------ |
+| Todos   |           166 |               30 | `da1b8c1c1d60d59025530c58b4a768c95fcdd1ee8bbfbc7b0db72846cda7a6e7` |
+| Notes   |            73 |               12 | `b8c059126ce95290c993c32768b22da87e27e7d7a8e2fb3044afb1959ea5dea5` |
+
+Both fresh runs passed. A separate replay from the retained copies repeated
+all 239 steps and 42 launches. Each replay matched its original build ID,
+report digest and complete sequence of observations. Todos used local test
+accounts and the Go fixture from `436aef2`. Private operations survived
+the SQLite rollback and only their owners replayed them. The previous Notes client
+reopened the upgraded copy and saved a follow-up edit. The source
+database stayed intact.
+
+| Product | Original report SHA-256                                            | Replay report SHA-256                                              |
+| ------- | ------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| Todos   | `47a36591e0452fe6ff3abb6db4c1d1491e75d4d113d4f31bf4decc380ef83546` | `faca90bccf5874c047fc168b6cb1125b48b2c08943a21fb02c7141bcee35934b` |
+| Notes   | `1352f3b073537acb1884aa8a9dff0a72811a322335eba852647d5b1db73fdce8` | `616b161744825cd25dad1a7b37c1f737e7f3d5e4e015cd841b0870b0fc1d8947` |
+
+The local archives are under
+`apps/<product>-native/target/exact3/reports/<revision>/retained`.
+The original and replay reports are under `dist/release/<revision>/mac-local`.
+For a replay, supply the original report digest from the table.
+The [hosted comparison](../hosted-builds.md#pilot-results-on-29-december-2026)
+still needs two independent Mac workers.
+
 ## Replay a local rollback without compiling
 
 Use this option after test or handbook changes on a Mac with limited

@@ -65,3 +65,23 @@ They provide no simulator, emulator or device evidence.
 This starter has no live Native Go registration, storage, sign-in,
 server integration, mobile packaging or distribution credentials.
 Qualify those separately before adding a product to the release cohort.
+
+## Verification on 29 December 2026
+
+The temporary Check Ins pair used local CLI `d33696c` and the runner in
+`af5076cc`. The final generator matched 12 tested inputs, including
+the React page, TypeScript configuration, product rules and native tests.
+The CLI passed 12 tests. The frontend passed 145 release tests.
+The temporary project stayed outside the product catalog.
+
+| Target                 | Result                                                                                                                                                           |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| React and shared rules | Lint, types, three React tests, one shared rules test and the production build passed. Playwright passed 21 cases across seven profiles.                         |
+| Contract web           | Two engine cases and the same two cases in Chrome passed.                                                                                                        |
+| AppKit                 | Both engine cases and four steps against the built development app passed. Two presses reached a count of two.                                                   |
+| iOS and Android        | Both targets passed strict checks and two engine cases each. The Todos and Notes pilot checks also passed for both targets after the Android tool setup changed. |
+
+The generated web project now prepares metadata and routes for tests
+and type checks, including the TanStack Start types before the first build.
+The local web exercise used a prepared HeroUI Pro dependency. Check a
+clean install with team registry access before wider use.

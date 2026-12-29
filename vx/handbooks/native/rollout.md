@@ -39,6 +39,14 @@ switched previews in one process per simulator. These results cover the
 fixed Todos and Notes session. Keep the installed protocol 2 kits separate.
 General project pairing and release approval remain open.
 
+The [paired Exact 3 generator](./exact/generator.md) is opt-in.
+The disposable Check Ins pair passed React, Playwright, Contract and
+AppKit checks with the local Vx Native CLI. Both mobile targets passed
+strict checks and engine tests. The sample has no installed mobile result.
+At `cdaa956d`, [both optimized Mac apps](./exact/mac-release.md#fresh-builds-and-archive-replays-on-29-december-2026)
+passed local recovery and a second run from the saved archives.
+The hosted Mac comparison remains open.
+
 ## Native Go launch checks
 
 Use the [simulator lab](./live-simulators.md) for mobile acceptance. Run the

@@ -76,6 +76,15 @@ for the separate release-profile builds. Both pilots share the
 The table below still applies to
 the frozen Exact 2 baseline, mobile kits and live preview protocol.
 
+The [fresh local Mac builds](./exact/mac-release.md#fresh-builds-and-archive-replays-on-29-december-2026)
+at `cdaa956d` used Bun 1.4.5 and Xcode 27.2. Their archive replays matched
+all 239 steps. Keep the earlier toolchain table for the Exact 2 baseline.
+
+For the [standalone Exact 3 generator](./exact/generator.md), pair local
+Vx Native CLI `d33696c` (27.1.0) with frontend runner `af5076cc`.
+The Check Ins sample uses `app.vezham.check-ins` on Apple and
+`app.vezham.check_ins` on Android. It has no Native Go preview protocol.
+
 ## Runtime and build inputs
 
 | Component               | Pilot input                                                  | Compatibility check                                                                                                                                                                                                                                                                                              |
