@@ -31,15 +31,13 @@ Use the isolated [Native Go Mac workflow](./exact/native-go.md) to review
 the Exact 3 renderer and preview payloads. The [Android emulator workflow](./exact/native-go-android.md)
 verified six updates from the developer Mac in one process on 29 December 2026.
 The [results](./exact/native-go-android.md#lab-observations-on-29-december-2026)
-cover the two in-memory pilots. The [iPhone, iPad and Duo reader checks](./exact/native-go-ios.md)
-remain open. [The first four jobs](./exact/native-go-ios.md#runner-availability-on-29-december-2026)
-ended without a runner. The first Intel build exposed an incorrect
-[minimum iOS version](./exact/native-go-ios.md#validate-the-resident-app-minimum).
-The [corrected package](./exact/native-go-ios.md#keep-source-locations-with-the-live-plan)
-passed packaging but rejected the first live update on iPhone.
-Keep protocol 2 kits separate.
-Verify each reader with its own GitHub Actions build before changing
-the team's default workflow.
+cover the two in-memory pilots. The
+[iPhone, iPad and Duo checks](./exact/native-go-ios.md#live-preview-results-on-29-december-2026)
+passed on `3cb34ce2` using one GitHub-built arm64 simulator kit.
+Two iPad reruns passed after an initial XCTest timeout. All three targets
+switched previews in one process per simulator. These results cover the
+fixed Todos and Notes session. Keep the installed protocol 2 kits separate.
+General project pairing and release approval remain open.
 
 ## Native Go launch checks
 

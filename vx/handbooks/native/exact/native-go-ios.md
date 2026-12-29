@@ -133,3 +133,46 @@ validates the table as it opens the session. A failed mount restores
 the previous plan, bytecode and table together. A normal launch still
 reads `hello.sites` from the bundle. The simulator requires a kit and
 bridge that both support the new field. The Android packet stays unchanged.
+
+## Live preview results on 29 December 2026
+
+The [Intel cross-build](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52420593479) at `3cb34ce2`, attempt 1, produced one
+arm64 simulator kit for all three lab targets. [Hosted QA](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52420591979)
+passed all nine jobs. Before the build, 73 host tests passed locally.
+The Swift reader accepted six compiled payloads and rejected 96 invalid
+ones. The Notes node entries matched all 56 node entries produced by
+Exact in the earlier kit.
+
+Run the targets separately. The following reports cover the same app,
+observer and build receipt. Dimensions describe the observed app window.
+
+| Simulator             | Runtime | Points     | Private report SHA-256                                             |
+| --------------------- | ------- | ---------- | ------------------------------------------------------------------ |
+| iPhone 17 Pro         | 26.3    | 402 × 874  | `9000b3338751cfb73e9562e542c2603e13af40bb65e7849db9601af3e3fea7ed` |
+| iPad Pro 11-inch (M5) | 26.3    | 834 × 1210 | `e1604ab5fd8b17c4450c833b928695fc3d56f04b69bfeb6763dfde5390d7dd4c` |
+| iPhone Duo            | 27.3    | 381 × 678  | `80bffd7880db3ea523f4c7bcdb35a02a53a7ff3f33e8704eb801a8c768b75f65` |
+
+Each run started in empty Notes. It added `Desk` to Todos and preserved
+the task after a wrong key and eight invalid packets. The next two
+updates changed the heading to `Review tasks` and the saved title to
+`Team Desk`. The observer then created `Note One`. Both returning
+previews were empty. All six updates per target used one process,
+session and executable. Both ends confirmed success and the lab
+shut down each simulator it started.
+
+The first iPad attempt hit the 120-second XCTest command timeout in
+`testAddNote` after a long wait for app idle. It produced no pass report.
+Two full reruns with the same timeout and kit passed. Both observed
+the same labels, dimensions and rejected requests in separate sessions.
+The repeat report has SHA-256
+`d2efb2212933738670e54617248176d4595d2615305a9a01f9a93d04b0fc8967`.
+The cause of the initial delay remains open. The Duo run covers switching at one window size.
+See [standalone recovery](./mobile-lab.md#hosted-recovery-totals)
+for the separate fold checks.
+
+| Verified input  | SHA-256                                                            |
+| --------------- | ------------------------------------------------------------------ |
+| GitHub artifact | `f5c7a70188f584017a20a7c22cd3797a073d69770d548d98027c22a5572c5565` |
+| Build receipt   | `414f65b396a2c672cbd82d7138bfb3723ee37a899a80f73344c0ea8f8fae55d6` |
+| App executable  | `c3b07c1792ec91388a10b3d57f63541372213e4fbb3180b859eeda6259aeae7d` |
+| XCTest plug-in  | `591e5ea847ede422b8dd18a59adff963e7f3116d49a5ad8a066f249c57d1cf71` |

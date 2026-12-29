@@ -80,9 +80,9 @@ uses fixed replies to verify completion, reopening, remaining counts and the
 edit and save locks. Android, web and macOS keep their checkbox.
 
 This target checks source compatibility, the Contract engine and the Swift
-reader with six compiled payloads and 96 invalid requests. Testing the
-Native Go reader on iPhone, iPad and Duo still requires a hosted simulator build
-and a same-process preview run on each target. Standalone results cover separate
+reader with six compiled payloads and 96 invalid requests. The
+[iPhone, iPad and Duo runs](./native-go-ios.md#live-preview-results-on-29-december-2026)
+each passed six live updates at `3cb34ce2`. The first iPad attempt timed out. Standalone results cover separate
 binaries. Keep mobile distribution on hold.
 
 ## Mac verification on 28 December 2026

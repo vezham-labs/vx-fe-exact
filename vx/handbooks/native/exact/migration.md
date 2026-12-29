@@ -227,6 +227,8 @@ The [connected rehearsal](./connected-todos.md) covers local upgrade and
 rollback with queued edits, including disposable signed-in sessions on
 web and macOS. Keep Exact 2 on hold. See the [installed pilot results](./mobile-lab.md#standalone-app-results-on-28-december-2026)
 for simulator coverage. The [Android lab observations](./native-go-android.md#lab-observations-on-29-december-2026)
-cover the Exact 3 Native Go emulator host. Production identity integration,
-the Apple simulator preview reader, general mobile project pairing, distribution
+cover the Exact 3 Native Go emulator host. The
+[Apple simulator reader](./native-go-ios.md#live-preview-results-on-29-december-2026)
+also passed the fixed six-update sequence for both pilots on iPhone, iPad and Duo.
+Production identity integration, general mobile project pairing, distribution
 and a release rollback still need verification on Exact 3.

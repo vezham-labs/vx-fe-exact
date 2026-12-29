@@ -13,7 +13,10 @@ uses the same isolated ID and protocol 3 with the Android target. Its developmen
 requires the pinned lab link for automated verification.
 The [iOS simulator check](./exact/native-go-ios.md) uses the same ID with
 target `aarch64-apple-ios-sim` and an isolated XCTest observer. It requires
-a separate GitHub-built kit. Record each family only after its lab run.
+a separate GitHub-built kit. [Run 52420593479](./exact/native-go-ios.md#live-preview-results-on-29-december-2026)
+passed six preview updates each on iPhone 17 Pro, iPad Pro and Duo with
+`3cb34ce2`. Two iPad reruns passed after a timeout. Use the same revision for
+the bridge and host because the new iOS packet includes node locations.
 Keep installed protocol 2 kits separate.
 The [connected client](./exact/connected-todos.md#signed-in-workspace-recovery)
 uses `app.vezham.todos.exact3.connected` on Mac. Its disposable session

@@ -114,8 +114,8 @@ not measure user input latency.
 
 The local Mac verification also passed six replacements in one AppKit host,
 seven refusals and an invalid Contract compilation. The repository passed 64
-host tests and 132 release tests locally. Apple simulator verification of the
-Exact 3 Native Go reader is still open. Keep distribution and the cohort rollout
+host tests and 132 release tests locally. Later [Apple simulator runs](./native-go-ios.md#live-preview-results-on-29-december-2026)
+passed on a separate kit at `3cb34ce2`. Keep distribution and the cohort rollout
 on hold.
 
 ## Shared pairing regression on 29 December 2026
