@@ -34,9 +34,15 @@ no device binary.
 
 Select [Compare unsigned Todos iOS rehearsals](../../../../.github/workflows/exact3-ios-rehearsal.yml)
 on `timeline`. Enter the full SHA currently at the tip of the reviewed branch.
-The default requests two Apple silicon Macs. If those jobs end without a
-runner, select `use_intel` for a fresh pair of Intel Macs. Both jobs in a
-pair use the same host architecture. For the Intel option run
+The workflow requests one hosted Mac at a time. After the first job
+saves its report and succeeds, the second builds from a fresh checkout
+on a separate runner. This reduces the number of Macs needed at once.
+It can take twice as long when both runners would have been available.
+
+Both jobs must succeed in the same run and attempt. If GitHub cannot
+assign a Mac, rerun the entire workflow. Never combine reports from
+separate runs. The default uses Apple silicon. For two Intel Macs,
+select `use_intel` or run
 
 ```sh
 gh workflow run exact3-ios-rehearsal.yml --ref timeline \

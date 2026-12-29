@@ -133,6 +133,14 @@ test('independent rehearsal jobs must match every application byte, mode, input 
   }
 })
 
+test('matching unsigned archives from separate runs cannot be combined offline', t => {
+  const pair = iosPair(t)
+  const second = pair[1]
+  assert.equal(pair[0].digest, second.digest)
+  second.run.id += '1'
+  assert.throws(() => compareIos(repoRun.GITHUB_SHA, pair))
+})
+
 test('the worker and archive must agree after UIKit selects native scrolling', t => {
   const pair = iosPair(t)
   for (const { build } of pair) {
@@ -221,6 +229,9 @@ test('only manual timeline jobs can build two unsigned archives and retain the t
     'commit'
   ])
   assert.equal(driver.on.workflow_dispatch.inputs.use_intel.default, false)
+  assert.equal(driver.jobs.first.needs, undefined)
+  assert.equal(driver.jobs.second.needs, 'first')
+  assert.equal(driver.jobs.second.if, undefined)
   for (const slot of ['first', 'second']) {
     const call = driver.jobs[slot]
     assert.equal(call.uses, './.github/workflows/exact3-ios-sample.yml')

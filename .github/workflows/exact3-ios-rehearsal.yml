@@ -23,6 +23,8 @@ jobs:
       use_intel: ${{ inputs.use_intel }}
       commit: ${{ inputs.commit }}
   second:
+    # Request the second hosted Mac only after the first has saved its report.
+    needs: first
     uses: ./.github/workflows/exact3-ios-sample.yml
     with:
       slot: second
