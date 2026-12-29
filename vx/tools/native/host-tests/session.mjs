@@ -19,7 +19,7 @@ import { stageConnected, stageNotes } from '../exact3-stage.mjs'
 import { env } from '../exact3.mjs'
 import { exercise } from './exercise.mjs'
 
-const stage = (dir, product, target) => {
+export const stage = (dir, product, target) => {
   const folder = join(dir, product)
   const prepare = product === 'todos' ? stageConnected : stageNotes
   prepare(folder, target)
@@ -54,7 +54,7 @@ const stage = (dir, product, target) => {
   return import(pathToFileURL(out))
 }
 
-const connect = child => {
+export const connect = child => {
   const exit = once(child, 'close')
   const lines = createInterface({ input: child.stdout })[Symbol.asyncIterator]()
   const call = async (op, args = {}) => {
