@@ -82,11 +82,9 @@ Including those requests in the wait passed twelve fresh profiles on
 29 December 2026. The console error assertions remain active. All 14 Notes
 cases and 21 Todos cases then passed without retries on the developer Mac.
 
-Check the icons separately before publishing Notes. On the same date,
-HEAD requests for `favicon-light.png` and `safari-pinned-tab.svg` under
-`https://static.cdn.vezham.com/apps/notes/` with `?vx=27.0.0` returned
-HTML with HTTP 404. Verify both published files have the correct media
-types. The editor check waits for completion and does not validate icon content.
+Notes now serves its own [install images](./web-release.md#check-local-install-images).
+The editor test waits for downloads to finish. The separate install check
+verifies their contents and the manifest launch.
 
 ## Measure the web client
 

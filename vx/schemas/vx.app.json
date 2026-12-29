@@ -60,6 +60,10 @@
     "branding": {
       "type": "object",
       "properties": {
+        "assetHost": {
+          "const": "self",
+          "description": "Serve versioned install images from this application's public directory."
+        },
         "themeColor": {
           "type": "string"
         },

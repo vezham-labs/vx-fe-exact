@@ -11,6 +11,8 @@ const types = {
   '.css': 'text/css',
   '.woff2': 'font/woff2',
   '.ttf': 'font/ttf',
+  '.png': 'image/png',
+  '.xml': 'application/xml',
   '.svg': 'image/svg+xml',
   '.webmanifest': 'application/manifest+json'
 }

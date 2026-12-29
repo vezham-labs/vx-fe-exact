@@ -31,10 +31,36 @@ overflow. Each result includes the normalized asset digest. Review any
 
 Keep the [metadata patch](../../../patches/vezham-config-27.0.0.patch)
 until `@vezham/config` generates both TanStack and offline pages without
-a zoom cap. Regenerate both apps after changing that dependency. AppFrame
+a zoom cap and supports the local install asset setting below. Regenerate
+both apps after changing that dependency. AppFrame
 already provides the main landmark. Use sections or ordinary containers
 inside it. Verify screen-reader announcements, real zoom, keyboard focus
 and native controls separately before rollout.
+
+## Check local install images
+
+The two pilots select `branding.assetHost: self` in `vx.app.yaml`.
+Use one origin per product. The install manifest, Apple touch icon, pinned
+tab, favicons and desktop tiles reference each app's own public files.
+App versions remain in image URLs. Other products keep the CDN default.
+The two pilots omit optional store screenshots and Apple startup images
+until the team supplies approved files. Review the provisional notebook
+and checkmark artwork before distribution.
+
+Run the [production browser check](../../../vx/tools/release/web-install.mjs)
+with Chromium installed for Playwright.
+
+```sh
+NODE_ENV=production V_IS_DEBUG=false RAYON_NUM_THREADS=1 pnpm nx run @vx:check:web-install --skipNxCache
+```
+
+On 29 December 2026 both earlier manifests passed Chromium's checks even
+though all eight sampled CDN icon URLs returned HTML with HTTP 404. The new
+check blocks external requests, decodes 15 different images per app and
+checks MIME types and pixel sizes, including the 192 and 512 pixel icons.
+It opens each manifest start URL and requires the correct control to be
+usable. Both production builds passed locally. Verify the deployed host
+and actual installation on Windows and Linux separately.
 
 ## Review the hosted reports
 
