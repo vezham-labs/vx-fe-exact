@@ -359,6 +359,14 @@ mini verifies the corresponding APK and reports emulator shutdown.
 
 ### 9. Verify signed-in workspaces
 
+The [Apple account packaging check](./connected-todos.md#prepare-a-standalone-apple-account-build)
+at `a5445a2f` covered an unsigned Mac release with the system host, its
+matching symbols and a separate iOS development plan. All 159 release
+tests passed. The pinned iOS direct release route needs an app-specific
+catalogue link. Keep the iOS binary, signed-app access, deployed sign-in
+and independent builds open. Continue using disposable identities in
+Native Go.
+
 The [three-client workspace check](./connected-todos.md#verify-one-workspace-across-web-apple-and-android)
 passed at `554e5e0e` with Go `1e56b85` and a disposable issuer. Chromium,
 Swift on macOS and Kotlin on the JVM converged at revision 3. Downgrading

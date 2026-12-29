@@ -954,6 +954,114 @@ Remove the optional `native` policy object before starting the older Go
 service. Preserve account bindings and SQLite files. The browser rollback
 suite covers browser data recovery. A signed native rollback remains open.
 
+### Prepare a standalone Apple account build
+
+Use a clean frontend checkout, the [Exact 3 toolchain](./exact/migration.md#run-the-local-pilot)
+at `c4ad1946`, Node 24 and Xcode. This is an opt-in Todos variant. It uses
+the system login and credential implementations. The lab variant and Native
+Go still use disposable identities. Never put tenant credentials in them.
+
+Create a **public settings** JSON file outside the checkout. The example
+uses deliberately unusable values. Replace the four values with those
+for an approved test deployment before sign-in. Use the App ID prefix
+from provisioning, which can differ from the Team ID.
+
+```json
+{
+  "issuer": "https://login.example.invalid",
+  "origin": "https://api.example.invalid",
+  "client": "todos-apple",
+  "prefix": "TESTTEAM01"
+}
+```
+
+Use canonical HTTPS origins without a path or trailing slash. Register
+`app.vezham.todos.exact3.connected:/oauth` with the issuer. Check the
+[Go client list](#configure-separate-client-registrations). Only Go receives
+the introspection secret. The [staging code](../../../apps/todos-native/exact3/connected/native-account/stage.mjs)
+accepts exactly four public fields. They are readable inside the bundle.
+
+```sh
+export VX_TODOS_APPLE_CONFIG="$HOME/path/to/public-settings.json"
+out=$(mktemp -d)
+VX_TODOS_APPLE_OUTPUT="$out/mac" pnpm nx run @vx:prepare-exact3-apple-account:macos
+VX_TODOS_APPLE_OUTPUT="$out/phone" pnpm nx run @vx:prepare-exact3-apple-account:ios
+```
+
+Use a fresh output path outside both checkouts for each run. Each
+successful [preparation](../../tools/release/prepare-apple-account.mjs)
+writes only `source/` and `source.json`. The receipt records the input
+digests, platform, build flavor and revisions. Keep it alongside the
+original input. The Mac plan targets an unsigned release. The iOS plan
+targets an arm64 development device for iPhone and iPad. Send that source
+to a trusted build worker separately. These commands do not sign, install,
+upload or start the app.
+
+To build the Mac sample from the prepared inputs, use the pinned CLI.
+These are test version numbers.
+
+```sh
+(
+  cd "$out/mac/source" &&
+  "$EXACT3/target/debug/exact" build macos --release --unsigned \
+    --version 1.0.0 --build-number 1 --out "$out/payload" --json
+)
+export VX_TODOS_APPLE_BUNDLE="$out/payload/ConnectedTodos.app"
+pnpm nx run @vx:inspect-exact3-apple-account:macos-unsigned
+```
+
+**iOS release is blocked at this pin.** To check the direct release route
+independently, run the next command. The plan can exit zero with a
+`blocked` state. The Nx target refuses that result and writes no prepared
+output. The pinned [release command](https://github.com/expo/exact/blob/c4ad19469dad4a860ec2389223e894a86c683187/cli/src/ops/release.rs#L917-L930)
+requires a separate catalogue link for this app. Resolve that step on
+the central Apple worker and verify a real device package before release.
+
+```sh
+VX_TODOS_APPLE_OUTPUT="$out/release" pnpm nx run @vx:prepare-exact3-apple-account:ios-release
+```
+
+#### Inspect an already signed app
+
+Supply the expected Team ID independently in `VX_TODOS_APPLE_TEAM` and
+point `VX_TODOS_APPLE_BUNDLE` at the corresponding signed `.app`.
+Keep the same public settings. Run the matching inspection.
+
+```sh
+pnpm nx run @vx:inspect-exact3-apple-account:macos
+pnpm nx run @vx:inspect-exact3-apple-account:ios
+```
+
+The [inspector](../../tools/release/inspect-apple-account.mjs) checks the
+callback, four settings, module operations and the `auth.redirect` grant.
+The signed checks also require the expected signing team, an Apple
+signature chain, the [app's private Keychain group](https://developer.apple.com/documentation/security/sharing-access-to-keychain-items-among-a-collection-of-apps)
+and no debugger entitlement. The Mac host additionally requires
+[App Sandbox](https://developer.apple.com/documentation/security/app-sandbox)
+and [outgoing network connections](https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.security.network.client).
+Test provisioning, installation, browser callbacks, Keychain access and
+rollback in the signed app separately. The inspector does not modify
+the app or issue a release approval.
+
+#### Local packaging results on 29 December 2026
+
+The [preparation target](../../tools/release/prepare-apple-account.mjs)
+at `ec992489` produced 12 files per platform. All matched the original
+compiler inputs byte for byte. One Mac build used the real Swift host
+with synthetic public settings. Its arm64 executable and dSYM had the
+same UUID. The [inspection](../../tools/release/inspect-apple-account.mjs)
+at `a5445a2f` verified the four settings, callback, seven operations and
+one grant. A temporary copy failed inspection after changing the issuer,
+removing the grant or removing the sign-in operation. The unsigned
+sample also failed the signed-app check as expected.
+
+The iOS result covers source preparation, a compiler check and a device
+development plan. It provides no iOS executable. The direct release plan
+remained blocked, and the preparation command left its destination absent.
+The local report is
+`dist/release/a5445a2faf8b194f69ae31ef2f36437429643186/apple-package.json`.
+Keep signed-app verification and independent build comparison open.
+
 ### Exercise the Apple workspace screen
 
 Run this after changing the sign-in view, workspace selection or the
