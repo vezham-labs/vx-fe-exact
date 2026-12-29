@@ -63,14 +63,27 @@ export const verifyLinkerStamp = details => {
 }
 
 export const verifyNativeModules = (product, host, metadata) => {
+  assert.deepEqual(metadata.grants, [])
+  verifySurface(product, host, metadata)
+}
+
+// vx-bot/NOTE: Only standalone sign-in hosts may carry the callback grant. Keep the lab and preview checks grant-free.
+export const verifyAppleAccountModules = (host, metadata) => {
+  assert(['macos', 'ios'].includes(host))
+  assert.deepEqual(metadata.grants, [
+    { kind: 'capability', name: 'auth.redirect' }
+  ])
+  verifySurface('todos', host, metadata)
+}
+
+const verifySurface = (product, host, metadata) => {
   assert(Object.hasOwn(apps, product))
   assert(['macos', 'ios', 'android'].includes(host))
   const { id, provider, operations } = apps[product]
-  const { surface, grants, implementations, target } = metadata
+  const { surface, implementations, target } = metadata
   assert.equal(target, host)
   assert.equal(surface.artifact_id, id)
   assert.equal(surface.artifact_kind, 'main-executable')
-  assert.deepEqual(grants, [])
   assert.deepEqual(Object.keys(implementations), [provider])
   assert.match(implementations[provider], /^[0-9a-f]{64}$/)
   assert.deepEqual(

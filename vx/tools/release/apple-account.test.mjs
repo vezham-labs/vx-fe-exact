@@ -13,7 +13,12 @@ import {
   verifyAppleInfo,
   verifyApplePlan
 } from './apple-account.mjs'
-import { manifest } from './exact3-payload.mjs'
+import { productFiles } from './exact3-mac-fixtures.mjs'
+import {
+  manifest,
+  verifyAppleAccountModules,
+  verifyNativeModules
+} from './exact3-payload.mjs'
 
 const settings = {
   issuer: 'https://login.example.invalid',
@@ -221,5 +226,40 @@ test('Apple entitlement checks require the private app group and production acce
     ]) {
       assert.throws(() => check({ ...rights, ...bad }))
     }
+  }
+})
+
+test('Standalone and lab module receipts are not interchangeable', t => {
+  const { metadata } = productFiles(t, 'todos')
+  for (const target of ['macos', 'ios']) {
+    const lab = { ...metadata, target }
+    const app = {
+      ...lab,
+      grants: [{ kind: 'capability', name: 'auth.redirect' }]
+    }
+    verifyAppleAccountModules(target, app)
+    verifyNativeModules('todos', target, lab)
+    assert.throws(() => verifyAppleAccountModules(target, lab))
+    assert.throws(() => verifyNativeModules('todos', target, app))
+    assert.throws(() =>
+      verifyAppleAccountModules(target, {
+        ...app,
+        grants: [...app.grants, ...app.grants]
+      })
+    )
+    assert.throws(() =>
+      verifyAppleAccountModules(target, {
+        ...app,
+        surface: {
+          ...app.surface,
+          entries: app.surface.entries.filter(
+            entry => entry.symbol_name !== 'enter'
+          )
+        }
+      })
+    )
+    assert.throws(() =>
+      verifyAppleAccountModules(target, { ...app, implementations: {} })
+    )
   }
 })

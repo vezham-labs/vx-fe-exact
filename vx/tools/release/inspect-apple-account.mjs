@@ -8,7 +8,7 @@ import {
   verifyAppleAccess,
   verifyAppleInfo
 } from './apple-account.mjs'
-import { apps, digest } from './exact3-payload.mjs'
+import { apps, digest, verifyAppleAccountModules } from './exact3-payload.mjs'
 
 const [, , mode] = process.argv
 assert(
@@ -37,6 +37,9 @@ const jsonPlist = input =>
   )
 const info = jsonPlist(readFileSync(join(root, 'Info.plist')))
 verifyAppleInfo(info, settings, target)
+const metadata = join(root, mac ? 'Resources' : '', 'ExactModules.json')
+assert.equal(realpathSync(metadata), metadata)
+verifyAppleAccountModules(target, JSON.parse(readFileSync(metadata, 'utf8')))
 const binary = join(root, mac ? 'MacOS' : '', info.CFBundleExecutable)
 assert.equal(realpathSync(binary), binary)
 assert(lstatSync(binary).isFile())
