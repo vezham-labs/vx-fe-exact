@@ -218,3 +218,55 @@ export const stageAndroidAccount = (dir, settings) => {
   )
   return root
 }
+
+// vx-bot/NOTE: These four values are public bundle metadata. Keep provider secrets and signing material outside the build inputs.
+export const appleInfo = settings => {
+  assert(
+    settings &&
+      Object.getPrototypeOf(settings) === Object.prototype &&
+      Reflect.ownKeys(settings).length === 4 &&
+      ['client', 'issuer', 'origin', 'prefix'].every(key =>
+        Object.hasOwn(settings, key)
+      ),
+    'Expected only client, issuer, origin and prefix'
+  )
+  const { client, issuer, origin, prefix } = settings
+  assert(
+    typeof client === 'string' && /^[A-Za-z0-9._-]{1,128}$/.test(client),
+    'Invalid public client ID'
+  )
+  assert(
+    typeof prefix === 'string' && /^[A-Z0-9]{10}$/.test(prefix),
+    'Expected the ten-character App ID prefix'
+  )
+  return {
+    VxIssuer: publicOrigin(issuer),
+    VxResourceOrigin: publicOrigin(origin),
+    VxPublicClientID: client,
+    VxKeychainGroup: prefix + '.app.vezham.todos.exact3.connected'
+  }
+}
+
+export const stageAppleDeployment = (dir, target, settings) => {
+  const infoPlist = appleInfo(settings)
+  const root = stageAppleAccount(dir, target)
+  const file = join(dir, 'app.json')
+  const app = JSON.parse(readFileSync(file, 'utf8'))
+  assert.equal(app.app.id, 'app.vezham.todos.exact3.connected')
+  assert.deepEqual(Object.keys(app.host), [target])
+  assert(
+    !app.grants && !app.host[target].infoPlist && !app.host[target].urlSchemes
+  )
+  app.host[target].infoPlist = infoPlist
+  app.host[target].urlSchemes = [app.app.id]
+  app.grants = ['auth.redirect']
+  const path = join(root, '..', 'module.contract')
+  const contract = readFileSync(path, 'utf8')
+  once(contract, 'module:\n')
+  writeFileSync(
+    path,
+    contract.replace('module:\n', 'module:\n  requires auth.redirect\n')
+  )
+  writeFileSync(file, JSON.stringify(app))
+  return root
+}
