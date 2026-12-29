@@ -50,7 +50,9 @@ preview hosts still accept only Todos and Notes.
 
 At `cdaa956d`, [both optimized Mac apps](./exact/mac-release.md#fresh-builds-and-archive-replays-on-29-december-2026)
 passed local recovery and a second run from the saved archives.
-The hosted Mac comparison remains open.
+The [hosted web and Android comparisons](./hosted-builds.md#workspace-access-revision)
+passed at `918fe437`. All three Mac pools ended without assigning a
+worker. The independent Mac comparison remains open.
 
 ## Native Go launch checks
 
@@ -775,7 +777,8 @@ one attempt. The local scheduling change requests one Mac at a time.
 ### Android build comparison
 
 The [Android release comparison](./exact/android-compare.md#verified-comparison-on-29-december-2026)
-at `ca16eb36` matched all 11 APK members for each standalone product
+at `ca16eb36` and the [repeat at `918fe437`](./hosted-builds.md#workspace-access-revision)
+matched all 11 APK members for each standalone product
 on independent GitHub runners. Keep
 the four reports with their workflow, revision and attempt. The
 emulator kits exercise recovery with a separate build profile.

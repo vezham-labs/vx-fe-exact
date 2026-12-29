@@ -172,3 +172,30 @@ and run the [simulator checks](./exact/mobile-lab.md) on the selected build.
 The local Go fixtures leave tenant sign-in, secure credential storage and
 the deployed API unverified. Record performance limits and owner approval
 before opening a cohort.
+
+## Workspace access revision
+
+All [nine QA jobs](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52581578005)
+passed on `918fe437f9e96a6395322e1750fcd6227aabed7d`. The following
+comparisons used attempt 1 on distinct hosted runners. The web
+verification used the same verifier source as the reviewed commit.
+The local Android repeat also used the worker log checks in `1458762a`.
+
+| Comparison                                                                           | Verified content                                          | Build digest                                                       |
+| ------------------------------------------------------------------------------------ | --------------------------------------------------------- | ------------------------------------------------------------------ |
+| [Web](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52581650402)           | 66 Todos and 62 Notes files after timestamp normalization | `b4f358de95c1523de40842a51e2e14dc85ce03cfbf5d8ce7bfefe9b1c563e8b8` |
+| [Android Todos](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52581658905) | 11 staged files and 11 APK members                        | `e927283b4b3696dbd987785b2ef4bd8a9a535f09be3720d5eb267477c8954f0f` |
+| [Android Notes](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52581658905) | 12 staged files and 11 APK members                        | `e528bf33ee43a24898917607b0fba2757f322b8649df4f45052691aa95902d39` |
+
+The [16 first visits](./exact/measure-web-start.md#first-visits-after-the-workspace-access-change)
+and the 32 accessibility states used matching local React assets. The
+automated scan recorded no incomplete rules, violations or overflow.
+Each Android report matched its sample log and the comparison log.
+Both products matched their earlier inputs, toolchains and APK contents
+at `99bf1d71`. Disposable signatures are outside the comparison.
+
+The local reports are under `dist/release/918fe437f9e96a6395322e1750fcd6227aabed7d/hosted`.
+Keep `web/` and `android-log-check/` with their respective `verification.json`
+files. The [Mac capacity check](./exact/mac-release.md#runner-availability-at-918fe437)
+produced no Mac apps. No simulator, production login or signed distribution
+test is implied by the web or Android comparison.

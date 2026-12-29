@@ -80,6 +80,11 @@ The [fresh local Mac builds](./exact/mac-release.md#fresh-builds-and-archive-rep
 at `cdaa956d` used Bun 1.4.5 and Xcode 27.2. Their archive replays matched
 all 239 steps. Keep the earlier toolchain table for the Exact 2 baseline.
 
+The [hosted comparisons at `918fe437`](./hosted-builds.md#workspace-access-revision)
+matched the two React sites and both Android pilots. Earlier installed
+simulator results still refer to the kit revisions above. GitHub did
+not assign an Apple silicon Mac to the Mac comparisons.
+
 For [Mac preview registration](./exact/generator.md#mac-registration-on-29-december-2026),
 use local Vx Native CLI `8719d0b` with the runner verified at `c68fc013`.
 The earlier [standalone generation check](./exact/generator.md#verification-on-29-december-2026)

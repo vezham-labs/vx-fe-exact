@@ -59,6 +59,23 @@ passed separately. Keep the independent Mac comparison open.
 
 ## Independent builds
 
+### Runner availability at 918fe437
+
+The [macOS 26](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52584577209),
+[macOS 15](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52588504484)
+and [default Xcode 27](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52591341854)
+jobs each ended after 15 minutes without an assigned Mac. On all three
+attempts the first job ran zero build steps. The second job skipped
+and the comparison failed. The new ordering avoided a second request
+when no Mac was available. It cannot reserve a runner.
+
+At the pinned Exact revision, the [macOS target selector](https://github.com/expo/exact/blob/c4ad19469dad4a860ec2389223e894a86c683187/host/macos/src/select.rs#L678-L683)
+uses the builder architecture. An Intel build cannot establish the
+Apple silicon result. Keep the [local recovery evidence](#fresh-builds-and-archive-replays-on-29-december-2026)
+and the hosted comparison separate.
+
+### Run the two samples
+
 Once a reviewed revision is on `timeline`, run **Compare Exact 3 Mac releases**
 with the full frontend commit SHA. Choose `both` for a cohort check or
 `todos` or `notes` to investigate one product. The
