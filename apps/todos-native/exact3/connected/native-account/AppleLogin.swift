@@ -105,6 +105,11 @@ final class AppleLogin {
     resource = URLSession(configuration: config, delegate: DirectOnly(), delegateQueue: nil)
   }
 
+  func database(_ account: String, _ workspace: String) -> WorkspaceDatabase {
+    WorkspaceDatabase(app: Self.scheme, issuer: issuer, origin: origin, client: client,
+                      account: account, workspace: workspace)
+  }
+
   func cancelRequests() { resource.invalidateAndCancel() }
 
   func close() {

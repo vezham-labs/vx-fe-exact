@@ -1,14 +1,13 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { existsSync, readFileSync } from 'node:fs'
 
 import { driver } from '../../../../apps/todos-native/exact3/connected/mac-test.mjs'
 import {
   readDatabase,
-  validate,
-  writeDatabase
+  validate
 } from '../../../../apps/todos-native/exact3/connected/migrate.mjs'
 import { withIssuer } from './apple-issuer.mjs'
+import { dataFolder, storeFile, verifyStores } from './apple-stores.mjs'
 
 const form = ['Sign in to Todos', 'Workspace ID', 'Sign in']
 const failure = 'Sign-in did not finish. Check your workspace and try again.'
@@ -22,12 +21,11 @@ const out = ['press:sign-out', 'wait-for:signed-out:15000']
 const sync = ['press:sync', 'wait:400', ...wait]
 
 export const exerciseWindow = async (dir, bundle) => {
-  const file = join(dir, 'workspace.sqlite')
-  writeDatabase(file, [])
   await withIssuer(dir, async apple => {
     const { next, checks } = apple
     const start = driver(bundle, dir, { apple })
-    const run = (...args) => start(file, ...args)
+    const file = storeFile(dir, apple, 'alba')
+    const run = (...args) => start(undefined, ...args)
     const snapshot = () => {
       const { entries } = readDatabase(file)
       const row = entries.find(record => record.id === '["alba","north"]')
@@ -36,17 +34,18 @@ export const exerciseWindow = async (dir, bundle) => {
     }
     const refused = async (name, space, mode = 'ok') => {
       next.mode = mode
-      const rows = await run(
+      await run(
         name,
         [...open(space), 'wait:380'],
         [failure],
         ['Shared tasks', ...hidden],
         'signed-out'
       )
-      assert.equal(rows.length, 0)
+      assert(!existsSync(dataFolder(dir)))
       apple.verify()
     }
     await run('start', [], form, hidden, 'signed-out')
+    assert(!existsSync(dataFolder(dir)))
     await refused('malformed', '../north')
     assert.equal(checks.authorized, 0)
     await refused('cancel', 'north', 'cancel')
@@ -129,7 +128,14 @@ export const exerciseWindow = async (dir, bundle) => {
       'signed-out'
     )
     apple.verify()
-    apple.checkPublic(readFileSync(file))
+    verifyStores(dir, apple, [
+      ['alba', 'design-team'],
+      ['alba', 'north'],
+      ['bob', 'north']
+    ])
+    console.log(
+      'PASS AppKit first launch and denied users create no store, three authorized partitions have private schema 2 files'
+    )
     console.log(
       'PASS AppKit expired the session, recovered one queued edit after restart, confirmed shared readback and closed locally during a revocation outage'
     )

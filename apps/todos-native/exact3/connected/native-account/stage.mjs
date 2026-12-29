@@ -3,6 +3,7 @@ import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { stageConnected } from '../../../../../vx/tools/native/exact3-stage.mjs'
+import { application, schema } from '../migrate.mjs'
 
 const source = import.meta.dirname
 const read = file => readFileSync(join(source, file), 'utf8')
@@ -21,7 +22,8 @@ const replace = (text, from, until, value) => {
   return text.slice(0, start) + value + text.slice(end)
 }
 
-// vx-bot/NOTE: Both sign-in checks compile the actual SQLite operations with the account provider in place of the ticket transport.
+// vx-bot/NOTE: The standalone host uses the same lookup, CAS and schema checks as the lab.
+// Change only the path source, authorization and additional single-workspace constraints.
 const selectAccount = store => {
   const original = readFileSync(store, 'utf8')
   const prefix = original.slice(
@@ -31,17 +33,61 @@ const selectAccount = store => {
   const checks = 'try require(args.epoch, args.key)'
   const stamp = 'guard current()?.epoch == args.epoch'
   assert.equal(prefix.split(checks).length, 3)
+  assert.equal(prefix.split('return try withStore(').length, 3)
   once(prefix, stamp)
-  assert.doesNotMatch(prefix, /VX_TODO_REFERENCE|VX_TODO_PORT|__vx/)
+  const located = replace(
+    prefix,
+    '  private func withStore<T>(',
+    '    defer { sqlite3_close(handle) }',
+    [
+      '  private func withStore<T>(_ location: WorkspaceDatabase.Location, _ write: Bool,',
+      '                            _ work: (OpaquePointer) throws -> T) throws -> T {',
+      '    var handle: OpaquePointer?',
+      '    let result = sqlite3_open_v2(location.path, &handle, WorkspaceDatabase.flags, nil)',
+      ''
+    ].join('\n')
+  )
+  const provider = located
+    .replace(/\/\/ vx-bot\/NOTE: The lab supplies .*\n/, '')
+    .replaceAll(
+      checks,
+      'let location = try await require(args.epoch, args.key)'
+    )
+    .replaceAll('return try withStore(', 'return try withStore(location, ')
+    .replace(stamp, 'guard await account.checked(args.epoch) != nil')
+    .replace(
+      '    let output = try work(db)',
+      [
+        '    guard try query(db, "SELECT sql FROM sqlite_schema WHERE name = \'snapshots\'", []) == WorkspaceDatabase.schema,',
+        '          try query(db, "SELECT count(*) FROM snapshots WHERE id IS NOT ? OR id IS NOT scope_key", [location.scope]) == "0"',
+        '      else { throw Failure.database }',
+        '    let output = try work(db)'
+      ].join('\n')
+    )
+  once(provider, 'WorkspaceDatabase.schema')
+  assert.doesNotMatch(provider, /VX_TODO_|__vx/)
   writeFileSync(
     store,
     [
-      prefix
-        .replaceAll(checks, 'try await require(args.epoch, args.key)')
-        .replace(stamp, 'guard await account.checked(args.epoch) != nil'),
+      provider,
       '  let account = TodoAccount()',
       '  override func destroy() { account.destroy() }',
       '}'
+    ].join('\n')
+  )
+}
+
+const stageDatabase = root => {
+  const definition = JSON.stringify(schema + ' STRICT')
+  writeFileSync(
+    join(root, 'Database.swift'),
+    [
+      read('Database.swift'),
+      'extension WorkspaceDatabase {',
+      '  static let schema = ' + definition,
+      '  static let application = ' + application,
+      '}',
+      ''
     ].join('\n')
   )
 }
@@ -104,6 +150,7 @@ export const stageAppleAccount = (dir, target) => {
     'modules/todo-store/' + (target === 'ios' ? 'apple' : 'macos')
   )
   selectAccount(join(root, 'TodoStore.swift'))
+  stageDatabase(root)
   for (const key of [
     'Account.swift',
     'AppleLogin.swift',

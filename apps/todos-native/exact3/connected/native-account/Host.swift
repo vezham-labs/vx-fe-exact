@@ -7,6 +7,11 @@ import Security
 import UIKit
 #endif
 
+func applicationSupport() throws -> URL {
+  try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
+                              appropriateFor: nil, create: true).resolvingSymlinksInPath()
+}
+
 @MainActor
 func allowedLoginOrigin(_ parts: URLComponents, fixtureHost _: String) -> Bool {
   parts.scheme == "https" && Bundle.main.bundleIdentifier == AppleLogin.scheme
@@ -15,6 +20,9 @@ func allowedLoginOrigin(_ parts: URLComponents, fixtureHost _: String) -> Bool {
 @MainActor
 func makeAppleLogin(_ context: ExactModuleContext) throws -> AppleLogin {
   #if os(macOS)
+  guard let task = SecTaskCreateFromSelf(nil),
+        SecTaskCopyValueForEntitlement(task, "com.apple.security.app-sandbox" as CFString, nil) as? Bool == true
+    else { throw LoginFailure.unavailable }
   let anchor = context.displayView?.window
   #else
   let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }

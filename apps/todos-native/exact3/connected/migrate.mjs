@@ -17,7 +17,7 @@ import { DatabaseSync } from 'node:sqlite'
 
 import { readTodoSnapshot } from '../../../../packages/vx/products/todos/src/connected.ts'
 
-const application = 1448621107
+export const application = 1448621107
 
 // vx-bot/NOTE: Validate the same bytes as the running clients, then bind the row to its canonical SQLite key.
 export const validate = ({ id, body }) => {
@@ -121,7 +121,7 @@ export const readDatabase = path => {
   }
 }
 
-const schema = `CREATE TABLE snapshots (
+export const schema = `CREATE TABLE snapshots (
   id TEXT PRIMARY KEY,
   body TEXT NOT NULL,
   scope_key TEXT GENERATED ALWAYS AS (

@@ -10,6 +10,7 @@ final class TodoAccount {
     let workspace: String
     let epoch: String
     let credential: WorkspaceCredential
+    let database: WorkspaceDatabase
     let deadline: ContinuousClock.Instant
     var ready = false
   }
@@ -87,7 +88,8 @@ final class TodoAccount {
       guard client === auth, !Task.isCancelled, end > .now else { throw LoginFailure.rejected }
       let epoch = UUID().uuidString.lowercased()
       active = Lease(account: grant.accountId, workspace: grant.workspaceId, epoch: epoch,
-                     credential: credential, deadline: end)
+                     credential: credential, database: auth.database(grant.accountId, grant.workspaceId),
+                     deadline: end)
       timer = Task { [weak self] in
         try? await Task.sleep(until: end, clock: .continuous)
         if !Task.isCancelled, self?.active?.epoch == epoch { self?.reset() }
@@ -152,9 +154,12 @@ final class TodoAccount {
 }
 
 extension TodoStoreModule {
-  func require(_ epoch: String, _ key: String) async throws {
+  func require(_ epoch: String, _ key: String) async throws -> WorkspaceDatabase.Location {
     guard let lease = await account.checked(epoch), lease.ready,
           key == "[\"\(lease.account)\",\"\(lease.workspace)\"]" else { throw LoginFailure.rejected }
+    let location = try await lease.database.prepare()
+    guard await account.checked(epoch) != nil else { throw LoginFailure.rejected }
+    return location
   }
 
   func enter(context request: CallContext, args: LocalTodoStore_EnterArgs) async throws -> String {

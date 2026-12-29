@@ -76,10 +76,13 @@ export const driver = (app, folder, lab, releaseLog) => {
           HOME: folder,
           TMPDIR: folder,
           ...(signed ? {} : { VX_TODO_REFERENCE: '1' }),
-          VX_TODO_DATABASE: database,
           ...(lab.apple
-            ? { TEST_ISSUER: lab.apple.issuer, TEST_ORIGIN: lab.apple.origin }
-            : { VX_TODO_PORT: lab.port }),
+            ? {
+                TEST_ISSUER: lab.apple.issuer,
+                TEST_ORIGIN: lab.apple.origin,
+                TEST_SUPPORT: folder
+              }
+            : { VX_TODO_PORT: lab.port, VX_TODO_DATABASE: database }),
           EXACT_FEEDBACK: '0'
         }
       }
@@ -100,7 +103,7 @@ export const driver = (app, folder, lab, releaseLog) => {
       assert.doesNotMatch(JSON.stringify(report.texts), /Bearer |[a-f0-9]{64}/i)
     releaseLog?.push({ signed, label, steps: report.script.steps })
     console.log('PASS AppKit', label, report.script.steps, 'steps')
-    if (end === 'error') return
+    if (end === 'error' || lab.apple) return
     return signed ? readDatabase(database).entries : read(database)
   }
 }

@@ -5,6 +5,12 @@ import LocalAuthentication
 import Security
 import os
 
+func applicationSupport() throws -> URL {
+  guard let root = ProcessInfo.processInfo.environment["TEST_SUPPORT"], root.hasPrefix("/")
+    else { throw LoginFailure.unavailable }
+  return URL(fileURLWithPath: root, isDirectory: true)
+}
+
 // vx-bot/NOTE: Only the disposable macOS test executable includes this browser and origin policy.
 func allowedLoginOrigin(_ parts: URLComponents, fixtureHost: String) -> Bool {
   parts.scheme == "http" && parts.host == fixtureHost && (parts.port ?? 0) > 1023

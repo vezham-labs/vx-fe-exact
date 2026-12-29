@@ -9,6 +9,7 @@ import { stageAppleAccount } from '../../../../apps/todos-native/exact3/connecte
 import { buildAccount } from './apple-account.mjs'
 import { exerciseCredentials, waitForItems } from './apple-credentials.mjs'
 import { withIssuer } from './apple-issuer.mjs'
+import { storeFile, verifyStores } from './apple-stores.mjs'
 import { connect, stage } from './session.mjs'
 
 const north = { workspace: 'north' }
@@ -127,7 +128,7 @@ const exercise = async (dir, start, todos, fixture) => {
       await probe.stop()
     }
   }
-  const file = join(dir, 'todos.sqlite')
+  const file = storeFile(dir, fixture, 'alice')
   const snapshot = () =>
     JSON.parse(readDatabase(file).entries.find(entry => entry.id === key).body)
   const login = async (call, account = 'alice') => {
@@ -232,6 +233,10 @@ const exercise = async (dir, start, todos, fixture) => {
     )
   })
   await run(call => exerciseCredentials(call, fixture, todos))
+  verifyStores(dir, fixture, [
+    ['alice', 'north'],
+    ['bob', 'north']
+  ])
   fixture.checkPublic(readFileSync(file))
   fixture.verify()
   console.log(

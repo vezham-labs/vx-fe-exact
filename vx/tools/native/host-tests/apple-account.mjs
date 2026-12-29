@@ -2,7 +2,6 @@ import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
 import { dirname, join } from 'node:path'
 
-import { writeDatabase } from '../../../../apps/todos-native/exact3/connected/migrate.mjs'
 import { generate, runtime, simulator } from './swift-build.mjs'
 
 const checkKeychain = (file, system) => {
@@ -25,6 +24,7 @@ export const buildAccount = dir => {
     store,
     join(source, 'Account.swift'),
     join(source, 'Credential.swift'),
+    join(source, 'Database.swift'),
     join(source, 'AppleLogin.swift')
   ]
   const host = [...files, join(source, 'Host.swift')]
@@ -55,8 +55,6 @@ export const buildAccount = dir => {
   console.log(
     'PASS system Keychain calls linked for both Apple targets and absent from the test executable'
   )
-  const database = join(dir, 'todos.sqlite')
-  writeDatabase(database, [])
   return ({ issuer, origin }) =>
     spawn(executable, [], {
       cwd: dir,
@@ -66,7 +64,7 @@ export const buildAccount = dir => {
         HOME: dir,
         TMPDIR: dir,
         PATH: process.env.PATH,
-        VX_TODO_DATABASE: database,
+        TEST_SUPPORT: dir,
         TEST_ISSUER: issuer,
         TEST_ORIGIN: origin
       }
