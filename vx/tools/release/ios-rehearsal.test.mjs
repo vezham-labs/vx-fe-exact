@@ -5,9 +5,8 @@ import { parse } from 'yaml'
 
 import { appleInfo } from '../../../apps/todos-native/exact3/connected/native-account/stage.mjs'
 import { verifyApplePlan } from './apple-account.mjs'
-import { runInfo } from './exact3-evidence.mjs'
-import { builds, repoRun, sampleReport } from './exact3-mac-fixtures.mjs'
-import { apps, hash } from './exact3-payload.mjs'
+import { iosPair, repoRun } from './exact3-mac-fixtures.mjs'
+import { hash } from './exact3-payload.mjs'
 import { compareIos } from './ios-evidence.mjs'
 import { rehearsalSettings, verifyWorkerPlans } from './ios-rehearsal.mjs'
 
@@ -72,57 +71,8 @@ test('only a missing catalogue link qualifies for a worker rehearsal', () => {
   )
 })
 
-const pairFor = t => {
-  const { toolchain, symbolUuid } = sampleReport(t, 'todos')
-  const executable = 'Connected Todos'
-  const payload = [
-    executable,
-    'Info.plist',
-    'hello.plan',
-    'app.ibc',
-    'ExactModules.json',
-    'PrivacyInfo.xcprivacy',
-    'Assets.car'
-  ].map(file => ({
-    file,
-    mode: file === executable ? 0o755 : 0o644,
-    size: 10,
-    sha256: hash(file)
-  }))
-  const build = {
-    id: apps.todos.id,
-    executable,
-    uuid: symbolUuid,
-    toolchain: {
-      ...toolchain,
-      deviceSdk: '23A10',
-      exact: 'c4ad19469dad4a860ec2389223e894a86c683187'
-    },
-    inputs: {
-      source: hash('source'),
-      inputs: hash('files'),
-      icon: hash('icon'),
-      privacy: hash('PrivacyInfo.xcprivacy'),
-      plan: hash('hello.plan')
-    },
-    payload
-  }
-  return ['first', 'second'].map(slot => ({
-    run: runInfo(repoRun, slot, repoRun.GITHUB_SHA),
-    commit: repoRun.GITHUB_SHA,
-    kind: 'unsigned-ios-rehearsal',
-    distributable: false,
-    runner: hash(slot),
-    buildId: builds[slot],
-    approval: hash('approval' + slot),
-    symbols: hash('symbols' + slot),
-    build: structuredClone(build),
-    digest: hash(JSON.stringify(build))
-  }))
-}
-
 test('independent rehearsal jobs must match every application byte, mode, input and toolchain', t => {
-  const pair = pairFor(t)
+  const pair = iosPair(t)
   const compare = rows => compareIos(repoRun.GITHUB_SHA, rows, repoRun)
   assert.equal(compare(pair), pair[0].digest)
   assert.equal(compareIos(repoRun.GITHUB_SHA, pair), pair[0].digest)
@@ -177,7 +127,7 @@ test('independent rehearsal jobs must match every application byte, mode, input 
 })
 
 test('two identical incomplete or substituted iOS products do not qualify', t => {
-  const pair = pairFor(t)
+  const pair = iosPair(t)
   for (const mutate of [
     b => {
       b.payload.pop()

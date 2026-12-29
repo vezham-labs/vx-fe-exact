@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { stageConnected, stageNotes } from '../native/exact3-stage.mjs'
+import { runInfo } from './exact3-evidence.mjs'
 import {
   apps,
   hash,
@@ -134,6 +135,55 @@ export const sampleReport = (t, product) => {
     symbols: hash('symbols')
   }
   return { ...record, digest: proofDigest(record) }
+}
+
+export const iosPair = t => {
+  const { toolchain, symbolUuid } = sampleReport(t, 'todos')
+  const executable = 'Connected Todos'
+  const payload = [
+    executable,
+    'Info.plist',
+    'hello.plan',
+    'app.ibc',
+    'ExactModules.json',
+    'PrivacyInfo.xcprivacy',
+    'Assets.car'
+  ].map(file => ({
+    file,
+    mode: file === executable ? 0o755 : 0o644,
+    size: 10,
+    sha256: hash(file)
+  }))
+  const build = {
+    id: apps.todos.id,
+    executable,
+    uuid: symbolUuid,
+    toolchain: {
+      ...toolchain,
+      deviceSdk: '23A10',
+      exact: 'c4ad19469dad4a860ec2389223e894a86c683187'
+    },
+    inputs: {
+      source: hash('source'),
+      inputs: hash('files'),
+      icon: hash('icon'),
+      privacy: hash('PrivacyInfo.xcprivacy'),
+      plan: hash('hello.plan')
+    },
+    payload
+  }
+  return ['first', 'second'].map(slot => ({
+    run: runInfo(repoRun, slot, repoRun.GITHUB_SHA),
+    commit: repoRun.GITHUB_SHA,
+    kind: 'unsigned-ios-rehearsal',
+    distributable: false,
+    runner: hash(slot),
+    buildId: builds[slot],
+    approval: hash('approval' + slot),
+    symbols: hash('symbols' + slot),
+    build: structuredClone(build),
+    digest: hash(JSON.stringify(build))
+  }))
 }
 
 export const noteProbes = () => {

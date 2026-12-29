@@ -7,6 +7,7 @@ import { test } from 'node:test'
 import { runInfo, serializeReport } from './exact3-evidence.mjs'
 import {
   fromBuild,
+  iosPair,
   repoRun,
   sampleReport,
   scratch
@@ -43,7 +44,7 @@ const run = repoRun.GITHUB_RUN_ID
 const attempt = repoRun.GITHUB_RUN_ATTEMPT
 const input = { platform: 'macos', commit, run, attempt }
 const root = 'runs/' + run
-const setup = t => {
+const setup = (t, ios = false) => {
   const repo = { id: 95, full_name: repoRun.GITHUB_REPOSITORY }
   const active = {
     head_sha: commit,
@@ -54,7 +55,9 @@ const setup = t => {
   const metadata = {
     ...active,
     id: Number(run),
-    path: '.github/workflows/exact3-mac-compare.yml',
+    path: ios
+      ? '.github/workflows/exact3-ios-rehearsal.yml'
+      : '.github/workflows/exact3-mac-compare.yml',
     event: 'workflow_dispatch',
     repository: repo,
     head_repository: repo,
@@ -73,45 +76,69 @@ const setup = t => {
   const artifacts = []
   const archives = {}
   const logs = []
-  const samples = {
-    todos: sampleReport(t, 'todos'),
-    notes: sampleReport(t, 'notes')
-  }
-  for (const slot of ['first', 'second']) {
-    for (const product of ['todos', 'notes']) {
-      const report = {
-        ...fromBuild(samples[product], slot),
-        run: runInfo(repoRun, slot, commit)
+  const add = (slot, prefix, name, text) => {
+    const bytes = zip([[name, text, false]])
+    const id = artifacts.length + 1
+    archives['artifacts/' + id + '/zip'] = bytes
+    artifacts.push({
+      id,
+      name: [prefix, slot, attempt, commit].join('-'),
+      expired: false,
+      digest: 'sha256:' + hash(bytes),
+      workflow_run: {
+        id: Number(run),
+        repository_id: repo.id,
+        head_repository_id: repo.id,
+        head_branch: 'timeline',
+        head_sha: commit
       }
+    })
+  }
+  if (ios) {
+    for (const [i, report] of iosPair(t).entries()) {
+      const { slot } = report.run
       const text = serializeReport(report)
-      const name =
-        'exact3-' + (product === 'todos' ? '' : 'notes-') + slot + '.json'
-      const bytes = zip([[name, text, false]])
-      const id = artifacts.length + 1
-      archives['artifacts/' + id + '/zip'] = bytes
-      artifacts.push({
-        id,
-        name: ['exact3-mac', product, slot, attempt, commit].join('-'),
-        expired: false,
-        digest: 'sha256:' + hash(bytes),
-        workflow_run: {
-          id: Number(run),
-          repository_id: repo.id,
-          head_repository_id: repo.id,
-          head_branch: 'timeline',
-          head_sha: commit
+      jobs[i].runner_name = slot
+      add(slot, 'ios-rehearsal', 'ios-' + slot + '.json', text)
+      logs.push(slot + ' report SHA-256 ' + hash(text))
+      if (i === 0)
+        logs.push(
+          'Matched two unsigned Todos iOS rehearsals ' +
+            commit +
+            ' ' +
+            report.digest
+        )
+    }
+  } else {
+    const samples = {
+      todos: sampleReport(t, 'todos'),
+      notes: sampleReport(t, 'notes')
+    }
+    for (const slot of ['first', 'second']) {
+      for (const product of ['todos', 'notes']) {
+        const report = {
+          ...fromBuild(samples[product], slot),
+          run: runInfo(repoRun, slot, commit)
         }
-      })
-      logs.push(
-        'Build SHA-256 ' + report.digest,
-        slot + ' JSON SHA-256 ' + hash(text)
-      )
+        const text = serializeReport(report)
+        const name =
+          'exact3-' + (product === 'todos' ? '' : 'notes-') + slot + '.json'
+
+        add(slot, 'exact3-mac-' + product, name, text)
+        logs.push(
+          'Build SHA-256 ' + report.digest,
+          slot + ' JSON SHA-256 ' + hash(text)
+        )
+      }
     }
   }
   const routes = {
     [root]: metadata,
     [root + '/attempts/' + attempt + '/jobs']: { total_count: 3, jobs },
-    [root + '/artifacts?per_page=100']: { total_count: 4, artifacts }
+    [root + '/artifacts?per_page=100']: {
+      total_count: artifacts.length,
+      artifacts
+    }
   }
   const api = path => {
     if (path === 'jobs/12/logs') return Buffer.from(logs.join('\n'))
@@ -121,6 +148,31 @@ const setup = t => {
   }
   return { api, metadata, artifacts, jobs, logs }
 }
+
+test('hosted iOS checks bind both unsigned reports to the GitHub runner and comparison log', t => {
+  const { api, jobs, logs, artifacts } = setup(t, true)
+  const collect = () => collectReports({ ...input, platform: 'ios' }, api)
+  const { files, summary } = collect()
+  assert.deepEqual([...files.keys()], ['ios-first.json', 'ios-second.json'])
+  assert.deepEqual(Object.keys(summary.digests), ['todos'])
+  assert.equal(summary.workflow, 'exact3-ios-rehearsal.yml')
+  assert.equal(
+    summary.digests.todos,
+    JSON.parse(files.get('ios-first.json')).digest
+  )
+  assert.throws(() => collectReports(input, api))
+  for (const [object, key, change] of [
+    [jobs[1], 'runner_name', 'replacement'],
+    [artifacts[1], 'digest', 'sha256:' + hash('other')],
+    [logs, 0, 'stale report'],
+    [logs, 1, 'other comparison']
+  ]) {
+    const before = object[key]
+    object[key] = change
+    assert.throws(collect)
+    object[key] = before
+  }
+})
 
 test('hosted verification saves four checked Mac reports once, without unpacking the archives', t => {
   const { api } = setup(t)
@@ -229,7 +281,7 @@ test('report selection enforces exact names and product order regardless of ZIP 
 test('invalid selection is refused before using GitHub', () => {
   let calls = 0
   for (const fields of [
-    { platform: 'ios' },
+    { platform: 'ios-simulator' },
     { run: '../1' },
     { attempt: 'latest' },
     { commit: 'HEAD' }

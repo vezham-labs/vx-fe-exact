@@ -6,6 +6,7 @@ import { isAbsolute, join } from 'node:path'
 import { compareAndroid } from './exact3-android-evidence.mjs'
 import { compare, serializeReport } from './exact3-evidence.mjs'
 import { hash } from './exact3-payload.mjs'
+import { compareIos } from './ios-evidence.mjs'
 import { readReportZip } from './read-report-zip.mjs'
 import { compareWeb } from './web-evidence.mjs'
 
@@ -15,6 +16,7 @@ const products = ['todos', 'notes']
 const workflows = {
   web: 'pilot-compare',
   macos: 'exact3-mac-compare',
+  ios: 'exact3-ios-rehearsal',
   android: 'exact3-android-compare'
 }
 const request = path =>
@@ -50,6 +52,8 @@ export const readReports = (bytes, names) => {
 const layout = (platform, slot) => {
   if (platform === 'web')
     return [['pilot-web-' + slot, ['pilot-web-' + slot + '.json']]]
+  if (platform === 'ios')
+    return [['ios-rehearsal-' + slot, ['ios-' + slot + '.json']]]
   if (platform === 'android')
     return [
       [
@@ -114,6 +118,16 @@ const verifyPair = (platform, commit, pair, log) => {
   if (platform === 'web') {
     digests.web = compareWeb(commit, ...pair)
     assert(log.includes('Normalized build SHA-256 ' + digests.web))
+  } else if (platform === 'ios') {
+    digests.todos = compareIos(commit, pair)
+    assert(
+      log.includes(
+        'Matched two unsigned Todos iOS rehearsals ' +
+          commit +
+          ' ' +
+          digests.todos
+      )
+    )
   } else if (platform === 'android') {
     Object.assign(digests, compareAndroid(commit, pair))
     for (const p of products) assert(log.includes(p + ' ' + digests[p]))
@@ -130,7 +144,10 @@ export const collectReports = (
   { platform, run, attempt, commit },
   api = request
 ) => {
-  assert(Object.hasOwn(workflows, platform), 'Select web, macos or android')
+  assert(
+    Object.hasOwn(workflows, platform),
+    'Select web, macos, ios or android'
+  )
   for (const value of [run, attempt]) assert.match(value, /^[1-9]\d*$/)
   assert.match(commit, /^[a-f0-9]{40}$/)
   const base = 'runs/' + run
@@ -202,7 +219,7 @@ export const collectReports = (
           slot
         })
         assert.equal(report.commit, commit)
-        if (platform === 'android')
+        if (platform === 'android' || platform === 'ios')
           assert.equal(report.runner, hash(job.runner_name))
         const raw = serializeReport(report)
         assert(
@@ -226,7 +243,7 @@ export const collectReports = (
         runner: job.runner_name
       })
     }
-    return platform === 'web'
+    return platform === 'web' || platform === 'ios'
       ? reports[0]
       : { todos: reports[0], notes: reports[1] }
   })
