@@ -1,7 +1,37 @@
 import { expect } from '@playwright/test'
+import axe from 'axe-core'
 import assert from 'node:assert/strict'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
+
+import { inspect } from '../../../vx/tools/release/inspect-page.mjs'
+
+const checkScreen = async (page, state) => {
+  if (!(await page.evaluate(() => Boolean(window.axe))))
+    await page.addScriptTag({ content: axe.source })
+  const failures = []
+  for (const width of [320, 1366]) {
+    await page.setViewportSize({ width, height: 800 })
+    for (const colorScheme of ['light', 'dark']) {
+      await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' })
+      const result = await inspect(page, state)
+      if (
+        result.overflow ||
+        result.violations.length ||
+        result.incomplete.length
+      )
+        failures.push({ width, colorScheme, ...result })
+    }
+  }
+  if (failures.length)
+    console.log('Account accessibility failures', JSON.stringify(failures))
+  assert.deepEqual(failures, [])
+  console.log(
+    'PASS account accessibility',
+    state,
+    'at 320 and 1366 pixels in light and dark mode'
+  )
+}
 
 const button = (page, name) => page.getByRole('button', { name, exact: true })
 const field = page => page.getByRole('textbox', { name: 'New todo' })
@@ -173,9 +203,13 @@ export const checkAccounts = async ({
   const url = origin + '/connected#account/north'
   const errors = []
   page.on('pageerror', error => errors.push(error.name))
+  await page.goto(origin + '/connected#account/' + 'n'.repeat(63))
+  await expect(button(page, 'Sign in')).toBeVisible()
+  await checkScreen(page, 'signed out with longest workspace ID')
   await page.goto(url)
   await button(page, 'Sign in').click({ timeout: 7000 })
   await open(page, 'alice')
+  await checkScreen(page, 'empty')
   const cookies = await context.cookies()
   const session = cookies.find(c => c.name === '__Host-vx-todos')
   assert(
@@ -200,6 +234,7 @@ export const checkAccounts = async ({
 
   await context.setOffline(true)
   await field(page).fill(title)
+  await checkScreen(page, 'offline draft')
   await button(page, 'Add').click()
   await expect(saved(page)).toBeVisible()
   const [pending] = await rows(page)
@@ -211,6 +246,7 @@ export const checkAccounts = async ({
   await expect.poll(() => server.writes.length).toBe(1)
   await synced(page)
   verifyReceipt(folder, id)
+  await checkScreen(page, 'synced task')
   await verifyStorage(page, server)
   console.log('PASS local queue recovered exactly once after reconnection')
 
@@ -224,6 +260,7 @@ export const checkAccounts = async ({
   assert.equal(server.rejected, 1)
   await context.setOffline(false)
   await expect(button(page, 'Check session')).toBeVisible()
+  await checkScreen(page, 'session changed')
   assert.equal(server.rejected, 2)
   assert.deepEqual(server.writes, ['alice'])
   const [held] = await rows(page)
@@ -315,6 +352,7 @@ export const checkAccounts = async ({
     'Access to this workspace was denied.'
   )
   await expect(field(page)).toHaveCount(0)
+  await checkScreen(page, 'access denied')
   await button(page, 'Sign out').click()
   await expect(button(page, 'Sign in')).toBeVisible()
   assert(!(await context.cookies()).some(c => c.name === '__Host-vx-todos'))

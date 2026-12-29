@@ -8,6 +8,13 @@
     padding-inline: 1.25rem;
   }
 
+  .todos .button--primary {
+    --button-bg: color-mix(in srgb, var(--accent) 80%, black);
+    --button-bg-hover: color-mix(in srgb, var(--accent) 72%, black);
+    --button-bg-pressed: color-mix(in srgb, var(--accent) 65%, black);
+    --button-fg: white;
+  }
+
   .todos__header,
   .todos__form,
   .todos__row {

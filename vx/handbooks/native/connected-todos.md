@@ -594,9 +594,40 @@ Another tab preserved the editor under the same login and cleared it on
 sign-out. A new generation for the same subject, revoked membership,
 missing headers and a changed reply all triggered a fresh check.
 
+The [shared accessibility check](../../tools/release/inspect-page.mjs)
+also ran on the sign-in screen with a 63-character workspace name,
+the empty list, an offline draft, a synced task, a changed login and
+denied access. The sign-in button initially measured 3.58:1. The local
+[Todos styles](../../../apps/todos/src/pages/home/todos.css) now darken
+the primary button. The [account styles](../../../apps/todos/src/pages/connected/connected.css)
+wrap long identifiers. The six screens passed
+at 320 and 1,366 pixels in both color schemes with no automated violations,
+incomplete results or horizontal overflow. The 32 existing home and offline
+checks run separately. These checks do not replace screen reader testing.
+
 These results cover React and the disposable Go reference. Verify the
 real identity provider, callback, expiry, deployed v1 authorization and
 native credential stores separately before opening a cohort.
+
+### Native sign-in requirements at the Exact 3 pin
+
+The browser test covers a server-managed session. The current Apple and
+Android Todos modules still use disposable loopback grants. Keep all real
+credentials out of Native Go and out of the shared snapshots.
+
+- **iOS and iPadOS.** Check the [host account flow](https://github.com/expo/exact/blob/c4ad19469dad4a860ec2389223e894a86c683187/docs/site/pages/sign-in.md#configure-sign-in)
+  with the standalone app's callback, Keychain access and real API grant.
+  Confirm that signing out cancels old requests and hides the old queue.
+- **macOS.** The [account host](https://github.com/expo/exact/blob/c4ad19469dad4a860ec2389223e894a86c683187/docs/site/pages/sign-in.md#try-sign-in-on-macos)
+  requires a provisioned signature for Keychain access. The ad hoc pilot
+  and its rollback replays cannot verify this. Recheck cancellation, a
+  relaunch and sign-out across two windows on the provisioned app.
+- **Android.** The [built-in browser flow](https://github.com/expo/exact/blob/c4ad19469dad4a860ec2389223e894a86c683187/docs/site/pages/sign-in.md#sign-in-on-android)
+  discards its token after UserInfo. A displayed profile does not prove
+  authenticated sync. The [separate device store](https://github.com/expo/exact/blob/c4ad19469dad4a860ec2389223e894a86c683187/docs/site/pages/typescript.md#keep-a-secret)
+  supports Keystore-backed values. Verify a reviewed native session adapter
+  that authorizes the v1 calls and clears its grant on sign-out. Test activity
+  recreation and revocation while an edit waits offline.
 
 ## Exercise disposable identities on web and macOS
 
