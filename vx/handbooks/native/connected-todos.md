@@ -552,9 +552,10 @@ expiry still limits its lifetime.
 ### When access ends during sync
 
 Run `node --test vx/tools/native/workspace-fixture.test.mjs` from the
-frontend root. The [five broker tests](../../../vx/tools/native/workspace-fixture.test.mjs)
-use a controlled clock and simulated Go responses. They check access
-after the last upload chunk and after reading the upstream reply.
+frontend root. The [six broker tests](../../../vx/tools/native/workspace-fixture.test.mjs)
+use a controlled clock and simulated Go responses. They check that a
+second login preserves the first ticket's deadline. They also check
+access after the last upload chunk and after reading the upstream reply.
 
 | When access ends                              | Expected result                                                                                                                             |
 | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |

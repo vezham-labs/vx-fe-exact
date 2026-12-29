@@ -314,6 +314,13 @@ pnpm nx run todos-native:package-exact3-lab --skipNxCache
 ```
 
 The output gives the private ZIP path, ZIP SHA-256 and Go binary SHA-256.
+Use the [matching access file format](../connected-todos.md#local-ticket-expiry).
+On 29 December 2026 the extracted companion with Go revision `20838e7`
+served the selected workspace, denied the other workspace with 403
+and rejected a revoked ticket with 401 before and after a fresh login.
+This was a loopback check on the developer Mac. The previous simulator
+reports remain tied to their original service and kit.
+
 The ZIP contains the executable and six source files. It excludes the
 app, workspaces, session tickets and test databases. Transfer it privately.
 Keep its digests with the test record. On the Apple silicon lab Mac, check

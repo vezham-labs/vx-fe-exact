@@ -5,6 +5,7 @@ import { join, resolve } from 'node:path'
 
 import {
   checkControls,
+  localWebSite,
   stageNotes
 } from '../../../vx/tools/native/exact3-stage.mjs'
 import { cli, env, invoke } from '../../../vx/tools/native/exact3.mjs'
@@ -40,7 +41,7 @@ if (web) {
 }
 assert.equal(invoke(dir, 'check', 'check', target).result.ok, true)
 if (web) {
-  const site = join(dir, 'dist')
+  const site = localWebSite(dir)
   execFileSync(cli, ['--static-web', 'build', '.', '--out', site], {
     env,
     cwd: dir,

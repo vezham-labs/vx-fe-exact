@@ -47,6 +47,27 @@ reject incomplete rotations, repeated browser PIDs, redirects, service
 worker responses and main documents with no network transfer. The runner
 also rejects changes to its build inputs during the run.
 
+## Repeat builds after a remount
+
+Exact finds a static site's build receipt using the filesystem device
+number and the output directory's inode. After a remount the same
+directory can have a new device number. Exact then refuses to replace
+an occupied directory because it cannot match the receipt.
+
+The local Notes and connected Todos builders and this measurement
+use [the same output selector](../../../../vx/tools/native/exact3-stage.mjs).
+It selects `dist-<device number in hex>` inside each staged web project.
+Run both Nx web tests above after a remount before starting measurements.
+Existing sites and receipts stay in place. If the selected directory
+contains unrelated files, Exact still stops. Release rehearsals continue
+to use a new private directory for each run.
+
+On 29 December 2026 two uncached runs passed the same 25 web checks across
+connected Todos, standalone Todos and Notes. The five connected Todos
+files and six Notes files matched their respective previous site manifests.
+Both original directories stayed unchanged. This checks local repeat
+builds on one Mac. Independent release builds require separate evidence.
+
 ## First visits on 28 December 2026
 
 At `d3696918`, Chrome 159.0.8154.113 completed 16 fresh launches. All four
