@@ -15,7 +15,17 @@ export const cloudAction = env => {
   assert.equal(env.CI_XCODE_CLOUD, 'TRUE')
   assert.equal(env.CI_START_CONDITION, 'manual')
   assert.equal(env.CI_PRODUCT_PLATFORM, 'macOS')
-  assert.equal(env.CI_BUNDLE_ID, apps.todos.id)
+  assert.equal(env.CI_PRODUCT, 'ConnectedTodos')
+  assert.match(env.CI_PRODUCT_ID, uuid)
+  assert.equal(
+    env.CI_PROJECT_FILE_PATH,
+    join(
+      env.CI_PRIMARY_REPOSITORY_PATH,
+      'vx/tools/native/xcode-cloud/ConnectedTodos.xcodeproj'
+    )
+  )
+  if (env.CI_BUNDLE_ID !== undefined)
+    assert.equal(env.CI_BUNDLE_ID, apps.todos.id)
   assert.equal(env.CI_XCODEBUILD_ACTION, 'build')
   assert.equal(env.CI_XCODEBUILD_EXIT_CODE, '0')
   assert(schemes.includes(env.CI_XCODE_SCHEME))
@@ -25,6 +35,7 @@ export const cloudAction = env => {
   assert.equal(env.CI_COMMIT, env.VX_REVIEWED_COMMIT)
   return {
     provider: 'xcode-cloud',
+    product: env.CI_PRODUCT_ID.toLowerCase(),
     workflow: env.CI_WORKFLOW_ID,
     build: env.CI_BUILD_ID,
     scheme: env.CI_XCODE_SCHEME,
@@ -73,10 +84,12 @@ export const decodeLog = text => {
 export const checkCloud = (env, pair) => {
   const {
     VX_REVIEWED_COMMIT: commit,
+    VX_XCODE_PRODUCT_ID: product,
     VX_XCODE_BUILD_ID: build,
     VX_XCODE_WORKFLOW_ID: workflow
   } = env
   assert.match(commit, /^[a-f0-9]{40}$/)
+  assert.match(product, uuid)
   assert.match(build, uuid)
   assert.match(workflow, uuid)
   assert.equal(pair.length, 2)
@@ -84,6 +97,7 @@ export const checkCloud = (env, pair) => {
   for (const [i, entry] of pair.entries()) {
     assert.deepEqual(entry.action, {
       provider: 'xcode-cloud',
+      product: product.toLowerCase(),
       build,
       workflow,
       scheme: schemes[i],
@@ -114,7 +128,7 @@ export const checkCloud = (env, pair) => {
       pair[0].reports[name],
       pair[1].reports[name]
     )
-  return { provider: 'xcode-cloud', workflow, build, commit, digests }
+  return { provider: 'xcode-cloud', product, workflow, build, commit, digests }
 }
 
 export const emit = env => {
