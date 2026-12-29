@@ -56,9 +56,12 @@ const compatible = (db: IDBDatabase) => {
   )
 }
 
-export const openDatabase = (retire: () => void) =>
+export const openDatabase = (retire: () => void, account = false) =>
   new Promise<IDBDatabase>((resolve, reject) => {
-    const open = indexedDB.open('vx.todos.lab', 2)
+    const open = indexedDB.open(
+      account ? 'vx.todos.account' : 'vx.todos.lab',
+      2
+    )
     let blocked = false
     open.onblocked = () => {
       blocked = true

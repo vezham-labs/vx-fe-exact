@@ -9,6 +9,11 @@
     "e2e": {
       "dependsOn": ["^build"]
     },
+    "test-account": {
+      "cache": false,
+      "dependsOn": ["^build"],
+      "command": "node apps/todos-e2e/tools/connected.mjs --workspaces --account"
+    },
     "test-workspaces": {
       "cache": false,
       "dependsOn": ["^build"],

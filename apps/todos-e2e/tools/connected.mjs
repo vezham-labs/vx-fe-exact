@@ -15,6 +15,8 @@ import { extname, join, resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 
 import { workspaceFixture } from '../../../vx/tools/native/workspace-fixture.mjs'
+import { checkAccounts } from './account-check.mjs'
+import { accountFixture } from './account-fixture.mjs'
 import { observeReplay, rollbackBuilds, verifyRollback } from './rollback.mjs'
 import {
   measureCatchUp,
@@ -43,6 +45,8 @@ const folder = mkdtempSync(join(tmpdir(), 'vx-todos-web-'))
 const lab = process.argv.includes('--workspaces')
   ? workspaceFixture(folder)
   : undefined
+const account =
+  lab && process.argv.includes('--account') ? accountFixture(lab) : undefined
 const truncate = process.argv.includes('--truncate-receipt')
 const freshConnections = !lab && !truncate && !process.argv.includes('--serve')
 if (truncate)
@@ -93,6 +97,7 @@ const serve = async (req, res) => {
       return res.end(readFileSync(join(root, path)))
     }
   }
+  if (account) return account.serve(req, res, api, origin, url)
   if (lab) return lab.serve(req, res, api, origin, url)
   const mutation = req.method === 'POST' && path === '/api/mutations'
   if (!mutation && !(req.method === 'GET' && path === '/api/changes')) {
@@ -430,7 +435,16 @@ try {
   } else {
     if (lab) {
       browser = await chromium.launch()
-      if (process.argv.includes('--measure-catch-up')) {
+      if (account) {
+        await checkAccounts({
+          browser,
+          origin,
+          lab,
+          server: account,
+          folder,
+          bundle
+        })
+      } else if (process.argv.includes('--measure-catch-up')) {
         await measureCatchUp({ browser, origin, lab, mac })
       } else {
         const web = await verifyBrowser({ browser, origin, lab })

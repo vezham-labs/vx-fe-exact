@@ -6,9 +6,8 @@ import {
 } from 'react'
 
 import { type TodoSnapshot, emptySnapshot } from '@vx/todos/connected'
-import type { LabSession } from '@vx/todos/lab-session'
 
-import { type SyncState, connect } from './session'
+import { type SyncState, type WorkspaceIdentity, connect } from './session'
 import { scope as fallback } from './transport'
 
 const workerPath =
@@ -42,7 +41,7 @@ const subscribeToWorker = (notify: () => void) => {
 }
 
 export const useSession = (
-  identity?: LabSession,
+  identity?: WorkspaceIdentity,
   onDenied?: (message: string) => void
 ) => {
   const deny = useEffectEvent((message: string) => onDenied?.(message))
@@ -54,7 +53,9 @@ export const useSession = (
   const [status, setStatus] = useState<SyncState>('syncing')
   const available = useSyncExternalStore(
     () => () => undefined,
-    () => ['localhost', '127.0.0.1'].includes(window.location.hostname),
+    () =>
+      identity?.account ||
+      ['localhost', '127.0.0.1'].includes(window.location.hostname),
     () => false
   )
   const cached = useSyncExternalStore(
@@ -92,7 +93,11 @@ export const useSession = (
               : 'storage'
           )
       })
-    if ('serviceWorker' in navigator && import.meta.env.PROD) {
+    if (
+      !identity?.account &&
+      'serviceWorker' in navigator &&
+      import.meta.env.PROD
+    ) {
       void navigator.serviceWorker
         .register(workerPath, { scope: '/connected' })
         .catch(() => {

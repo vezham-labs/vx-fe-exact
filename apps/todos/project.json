@@ -6,6 +6,12 @@
   "targets": {
     "build": {
       "dependsOn": ["metadata:generate", "deploy:generate", "^build"],
+      "inputs": [
+        "production",
+        "^production",
+        { "externalDependencies": ["vite"] },
+        { "env": "V_TODOS_ACCOUNT_ORIGIN" }
+      ],
       "outputs": ["{projectRoot}/.output"],
       "options": {
         "env": {

@@ -13,12 +13,14 @@ export const openTodoStore = async (
   scope: TodoScope,
   changed: () => void,
   retire: () => void,
-  invalid: () => void
+  invalid: () => void,
+  account = false
 ) => {
   const key = JSON.stringify([scope.accountId, scope.workspaceId])
   let closed = false
-  const db = await openDatabase(retire)
-  const channel = new BroadcastChannel('todos:' + key)
+  const db = await openDatabase(retire, account)
+  const namespace = account ? 'account:' + key : key
+  const channel = new BroadcastChannel('todos:' + namespace)
   channel.onmessage = changed
   const checked = (value: unknown) => {
     try {
@@ -69,7 +71,7 @@ export const openTodoStore = async (
   return {
     ...store,
     exclusive: <T>(run: () => Promise<T>) =>
-      navigator.locks.request('vx.todos.sync:' + key, run),
+      navigator.locks.request('vx.todos.sync:' + namespace, run),
     close: () => {
       closed = true
       channel.close()

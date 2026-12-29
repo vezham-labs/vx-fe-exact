@@ -4,15 +4,27 @@ import { Button } from '@vezham/react-v3'
 
 import { type LabSession, labProfiles, signInLab } from '@vx/todos/lab-session'
 
+import { AccountWorkspace } from './account-workspace'
 import { TaskList } from './task-list'
 
 const subscribe = (notify: () => void) => {
   window.addEventListener('hashchange', notify)
   return () => window.removeEventListener('hashchange', notify)
 }
-const labMode = () =>
-  ['127.0.0.1', 'localhost'].includes(window.location.hostname) &&
-  window.location.hash === '#workspaces'
+const route = () => {
+  const { hash, hostname, origin, protocol } = window.location
+  const local = hostname === '127.0.0.1' || hostname === 'localhost'
+  if (hash === '#workspaces' && local) return hash
+  if (!hash.startsWith('#account/')) return ''
+  const configured =
+    protocol === 'https:' && origin === import.meta.env.V_TODOS_ACCOUNT_ORIGIN
+  return (local || configured) &&
+    window.isSecureContext &&
+    navigator.locks &&
+    window.BroadcastChannel
+    ? hash
+    : '#account/'
+}
 
 type Profile = (typeof labProfiles)[number]
 
@@ -126,7 +138,11 @@ const WorkspaceLab = () => {
 }
 
 const ConnectedTodos = () => {
-  const enabled = useSyncExternalStore(subscribe, labMode, () => false)
-  return enabled ? <WorkspaceLab /> : <TaskList />
+  const hash = useSyncExternalStore(subscribe, route, () => '')
+  if (hash.startsWith('#account/'))
+    return (
+      <AccountWorkspace key={hash} workspace={hash.slice('#account/'.length)} />
+    )
+  return hash === '#workspaces' ? <WorkspaceLab /> : <TaskList />
 }
 export default ConnectedTodos

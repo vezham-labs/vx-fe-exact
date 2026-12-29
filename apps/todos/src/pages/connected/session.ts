@@ -1,15 +1,23 @@
 import {
   TodoAccessError,
   type TodoDraft,
+  type TodoScope,
   type TodoSnapshot,
+  type TodoStore,
   discardReviewed,
   saveDraft,
   syncTodos
 } from '@vx/todos/connected'
-import type { LabSession } from '@vx/todos/lab-session'
 
 import { openTodoStore } from './store'
 import { scope as fallback, service } from './transport'
+
+export type WorkspaceIdentity = {
+  readonly account?: boolean
+  readonly scope: TodoScope
+  assertActive(): void
+  sync(store: TodoStore): ReturnType<typeof syncTodos>
+}
 
 export type SyncState =
   'offline' | 'saved' | 'syncing' | 'retry' | 'storage' | 'upgrade' | 'blocked'
@@ -17,7 +25,7 @@ export type SyncState =
 export const connect = async (
   render: (value: TodoSnapshot) => void,
   status: (value: SyncState) => void,
-  identity: LabSession | undefined,
+  identity: WorkspaceIdentity | undefined,
   deny: (message: string) => void,
   mounted: () => boolean
 ) => {
@@ -47,7 +55,8 @@ export const connect = async (
       if (!active) return
       close()
       status('storage')
-    }
+    },
+    identity?.account
   )
 
   const sync = async () => {

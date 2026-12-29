@@ -3,11 +3,10 @@ import { useCallback, useMemo, useState } from 'react'
 import { Button, Input } from '@vezham/react-v3'
 
 import { type TodoDraft, visibleTodos } from '@vx/todos/connected'
-import type { LabSession } from '@vx/todos/lab-session'
 
 import { ConflictReview } from './conflict-review'
 import { DraftEditor, fresh } from './draft-editor'
-import type { SyncState } from './session'
+import type { SyncState, WorkspaceIdentity } from './session'
 import { TaskRows } from './task-rows'
 import { useSession } from './use-session'
 
@@ -57,7 +56,7 @@ export const TaskList = ({
   identity,
   onDenied
 }: {
-  identity?: LabSession
+  identity?: WorkspaceIdentity
   onDenied?: (message: string) => void
 }) => {
   const { available, cached, session, snapshot, status } = useSession(
