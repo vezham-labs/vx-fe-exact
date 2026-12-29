@@ -138,3 +138,25 @@ The second report SHA-256 was
 `46b1da5eda6c5b0c71d66f1d040769c7fc3da075a6ef5a263f035e93c11c9668`.
 The second run immediately followed the development run. The difference
 between runs warrants an idle-host baseline before setting thresholds.
+
+### Repeat at the Notes search revision
+
+On 29 December 2026, a clean checkout of `99bf1d71` verified the
+[archived apps from `cdaa956d`](./mac-release.md#fresh-builds-and-archive-replays-on-29-december-2026)
+against the staged inputs and the loopback Go fixture at `436aef2`.
+Use the paths and original report hashes from that table in the release
+command above. Both apps passed all 239 rollback steps over 42 launches.
+The extra 24 startup launches used separate homes and temporary app copies.
+
+| App   | Control | First edit | 20 edits | Median peak RSS for 20 edits |
+| ----- | ------: | ---------: | -------: | ---------------------------: |
+| Todos |  214 ms |     243 ms |   292 ms |                     63.6 MiB |
+| Notes |  225 ms |     290 ms |   343 ms |                     96.4 MiB |
+
+Each time is the median of four launches for that checkpoint. The startup
+report SHA-256 is `356286d31421978104f678453f4a421ded83d0ff8ac95ab30874d89659c96d9a`.
+The replay report hashes are
+`dc6960990f7b214ebb48dad9481fc44050fddc6bf63355bf798f854b1442d620`
+for Todos and `f563e8e1c8ba9cc177c61d3db5860513bfa2feba89aa6c1d5c06e490e4b03410`
+for Notes. These results cover one Mac and the already compiled apps.
+Independent Mac builds and physical input timing remain separate checks.

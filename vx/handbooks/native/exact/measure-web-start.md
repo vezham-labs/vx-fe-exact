@@ -95,3 +95,31 @@ Repeat under controlled load on representative
 hardware before using the results to decide on rollout. For populated
 stores and offline catch-up, use the [Todos](./measure-todos.md)
 and [Notes](./measure-notes.md) workloads.
+
+### First visits after the Notes search change
+
+On 29 December 2026 a clean checkout of [`99bf1d71`](https://github.com/vezham-labs/vx-fe-exact/commit/99bf1d7181a7adfad97ccee3b88cdb685bb11551)
+built both React sites and the two Exact 3 web clients. The offline
+install skipped lifecycle scripts. The local HeroUI Pro package supplied
+the missing CSS after its manifest and distribution hashes matched the
+[hosted comparison](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52459976016).
+Both local React sites matched both hosted normalized payloads.
+
+Chrome 159.0.8154.113 accepted all 320 characters across 16 fresh
+processes. The Go fixture at `436aef2` used local identities and received
+no task mutations during these measurements. Each row gives medians of
+four runs. Times are milliseconds. RSS is one sample per run in MiB.
+
+| Client        | Paint | Control | Launch | Editor | Input p95 | RSS |
+| ------------- | ----: | ------: | -----: | -----: | --------: | --: |
+| Todos React   |    84 |   656.8 |   1313 |   1450 |      28.3 | 706 |
+| Todos Exact 3 |   128 |   105.7 |    869 |   1036 |      28.7 | 671 |
+| Notes React   |    78 |   665.3 |   1323 |   1447 |      28.4 | 720 |
+| Notes Exact 3 |    92 |   101.1 |    924 |    987 |      28.8 | 682 |
+
+The startup report SHA-256 is
+`81c2a0076d6bef45d4bcfdb94a1bedc5871a3546aea220c8f06ee879d1d0c393`.
+The [large notebook search](../notes.md#search-with-a-full-notebook-on-29-december-2026)
+used a different data set, action and browser version. Keep those figures
+separate. The production site and the Exact 3 browser test view also
+serve different interfaces.

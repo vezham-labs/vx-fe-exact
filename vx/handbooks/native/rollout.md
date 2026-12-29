@@ -525,6 +525,14 @@ In alternating runs the median typing p95 fell from 359.9 to 32.2 ms
 with the revised editor. The first batch's slower sync did not
 repeat. Both the anonymous and signed-in rollback checks passed.
 
+On 29 December 2026 the [React Notes search comparison](./notes.md#search-with-a-full-notebook-on-29-december-2026)
+at `99bf1d71` reduced median search p95 from 133.85 to 21.15 ms for
+a query matching all 1,000 notes. All eight comparison runs reopened
+the saved notebook without losing an item or repeating the write.
+Both hosted web samples matched the local production files. The
+[Mac archive probes](./exact/measure-mac-start.md#repeat-at-the-notes-search-revision)
+used the same public revision to verify the earlier optimized apps.
+
 At `e8397d25` the [first Mac edit](./exact/measure-mac-start.md) check
 verified 160 text updates across eight fresh development processes.
 Median time from launch to the first confirmed edit was

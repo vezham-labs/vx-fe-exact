@@ -105,13 +105,20 @@ Record the printed build digest, Chromium version, platform and four rows.
 The first run uses 100 notes. The next three runs each use a fresh notebook
 with 1,000 notes. Each run verifies the number of rendered rows, reaches the
 end of the list in 60 scroll steps and checks that typed text survives.
+The runner places the caret at the end of the complete text. The End key
+alone can stop at a wrapped line. After measuring editor input it saves
+offline, searches the notebook and checks the full IndexedDB record before
+and after reloading with the network restored. The offline restart test
+covers a separate service worker scenario.
 
-| Metric                | Interpretation                                                                      |
-| --------------------- | ----------------------------------------------------------------------------------- |
-| `listReadyMs`         | Navigation to two animation frames after the first note enters the page             |
-| `scrollFrameP95Ms`    | 95th percentile interval between animation frames during scrolling                  |
-| `inputP95Ms`          | 95th percentile time from each editor input event to the second animation frame     |
-| `maxSampledJsHeapMiB` | Largest JavaScript heap sample during rendering, scrolling and typing, if available |
+| Metric                | Interpretation                                                                                                  |
+| --------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `listReadyMs`         | Navigation to two animation frames after the first note enters the page                                         |
+| `scrollFrameP95Ms`    | 95th percentile interval between animation frames during scrolling                                              |
+| `inputP95Ms`          | 95th percentile time from each editor input event to the second animation frame                                 |
+| `searchP95Ms`         | 95th percentile time from each of 20 search inputs to the second animation frame, with all notes still matching |
+| `reopenedRevision`    | The one saved revision after reopening. Expect 101 for the warmup and 1,001 for the larger runs.                |
+| `maxSampledJsHeapMiB` | Largest JavaScript heap sample during rendering, scrolling and typing, if available                             |
 
 On 19 December 2026 the first three 1,000-note runs on arm64 macOS with
 Chromium 158.0.8127.18 measured 845–999 ms for list readiness, 17 ms for
@@ -159,6 +166,35 @@ The [browser rollback](#rehearse-notes-recovery) also passed across
 these two digests. The older client read the offline edit and pinned it.
 The current client saw both changes at revision 3 without another write.
 Opening a newer notebook format left the stored data intact.
+
+### Search with a full notebook on 29 December 2026
+
+At [`99bf1d71`](https://github.com/vezham-labs/vx-fe-exact/commit/99bf1d7181a7adfad97ccee3b88cdb685bb11551),
+the [library](../../../apps/notes/src/pages/home/library.tsx) reuses
+a note button while the note, selection, editor lock and action stay
+the same. Filtering still uses the shared rules. The original and
+revised sites each ran four times in alternating order with Chromium
+158.0.8127.18 on arm64 macOS. The table gives medians of those runs.
+Use the comparison command above with a saved copy of the previous site.
+
+| Normalized site         | Search p95 | List ready | Editor input p95 | Scroll frame p95 | Largest sampled JS heap |
+| ----------------------- | ---------: | ---------: | ---------------: | ---------------: | ----------------------: |
+| Previous `c970f5e73e90` |  133.85 ms |   858.5 ms |            31 ms |            17 ms |                  53 MiB |
+| Revised `99e1f26b7f9d`  |   21.15 ms |   857.5 ms |            32 ms |            17 ms |                  53 MiB |
+
+The median search p95 fell 84.2% for a query that kept all 1,000
+notes visible in the list. Each run also checked the title order, a
+case-insensitive match in the new text, a smaller result set and an
+empty result. Every notebook reopened at revision 1,001 with just the
+requested edit. The measured interval excludes physical display latency.
+Queries that remove or reinsert many rows have separate rendering costs.
+
+The [browser suite](../../../apps/notes-e2e/src/app.test.ts) passed
+28 cases across seven profiles, including selection after clearing a filter,
+disabled rows during editing and updated titles after saving. The browser
+rollback crossed the same two site digests. The previous client retained
+the new offline edit and pinned the note. The revised client reopened
+that revision without issuing a second write.
 
 ## Measure the macOS client
 
