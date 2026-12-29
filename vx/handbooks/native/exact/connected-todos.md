@@ -113,7 +113,11 @@ and private temporary directories. They stop their own services and remove
 their test stores on exit. The first Swift module build can require a
 separate native host build even after the in-memory pilot passes.
 
-The Mac executable expects `VX_TODO_DATABASE` to be the resolved absolute
+The [standalone account build](../connected-todos.md#verify-standalone-apple-databases)
+creates a separate database per environment, account and workspace.
+The following path overrides apply only to the disposable lab app.
+
+The lab Mac executable expects `VX_TODO_DATABASE` to be the resolved absolute
 path to the migrated copy. The Swift module opens SQLite with
 `SQLITE_OPEN_NOFOLLOW`. The runner resolves the private directory before
 launching the app. For a manual probe, resolve the whole path with

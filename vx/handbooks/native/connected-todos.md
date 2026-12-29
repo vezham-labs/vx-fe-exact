@@ -940,8 +940,9 @@ same Go binary. The browser tests ran with native routes disabled.
    Test [access-token revocation](https://datatracker.ietf.org/doc/html/rfc7009)
    separately from browser back-channel logout.
 3. Package the [workspace screen](#exercise-the-apple-workspace-screen) with
-   the system browser and wire the migrated database to app-private storage.
-   The test runner currently supplies its path through `VX_TODO_DATABASE`.
+   the system browser. Enable the Mac sandbox and check the
+   [standalone app's data directory](#verify-standalone-apple-databases)
+   on each host before importing any existing data.
    Check [ASWebAuthenticationSession](https://developer.apple.com/documentation/authenticationservices/aswebauthenticationsession)
    presentation, cancellation, two windows and expiry on the packaged
    client. Verify the policy for retained local data, secure storage and
@@ -1045,9 +1046,77 @@ Keychain on a signed app with an approved test tenant. Check lock,
 unlock, relaunch, two windows, deletion, provider revocation and an
 update signed for the same app. Confirm a different identity cannot read
 the item. Inspect for stale items after interrupted cleanup. Validate
-the retained SQLite data policy separately. This test covers credential
-access and leaves the managed database location and file protection open.
+the retained SQLite data policy separately. The earlier credential run
+used a database file supplied by the test harness.
 Keep Native Go and ordinary lab builds on disposable accounts.
+
+### Verify standalone Apple databases
+
+The [standalone Apple host](../../../apps/todos-native/exact3/connected/native-account/Host.swift)
+uses the app's [Application Support directory](https://developer.apple.com/documentation/foundation/using-the-file-system-effectively).
+The Mac app requires the [App Sandbox entitlement](https://developer.apple.com/documentation/security/app-sandbox)
+before sign-in. The signed app also needs outgoing network access for
+the issuer and API. Provide the [Keychain settings](#check-the-standalone-apple-sign-in-adapter)
+before building. The packaged provider takes no database path from
+TypeScript, a URL, the environment or Native Go. The existing lab app
+still uses `VX_TODO_DATABASE` for disposable migration exercises.
+
+**Selecting the store.** The [database actor](../../../apps/todos-native/exact3/connected/native-account/Database.swift)
+prepares storage after a successful workspace grant, initial feed and
+credential check. It hashes the issuer, API origin, OAuth client ID,
+account and workspace together to select a directory below the bundle
+ID. Each directory has a single `todos.sqlite`. The hash names a
+partition. Authorization still depends on the current grant and access to
+the session's Keychain item. A change of issuer, origin or client ID
+selects new storage. Plan a reviewed handoff for unsynced edits before
+changing any of those settings.
+
+**First use and recovery.** The app creates a private directory with
+mode `0700` and a database with mode `0600`. It uses the
+[migration tool's schema](../../../apps/todos-native/exact3/connected/migrate.mjs)
+and publishes the entire directory with an exclusive rename. A concurrent
+opener uses the winning store. The session is checked again after
+preparation. Reads and writes check the database marker, schema and
+workspace inside the transaction. A missing main file in an existing
+partition, a legacy schema, an unexpected account or a linked file
+stops access. Never reset the directory to make the editor open.
+
+- Preserve the original with its journals. Follow the [closed-copy procedure](./exact/connected-todos.md#convert-and-roll-back-a-disposable-copy)
+  only for an isolated single-workspace export. A multi-workspace lab
+  database cannot be installed as a single user's store.
+- Keep active clients closed during conversion. Check the owner's
+  account, workspace, queued operation IDs, review state and cursor on
+  the copy. Reopen with the same trusted configuration. Review the
+  server cursor and pending count after replay.
+- The database contains task data in SQLite format. The Keychain stores
+  credentials. File modes and partition names do not encrypt task data.
+  On iOS the provider requests [complete file protection](https://developer.apple.com/documentation/uikit/encrypting-your-app-s-files)
+  and checks it on the main file and existing journal files. Test lock,
+  unlock, write interruption, sandbox access and backup restoration on
+  the provisioned builds. Decide retention and backup policy before rollout.
+
+**Local results on 29 December 2026.** The [recovery tests](../../tools/native/host-tests/apple-recovery.mjs)
+at `c35c69d3` used the provider from `0cc33389` and Go `76808d1`.
+The fixture supplies a temporary root with no prior Todos store, synthetic
+credentials and a loopback API. The Swift provider creates the files.
+To reproduce, run the [account](#check-the-standalone-apple-sign-in-adapter)
+and [window](#exercise-the-apple-workspace-screen) targets, followed by
+`pnpm nx run todos-native:test-exact3-migration --skipNxCache`.
+The 33 migration tests passed. The [connected web checks](./exact/connected-todos.md)
+also passed for React replay, restoration and interrupted handoffs.
+
+The AppKit checks ran 88 steps in 11 launches. A signed-out launch and
+failed sign-ins left the storage directory absent. Two users in North
+and a separate Design Team workspace used three files. The two North
+copies finished at server cursor one with empty queues. Two probe processes
+opened a fresh partition and a stale insert failed. A closed copy went
+from schema 2 to 1 and back. Replaying the pending operation from both
+copies produced one server change. The app refused malformed, linked
+and misplaced databases and preserved their contents. The local report is `dist/release/0cc3338952254872d60d0817e1d3b3bbb46d1369/apple-database.json`.
+
+Keep signed app rollback, real Apple file protection, Keychain access and
+the deployed API open. The iOS checks cover compilation, library linking
+and Contract behavior only.
 
 ### Native sign-in requirements at the Exact 3 pin
 

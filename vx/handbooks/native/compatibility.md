@@ -102,6 +102,7 @@ service before the browser. Restore the browser before reverting Go.
 | React `e5d8315a`                  | `76808d1`   | The existing [sign-in](./connected-todos.md#verify-the-go-sign-in-flow), [logout](./connected-todos.md#verify-provider-logout) and browser rollback suites passed with native routes disabled.            |
 | Apple screen `bacf5124`           | `76808d1`   | [Contract workspace sign-in](./connected-todos.md#exercise-the-apple-workspace-screen) passed on AppKit with a synthetic callback. Both targets passed Contract checks.                                   |
 | Apple credentials `01c78e13`      | `76808d1`   | [Private Keychain adapter](./connected-todos.md#verify-apple-credential-storage) linked for macOS and iOS Simulator. AppKit and simulated storage failures passed at `832771e5`.                          |
+| Apple stores `0cc33389`           | `76808d1`   | [Scoped databases](./connected-todos.md#verify-standalone-apple-databases) and AppKit replay passed with a test root. Recovery tests at `c35c69d3`.                                                       |
 
 Real tenant delivery, provisioned Keychain access, Android credential
 storage and the current mobile pairing remain open. Keep account credentials out of Native Go.

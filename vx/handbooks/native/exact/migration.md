@@ -102,6 +102,9 @@ to exercise the foreground sign-in button through the real AppKit call
 transport. Both tests substitute a local browser callback and an isolated
 credential store. Follow the [Apple credential checks](../connected-todos.md#verify-apple-credential-storage)
 to distinguish linkage, simulated failures and provisioned access.
+The [standalone database checks](../connected-todos.md#verify-standalone-apple-databases)
+use a temporary Application Support directory. Run them after changing
+the schema, workspace keys, app identifier or host configuration.
 
 **Test each packaged app.** The link check stops at the provider
 libraries. Use the [standalone pilot workflow](./mobile-lab.md) on GitHub Actions

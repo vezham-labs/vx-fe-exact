@@ -359,6 +359,14 @@ mini verifies the corresponding APK and reports emulator shutdown.
 
 ### 9. Verify signed-in workspaces
 
+The [standalone Apple database](./connected-todos.md#verify-standalone-apple-databases)
+at `0cc33389` separates environments, accounts and workspaces. The
+[recovery suite](../../tools/native/host-tests/apple-recovery.mjs) at
+`c35c69d3` preserved a queued edit through a schema rollback and upgrade.
+Two copies replayed the same operation with one server change on Go
+`76808d1`. Check the signed container, lock behavior, data retention,
+backup policy and an actual binary downgrade separately.
+
 The [Apple credential store](./connected-todos.md#verify-apple-credential-storage)
 at `01c78e13` linked on macOS and iOS Simulator. Local tests at `832771e5`
 with Go `76808d1` covered two modules, a locked store, failed writes,
