@@ -119,7 +119,7 @@ uses two copies of one object file with different modification times.
 The iOS archive step now sets `ZERO_AR_DATE=1` as the Mac build does.
 The comparison still requires the full executable bytes and UUID to match.
 
-## One hosted archive on 29 December 2026
+## Matching files in separate runs on 29 December 2026
 
 **The two-build comparison remains open.** At `6e3806cc` all 165 local
 release tests and the [nine QA jobs](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52553690213)
@@ -131,14 +131,30 @@ The local review matched the runner identity, GitHub ZIP checksum, report
 hash in the build log and all staged inputs from a clean export. The report
 lists ten application files and executable UUID `4BC77D83-8A7E-3632-9F0F-ABF098CA3A69`.
 Its JSON SHA-256 is `12d396f7c5c8d33157359869db52673542c368f08ee6aa8477e633d68d6515ca`.
-Keep this single sample as diagnostic evidence only.
 
 Across the [first Intel pair](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52553690898),
 [Apple silicon pair](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52556874698),
 [Apple silicon retry](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52564124244)
 and [Intel retry](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52567119568),
 seven jobs ended without runner assignment. Each ran zero steps.
-Rerun both slots together when GitHub has capacity. Require the full
-[hosted verification](../hosted-builds.md#collect-and-verify) before
-crediting a reproducible build. The timestamp change still needs a
-matched pair. These jobs used test settings and did not install an app.
+
+In [run 52573142088](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52573142088)
+GitHub cancelled the first job after 15 minutes without a runner,
+citing macOS capacity. The [second job](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52573142088/job/162670226403)
+succeeded. The comparison failed because only one job produced a report.
+
+The new report matched its job log, ZIP checksum, runner and staged inputs.
+Its SHA-256 was `db2641b1042255de76fe012c7c0b26a47da0648926bdaa79c4202bc3df7b2d2e`. The two successful
+jobs used distinct Apple silicon runners and build IDs. All ten files
+matched byte for byte, including the executable. File modes, executable
+UUID, linked plan, toolchain and inputs also matched. Both reports gave
+the same build digest, `379ec8d1a4fb1f832d938f79fee91b16e13c714c78e23699de10fa54e684bf18`.
+
+These results help diagnose the earlier linker mismatch. The verifier
+correctly rejected the reports together because they came from separate
+runs. Both used test settings. Neither installed an app.
+
+The local change at `4abb11be` requests the second Mac after the first
+succeeds. All 168 release tests passed locally. The change still needs
+a hosted run and [verification](../hosted-builds.md#collect-and-verify)
+of both samples from one attempt before the comparison can pass.

@@ -760,9 +760,10 @@ device payload for iPhone and iPad. Verify the reports against the
 workflow run with `VX_RELEASE_PLATFORM=ios`. Keep simulator observations,
 signed-app access and rollback as separate requirements.
 
-At `6e3806cc` [one archive](./exact/ios-archive.md#one-hosted-archive-on-29-december-2026)
-passed inspection. GitHub never assigned its companion job. Keep this
-comparison open until both independent builds match in one attempt.
+At `6e3806cc` [two unsigned archives](./exact/ios-archive.md#matching-files-in-separate-runs-on-29-december-2026)
+from different runs matched all ten app files. Each run lost a job to
+runner availability. Keep the comparison open until both jobs pass in
+one attempt. The local scheduling change requests one Mac at a time.
 
 ### Android build comparison
 
