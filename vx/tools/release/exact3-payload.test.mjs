@@ -524,6 +524,29 @@ for (const host of ['macos', 'ios']) {
         /Bundle\.main\.bundleIdentifier == AppleLogin\.scheme/
       )
       assert.match(swift, /SystemLogin\(window\)/)
+      assert.match(swift, /"VxKeychainGroup"/)
+      assert.deepEqual(swift.match(/SecItem\w+/g)?.sort(), [
+        'SecItemAdd',
+        'SecItemCopyMatching',
+        'SecItemDelete'
+      ])
+      const credentials = readFileSync(
+        join(provider, 'Credential.swift'),
+        'utf8'
+      )
+      assert.match(credentials, /kSecAttrAccessibleWhenUnlockedThisDeviceOnly/)
+      assert.match(credentials, /kSecUseDataProtectionKeychain as String: true/)
+      assert.match(credentials, /kSecAttrSynchronizable as String: false/)
+      const store = readFileSync(join(provider, 'TodoStore.swift'), 'utf8')
+      assert.equal(
+        store.match(/try await require\(args.epoch, args.key\)/g)?.length,
+        2
+      )
+      assert.match(store, /guard await account\.checked\(args\.epoch\) != nil/)
+      assert.doesNotMatch(
+        text('app.ts'),
+        /SecItem|Keychain|access_token|VxKeychainGroup/
+      )
       assert.match(
         text('modules/todo-store/module.contract'),
         /present enter\(workspace: string\) -> string/
@@ -537,7 +560,7 @@ for (const host of ['macos', 'ios']) {
         assert.doesNotMatch(file, /\/web\/|Fixture|Probe/)
         assert.doesNotMatch(
           text(file),
-          /TEST_ISSUER|TEST_ORIGIN|VX_TODO_PORT|VX_TODO_REFERENCE|FixtureBrowser|__vx\/todos|Alice ·|Bob ·|introspection_secret/
+          /TEST_ISSUER|TEST_ORIGIN|VX_TODO_PORT|VX_TODO_REFERENCE|CredentialHost\.storage|VXTEST0001|FixtureBrowser|__vx\/todos|Alice ·|Bob ·|introspection_secret/
         )
       }
       const lab = scratch(t)
@@ -556,7 +579,9 @@ for (const host of ['macos', 'ios']) {
       )
       assert(
         !manifest(lab).some(({ file }) =>
-          /Account\.swift|AppleLogin\.swift|Host\.swift/.test(file)
+          /Account\.swift|AppleLogin\.swift|Credential\.swift|Host\.swift/.test(
+            file
+          )
         )
       )
     }

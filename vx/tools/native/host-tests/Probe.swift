@@ -30,23 +30,36 @@ struct AccountProbe {
   @MainActor
   static func main() async throws {
     let todos = TodoStoreModule(context: ExactModuleContext())
-    defer { todos.destroy() }
+    let other = TodoStoreModule(context: ExactModuleContext())
+    defer { todos.destroy(); other.destroy() }
     var next: UInt64 = 0
-    while let line = readLine() {
+    // vx-bot/NOTE: Keep the main actor available for the expiry timer and cleanup between commands.
+    for try await line in FileHandle.standardInput.bytes.lines {
       next += 1
       let request = try JSONDecoder().decode(Request.self, from: Data(line.utf8))
+      let second = request.op.hasPrefix("second-")
+      let name = second ? String(request.op.dropFirst(7)) : request.op
       let context = CallContext(
         sessionId: 1, generation: 1, owner: 1, requestId: next, origin: .app,
-        userActivation: request.op == "enter", foreground: true)
+        userActivation: name == "enter", foreground: true)
       let args = try JSONEncoder().encode(request.args)
       let output: Data
       do {
-        let op = request.op == "background" ? "enter" : request.op
+        let op = name == "background" ? "enter" : name
         let value: Data
-        if op == "interrupt", let epoch = request.args["epoch"] {
+        if op == "storage" {
+          let counts = CredentialHost.storage.withLock { store in
+            if let fault = request.args["fault"] { store.fault = fault }
+            return ["items": store.items.count, "adds": store.adds, "deletes": store.deletes]
+          }
+          value = try JSONEncoder().encode(counts)
+        } else if op == "destroy" {
+          todos.destroy()
+          value = Data("true".utf8)
+        } else if op == "interrupt", let epoch = request.args["epoch"] {
           value = try await interrupt(todos, context, args, epoch)
         } else {
-          value = try await LocalTodoStoreInvoke(todos, op, context, args)
+          value = try await LocalTodoStoreInvoke(second ? other : todos, op, context, args)
         }
         output = Data("{\"value\":".utf8) + value + Data("}\n".utf8)
       } catch {

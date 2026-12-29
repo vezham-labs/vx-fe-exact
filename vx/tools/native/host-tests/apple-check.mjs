@@ -7,6 +7,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { readDatabase } from '../../../../apps/todos-native/exact3/connected/migrate.mjs'
 import { stageAppleAccount } from '../../../../apps/todos-native/exact3/connected/native-account/stage.mjs'
 import { buildAccount } from './apple-account.mjs'
+import { exerciseCredentials, waitForItems } from './apple-credentials.mjs'
 import { withIssuer } from './apple-issuer.mjs'
 import { connect, stage } from './session.mjs'
 
@@ -156,6 +157,7 @@ const exercise = async (dir, start, todos, fixture) => {
     const denied = await todos.syncTasks(previous)
     assert.equal(denied.saved, false)
     assert.equal(denied.message, 'Session ended. Sign in again.')
+    await waitForItems(call, 0)
     assert((await todos.localTasks()).choose)
     await assert.rejects(
       call('lookup', { epoch: previous, key }),
@@ -176,6 +178,7 @@ const exercise = async (dir, start, todos, fixture) => {
       (await todos.syncTasks(bob.epoch)).message,
       'Workspace access removed.'
     )
+    await waitForItems(call, 0)
     assert((await todos.localTasks()).choose)
     console.log(
       'PASS issuer outage, live revocation and scope downgrade, old epoch rejection, personal queue hidden from a teammate'
@@ -200,6 +203,7 @@ const exercise = async (dir, start, todos, fixture) => {
     assert.equal(data.items[0].title, title)
     next.mode = 'offline'
     assert.equal(await call('leave', { epoch: alice.epoch }), false)
+    await waitForItems(call, 0)
     assert((await todos.localTasks()).choose)
     next.mode = 'ok'
     const bob = await login(call, 'bob')
@@ -211,7 +215,9 @@ const exercise = async (dir, start, todos, fixture) => {
     )
     next.mode = 'short'
     const short = await login(call)
+    assert.equal((await call('storage')).items, 1)
     await delay(2150)
+    await waitForItems(call, 0)
     assert((await todos.localTasks()).choose)
     await assert.rejects(
       call('lookup', { epoch: short.epoch, key }),
@@ -219,9 +225,14 @@ const exercise = async (dir, start, todos, fixture) => {
     )
     fixture.checkPublic(readFileSync(file))
     console.log(
+      'PASS credential cleanup on revocation, role loss, offline sign-out and unattended expiry'
+    )
+    console.log(
       'PASS short lease expiry and credential scan of bridge replies and local SQLite'
     )
   })
+  await run(call => exerciseCredentials(call, fixture, todos))
+  fixture.checkPublic(readFileSync(file))
   fixture.verify()
   console.log(
     'PASS fresh S256 challenges and token checks',
