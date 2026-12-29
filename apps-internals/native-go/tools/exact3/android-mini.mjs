@@ -9,7 +9,7 @@ import { setTimeout as wait } from 'node:timers/promises'
 import { appNodes } from '../../../../vx/tools/release/android-accessibility.mjs'
 import { checkProcessCapacity, labEndpoint } from '../lab/jobs.mjs'
 import { connection } from '../lab/link.mjs'
-import { observeAndroid } from './android-observe.mjs'
+import { finishAndroid, observeAndroid } from './android-observe.mjs'
 import { bundle, verifyAndroidKit } from './android-probe.mjs'
 
 process.umask(0o077)
@@ -64,6 +64,7 @@ const emulator = spawn(
   { stdio: ['ignore', fd, fd] }
 )
 closeSync(fd)
+let finalRow
 let started = false
 const alive = () => emulator.exitCode === null && emulator.signalCode === null
 const known = () =>
@@ -104,8 +105,7 @@ try {
     assert(file && !file.includes('..'))
     assert.equal(sh('sha256sum', file).split(/\s/)[0], kit.sha256)
   }
-  await observeAndroid({ adb, own, control, receipt, appNodes })
-  console.log('PASS All six changes verified in one Android process')
+  finalRow = await observeAndroid({ adb, own, control, receipt, appNodes })
 } finally {
   if (alive()) {
     const closed = once(emulator, 'close')
@@ -114,5 +114,15 @@ try {
     await Promise.race([closed, wait(40000, null, { ref: false })])
     assert(!alive(), 'Check the dedicated emulator')
   }
-  console.log('Closed dedicated AVD')
 }
+await finishAndroid({
+  row: finalRow,
+  receipt,
+  control,
+  alive,
+  serial,
+  devices: () => run('adb', 'devices')
+})
+console.log(
+  'PASS All six changes verified in one Android process and dedicated AVD closed'
+)
