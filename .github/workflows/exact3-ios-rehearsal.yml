@@ -3,6 +3,10 @@ run-name: Rehearse Exact 3 iOS archives at ${{ github.sha }}
 on:
   workflow_dispatch:
     inputs:
+      use_intel:
+        description: Cross-compile both arm64 device archives on Intel Macs
+        type: boolean
+        default: false
       commit:
         description: Reviewed timeline SHA
         type: string
@@ -16,11 +20,13 @@ jobs:
     uses: ./.github/workflows/exact3-ios-sample.yml
     with:
       slot: first
+      use_intel: ${{ inputs.use_intel }}
       commit: ${{ inputs.commit }}
   second:
     uses: ./.github/workflows/exact3-ios-sample.yml
     with:
       slot: second
+      use_intel: ${{ inputs.use_intel }}
       commit: ${{ inputs.commit }}
   compare:
     needs: [first, second]

@@ -87,7 +87,8 @@ const preflight = root => {
 
 const hosted = () => {
   const commit = revision(workspace)
-  assert.equal(process.arch, 'arm64')
+  assert(['arm64', 'x64'].includes(env.VX_IOS_HOST_ARCH))
+  assert.equal(process.arch, env.VX_IOS_HOST_ARCH)
   assert.equal(env.GITHUB_ACTIONS, 'true')
   assert.equal(env.GITHUB_EVENT_NAME, 'workflow_dispatch')
   assert.equal(env.RUNNER_ENVIRONMENT, 'github-hosted')
@@ -168,6 +169,7 @@ const inspect = (root, approval, inputs, toolchain) => {
 const sample = (root, inputs, job) => {
   const toolchain = {
     ...versions(),
+    hostArch: process.arch,
     deviceSdk: command('xcrun', '--sdk', 'iphoneos', '--show-sdk-build-version')
   }
   const approval = withBuildMask(() => compile(root))

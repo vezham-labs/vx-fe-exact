@@ -5,6 +5,9 @@ on:
       commit:
         type: string
         required: true
+      use_intel:
+        type: boolean
+        required: true
       slot:
         type: string
         required: true
@@ -18,7 +21,7 @@ permissions:
 jobs:
   sample:
     if: github.repository == 'vezham-labs/vx-fe-exact' && github.ref == 'refs/heads/timeline' && github.sha == inputs.commit && github.event_name == 'workflow_dispatch' && (inputs.slot == 'first' || inputs.slot == 'second')
-    runs-on: macos-26
+    runs-on: ${{ inputs.use_intel && 'macos-26-intel' || 'macos-26' }}
     timeout-minutes: 120
     outputs:
       report: ${{ steps.build.outputs.report }}
@@ -26,6 +29,7 @@ jobs:
       EXACT3: ${{ github.workspace }}/exact3
       VX_COMMIT: ${{ inputs.commit }}
       VX_TARGET: ios-device
+      VX_IOS_HOST_ARCH: ${{ inputs.use_intel && 'x64' || 'arm64' }}
       VX_SLOT: ${{ inputs.slot }}
       EXACT_FEEDBACK: '0'
       RUSTUP_TOOLCHAIN: 1.100.1

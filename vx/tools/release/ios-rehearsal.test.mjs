@@ -185,11 +185,19 @@ test('only manual timeline jobs can build two unsigned archives and retain the t
   }
   const driver = workflow('rehearsal')
   assert.deepEqual(Object.keys(driver.on), ['workflow_dispatch'])
-  assert.deepEqual(Object.keys(driver.on.workflow_dispatch.inputs), ['commit'])
+  assert.deepEqual(Object.keys(driver.on.workflow_dispatch.inputs), [
+    'use_intel',
+    'commit'
+  ])
+  assert.equal(driver.on.workflow_dispatch.inputs.use_intel.default, false)
   for (const slot of ['first', 'second']) {
     const call = driver.jobs[slot]
     assert.equal(call.uses, './.github/workflows/exact3-ios-sample.yml')
-    assert.deepEqual(call.with, { slot, commit: '${{ inputs.commit }}' })
+    assert.deepEqual(call.with, {
+      slot,
+      commit: '${{ inputs.commit }}',
+      use_intel: '${{ inputs.use_intel }}'
+    })
   }
   const compare = driver.jobs.compare
   assert.equal(compare.if, 'always()')
@@ -204,7 +212,14 @@ test('only manual timeline jobs can build two unsigned archives and retain the t
   assert.match(sample.if, /github\.ref == 'refs\/heads\/timeline'/)
   assert.match(sample.if, /github\.sha == inputs\.commit/)
   assert.equal(sample.env.VX_TARGET, 'ios-device')
-  assert.equal(sample['runs-on'], 'macos-26')
+  assert.equal(
+    sample['runs-on'],
+    "${{ inputs.use_intel && 'macos-26-intel' || 'macos-26' }}"
+  )
+  assert.equal(
+    sample.env.VX_IOS_HOST_ARCH,
+    "${{ inputs.use_intel && 'x64' || 'arm64' }}"
+  )
   assert.deepEqual(
     sample.steps.filter(s => s.run).map(s => s.run),
     [

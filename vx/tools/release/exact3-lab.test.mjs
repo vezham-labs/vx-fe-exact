@@ -404,7 +404,7 @@ test('Native Go on Exact 3 builds an isolated Android emulator APK only for a pi
   )
   assert.doesNotMatch(text, /secrets\.|pull_request|testflight|exact2/i)
 })
-test('only the optional Native Go Intel builder uses x64 tools and still produces arm64 Simulator binaries', () => {
+test('Intel and Apple silicon hosts select their own tools and keep the arm64 simulator and device SDKs separate', () => {
   const flow = parse(read('.github/workflows/exact3-native-go-ios.yml'))
   const inputs = flow.on.workflow_dispatch.inputs
   assert.equal(inputs.use_intel.type, 'boolean')
@@ -438,9 +438,14 @@ test('only the optional Native Go Intel builder uses x64 tools and still produce
   // vx-bot/NOTE: Exercise only host selection, with no network, SDK or installer.
   const script = read('vx/tools/native/prepare-exact3-lab.sh')
   const start = script.indexOf('    case "${VX_IOS_HOST_ARCH')
-  const end = script.indexOf('    extra=', start)
+  const end = script.indexOf('    ;;\n  android)', start)
   assert(start >= 0 && end > start)
-  const select = (machine, arch = '') =>
+  const select = (
+    machine,
+    arch = '',
+    target = 'ios',
+    runner = 'github-hosted'
+  ) =>
     execFileSync(
       'bash',
       [
@@ -448,26 +453,45 @@ test('only the optional Native Go Intel builder uses x64 tools and still produce
         [
           'set -eu',
           'uname() { echo "$MACHINE"; }',
+          'xcrun() { test "$1" = --sdk && sdk="$2"; }',
           script.slice(start, end),
-          'echo "$platform $target"'
+          'echo "$platform $target $sdk"'
         ].join('\n')
       ],
       {
-        env: { MACHINE: machine, VX_IOS_HOST_ARCH: arch },
+        env: {
+          MACHINE: machine,
+          VX_IOS_HOST_ARCH: arch,
+          VX_TARGET: target,
+          RUNNER_ENVIRONMENT: runner
+        },
         encoding: 'utf8',
         stdio: ['ignore', 'pipe', 'pipe']
       }
     ).trim()
-  assert.equal(select('Darwin arm64'), 'darwin-arm64 aarch64-apple-ios-sim')
+  assert.equal(
+    select('Darwin arm64'),
+    'darwin-arm64 aarch64-apple-ios-sim iphonesimulator'
+  )
   assert.equal(
     select('Darwin x86_64', 'x64'),
-    'darwin-x64 aarch64-apple-ios-sim'
+    'darwin-x64 aarch64-apple-ios-sim iphonesimulator'
+  )
+  assert.equal(
+    select('Darwin arm64', 'arm64', 'ios-device'),
+    'darwin-arm64 aarch64-apple-ios iphoneos'
+  )
+  assert.equal(
+    select('Darwin x86_64', 'x64', 'ios-device'),
+    'darwin-x64 aarch64-apple-ios iphoneos'
   )
   for (const args of [
     ['Darwin x86_64'],
     ['Darwin arm64', 'x64'],
     ['Linux x86_64', 'x64'],
-    ['Darwin arm64', 'unexpected']
+    ['Darwin arm64', 'unexpected'],
+    ['Darwin x86_64', 'arm64', 'ios-device'],
+    ['Darwin arm64', 'arm64', 'ios-device', 'self-hosted']
   ])
     assert.throws(() => select(...args))
 })

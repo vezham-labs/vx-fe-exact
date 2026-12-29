@@ -61,11 +61,15 @@ def inspect_archive(root, approval):
     native, plan = release.apple_archive(archive, meta, signed=False)
     check((native, plan) == (meta["native"], meta["plan"]), "worker product changed")
     app = release.only(archive / "Products/Applications", "*.app")
+    info = plistlib.loads((app / "Info.plist").read_bytes())
+    binary = app / info["CFBundleExecutable"]
+    check(release.run("xcrun", "lipo", "-archs", binary).strip() == "arm64",
+          "expected a single arm64 device slice")
     check(release.linked_capabilities(app) == {"auth.redirect"}, "expected only sign-in")
     check(release.sha(app / "PrivacyInfo.xcprivacy") == release.sha(root / "PrivacyInfo.xcprivacy"),
           "packaged privacy manifest changed")
     return {key: meta[key] for key in ("id", "compiler", "source", "plan", "native")} | {
-        "bundle": app.name, "info": plistlib.loads((app / "Info.plist").read_bytes())
+        "bundle": app.name, "info": info
     }
 
 
