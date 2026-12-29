@@ -51,6 +51,40 @@ const validateSession = async (page, origin, provider) => {
   provider.check()
 }
 
+// vx-bot/NOTE: The session remains valid in South when North changes.
+// Neither a focus event nor a manual sync should be needed to hide North.
+const checkIdleAccess = async (page, provider, title) => {
+  const stored = await rows(page)
+  const attempts = provider.writes.length
+  const check = button(page, 'Check session')
+  const viewClosed = async () => {
+    await expect(check).toBeVisible({ timeout: 41000 })
+    await expect(field(page)).toHaveCount(0)
+    await expect(page.getByText(title, { exact: true })).toHaveCount(0)
+    await expect(button(page, 'Refresh')).toHaveCount(0)
+    assert.equal(provider.writes.length, attempts)
+    assert.deepEqual(await rows(page), stored)
+    await validateSession(page, new URL(page.url()).origin, provider)
+  }
+  await field(page).fill('Unsubmitted editor text')
+  provider.policy('reader')
+  await viewClosed()
+  await check.click()
+  await expect(page.getByText('Read only', { exact: true })).toBeVisible()
+  await expect(page.getByText(title, { exact: true })).toBeVisible()
+  provider.policy('')
+  await viewClosed()
+  await check.click()
+  await expect(
+    page.getByText('Access to this workspace was denied.')
+  ).toBeVisible()
+  provider.policy()
+  await exit(page)
+  console.log(
+    'PASS an idle role downgrade closed the editor and removal hid the reader without writes or local changes'
+  )
+}
+
 export const checkOidc = async ({ browser, origin, provider, folder }) => {
   const context = await browser.newContext()
   const errors = []
@@ -183,6 +217,9 @@ export const checkOidc = async ({ browser, origin, provider, folder }) => {
     console.log(
       'PASS revoked membership held the queue and a lost reply retried the original ID with one SQLite receipt'
     )
+    await checkIdleAccess(page, provider, title)
+    await enter('alice')
+    await open(page, 'alice')
     provider.policy('reader')
     await button(page, 'Sync now').click()
     await button(page, 'Check session').click()

@@ -91,12 +91,12 @@ const watchAccount = (
       const identity = await result.open(workspace)
       if (signal.aborted) return
       reading = identity.role === 'reader'
-      // vx-bot/NOTE: A provider sign-out can arrive while the user is
-      // reading a task. Offline views still obey the original deadline.
-      if (result.recheck)
-        interval = setInterval(() => {
-          if (!document.hidden && navigator.onLine) recheck(true)
-        }, 30000)
+      // vx-bot/NOTE: Membership can change even without provider logout.
+      // Checking access never moves the original session deadline.
+      interval = setInterval(() => {
+        if (!signal.aborted && !document.hidden && navigator.onLine)
+          recheck(identity)
+      }, 30000)
       timer = setTimeout(
         () => fail('Check your session to continue.'),
         Math.max(0, identity.expiresAt - Date.now())
@@ -122,14 +122,15 @@ const watchAccount = (
       } else fail('Unable to confirm workspace access.')
     }
   }
-  const recheck = (periodic = false) => {
+  const recheck = (identity?: Identity) => {
     const active = login
     if (!active) return
-    void active.current().catch((error: unknown) => {
+    const request = identity ? identity.checkAccess() : active.current()
+    void request.catch((error: unknown) => {
       // vx-bot/NOTE: A transient network failure during a background check
       // must not discard a draft. A server refusal still closes the editor.
       if (
-        periodic &&
+        identity &&
         (error instanceof TypeError ||
           (error instanceof DOMException && error.name === 'TimeoutError'))
       )

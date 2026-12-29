@@ -158,6 +158,17 @@ export const accountLogin = async (signal: AbortSignal, workspace: string) => {
     const assertActive = () => {
       if (signal.aborted || Date.now() >= expiresAt) throw invalid()
     }
+    // vx-bot/NOTE: A valid login can lose access to this workspace.
+    // Keep the idle read cursor separate so only sync consumes changes.
+    let probeCursor = first.cursor
+    const checkAccess = async () => {
+      assertActive()
+      if (recheck) await current()
+      assertActive()
+      const page = await service.changes(scope, probeCursor)
+      assertActive()
+      probeCursor = page.cursor
+    }
     // vx-bot/NOTE: A reader must never open the editor's local database,
     // including drafts queued before a downgrade. Read all pages in memory.
     if (grant.role === 'reader') {
@@ -171,8 +182,10 @@ export const accountLogin = async (signal: AbortSignal, workspace: string) => {
       }
       await current()
       assertActive()
+      probeCursor = snapshot.cursor
       return {
         role: 'reader' as const,
+        checkAccess,
         scope,
         expiresAt,
         list: visibleTodos(snapshot, scope)
@@ -183,6 +196,7 @@ export const accountLogin = async (signal: AbortSignal, workspace: string) => {
     assertActive()
     return {
       role: 'editor' as const,
+      checkAccess,
       scope,
       expiresAt,
       account: true as const,
@@ -223,5 +237,5 @@ export const accountLogin = async (signal: AbortSignal, workspace: string) => {
       }
     }
   }
-  return { subject, change, open, current, recheck }
+  return { subject, change, open, current }
 }

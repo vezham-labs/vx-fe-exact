@@ -88,12 +88,31 @@ export const verifyProviderLogout = async ({
       'PASS eleven invalid notifications and a mismatched session and subject left all three logins intact'
     )
 
+    const draft = 'Retain my unsaved input'
+    await field(first).fill(draft)
+    const initialRows = await rows(first)
+    const idleRead = first.waitForResponse(
+      response =>
+        response.url() ===
+          origin + '/api/v1/workspaces/north/changes?after=0' &&
+        response.request().method() === 'GET',
+      { timeout: 41000 }
+    )
     const signOutOne = provider.notification({ sid })
     assert.equal(await signOutOne(), 200)
     // vx-bot/NOTE: Only the idle tab's own timer may notice this logout.
-    await expect(button(second, 'Check session')).toBeVisible({
-      timeout: 41000
-    })
+    const [read] = await Promise.all([
+      idleRead,
+      expect(button(second, 'Check session')).toBeVisible({ timeout: 41000 })
+    ])
+    assert.equal(read.status(), 200)
+    assert.equal(read.headers()['vx-workspace-role'], 'editor')
+    await expect(field(first)).toHaveValue(draft)
+    assert.deepEqual(await rows(first), initialRows)
+    assert.equal(provider.writes.length, 0)
+    console.log(
+      'PASS the other active editor kept its unsaved input during a read-only access check'
+    )
     await expect(field(second)).toHaveCount(0)
     await active(first, 'alice')
     await active(bob, 'bob')

@@ -145,14 +145,14 @@ const issuerServer = ({ origin, client, secret, secrets, logout, native }) => {
       iat: now,
       exp: now + 300,
       nonce: login.nonce,
-      ...({
+      ...{
         nonce: { nonce: random() },
         issuer: { iss: issuer + '/other' },
         audience: { aud: 'other-client' },
         expired: { exp: now - 1 },
         short: { exp: now + 6 },
         party: { azp: 'other-client' }
-      }[login.fault] ?? {})
+      }[login.fault]
     }
     const id = signed(values, 'JWT', login.fault === 'signature')
     const access = random()
@@ -197,7 +197,7 @@ const issuerServer = ({ origin, client, secret, secrets, logout, native }) => {
           jti: random(),
           events: { 'http://schemas.openid.net/event/backchannel-logout': {} },
           ...selectors,
-          ...({
+          ...{
             issuer: { iss: issuer + '/other' },
             audience: { aud: 'other-client' },
             expired: { exp: now - 1 },
@@ -207,7 +207,7 @@ const issuerServer = ({ origin, client, secret, secrets, logout, native }) => {
             missingId: { jti: undefined },
             event: { events: {} },
             blankSession: { sid: null }
-          }[fault] ?? {})
+          }[fault]
         },
         'logout+jwt',
         fault === 'signature'
