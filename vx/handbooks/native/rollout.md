@@ -51,8 +51,13 @@ preview hosts still accept only Todos and Notes.
 At `cdaa956d`, [both optimized Mac apps](./exact/mac-release.md#fresh-builds-and-archive-replays-on-29-december-2026)
 passed local recovery and a second run from the saved archives.
 The [hosted web and Android comparisons](./hosted-builds.md#workspace-access-revision)
-passed at `918fe437`. All three Mac pools ended without assigning a
-worker. The independent Mac comparison remains open.
+passed at `918fe437`. All three GitHub Mac pools ended without assigning
+a worker. [Xcode Cloud build 3](./exact/mac-release.md#apple-silicon-trial-on-30-december-2026)
+passed the unsigned Todos and Notes comparison on two independent actions
+at `b34da749` on the isolated trial branch. The lab mini also reproduced both
+apps on one host at `b51b7f5c`. Executable digests differed between the
+two environments. Keep the paired evidence specific to each revision
+and host configuration. The trial does not approve a release on `timeline`.
 
 ## Native Go launch checks
 

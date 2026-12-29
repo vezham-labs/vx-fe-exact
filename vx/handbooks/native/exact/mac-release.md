@@ -86,16 +86,20 @@ installation and recovery checks.
    consume compute time. Use the included allowance only.
 2. Start Xcode's [first workflow setup](https://developer.apple.com/documentation/xcode/configuring-your-first-xcode-cloud-workflow)
    for the reviewed Git revision. Open `vx/tools/native/xcode-cloud/ConnectedTodos.xcodeproj`.
-   The product needs the Vezham team's macOS record for `app.vezham.todos.exact3.connected`.
-   Check for an existing record before creating one. A registered identifier
-   alone is insufficient. Scope source access to `vezham-labs/vx-fe-exact`.
-3. Use manual start only and pin one macOS and Xcode version. Set the
-   workflow environment variable `VX_REVIEWED_COMMIT` to the full reviewed
-   SHA. Set up two macOS **Build** actions in the same workflow, one for
-   `ExactMacFirst` and one for `ExactMacSecond`. Use Release. Disable automatic
-   builds, distribution, notifications and post-actions. Skip the initial
-   build if the wizard has not yet applied these settings.
-4. Start one manual build at that SHA. Apple [isolates actions in temporary environments](https://developer.apple.com/documentation/xcode/configuring-your-xcode-cloud-workflow-s-actions).
+   Use the existing ConnectedTodos build-only product under the Vezham team.
+   Xcode 27 completed this setup without asking for a distribution record.
+   The team granted the Xcode Cloud GitHub app access to `vezham-labs/vx-fe-exact`.
+   The app can read code, metadata and pull requests and update checks and
+   commit statuses. The connection persists until revoked.
+3. Close the first-build prompt. In Xcode's Cloud report navigator, edit
+   the workflow. Remove the default **Branch Changes** trigger. Keep only
+   **Manual Start → Branch** and restrict it to the reviewed trial branch.
+   Pin one macOS and Xcode version. Set `VX_REVIEWED_COMMIT` to the full
+   reviewed SHA in this workflow's environment. Add two macOS **Build**
+   actions, one for `ExactMacFirst` and one for `ExactMacSecond`. The project
+   contains only Release. Leave post-actions and distribution off.
+4. Use **Start Build** at that SHA. The guard rejects automatic triggers
+   and rebuilds of an earlier job. Apple [isolates actions in temporary environments](https://developer.apple.com/documentation/xcode/configuring-your-xcode-cloud-workflow-s-actions).
    Each [pre-build script](../../../tools/native/xcode-cloud/ci_scripts/ci_pre_xcodebuild.sh)
    checks the reviewed revision and host, installs pinned tools, and builds
    Todos and Notes from source. Xcode packages the inspected Todos app.
@@ -103,7 +107,10 @@ installation and recovery checks.
    is used. The [post-build script](../../../tools/native/xcode-cloud/ci_scripts/ci_post_xcodebuild.sh)
    checks the packaged files against the Exact report before emitting log lines.
 5. Confirm the product, repository, revision, two successful actions, workflow
-   ID and build ID in Apple’s authenticated results. Save the two original
+   ID, product ID and build ID in Apple’s authenticated results. A build-only
+   product can supply `CI_PRODUCT_ID` without `CI_BUNDLE_ID`. Verify the cloud
+   product, project path and scheme. Each actual app still needs its expected
+   bundle identifier in `Info.plist`. Save the two original
    post-build logs privately. The [offline verifier](../../../tools/release/xcode-cloud.mjs)
    checks their checksums, the four distinct compilation IDs, toolchain,
    inputs, executable UUIDs and file contents. Use the IDs from Apple and
@@ -111,6 +118,7 @@ installation and recovery checks.
 
 ```sh
 export VX_REVIEWED_COMMIT='<reviewed Git SHA>'
+export VX_XCODE_PRODUCT_ID='<Apple product UUID>'
 export VX_XCODE_WORKFLOW_ID='<Apple workflow UUID>'
 export VX_XCODE_BUILD_ID='<Apple build UUID>'
 export VX_XCODE_FIRST_LOG='/private/path/to/first.log'
@@ -126,8 +134,78 @@ or setup is unavailable.
 **Local check on 30 December 2026.** On this Mac both shared schemes packaged
 the retained `cdaa956d` Connected Todos application into separate output
 directories. Each copy matched all five original file digests and modes.
-The local check reused one executable. Fresh compilation on Apple workers
-and the team's remaining hours still need confirmation.
+The local check reused one executable.
+
+### Apple silicon trial on 30 December 2026
+
+At setup App Store Connect showed all 25 included hours available.
+The first Apple build queued for 23 seconds and stopped after 23 seconds.
+The script required a bundle ID that the build-only environment omitted.
+The [worker fix](https://github.com/vezham-labs/vx-fe-exact/commit/b047a1b2c45048a0a17ac99ef55e8f829c9b3049)
+also makes every failed shell check exit explicitly on Bash 3.2.
+
+Build 2 queued for 42 seconds. Both workers compiled the two applications,
+then Xcode's script sandbox rejected a recursive copy. The
+[project fix](https://github.com/vezham-labs/vx-fe-exact/commit/b34da749c0ad7547dca97f1f9e17bb41e36b095b)
+declares each input and output file explicitly and keeps sandboxing enabled.
+
+**Build 3 passed on `b34da749`.** Both actions used macOS 27.3.1 (26C91)
+and Xcode 27.3 (27C47). The queue took 9 seconds. The two GitHub checks
+for the Apple actions ran concurrently for 13m 02s and 12m 54s. Together
+they account for 25m 56s of action time. Use App Store Connect for actual
+compute usage, including retries.
+
+For each action, download **Artifacts → Logs** and retain the original
+`ci_post_xcodebuild.log` from the ZIP. Check the final `VX_MAC_END` line
+against its counterpart in Xcode. Build 3 passed the uncached Nx verifier
+using the original logs, product, workflow, build and revision. All four
+compilation IDs were distinct. The two builds of each app matched on toolchain,
+inputs, five files, modes and executable UUID. Xcode also packaged the
+verified Todos application without changing those files.
+
+| App   | Paired build digest on Xcode Cloud                                 |
+| ----- | ------------------------------------------------------------------ |
+| Todos | `6ce2d43dfd296aef33cdfd390969bb252097c11d32152ecc0dfed1cc3c25baaa` |
+| Notes | `8f578b33232c0442d822633608c1b72f8b329aba09c706012db74855c7a89e39` |
+
+The M2 Mac mini ran two clean, sequential samples at [the original trial revision](https://github.com/vezham-labs/vx-fe-exact/commit/b51b7f5c93bc92b245450b8493f77eb606439947).
+Each used a separate checkout, temporary home, toolchains and caches.
+The low-priority command ran the same pinned dependency and compilation
+steps as the Apple worker. It omitted Apple's workflow setup and Xcode
+packaging. Both samples used Xcode 27.3 (27C47) on macOS build 25G429.
+
+| Mini sample | Total including setup | Exact CLI | Todos engine + Swift | Notes engine + Swift |
+| ----------- | --------------------: | --------: | -------------------: | -------------------: |
+| First       |               18m 35s |    2m 47s |           195s + 22s |           195s + 22s |
+| Second      |               17m 57s |    2m 44s |           195s + 22s |           194s + 22s |
+
+Both comparisons passed `exact3-evidence.mjs`. Each pair had distinct
+build IDs, matching toolchains, inputs, five bundle files, file modes and
+executable UUIDs. The four builds took 36m 32s of active elapsed time.
+The mini retained the original reports, timings, comparison results and
+checksums. Its temporary tools and source copies were removed. Free space
+returned to 48 GiB. These runs demonstrate repeatability on one idle host.
+Keep this shared machine available for simulator work first. No persistent
+GitHub runner was registered.
+
+**Cross-host comparison.** The trials used different commits. Only the
+Xcode project, workflow scripts, verifier and tests changed. The staged
+app inputs and the four non-executable files in each app matched across
+hosts. The executable bytes and UUIDs differed. Both used Swift 6.4.4,
+but the reported compiler targets were `arm64-apple-macosx27.3.0` on Apple
+and `arm64-apple-macosx26.0` on the mini. This comparison does not establish
+the cause. Keep the two sets of results separate. Never pair a mini sample
+with an Apple sample.
+
+For the current pilots use Xcode Cloud for independent Mac checks when
+GitHub has no Apple silicon capacity. Keep the workflow manual. Use Nx
+to select affected products and run clean pairs on release candidates or
+shared runtime changes. At this trial's action times, 25 hours would cover
+about 57 two-app comparisons before retries, other builds and billing
+rounding. Check usage before expanding the schedule. Keep GitHub Actions
+for web, Android and the verified unsigned iOS comparison. This trial
+covers unsigned Mac builds only. Signing, recovery, physical-device and
+production account checks require their own evidence.
 
 ### Run the two samples
 
