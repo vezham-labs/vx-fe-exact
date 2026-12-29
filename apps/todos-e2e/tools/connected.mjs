@@ -1,6 +1,7 @@
 import { chromium, expect } from '@playwright/test'
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { once } from 'node:events'
 import {
   mkdtempSync,
@@ -11,7 +12,7 @@ import {
 } from 'node:fs'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
-import { extname, join, resolve } from 'node:path'
+import { extname, isAbsolute, join, resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 
 import { workspaceFixture } from '../../../vx/tools/native/workspace-fixture.mjs'
@@ -368,23 +369,40 @@ const verifyConnectedClients = async () => {
   )
   await checkControllerChange(one)
 }
-try {
-  const temp = createServer()
-  api = await bind(temp)
-  await new Promise(resolve => temp.close(resolve))
-  site = createServer((req, res) =>
-    serve(req, res).catch(error => {
-      console.error(error.message)
-      res.destroy()
-    })
+const activate = release => {
+  bundle = load(release.root)
+}
+const previousApi = () => {
+  const path = process.env.TODO_PREVIOUS_API_BIN
+  assert(
+    path && isAbsolute(path),
+    'Set TODO_PREVIOUS_API_BIN to a trusted absolute path'
   )
-  if (process.argv.includes('--oidc')) {
-    assert(!lab && !releases)
-    origin = (await bind(site)).replace('127.0.0.1', 'localhost')
-    const { oidcFixture } = await import('./oidc-provider.mjs')
-    oidc = await oidcFixture({ folder, bind, origin, api })
+  const previous = realpathSync(path)
+  const hash = file =>
+    createHash('sha256').update(readFileSync(file)).digest('hex')
+  const older = hash(previous),
+    current = hash(binary)
+  assert.notEqual(older, current, 'Use distinct Todo service executables')
+  console.log('Go rollback binaries', older, current)
+  return previous
+}
+const stopApi = async () => {
+  if (
+    processGo?.pid &&
+    processGo.exitCode === null &&
+    processGo.signalCode === null
+  ) {
+    const exit = once(processGo, 'exit')
+    processGo.kill('SIGTERM')
+    await exit
   }
-  processGo = spawn(binary, [], {
+
+  processGo = undefined
+}
+const startApi = async executable => {
+  assert(!processGo)
+  processGo = spawn(executable, [], {
     cwd: folder,
     env: {
       TODO_DB: join(folder, 'test.db'),
@@ -418,6 +436,36 @@ try {
       await delay(50)
     }
   }
+}
+const switchApi = async executable => {
+  assert(
+    processGo?.pid &&
+      processGo.exitCode === null &&
+      processGo.signalCode === null
+  )
+  const prior = processGo.pid
+  await stopApi()
+  await startApi(executable)
+  assert.notEqual(processGo.pid, prior)
+}
+try {
+  const temp = createServer()
+  api = await bind(temp)
+  await new Promise(resolve => temp.close(resolve))
+  site = createServer((req, res) =>
+    serve(req, res).catch(error => {
+      console.error(error.message)
+      res.destroy()
+    })
+  )
+  if (process.argv.includes('--oidc')) {
+    assert(!lab && !truncate)
+    origin = (await bind(site)).replace('127.0.0.1', 'localhost')
+    const { oidcFixture } = await import('./oidc-provider.mjs')
+    oidc = await oidcFixture({ folder, bind, origin, api })
+  }
+  const old = oidc && releases ? previousApi() : undefined
+  await startApi(old ?? binary)
   const workspaceMac =
     lab && process.argv.includes('--workspace-mac')
       ? await import('./workspaces-mac.mjs')
@@ -426,8 +474,20 @@ try {
   if (!oidc) origin = await bind(site, mac?.port)
   if (oidc) {
     browser = await chromium.launch()
-    const { checkOidc } = await import('./oidc-check.mjs')
-    await checkOidc({ browser, origin, provider: oidc, folder })
+    const test = { browser, origin, provider: oidc, folder }
+    if (old) {
+      const { verifyOidcRollback } = await import('./oidc-rollback.mjs')
+      await verifyOidcRollback({
+        ...test,
+        releases,
+        activate,
+        upgrade: () => switchApi(binary),
+        rollback: () => switchApi(old)
+      })
+    } else {
+      const { checkOidc } = await import('./oidc-check.mjs')
+      await checkOidc(test)
+    }
   } else if (releases) {
     if (!lab)
       console.log(
@@ -435,9 +495,6 @@ try {
         truncate ? 'truncated body' : 'closed before headers'
       )
     browser = await chromium.launch()
-    const activate = release => {
-      bundle = load(release.root)
-    }
     if (account)
       await verifyAccountRollback({
         browser,
@@ -505,10 +562,6 @@ try {
     site.close()
     site.closeAllConnections()
   }
-  if (processGo?.pid && processGo.exitCode === null) {
-    const exit = once(processGo, 'exit')
-    processGo.kill('SIGTERM')
-    await exit
-  }
+  await stopApi()
   rmSync(folder, { recursive: true, force: true })
 }

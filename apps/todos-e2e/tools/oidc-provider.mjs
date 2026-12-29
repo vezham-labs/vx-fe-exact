@@ -17,7 +17,9 @@ const reply = (res, data) => {
   res.end(JSON.stringify(data))
 }
 const issuerServer = ({ origin, client, secret, secrets }) => {
-  const { publicKey, privateKey } = keys()
+  let pair = keys()
+  let kid = random()
+  let fetches = 0
   const other = keys().privateKey
   const pending = new Map()
   const states = new Set()
@@ -40,17 +42,19 @@ const issuerServer = ({ origin, client, secret, secrets }) => {
         code_challenge_methods_supported: ['S256'],
         id_token_signing_alg_values_supported: ['ES256']
       })
-    if (pathname === '/keys')
+    if (pathname === '/keys') {
+      fetches++
       return reply(res, {
         keys: [
           {
-            ...publicKey.export({ format: 'jwk' }),
-            kid: 'fixture',
+            ...pair.publicKey.export({ format: 'jwk' }),
+            kid,
             alg: 'ES256',
             use: 'sig'
           }
         ]
       })
+    }
     const redirect = origin + '/auth/callback'
     if (pathname === '/authorize') {
       assert(
@@ -120,11 +124,9 @@ const issuerServer = ({ origin, client, secret, secrets }) => {
       }[login.fault] ?? {})
     }
     const payload =
-      encode({ alg: 'ES256', kid: 'fixture', typ: 'JWT' }) +
-      '.' +
-      encode(values)
+      encode({ alg: 'ES256', kid, typ: 'JWT' }) + '.' + encode(values)
     const signature = sign('sha256', Buffer.from(payload), {
-      key: login.fault === 'signature' ? other : privateKey,
+      key: login.fault === 'signature' ? other : pair.privateKey,
       dsaEncoding: 'ieee-p1363'
     })
     const id = payload + '.' + signature.toString('base64url')
@@ -152,6 +154,13 @@ const issuerServer = ({ origin, client, secret, secrets }) => {
     stop() {
       server.close()
       server.closeAllConnections()
+    },
+    rotate() {
+      pair = keys()
+      kid = random()
+    },
+    keyFetches() {
+      return fetches
     },
     next(who, problem) {
       subject = who

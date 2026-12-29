@@ -15,6 +15,31 @@ import {
 const title = 'Offline work from the newer build'
 const task = page => page.getByRole('checkbox', { name: title, exact: true })
 
+// vx-bot/NOTE: Keep the same cookie jar and database. A new document must
+// fetch the actual route bytes for each release, without an offline shell.
+export const visitAccount = (context, origin, activate) => async release => {
+  activate(release)
+  const page = await context.newPage()
+  const [reply] = await Promise.all([
+    page.waitForResponse(origin + release.route, { timeout: 10000 }),
+    page.goto(origin + '/connected#account/north')
+  ])
+  assert.equal(reply.status(), 200)
+  assert.equal(reply.fromServiceWorker(), false)
+  assert.equal(
+    createHash('sha256')
+      .update(await reply.body())
+      .digest('hex'),
+    release.hash
+  )
+  assert.equal(
+    await page.evaluate(() => Boolean(navigator.serviceWorker.controller)),
+    false
+  )
+  console.log('Loaded account web payload', release.normalized)
+  return page
+}
+
 export const verifyAccountRollback = async ({
   browser,
   origin,
@@ -33,30 +58,7 @@ export const verifyAccountRollback = async ({
       writes.push(response)
   })
 
-  // vx-bot/NOTE: Keep the same cookie jar and database. A new document must
-  // fetch the actual route bytes for each release, without an offline shell.
-  const visit = async release => {
-    activate(release)
-    const page = await context.newPage()
-    const [reply] = await Promise.all([
-      page.waitForResponse(origin + release.route, { timeout: 10000 }),
-      page.goto(origin + '/connected#account/north')
-    ])
-    assert.equal(reply.status(), 200)
-    assert.equal(reply.fromServiceWorker(), false)
-    assert.equal(
-      createHash('sha256')
-        .update(await reply.body())
-        .digest('hex'),
-      release.hash
-    )
-    assert.equal(
-      await page.evaluate(() => Boolean(navigator.serviceWorker.controller)),
-      false
-    )
-    console.log('Loaded account web payload', release.normalized)
-    return page
-  }
+  const visit = visitAccount(context, origin, activate)
 
   try {
     const initial = await visit(previous)
