@@ -116,7 +116,13 @@ until each product defines its offline data and update policy. Run the
 [offline restart check](./native/web-release.md#reopen-the-home-screen-offline)
 after changing a pilot template.
 
-Use [Vx Native CLI](./native/internal-preview.md#create-a-native-product)
+For a standalone Exact 3 app, use the [paired project guide](./native/exact/generator.md).
+Run `pnpm nx g @vx-cli/native:app <product> --exact3 --withWeb --dry-run`
+to preview the React, Playwright, shared TypeScript and Contract projects.
+Omit `--withWeb` to keep an existing site. This path skips the Exact 2
+launcher and Native Go registration.
+
+For the previous Native Go catalog, use [Vx Native CLI](./native/internal-preview.md#create-a-native-product)
 to create and register the native app. Run `pnpm nx g @vx-cli/native:app <product>`.
 For a new paired product, add `--withWeb` to generate the React and Playwright
 siblings in the same Nx tree. Use `--displayName` for the native title.

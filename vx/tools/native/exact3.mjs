@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { existsSync, realpathSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  realpathSync,
+  symlinkSync,
+  writeFileSync
+} from 'node:fs'
 import { delimiter, join, resolve } from 'node:path'
 
 const workspace = resolve(import.meta.dirname, '../../..')
@@ -44,4 +50,20 @@ export const invoke = (dir, label, ...args) => {
   assert.equal(report.verdict, 'pass', file)
   assert.deepEqual(report.findings, [], file)
   return { file, result: report.result }
+}
+
+export const prepareAndroidTools = root => {
+  // vx-bot/NOTE: Android looks for the driver under bin even if the pinned CLI already places it on PATH. Only link private tool paths.
+  const tools = env.EXACT_TS_TOOLS_DIR
+  assert(tools, 'Set EXACT_TS_TOOLS_DIR to the pinned TypeScript tools')
+  const overlay = join(root, 'ts-tools')
+  mkdirSync(join(overlay, 'bin'), { recursive: true })
+  for (const name of ['bin/esbuild', 'lib']) {
+    symlinkSync(realpathSync(join(tools, name)), join(overlay, name))
+  }
+  symlinkSync(
+    realpathSync(join(env.EXACT_ROOT, 'target/debug/exact-ts-build')),
+    join(overlay, 'bin/exact-ts-build')
+  )
+  env.EXACT_TS_TOOLS_DIR = overlay
 }

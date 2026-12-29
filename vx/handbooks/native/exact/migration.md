@@ -21,7 +21,7 @@ same Contract and TypeScript sources as the Mac port.
 | Identity          | The lab adapter uses scoped Go requests and temporary credentials              | Prove the new request and credential interfaces on every host. Check expiry, cross-account reads, revoked membership and offline replay.                                          |
 | Native Go         | The installed kits expect `app.plan` and `app.hbc`                             | Use the separate [Mac pilot](./native-go.md) for `plan.bin` and `app.ibc`. Run the [Android lab](./native-go-android.md) with an isolated development APK.                        |
 | Builds            | Our launchers use Exact 2 scripts. Release checks hash those payloads.         | Pin the compiler, replace packaging assumptions and run clean builds on independent runners before changing the default.                                                          |
-| App generator     | Vx Native CLI emits the existing template                                      | Keep the generator unchanged until the pilot works. Then generate a second product from the new template and run its tests.                                                       |
+| App generator     | Vx Native CLI has a standalone `--exact3` option                               | [Generate and verify a paired app](./generator.md). The default still uses the previous Native Go catalog.                                                                        |
 
 The [upstream migration guide](https://exact.expo.dev/docs/migrate)
 describes the separate histories, manual steps and installed-data limitations.
@@ -34,7 +34,7 @@ the named exports and the differences between browser and native execution.
 2. Rehearse [connected Todos on Exact 3](./connected-todos.md) with disposable databases, the local Go API and an unsent edit. Keep [the original sync checks](../connected-todos.md) available.
 3. Recheck [workspace isolation and revocation through rollback](./connected-todos.md#signed-in-workspace-recovery). Qualify the approved identity provider and platform credential stores separately. Rehearse [Notes recovery](./notes.md) locally to check a second product with a different storage model.
 4. Qualify Native Go pairing and live reload and Reminders collaboration. Verify the hosted iPhone, iPad, Duo and Android builds on the mini.
-5. Update the generator and release checks. Retire Exact 2 only after the [release checks](../rollout.md#10-release-and-roll-back-the-first-cohort) and a recovery rehearsal pass.
+5. Check the [standalone generator](./generator.md) and release workflow on the candidate revision. Retire Exact 2 only after the [release checks](../rollout.md#10-release-and-roll-back-the-first-cohort) and a recovery rehearsal pass.
 
 ## Check the iOS controls locally
 

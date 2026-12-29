@@ -1,12 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import {
-  mkdirSync,
-  mkdtempSync,
-  realpathSync,
-  rmSync,
-  symlinkSync
-} from 'node:fs'
+import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
@@ -17,7 +11,7 @@ import {
   verifyNativeModules
 } from '../release/exact3-payload.mjs'
 import { checkControls, stageConnected, stageNotes } from './exact3-stage.mjs'
-import { cli, env, invoke } from './exact3.mjs'
+import { cli, env, invoke, prepareAndroidTools } from './exact3.mjs'
 
 const [product, target, mode] = process.argv.slice(2)
 assert(target === 'ios' || target === 'android')
@@ -41,21 +35,7 @@ try {
   const stage = todos ? stageConnected : stageNotes
   stage(dir, target)
   const inputs = manifest(dir)
-  if (target === 'android') {
-    // vx-bot/NOTE: Android looks for the driver under bin even if the pinned CLI already places it on PATH. Only link private tool paths.
-    const tools = env.EXACT_TS_TOOLS_DIR
-    assert(tools, 'Set EXACT_TS_TOOLS_DIR to the pinned TypeScript tools')
-    const overlay = join(root, 'ts-tools')
-    mkdirSync(join(overlay, 'bin'), { recursive: true })
-    for (const name of ['bin/esbuild', 'lib']) {
-      symlinkSync(realpathSync(join(tools, name)), join(overlay, name))
-    }
-    symlinkSync(
-      realpathSync(join(env.EXACT_ROOT, 'target/debug/exact-ts-build')),
-      join(overlay, 'bin/exact-ts-build')
-    )
-    env.EXACT_TS_TOOLS_DIR = overlay
-  }
+  if (target === 'android') prepareAndroidTools(root)
   const { result: check } = invoke(dir, 'check', 'check', target, '--strict')
   assert.equal(check.ok, true)
   assert.equal(check.errors, 0)
