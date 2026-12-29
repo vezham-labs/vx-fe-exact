@@ -750,6 +750,10 @@ device payload for iPhone and iPad. Verify the reports against the
 workflow run with `VX_RELEASE_PLATFORM=ios`. Keep simulator observations,
 signed-app access and rollback as separate requirements.
 
+At `6e3806cc` [one archive](./exact/ios-archive.md#one-hosted-archive-on-29-december-2026)
+passed inspection. GitHub never assigned its companion job. Keep this
+comparison open until both independent builds match in one attempt.
+
 ### Android build comparison
 
 The [Android release comparison](./exact/android-compare.md#verified-comparison-on-29-december-2026)

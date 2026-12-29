@@ -112,3 +112,27 @@ A [Mac linker test](../../../tools/release/exact3-symbols.test.mjs)
 uses two copies of one object file with different modification times.
 The iOS archive step now sets `ZERO_AR_DATE=1` as the Mac build does.
 The comparison still requires the full executable bytes and UUID to match.
+
+## One hosted archive on 29 December 2026
+
+**The two-build comparison remains open.** At `6e3806cc` all 165 local
+release tests and the [nine QA jobs](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52553690213)
+passed. The [first Apple silicon sample](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52556874698/job/162613556120)
+built and inspected an unsigned Connected Todos archive with Xcode 26.6
+(17F113). It targeted arm64 iPhoneOS with iPhone and iPad support.
+
+The local review matched the runner identity, GitHub ZIP checksum, report
+hash in the build log and all staged inputs from a clean export. The report
+lists ten application files and executable UUID `4BC77D83-8A7E-3632-9F0F-ABF098CA3A69`.
+Its JSON SHA-256 is `12d396f7c5c8d33157359869db52673542c368f08ee6aa8477e633d68d6515ca`.
+Keep this single sample as diagnostic evidence only.
+
+Across the [first Intel pair](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52553690898),
+[Apple silicon pair](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52556874698),
+[Apple silicon retry](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52564124244)
+and [Intel retry](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52567119568),
+seven jobs ended without runner assignment. Each ran zero steps.
+Rerun both slots together when GitHub has capacity. Require the full
+[hosted verification](../hosted-builds.md#collect-and-verify) before
+crediting a reproducible build. The timestamp change still needs a
+matched pair. These jobs used test settings and did not install an app.

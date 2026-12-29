@@ -108,6 +108,7 @@ service before the browser. Restore the browser before reverting Go.
 | Three clients `554e5e0e`          | `1e56b85`   | [Shared workspace](./connected-todos.md#verify-one-workspace-across-web-apple-and-android) passed with Chromium, Swift on macOS and Kotlin on the JVM using two public client IDs.                        |
 | Apple packaging `a5445a2f`        | Offline     | [System host](./connected-todos.md#prepare-a-standalone-apple-account-build) verified on one unsigned Mac build. iOS development plan passed. Direct iOS release is blocked.                              |
 | iOS preflight `e2fa7a38`          | Offline     | [Archive inputs](./exact/ios-archive.md#local-checks-on-29-december-2026) passed. The account host uses test origins for unsigned build comparisons.                                                      |
+| iOS worker `6e3806cc`             | Offline     | [One unsigned archive](./exact/ios-archive.md#one-hosted-archive-on-29-december-2026) passed inspection with test settings. A second runner was unavailable.                                              |
 
 Real tenant delivery, provisioned Keychain access, Android Auth Tab,
 system Keystore and the current mobile pairing remain open. Keep account credentials out of Native Go.

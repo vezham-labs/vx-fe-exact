@@ -1056,11 +1056,13 @@ one grant. A temporary copy failed inspection after changing the issuer,
 removing the grant or removing the sign-in operation. The unsigned
 sample also failed the signed-app check as expected.
 
-The iOS result covers source preparation, a compiler check and a device
+The local iOS result at `a5445a2f` covers source preparation, a compiler check and a device
 development plan. It provides no iOS executable. The direct release plan
 remained blocked, and the preparation command left its destination absent.
 The local report is
 `dist/release/a5445a2faf8b194f69ae31ef2f36437429643186/apple-package.json`.
+The separate [hosted worker](./exact/ios-archive.md#one-hosted-archive-on-29-december-2026)
+later built one unsigned device executable at `6e3806cc`.
 Keep signed-app verification and independent build comparison open.
 
 ### Exercise the Apple workspace screen
