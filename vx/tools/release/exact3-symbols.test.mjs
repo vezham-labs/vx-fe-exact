@@ -66,7 +66,7 @@ test(
   }
 )
 
-test('private release roots, staged file modes and compiled bytes stay stable across temp locations', t => {
+test('private release roots, staged modes and linked bytes stay stable across paths and object times', t => {
   const dir = mkdtempSync(join(tmpdir(), 'vx-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   const parent = join(dir, 'é')
@@ -104,11 +104,11 @@ test('private release roots, staged file modes and compiled bytes stay stable ac
     '-o',
     object
   ])
-  const link = root => {
+  const link = (root, time) => {
     const input = join(root, 'same.o')
     const output = join(root, 'binary')
     copyFileSync(object, input)
-    utimesSync(input, 1700000000, 1700000000)
+    utimesSync(input, time, time)
     withBuildMask(() =>
       execFileSync('xcrun', ['clang', '-g', input, '-o', output], {
         env: { ...process.env, ZERO_AR_DATE: '1', TMPDIR: root }
@@ -117,6 +117,7 @@ test('private release roots, staged file modes and compiled bytes stay stable ac
     execFileSync('xcrun', ['strip', '-S', '-x', output])
     return readFileSync(output)
   }
-  assert.deepEqual(link(first), link(second))
+  // vx-bot/NOTE: Independent runners write identical objects at different times.
+  assert.deepEqual(link(first, 1700000000), link(second, 1700003600))
   assert.equal(process.umask(), saved)
 })

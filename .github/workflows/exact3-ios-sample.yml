@@ -59,6 +59,9 @@ jobs:
         run: bash vx/tools/native/prepare-exact3-lab.sh
       - name: Link and inspect the unsigned device archive
         id: build
+        # Keep object modification times out of the Apple linker's UUID calculation.
+        env:
+          ZERO_AR_DATE: '1'
         working-directory: frontend
         run: node vx/tools/release/ios-archive.mjs archive
       - name: Save the verification report only

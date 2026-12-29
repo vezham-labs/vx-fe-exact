@@ -258,6 +258,9 @@ test('only manual timeline jobs can build two unsigned archives and retain the t
       'node vx/tools/release/ios-archive.mjs archive'
     ]
   )
+  const archive = sample.steps.find(s => s.id === 'build')
+  assert.equal(archive.run, 'node vx/tools/release/ios-archive.mjs archive')
+  assert.equal(archive.env.ZERO_AR_DATE, '1')
   const uploads = sample.steps.filter(s =>
     s.uses?.startsWith('actions/upload-artifact')
   )

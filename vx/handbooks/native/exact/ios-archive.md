@@ -99,3 +99,16 @@ Contract bytes and a mismatched worker approval. The hosted verifier also
 refused a pending job without saving reports. These checks cover inputs
 and rejection paths. A successful hosted comparison requires two complete
 device builds.
+
+### Object timestamps and the executable UUID
+
+In [run 52536025496](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52536025496)
+at `4b8159c7` both Intel workers produced arm64 archives. The source,
+toolchain, both plans and nine resources matched. The two 8,234,824-byte
+executables had different hashes and UUIDs. The comparison failed.
+Keep this run out of release evidence.
+
+A [Mac linker test](../../../tools/release/exact3-symbols.test.mjs)
+uses two copies of one object file with different modification times.
+The iOS archive step now sets `ZERO_AR_DATE=1` as the Mac build does.
+The comparison still requires the full executable bytes and UUID to match.
