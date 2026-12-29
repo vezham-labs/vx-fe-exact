@@ -605,6 +605,10 @@ packages, uses Apple signing material or contacts the simulator lab.
 | Web                             | Frozen pnpm install, repository and installed lockfiles, Node version, app manifests and normalized production assets for Todos and Notes. The private HeroUI install token is limited to the web dependency step. |
 | macOS, iOS Simulator or Android | Pinned Exact revision and dependency locks, runtime target, app identities, manifests and grants. Each runner compiles the standalone `app.plan`, `app.hbc`, `app.js` and `app.module.json` for both apps.         |
 
+Use the [hosted build verifier](./hosted-builds.md) to retain and independently
+check the GitHub reports for web, Exact 3 Mac and Exact 3 Android. Use the same
+reviewed commit for all three comparisons.
+
 For web, [verify both build reports](./web-release.md). Check the two
 report hashes against the comparison summary and retain both JSON files.
 A rerun must repeat both jobs in the same attempt. For the pinned native

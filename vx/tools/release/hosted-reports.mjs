@@ -1,0 +1,298 @@
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { isAbsolute, join } from 'node:path'
+
+import { compareAndroid } from './exact3-android-evidence.mjs'
+import { compare, serializeReport } from './exact3-evidence.mjs'
+import { hash } from './exact3-payload.mjs'
+import { compareWeb } from './web-evidence.mjs'
+
+const repo = 'vezham-labs/vx-fe-exact'
+const slots = ['first', 'second']
+const products = ['todos', 'notes']
+const workflows = {
+  web: 'pilot-compare',
+  macos: 'exact3-mac-compare',
+  android: 'exact3-android-compare'
+}
+const request = path =>
+  execFileSync(
+    'gh',
+    ['api', '--hostname', 'github.com', 'repos/' + repo + '/actions/' + path],
+    {
+      maxBuffer: 8 * 1024 * 1024,
+      timeout: 60000
+    }
+  )
+
+// vx-bot/NOTE: Only trusted code in this checkout interprets reports. Never run
+// a file from Actions or use an archive member as an output path.
+export const readReports = (bytes, names) => {
+  const data = JSON.parse(
+    execFileSync(
+      'python3',
+      ['-I', join(import.meta.dirname, 'read-report-zip.py'), ...names],
+      {
+        input: bytes,
+        maxBuffer: 4 * 1024 * 1024,
+        timeout: 10000,
+        stdio: 'pipe'
+      }
+    )
+  )
+  return names.map(name => {
+    const raw = Buffer.from(data[name], 'base64')
+    const report = JSON.parse(raw)
+    assert(
+      raw.equals(Buffer.from(serializeReport(report))),
+      'Unexpected JSON encoding'
+    )
+    return report
+  })
+}
+
+const layout = (platform, slot) => {
+  if (platform === 'web')
+    return [['pilot-web-' + slot, ['pilot-web-' + slot + '.json']]]
+  if (platform === 'android')
+    return [
+      [
+        'android-' + slot,
+        products.map(p => 'android-' + slot + '-' + p + '.json')
+      ]
+    ]
+  return products.map(p => [
+    'exact3-mac-' + p + '-' + slot,
+    ['exact3-' + (p === 'notes' ? 'notes-' : '') + slot + '.json']
+  ])
+}
+
+const id = n => {
+  assert(Number.isSafeInteger(n) && n > 0, 'Invalid GitHub ID')
+  return String(n)
+}
+
+const checkJobs = (jobs, count, { run, attempt, commit }) => {
+  assert.equal(count, 3)
+  assert.deepEqual(jobs.map(j => j.name).sort(), [
+    'compare',
+    'first / sample',
+    'second / sample'
+  ])
+  assert.equal(new Set(jobs.map(j => id(j.runner_id))).size, 3)
+  assert.equal(new Set(jobs.map(j => id(j.id))).size, 3)
+  assert.equal(new Set(jobs.map(j => j.runner_name)).size, 3)
+  for (const job of jobs) {
+    assert(job.runner_name)
+    assert.equal(id(job.run_id), run)
+    assert.equal(id(job.run_attempt), attempt)
+    assert.equal(job.head_sha, commit)
+    assert.equal(job.status, 'completed')
+    assert.equal(job.conclusion, 'success')
+  }
+  return jobs.find(j => j.name === 'compare')
+}
+
+const download = (api, artifacts, name, { run, commit, repositoryId }) => {
+  const matches = artifacts.filter(a => a.name === name)
+  assert.equal(matches.length, 1, 'Expected one ' + name)
+  const [archive] = matches
+  assert.equal(archive.expired, false, 'Expired report archive ' + name)
+  const source = archive.workflow_run
+  assert.equal(id(source.id), run)
+  assert.equal(id(source.repository_id), repositoryId)
+  assert.equal(id(source.head_repository_id), repositoryId)
+  assert.equal(source.head_branch, 'timeline')
+  assert.equal(source.head_sha, commit)
+  const bytes = api('artifacts/' + id(archive.id) + '/zip')
+  assert.equal(
+    'sha256:' + hash(bytes),
+    archive.digest,
+    'Archive digest mismatch'
+  )
+  return { archive, bytes }
+}
+
+const verifyPair = (platform, commit, pair, log) => {
+  const digests = {}
+  if (platform === 'web') {
+    digests.web = compareWeb(commit, ...pair)
+    assert(log.includes('Normalized build SHA-256 ' + digests.web))
+  } else if (platform === 'android') {
+    Object.assign(digests, compareAndroid(commit, pair))
+    for (const p of products) assert(log.includes(p + ' ' + digests[p]))
+  } else {
+    for (const p of products) {
+      digests[p] = compare(p, commit, pair[0][p], pair[1][p])
+      assert(log.includes('Build SHA-256 ' + digests[p]))
+    }
+  }
+  return digests
+}
+
+export const collectReports = (
+  { platform, run, attempt, commit },
+  api = request
+) => {
+  assert(Object.hasOwn(workflows, platform), 'Select web, macos or android')
+  for (const value of [run, attempt]) assert.match(value, /^[1-9]\d*$/)
+  assert.match(commit, /^[a-f0-9]{40}$/)
+  const base = 'runs/' + run
+  const json = path => JSON.parse(api(path))
+  const check = info => {
+    assert.equal(id(info.id), run)
+    assert.equal(info.repository.full_name, repo)
+    assert.equal(info.head_repository.full_name, repo)
+    assert.equal(info.head_branch, 'timeline')
+    assert.equal(info.head_sha, commit)
+    assert.equal(info.path, '.github/workflows/' + workflows[platform] + '.yml')
+    assert.equal(info.event, 'workflow_dispatch')
+    assert.equal(
+      info.status,
+      'completed',
+      'Run ' +
+        run +
+        ' is ' +
+        info.status +
+        '. Wait for the comparison to finish.'
+    )
+    assert.equal(
+      info.conclusion,
+      'success',
+      'Comparison did not pass. See ' +
+        'https://github.com/' +
+        repo +
+        '/actions/runs/' +
+        run
+    )
+    assert.equal(
+      id(info.run_attempt),
+      attempt,
+      'The requested attempt is no longer current'
+    )
+    assert.equal(id(info.head_repository.id), id(info.repository.id))
+    return id(info.repository.id)
+  }
+  const repositoryId = check(json(base))
+  const { jobs, total_count: count } = json(
+    base + '/attempts/' + attempt + '/jobs'
+  )
+  const comparison = checkJobs(jobs, count, { run, attempt, commit })
+  const log = api('jobs/' + comparison.id + '/logs').toString()
+  const batch = json(base + '/artifacts?per_page=100')
+  assert.equal(
+    batch.total_count,
+    batch.artifacts.length,
+    'Incomplete artifact listing'
+  )
+  const files = new Map()
+  const archives = []
+  const pair = slots.map(slot => {
+    const job = jobs.find(j => j.name === slot + ' / sample')
+    const reports = []
+    for (const [prefix, names] of layout(platform, slot)) {
+      const name = [prefix, attempt, commit].join('-')
+      const { archive, bytes } = download(api, batch.artifacts, name, {
+        run,
+        commit,
+        repositoryId
+      })
+      const rows = readReports(bytes, names)
+      for (const [i, report] of rows.entries()) {
+        assert.deepEqual(report.run, {
+          repository: repo,
+          id: run,
+          attempt,
+          slot
+        })
+        assert.equal(report.commit, commit)
+        if (platform === 'android')
+          assert.equal(report.runner, hash(job.runner_name))
+        const raw = serializeReport(report)
+        assert(
+          log.includes(
+            slot +
+              (platform === 'android' ? ' ' + products[i] : '') +
+              (platform === 'macos' ? ' JSON' : ' report') +
+              ' SHA-256 ' +
+              hash(raw)
+          ),
+          'Missing report digest in comparison log'
+        )
+        files.set(names[i], raw)
+        reports.push(report)
+      }
+      archives.push({
+        id: archive.id,
+        name,
+        sha256: hash(bytes),
+        job: job.id,
+        runner: job.runner_name
+      })
+    }
+    return platform === 'web'
+      ? reports[0]
+      : { todos: reports[0], notes: reports[1] }
+  })
+  const digests = verifyPair(platform, commit, pair, log)
+  // vx-bot/NOTE: A new attempt may have started while the reports were downloading.
+  assert.equal(check(json(base)), repositoryId)
+  const summary = {
+    workflow: workflows[platform] + '.yml',
+    repository: repo,
+    platform,
+    run,
+    attempt,
+    commit,
+    comparison: comparison.id,
+    archives,
+    digests,
+    reports: Object.fromEntries(
+      [...files].map(([name, raw]) => [name, hash(raw)])
+    )
+  }
+  return { files, summary }
+}
+
+export const saveReports = (out, { files, summary }) => {
+  assert(isAbsolute(out), 'Choose a new absolute report directory')
+  mkdirSync(out, { mode: 0o700 })
+  try {
+    for (const [name, raw] of files)
+      writeFileSync(join(out, name), raw, { flag: 'wx', mode: 0o600 })
+    writeFileSync(join(out, 'verification.json'), serializeReport(summary), {
+      flag: 'wx',
+      mode: 0o600
+    })
+  } catch (error) {
+    rmSync(out, { recursive: true, force: true })
+    throw error
+  }
+}
+
+if (import.meta.main) {
+  const {
+    VX_RELEASE_PLATFORM: platform,
+    VX_RELEASE_RUN: run,
+    VX_RELEASE_ATTEMPT: attempt,
+    VX_RELEASE_COMMIT: commit,
+    VX_RELEASE_REPORTS: out
+  } = process.env
+  assert(
+    out && isAbsolute(out),
+    'Set VX_RELEASE_REPORTS to a new absolute directory'
+  )
+  const result = collectReports({ platform, run, attempt, commit })
+  saveReports(out, result)
+  console.log(
+    'Verified',
+    platform,
+    commit,
+    'run',
+    run,
+    'attempt',
+    attempt,
+    result.summary.digests
+  )
+}
