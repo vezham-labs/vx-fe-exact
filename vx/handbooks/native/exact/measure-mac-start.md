@@ -160,3 +160,63 @@ The replay report hashes are
 for Todos and `f563e8e1c8ba9cc177c61d3db5860513bfa2feba89aa6c1d5c06e490e4b03410`
 for Notes. These results cover one Mac and the already compiled apps.
 Independent Mac builds and physical input timing remain separate checks.
+
+## Measure an archived app with a newer Go service
+
+The original startup target requires the archived Go binary. For a newer
+service, first [rehearse the full recovery sequence](./mac-release.md#test-the-archived-client-against-a-newer-go-service).
+Keep that report and its independently recorded SHA-256. The following
+example uses the `cdaa956d` archives from the [local rollback](./mac-release.md#fresh-builds-and-archive-replays-on-29-december-2026).
+Run from a clean checkout and keep the original restore clients in
+`TODO_RESTORE_MAC` and `NOTES_MAC_APP`. Set `EXACT3` and `RUSTUP_TOOLCHAIN`
+as for the replay. Set `CANDIDATE_GO` to the tested executable.
+
+```sh
+set -eu
+rev=cdaa956df3282d269ae7cfe7d4aac98f2f7bc970
+export VX_TODOS_MAC_ARCHIVE="$PWD/apps/todos-native/target/exact3/reports/$rev/retained"
+export VX_NOTES_MAC_ARCHIVE="$PWD/apps/notes-native/target/exact3/reports/$rev/retained"
+export VX_TODOS_MAC_ARCHIVE_SHA256=47a36591e0452fe6ff3abb6db4c1d1491e75d4d113d4f31bf4decc380ef83546
+export VX_NOTES_MAC_ARCHIVE_SHA256=1352f3b073537acb1884aa8a9dff0a72811a322335eba852647d5b1db73fdce8
+export TODO_PREVIOUS_API_BIN="$PWD/apps/todos-native/target/exact3/tools/todo-api"
+export TODO_API_BIN="${CANDIDATE_GO:?Set the path of the verified Go executable}"
+export VX_MAC_API_REPORT="$PWD/dist/release/467efd15d9f51768b93d2b6024b48b3485aa8f54/workspace-review/todos-current.json"
+export VX_MAC_API_REPORT_SHA256=1ba7fcf1b14cc66591ab7d291c89795068d926a8f6a4bd4b58a63dfd8e9f00c1
+VX_MAC_START_REPORT="$(mktemp -d)/startup.json" \
+  pnpm nx run @vx:measure:mac-start-current-api --skipNxCache
+```
+
+For a different recovery run, use its original report path and trusted
+digest. The [verifier](../../../tools/release/exact3-archive.mjs) matches
+the archive, build ID, original server, candidate server and every recovery
+step. It repeats the checks after timing. The measurement retains the
+Go hash in `source.api` and records the compatibility report hash and
+verification revision under `source.todos.compatibility`.
+
+### Local results with Go `1e56b85`
+
+At `ed161a21`, two runs used the same verified inputs and 48 separate
+launches. Both unsigned apps stayed unchanged. A wrong report digest
+and a candidate identical to the original server each stopped before
+launch. The original target still refused the newer service.
+
+The table gives median times in milliseconds and peak RSS in MiB. Each
+checkpoint uses four independent launches. The 20-edit series uses a
+separate process from the one-edit test, so the times need not increase
+from left to right.
+
+| Run    | App   | Control | First edit | First edit range | 20 edits | Series peak RSS |
+| ------ | ----- | ------: | ---------: | ---------------: | -------: | --------------: |
+| First  | Todos |   367.8 |      365.6 |          267–578 |    329.2 |            64.0 |
+| First  | Notes |   321.5 |      527.1 |         331–1129 |    404.3 |            96.7 |
+| Repeat | Todos |   227.5 |      256.4 |          254–291 |    314.0 |            64.1 |
+| Repeat | Notes |   236.4 |      324.9 |          300–788 |    371.9 |            96.7 |
+
+Keep both observations. This shared Mac had variable load. The timings
+include app startup and the test commands. Measure on representative
+hardware before setting budgets. Neither run tests a deployed API.
+
+| Report | SHA-256                                                            |
+| ------ | ------------------------------------------------------------------ |
+| First  | `b2d00a1ec8f822af705a5f679fcca450f414f25aace3ae81cc70f232d0f13b05` |
+| Repeat | `18054be05692206b1bcde8fdca8e0a35660b19526a7e5985ad943d4823def459` |

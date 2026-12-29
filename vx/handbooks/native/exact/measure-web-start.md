@@ -123,3 +123,28 @@ The [large notebook search](../notes.md#search-with-a-full-notebook-on-29-decemb
 used a different data set, action and browser version. Keep those figures
 separate. The production site and the Exact 3 browser test view also
 serve different interfaces.
+
+## First visits after the workspace access change
+
+At `918fe437` the two local React builds and both Exact 3 web test sites
+were rebuilt on the same Mac. The React pages matched both [hosted
+reports](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52581650402)
+after timestamp normalization. All 32 automated accessibility states matched
+those same pages. The comparison covers the React products only.
+
+Chrome 159.0.8154.113 opened 16 fresh profiles in four rotations. Each
+editor accepted all 20 edits. Todos used disposable local identities and
+Go `1e56b85`. No write reached the task API. Each figure is the median of
+four runs in milliseconds, except the final Chrome RSS sample in MiB.
+
+| Client        | Paint | Control | Launch | Editor | Input p95 |   RSS |
+| ------------- | ----: | ------: | -----: | -----: | --------: | ----: |
+| Todos React   |   156 |   769.7 |   1853 |   1984 |     28.00 | 688.8 |
+| Todos Exact 3 |   130 |   119.7 |   1016 |   1196 |     28.15 | 668.4 |
+| Notes React   |   156 |   791.1 |   1886 |   2009 |     27.90 | 659.6 |
+| Notes Exact 3 |   166 |   194.8 |   1168 |   1317 |     28.15 | 637.4 |
+
+The editor measurement includes browser startup. These loopback tests
+exclude service workers, production authentication and network latency.
+The first visit report SHA-256 is
+`eeee6cb7ad907156cdf2c0b75ec3294daf0b378bef41d145172c5e073d238efe`.

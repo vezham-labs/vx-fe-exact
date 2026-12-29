@@ -595,6 +595,13 @@ clients migrate.
 
 ### Exact 3 performance evidence
 
+At `918fe437`, [16 fresh browser sessions](./exact/measure-web-start.md#first-visits-after-the-workspace-access-change)
+covered React and Exact 3. Both React sites matched their hosted builds.
+Separate [optimized startup checks](./exact/measure-mac-start.md#measure-an-archived-app-with-a-newer-go-service)
+at `ed161a21` covered 48 Mac launches with Go `1e56b85`. The same
+archives and service produced different timings under variable load.
+Use representative machines and agree on budgets before rollout.
+
 On 28 December 2026 [six local runs](./exact/measure-todos.md) covered
 connected Todos before and after virtualizing the list. Both clients
 recovered 101 queued edits without duplicate writes and displayed all
