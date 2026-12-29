@@ -4,13 +4,15 @@ import { join } from 'node:path'
 
 import { withMacControl } from '../../../../vx/tools/native/exact3-control.mjs'
 import { prepare } from './build.mjs'
+import { macCatalog } from './projects.mjs'
 import { sources } from './source.mjs'
 import { digest, paired, present } from './transport.mjs'
 
 export const withPreview = async (
   run,
-  { foreground = false, project = 'todos' } = {}
+  { foreground = false, project = 'todos', catalog = macCatalog() } = {}
 ) => {
+  const initial = sources(project, catalog)
   const compile = prepare()
   const folder = mkdtempSync('/private/tmp/vx-go-')
   let sequence = 0
@@ -32,13 +34,12 @@ export const withPreview = async (
         if (sequence > 1) rmSync(dir, { recursive: true, force: true })
       }
     }
-    const initial = sources(project)
     const first = build(initial)
     const executable = digest(readFileSync(first.binary))
     return await withMacControl(
       folder,
       first.binary,
-      {},
+      { VX_MAC_PREVIEW_PROJECTS: JSON.stringify(catalog.keys) },
       async api => {
         const { send } = api
         const status = () => send('vx-status')
@@ -50,14 +51,19 @@ export const withPreview = async (
         }
         let generation = 0
         const publish = async (name, compiled) => {
+          assert(catalog.allows(name), 'Unknown Exact 3 preview')
           assert.equal(compiled.template, first.template)
           const packet = {
             ...compiled.data,
             project: name,
             generation: generation + 1
           }
-          const reply = await paired(name, packet, data =>
-            present(folder, send, data)
+          const reply = await paired(
+            name,
+            packet,
+            data => present(folder, send, data),
+            undefined,
+            catalog
           )
           assert.equal(reply.pid, identity.pid)
           assert.equal(reply.host, identity.host)

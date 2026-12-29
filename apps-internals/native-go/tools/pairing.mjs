@@ -47,9 +47,14 @@ export const iosClient = Object.freeze({
 export const listenExact3 = async ({
   project,
   onInvite,
+  catalog,
   client = previewClient
 }) => {
-  assert(['todos', 'notes'].includes(project), 'Unknown Exact 3 preview')
+  assert(
+    ['todos', 'notes'].includes(project) ||
+      (client === previewClient && catalog?.allows(project)),
+    'Unknown Exact 3 preview'
+  )
   assert(
     client === previewClient ||
       client === androidClient ||

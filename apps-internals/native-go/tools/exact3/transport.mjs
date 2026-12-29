@@ -13,11 +13,13 @@ export const paired = async (
   project,
   artifact,
   apply,
-  client = previewClient
+  client = previewClient,
+  catalog
 ) => {
   let invitation
   const service = await listenExact3({
     client,
+    catalog,
     project,
     onInvite: value => {
       invitation = value

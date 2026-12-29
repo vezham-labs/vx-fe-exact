@@ -1,6 +1,26 @@
 // Vezham Native Go. Compiled only into the private development host.
 import CryptoKit
 
+// The trusted Mac launcher freezes additional names for this process.
+// No incoming packet or URL can register a project.
+private let macPreviewProjects: Set<String> = {
+  let pilots: Set<String> = ["todos", "notes"]
+  guard let raw = ProcessInfo.processInfo.environment["VX_MAC_PREVIEW_PROJECTS"] else {
+    return pilots
+  }
+  guard raw.utf8.count <= 8_448,
+    let names = try? JSONDecoder().decode([String].self, from: Data(raw.utf8)),
+    names.count <= 128, Set(names).count == names.count,
+    names.allSatisfy({ name in
+      name.utf8.count <= 63 &&
+        !["todos", "notes", "inventory", "constructor", "prototype", "compiled", "quit", "retry"].contains(name) &&
+        !name.hasSuffix("-native") &&
+        name.range(of: #"^[a-z][a-z0-9]*(?:-[a-z0-9]+)*\z"#, options: .regularExpression) != nil
+    })
+  else { return pilots }
+  return pilots.union(names)
+}()
+
 private struct PreviewInput: Decodable {
   let version: Int
   let engine: String
@@ -49,7 +69,7 @@ extension MacControlServer {
       let next = try? JSONDecoder().decode(PreviewInput.self, from: data),
       next.version == 3, next.engine == "c4ad19469dad4a860ec2389223e894a86c683187",
       next.project == (cmd["project"] as? String),
-      ["todos", "notes"].contains(next.project), next.generation == previewGeneration + 1,
+      macPreviewProjects.contains(next.project), next.generation == previewGeneration + 1,
       !next.plan.isEmpty, !next.ibc.isEmpty, let handle = createMacExactApp(next.plan)
     else { return Self.failure("Incompatible preview") }
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 
 const workspace = resolve(import.meta.dirname, '../../../..')
 const source = path => readFileSync(join(workspace, path), 'utf8')
@@ -42,8 +42,11 @@ export const sessionNotes = contract => {
   return contract
 }
 
-export const sources = project => {
-  assert(['todos', 'notes'].includes(project), 'Unknown Exact 3 preview')
+export const sources = (project, catalog) => {
+  if (!['todos', 'notes'].includes(project)) {
+    assert(catalog?.allows(project), 'Unknown Exact 3 preview')
+    return { 'app.json': JSON.stringify(shell), ...catalog.read(project) }
+  }
   const app = 'apps/' + project + '-native/exact3/'
   const contract = source(app + 'app.contract')
   const core = source('packages/vx/products/' + project + '/src/index.ts')
@@ -108,7 +111,13 @@ export const pilotSources = target => {
 export const stage = (dir, files) => {
   mkdirSync(dir, { mode: 0o700 })
   for (const [name, data] of Object.entries(files)) {
-    assert(/^[a-z-]+\.(contract|ts|json)$/.test(name))
+    if (
+      /^rules\/(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+(?:\.[a-zA-Z0-9_-]+)*\.ts$/.test(
+        name
+      )
+    )
+      mkdirSync(dirname(join(dir, name)), { recursive: true, mode: 0o700 })
+    else assert(/^[a-z-]+\.(contract|ts|json)$/.test(name))
     writeFileSync(join(dir, name), data, { flag: 'wx', mode: 0o600 })
   }
 }
