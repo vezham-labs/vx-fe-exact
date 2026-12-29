@@ -15,6 +15,12 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { stripVTControlCharacters } from 'node:util'
 
+import {
+  indexPath,
+  macCatalog
+} from '../../../apps-internals/native-go/tools/exact3/projects.mjs'
+import { sources } from '../../../apps-internals/native-go/tools/exact3/source.mjs'
+
 const workspace = resolve(import.meta.dirname, '../../..')
 const modules = join(workspace, 'node_modules')
 const nx = join(
@@ -31,40 +37,56 @@ const write = (file, data) => {
   writeFileSync(path(file), data)
 }
 
-const generate = (args, conflict = false) => {
-  const result = spawnSync(
-    process.execPath,
-    [nx, 'g', '@vx-cli/native:app', ...args, '--exact3', '--no-interactive'],
-    {
-      cwd: folder,
-      encoding: 'utf8',
-      timeout: 120000,
-      env: {
-        ...process.env,
-        NX_DAEMON: 'false',
-        NX_NO_CLOUD: 'true',
-        NX_WORKSPACE_DATA_DIRECTORY: path('.nx/workspace-data'),
-        NX_CACHE_DIRECTORY: path('.nx/cache'),
-        NX_ISOLATE_PLUGINS: 'false',
-        EXACT: path('no-legacy-sdk')
-      }
-    }
+const generate = (args, conflict = false, generator = 'app') =>
+  localNx(
+    [
+      'g',
+      '@vx-cli/native:' + generator,
+      ...args,
+      '--exact3',
+      '--no-interactive'
+    ],
+    conflict
   )
+const localNx = (args, conflict = false) => {
+  const result = spawnSync(process.execPath, [nx, ...args], {
+    cwd: folder,
+    encoding: 'utf8',
+    // vx-bot/NOTE: The web target also compiles the app and starts Chromium.
+    timeout: args[0] === 'run' ? 300000 : 120000,
+    env: {
+      ...process.env,
+      NX_DAEMON: 'false',
+      NX_NO_CLOUD: 'true',
+      NX_WORKSPACE_DATA_DIRECTORY: path('.nx/workspace-data'),
+      NX_CACHE_DIRECTORY: path('.nx/cache'),
+      NX_ISOLATE_PLUGINS: 'false',
+      EXACT: path('no-legacy-sdk')
+    }
+  })
   if (result.error) throw result.error
   const text = stripVTControlCharacters(result.stdout + result.stderr)
   if (conflict) {
     assert.notEqual(result.status, 0)
     assert.match(text, /Native app already exists/)
   } else assert.equal(result.status, 0, text)
+  // vx-bot/NOTE: The JSON descriptor is on stdout. Node writes color warnings to stderr.
+  return stripVTControlCharacters(result.stdout)
 }
 
+const register = (args, dry = false) =>
+  generate([...args, ...(dry ? ['--dry-run'] : [])], false, 'register')
+
 try {
-  // vx-bot/NOTE: Use the linked CLI and real React generator in a disposable Nx tree. No link to the old launcher, account data or Native Go binary.
+  // vx-bot/NOTE: No existing projects or customer data enter this temporary workspace.
   symlinkSync(modules, path('node_modules'))
   for (const file of [
     'apps-internals/native-go/tools/catalog.mjs',
+    'apps-internals/native-go/tools/exact3/projects.mjs',
+    'apps-internals/native-go/tools/exact3/dev.mjs',
     'apps-internals/native-go/tools/lab/jobs.mjs',
     'vx/tools/native/exact3-product.mjs',
+    'vx/tools/native/exact3.mjs',
     'tsconfig.base.json'
   ]) {
     mkdirSync(dirname(path(file)), { recursive: true })
@@ -75,6 +97,7 @@ try {
     JSON.stringify({ name: 'vx-generator-check', private: true })
   )
   write('tsconfig.json', '{"files":[],"references":[]}')
+  write(indexPath, '[]')
   write('nx.json', '{"analytics":false}')
   const globs = readFileSync(join(workspace, 'pnpm-workspace.yaml'), 'utf8')
     .split('\ncatalog:')[0]
@@ -117,6 +140,23 @@ try {
     )
   }
   assert(existsSync(path(web + '-e2e/src/counter.test.ts')))
+  if (process.argv.includes('--mac')) {
+    const webResult = localNx([
+      'run',
+      'check-ins-native:test-exact3-web',
+      '--skipNxCache',
+      '--outputStyle=static'
+    ])
+    for (const mode of ['engine', 'browser'])
+      assert.equal(
+        webResult.split('PASS web ' + mode + ' ').length - 1,
+        2,
+        webResult
+      )
+    console.log(
+      'PASS generated Contract and shared rules in two engine and two Chromium cases'
+    )
+  }
   const view = app + '/exact3/app.contract'
   const changed = read(view).replace('Team Check Ins', 'My check ins')
   assert.notEqual(read(view), changed)
@@ -133,7 +173,9 @@ try {
     '{"name":"@vx/calendar","private":true,"version":"1.0.0"}'
   )
   write(entry, 'export const original = 7')
-  generate(['calendar', '--category=internal', '--directory=ops/device'])
+  const options = ['calendar', '--category=internal', '--directory=ops/device']
+  generate([...options, '--dry-run'])
+  generate(options)
   assert.equal(read(entry), 'export const original = 7')
   const grouped = 'apps-internals/ops/device/calendar-native'
   const command = json(grouped + '/package.json').scripts['test-exact3-web']
@@ -143,6 +185,70 @@ try {
   )
   assert(!existsSync(path('apps-internals/ops/device/calendar')))
   console.log('PASS grouped native app with existing rules preserved')
+
+  const before = macCatalog(folder)
+  const preview = 'dev-exact3-mac'
+  for (const [spec, dir] of [
+    [['check-ins-native'], app],
+    [options, grouped]
+  ]) {
+    const name = dir + '/package.json'
+    const previous = [read(name), read(indexPath)]
+    const plan = register(spec, true)
+    assert(plan.includes(name) && plan.includes(indexPath), plan)
+    assert.deepEqual([read(name), read(indexPath)], previous)
+    register(spec)
+    const next = [read(name), read(indexPath)]
+    register(spec)
+    assert.deepEqual([read(name), read(indexPath)], next)
+    const registered = json(name)
+    const descriptor = JSON.parse(
+      localNx(['show', 'project', registered.name, '--json'])
+    )
+    assert.equal(descriptor.root, dir)
+    const resolved = descriptor.targets[preview]
+    assert.equal(resolved.cache, false)
+    assert.equal(resolved.continuous, true)
+    assert.equal(resolved.options.script, preview)
+    assert.equal(
+      registered.scripts[preview],
+      'node ' +
+        '../'.repeat(dir.split('/').length) +
+        'apps-internals/native-go/tools/exact3/dev.mjs'
+    )
+    assert.deepEqual(registered.nx.targets[preview], {
+      cache: false,
+      continuous: true
+    })
+    assert(!registered.nx.tags.includes('native-go:preview'))
+  }
+  assert(!before.allows('check-ins'))
+  const catalog = macCatalog(folder)
+  assert.deepEqual(catalog.keys, ['check-ins', 'calendar'])
+  assert.equal(catalog.path('calendar'), path(grouped))
+  assert.equal(read(view), changed)
+  assert.equal(read(entry), 'export const original = 7')
+  const files = sources('check-ins', catalog)
+  assert.equal(files['rules/index.ts'], read(pkg + '/src/index.ts'))
+  assert(!Object.hasOwn(sources('calendar', catalog), 'rules/index.ts'))
+  assert.equal(
+    JSON.parse(files['app.json']).app.id,
+    'app.vezham.native.go.exact3'
+  )
+  console.log(
+    'PASS registered two Exact 3 Mac projects with dry runs, repeat registration and a frozen launch list'
+  )
+  if (process.argv.includes('--mac')) {
+    const { verifyRegistered } =
+      await import('../../../apps-internals/native-go/tools/exact3/verify-registered.mjs')
+    await verifyRegistered({
+      catalog,
+      write,
+      read,
+      view,
+      rules: pkg + '/src/index.ts'
+    })
+  }
 } finally {
   rmSync(folder, { recursive: true, force: true })
 }

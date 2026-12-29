@@ -301,6 +301,10 @@
         }
       }
     },
+    "test:exact3-preview": {
+      "command": "node vx/tools/native/verify-exact3-generator.mjs --mac",
+      "cache": false
+    },
     "test:exact3-generator": {
       "command": "node vx/tools/native/verify-exact3-generator.mjs",
       "cache": false
