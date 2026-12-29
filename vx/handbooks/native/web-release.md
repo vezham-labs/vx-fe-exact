@@ -114,11 +114,10 @@ cached 37 and cleared the in-memory task on reload. Both apps passed the
 rejected update checks. The 32 local accessibility states had no reported
 axe violations. Repeat this on the deployed origins before rollout.
 
-The separate connected Todos restore timed out once while waiting for
-the older worker after an offline edit. The check now reports controller,
-module and cache observations separately. Three fresh profiles passed
-all eight checks with the same 16-second limit. The cause of the timeout
-remains unresolved. Retain any repeat failure for investigation.
+The [connected Todos restore](./connected-todos.md#verify-the-retry-after-a-lost-response)
+uses a different worker and a versioned database. Its two receipt failure
+cases check browser requests as well as server writes. Preserve any
+controller, module or cache diagnostics on failure.
 
 ## Review the hosted reports
 
