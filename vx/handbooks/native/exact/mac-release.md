@@ -66,6 +66,15 @@ failure. A skipped job, old attempt, duplicate slot or mismatched commit
 fails the comparison. Neither job needs signing credentials, registry
 credentials for the React product, a device nor a simulator.
 
+Leave both compatibility options off for the default runner. If that
+pool is busy, select **one** of `use_macos_26` or `use_macos_15`. The
+[macOS 15 image](https://github.com/actions/runner-images/blob/main/images/macos/macos-15-Readme.md)
+must provide Xcode 26.3 build 17C529 on Apple silicon. The worker sets
+`DEVELOPER_DIR` for that job and checks the compiler before building.
+Both jobs use the same option. Selecting both options skips both workers
+and fails comparison. The pinned Exact Mac builder selects its target
+from the host architecture, so Intel runners cannot replace these workers.
+
 With `both`, each of two workers prepares Exact once, then builds Todos
 and Notes in separate temporary folders. Each product still has two
 independent builds. Both comparisons must pass in the same attempt.

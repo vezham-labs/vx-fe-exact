@@ -12,6 +12,10 @@ on:
         description: Use the macOS 26 compatibility runner for Apple builds
         type: boolean
         default: false
+      use_macos_15:
+        description: Use macOS 15 with Xcode 26.3 on Apple silicon for both samples
+        type: boolean
+        default: false
       commit:
         description: Reviewed timeline SHA
         required: true
@@ -24,6 +28,7 @@ jobs:
   first:
     uses: ./.github/workflows/exact3-mac-sample.yml
     with:
+      use_macos_15: ${{ inputs.use_macos_15 }}
       use_macos_26: ${{ inputs.use_macos_26 }}
       slot: first
       product: ${{ inputs.product }}
@@ -31,6 +36,7 @@ jobs:
   second:
     uses: ./.github/workflows/exact3-mac-sample.yml
     with:
+      use_macos_15: ${{ inputs.use_macos_15 }}
       use_macos_26: ${{ inputs.use_macos_26 }}
       slot: second
       product: ${{ inputs.product }}

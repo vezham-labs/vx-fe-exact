@@ -302,11 +302,14 @@ test('two independent read-only jobs must return matching complete reports', t =
     assert.equal(job.uses, './.github/workflows/exact3-mac-sample.yml')
     assert.equal(job.secrets, undefined)
     assert.equal(job.with.product, parent.jobs.first.with.product)
+    assert.equal(job.with.use_macos_15, '${{ inputs.use_macos_15 }}')
     assert.equal(job.with.use_macos_26, '${{ inputs.use_macos_26 }}')
     assert.equal(job.with.commit, '${{ inputs.commit }}')
     assert.equal(job.with.product, '${{ inputs.product }}')
   }
   for (const option of [
+    parent.on.workflow_dispatch.inputs.use_macos_15,
+    child.on.workflow_call.inputs.use_macos_15,
     parent.on.workflow_dispatch.inputs.use_macos_26,
     child.on.workflow_call.inputs.use_macos_26
   ]) {
@@ -316,7 +319,19 @@ test('two independent read-only jobs must return matching complete reports', t =
   const { sample } = child.jobs
   assert.equal(
     sample['runs-on'],
-    "${{ inputs.use_macos_26 && 'macos-26' || vars.VX_IOS_RUNNER || 'xcode-27' }}"
+    "${{ inputs.use_macos_15 && 'macos-15' || inputs.use_macos_26 && 'macos-26' || vars.VX_IOS_RUNNER || 'xcode-27' }}"
+  )
+  assert(sample.if.includes('!(inputs.use_macos_15 && inputs.use_macos_26)'))
+  const select = sample.steps.find(s => s.if === 'inputs.use_macos_15')
+  assert(select.run.includes('test "$(uname -m)" = arm64'))
+  assert(select.run.includes('/Applications/Xcode_26.3.app/Contents/Developer'))
+  assert(select.run.includes('Build version 17C529'))
+  assert(
+    select.run.includes('echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"')
+  )
+  assert(
+    sample.steps.indexOf(select) <
+      sample.steps.findIndex(s => s.run?.includes('prepare-exact3-mac.sh'))
   )
   assert.match(sample.if, /github.sha == inputs.commit/)
   assert.match(sample.if, /refs\/heads\/timeline/)
