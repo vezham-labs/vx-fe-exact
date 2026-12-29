@@ -1,0 +1,47 @@
+#!/bin/bash
+# One clean macOS Build action per shared scheme. Never prepare an archive or deployment.
+set -euo pipefail
+[[ "$CI_XCODE_CLOUD" == TRUE && "$CI_START_CONDITION" == manual ]]
+[[ "$CI_PRODUCT_PLATFORM" == macOS && "$CI_XCODEBUILD_ACTION" == build ]]
+[[ "$CI_BUNDLE_ID" == app.vezham.todos.exact3.connected ]]
+[[ "$CI_XCODE_SCHEME" == ExactMacFirst || "$CI_XCODE_SCHEME" == ExactMacSecond ]]
+[[ "$CI_COMMIT" =~ ^[a-f0-9]{40}$ && "$CI_COMMIT" == "$VX_REVIEWED_COMMIT" ]]
+[[ "$(uname -sm)" == "Darwin arm64" ]]
+cd "$CI_PRIMARY_REPOSITORY_PATH"
+[[ "$(git rev-parse HEAD)" == "$CI_COMMIT" && -z "$(git status --porcelain)" ]]
+root="$PWD"
+work="$root/vx/tools/native/xcode-cloud/.pilot"
+mkdir -m 700 "$work"
+cd "$work"
+
+fetch() {
+  curl --proto '=https' --proto-redir '=https' --retry 3 -fsSL "$1" -o "$2"
+  printf '%s  %s\n' "$3" "$2" | shasum -a 256 -c -
+}
+
+fetch https://nodejs.org/dist/v24.19.0/node-v24.19.0-darwin-arm64.tar.gz node.tar.gz \
+  8294b7aa9b03997481c06babf1e8b270c859358f27da57a11509afe537ac381d
+tar -xzf node.tar.gz node-v24.19.0-darwin-arm64/bin/node
+fetch https://github.com/oven-sh/bun/releases/download/bun-v1.4.5/bun-darwin-aarch64.zip bun.zip \
+  b5d6bc2e13caf14e57c89661e89efd073ff16165b41bfe43882616410609cd10
+ditto -x -k bun.zip .
+fetch https://static.rust-lang.org/rustup/archive/1.28.2/aarch64-apple-darwin/rustup-init rustup-init \
+  20ef5516c31b1ac2290084199ba77dbbcaa1406c45c1d978ca68558ef5964ef5
+chmod 700 rustup-init
+export CARGO_HOME="$work/cargo" RUSTUP_HOME="$work/rustup"
+export PATH="$work/node-v24.19.0-darwin-arm64/bin:$work/bun-darwin-aarch64:$CARGO_HOME/bin:$PATH"
+./rustup-init -y --no-modify-path --default-toolchain none
+export RUSTUP_TOOLCHAIN=1.100.1 CARGO_INCREMENTAL=0 CARGO_BUILD_JOBS=3 EXACT_FEEDBACK=0
+export EXACT3="$work/exact3" EXACT_TS_TOOLS_DIR="$work/exact-tools"
+revision=c4ad19469dad4a860ec2389223e894a86c683187
+git init -q "$EXACT3"
+git -C "$EXACT3" fetch --no-tags --depth=1 https://github.com/expo/exact.git "$revision"
+git -C "$EXACT3" checkout -q --detach "$revision"
+(
+  cd "$EXACT3"
+  RUNNER_TEMP="$work" bash "$root/vx/tools/native/prepare-exact3-mac.sh"
+)
+cd "$root"
+for product in todos notes; do
+  VX_MAC_REPORT="$work/$product.json" node vx/tools/release/exact3-mac.mjs "$product" >"$work/$product.log"
+done

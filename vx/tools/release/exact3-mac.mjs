@@ -25,7 +25,11 @@ import {
 } from './exact3-mac-inputs.mjs'
 import { apps, digest, proofDigest, verifyBuild } from './exact3-payload.mjs'
 import { verifySymbols } from './exact3-symbols.mjs'
-import { createBuildRoot, withBuildMask } from './exact3-work.mjs'
+import {
+  copyForRecovery,
+  createBuildRoot,
+  withBuildMask
+} from './exact3-work.mjs'
 
 const sample = (product, folder, commit) => {
   const source = join(folder, 'source')
@@ -236,6 +240,17 @@ try {
         console.log('Retained local rollback report SHA-256', sha)
       }
     }
+  }
+  // vx-bot/NOTE: Xcode's unsigned application target packages the same bytes we inspected.
+  if (env.CI_XCODE_CLOUD === 'TRUE' && product === 'todos') {
+    assert(!run && !exercise)
+    assert.equal(env.CI_COMMIT, commit)
+    assert.equal(env.VX_REVIEWED_COMMIT, commit)
+    const app = join(
+      workspace,
+      'vx/tools/native/xcode-cloud/.pilot/ConnectedTodos.app'
+    )
+    copyForRecovery(payload(product, folder), app, proof.payload)
   }
   if (run) proof.run = run
   const data = serializeReport(result)
