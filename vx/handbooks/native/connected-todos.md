@@ -535,7 +535,7 @@ server determines the account and grants access. This is separate from
 
 Run these checks with Node 24, Playwright Chromium and the trusted
 [local Go binary](#workspace-isolation-proof) built from `27-vx-be`
-revision `20838e7`. Both runs use disposable data. The reserved HTTPS
+revision `b7f656f`. Both runs use disposable data. The reserved HTTPS
 hostnames are intercepted locally. No provider, deployment or secret is required.
 
 ```sh
@@ -553,18 +553,93 @@ Never put an API token, client secret or account identifier in this setting.
 The [fixture](../../../apps/todos-e2e/tools/account-fixture.mjs) supplies
 synthetic identities only. Keep it out of deployed servers.
 
+### Verify the Go sign-in flow
+
+Use Go 1.25 with CGO, Node 24 and Playwright Chromium. The local
+`27-vx-be` proof branch at `b7f656f` supplies the server. Start in the
+frontend workspace. Keep the two worktrees side by side.
+
+```sh
+scratch=$(mktemp -d)
+export TODO_API_BIN="$scratch/todo-api"
+(
+  cd ../27-vx-be/apps/todo-api &&
+  go mod verify && go test -mod=readonly -race ./... &&
+    go build -mod=readonly -o "$TODO_API_BIN" .
+)
+unset V_TODOS_ACCOUNT_ORIGIN
+NODE_ENV=production V_IS_DEBUG=false pnpm nx run todos-e2e:test-oidc --skipNxCache
+```
+
+The [provider fixture](../../../apps/todos-e2e/tools/oidc-provider.mjs)
+creates a temporary signing key and two synthetic subjects. Chromium
+uses a localhost site and visits a separate 127.0.0.1 issuer. Go discovers
+the issuer, exchanges a code with PKCE and validates a signed ID token.
+Only the Go service decides the local account and its current workspace
+membership. The test supplies no developer credentials, does not read a
+tenant configuration and never signs into an external service.
+
+The [browser checks](../../../apps/todos-e2e/tools/oidc-check.mjs) exercise
+the production React bundle against Go. The older `test-account` target
+still uses a JavaScript account fixture for interrupted responses and
+tab switches. Keep both checks.
+
+For an approved test deployment, see the backend's
+`apps/todo-api/README.md` section on OpenID Connect. Set
+`V_TODOS_ACCOUNT_ORIGIN` at build time to the exact public HTTPS origin,
+with no path or trailing slash. Point the same site's `/auth/` and
+`/api/v1/workspaces/` paths at the Go service. Register
+`<origin>/auth/callback` with the provider and keep the confidential
+client's secret in the private backend configuration. Preserve Host,
+Origin and fetch metadata through the proxy. Do not cache these routes
+or log authorization parameters, cookies or session headers.
+
+Store one issuer and tenant per origin. Keep the account bindings with
+the workspace databases during restore. Go reloads membership for every
+read and write. Local sign-out removes the app session. Provider logout,
+provider-side revocation, key rotation and recovery after a real service
+restart still need rehearsal. The current Go mode stores sessions in
+one process. Restarting it signs everyone out. Never enable its
+`test_loopback` option for a real provider.
+
+### Local OpenID Connect results on 29 December 2026
+
+With React at `9a4e5324`, Go rejected eight attempts involving a mismatched
+state, signature, issuer, audience, authorized party or nonce, an expired
+token or an unknown subject. No session cookie was issued in those cases.
+A successful redirect returned Alice to South, then a later login returned
+her to North. Bob could not see or send Alice's offline change. Removing
+Alice's North membership prevented upload. Restoring it and losing the
+first reply led to two identical submissions and one SQLite receipt.
+A six-second session closed the editor offline and expired on the server.
+
+The backend passed 15 Go tests with race detection. A role change or
+sign-out while a request body was still arriving prevented the write.
+The TypeScript integration tests passed with both the anonymous and
+ticket-based API. The [browser rollback](#rehearse-a-browser-account-rollback) used
+the JavaScript session fixture and the previous client at `feef6afc` to
+check queue compatibility. A deployed provider and a second release with
+OpenID Connect remain unverified. The ignored report is
+`dist/release/9a4e532440922da5f167b0f2eefcf399fcc419bd/browser-oidc.json`.
+
 ### Account server requirements
 
 The [React transport](../../../apps/todos/src/pages/connected/account-session.ts)
 uses the same-origin subset of [Exact 3 web cookie sessions](https://github.com/expo/exact/blob/c4ad19469dad4a860ec2389223e894a86c683187/contract/reference/APP-JSON.md#web-cookie-sessions).
-An approved test deployment must provide all three routes on the same
-HTTPS origin as the page. Use a host-only `Secure`, `HttpOnly`,
+An approved test deployment must serve the account and workspace routes
+on the same HTTPS origin as the page. Use a host-only `Secure`, `HttpOnly`,
 `SameSite=Lax` cookie and keep Go bearer tokens on the server. Follow
 [OWASP session guidance](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html).
 
 - `GET /auth/session` returns `state`, `subject` and `error`. Map the
   provider identity to a stable Go account ID. Never reuse an ID for
   another person or tenant on that origin.
+- A signed-in session reply includes `Vx-Session-Remaining-Ms` as a
+  decimal integer from 1 through 900000. The browser deducts the time
+  spent fetching the session. A missing or invalid value closes the editor.
+- `POST /auth/sign-in` includes `X-Vx-Workspace` for the return screen.
+  The server accepts only a workspace name and constructs the return URL.
+  Membership is checked separately.
 - `POST /auth/sign-in` and `POST /auth/sign-out` check the exact origin,
   the `X-Exact-Account` action and the current login. If sign-in needs
   a browser redirect, use a same-origin `/auth/` path. A new login must
@@ -578,7 +653,7 @@ HTTPS origin as the page. Use a host-only `Secure`, `HttpOnly`,
 The client validates the first page before opening `vx.todos.account`.
 Its snapshots, cursors and unsent writes are keyed by account and
 workspace. Signing out clears the editor and retains that owner's queue.
-The local view requires another check after 15 minutes. A provider change
+The local view expires at the server deadline or sooner. A provider change
 outside the app may remain undetected while offline until a request,
 visibility change, peer notification or the local timeout. Same-origin
 IndexedDB data remains on disk. These checks do not establish encrypted
@@ -606,7 +681,7 @@ incomplete results or horizontal overflow. The 32 existing home and offline
 checks run separately. These checks do not replace screen reader testing.
 
 These results cover React and the disposable Go reference. Verify the
-real identity provider, callback, expiry, deployed v1 authorization and
+approved tenant, its callback and expiry, deployed v1 authorization and
 native credential stores separately before opening a cohort.
 
 ### Rehearse a browser account rollback

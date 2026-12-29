@@ -359,6 +359,15 @@ mini verifies the corresponding APK and reports emulator shutdown.
 
 ### 9. Verify signed-in workspaces
 
+On 29 December 2026 React `9a4e5324` and Go `b7f656f`
+passed the [OpenID Connect rehearsal](./connected-todos.md#verify-the-go-sign-in-flow)
+using an isolated test issuer. A short session expired while the editor
+was offline. A restored account retried a pending change without a
+duplicate. Go rejected eight invalid or unassigned logins.
+Keep the real tenant, deployed authorization, native credential storage
+and signed-in mobile coverage open. The test covers React and the Go API.
+Native Go remains session-only and receives no credentials.
+
 On 29 December 2026 the [React account checks](./connected-todos.md#check-a-browser-session-with-the-go-api)
 at `3cf64203` passed with a local account server and Go test identities.
 The browser kept a pending write with its owner after another login.
