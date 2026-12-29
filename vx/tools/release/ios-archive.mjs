@@ -12,8 +12,8 @@ import {
 import { join } from 'node:path'
 
 import { stageAppleDeployment } from '../../../apps/todos-native/exact3/connected/native-account/stage.mjs'
+import { stageNotes } from '../native/exact3-stage.mjs'
 import { env, invoke } from '../native/exact3.mjs'
-import { verifyAppleInfo } from './apple-account.mjs'
 import { runInfo, serializeReport } from './exact3-evidence.mjs'
 import {
   command,
@@ -22,18 +22,18 @@ import {
   versions,
   workspace
 } from './exact3-mac-inputs.mjs'
-import {
-  apps,
-  digest,
-  hash,
-  manifest,
-  verifyAppleAccountModules
-} from './exact3-payload.mjs'
+import { apps, digest, hash, manifest } from './exact3-payload.mjs'
 import { createBuildRoot, stageInputs, withBuildMask } from './exact3-work.mjs'
 import { checkIosReport } from './ios-evidence.mjs'
-import { rehearsalSettings, verifyWorkerPlans } from './ios-rehearsal.mjs'
+import {
+  iosNames,
+  rehearsalSettings,
+  verifyIosArchive,
+  verifyWorkerPlans
+} from './ios-rehearsal.mjs'
 
-const icon = join(workspace, 'apps/todos-native/assets/todos.png')
+const icon = product =>
+  join(workspace, 'apps', product + '-native', 'assets', product + '.png')
 const worker = (root, ...args) =>
   JSON.parse(
     execFileSync(
@@ -43,9 +43,11 @@ const worker = (root, ...args) =>
     )
   )
 
-const preflight = root => {
+const preflight = (product, root) => {
   const source = join(root, 'source')
-  stageAppleDeployment(source, 'ios', rehearsalSettings)
+  if (product === 'todos')
+    stageAppleDeployment(source, 'ios', rehearsalSettings)
+  else stageNotes(source, 'ios')
   const inputs = stageInputs(source)
   // vx-bot/NOTE: Keep Exact reports and caches out of the release inventory.
   const probe = join(root, 'probe')
@@ -65,21 +67,21 @@ const preflight = root => {
     ).result
   const device = plan('--unsigned')
   const direct = plan('--release', '--version', '1.0.0', '--build-number', '1')
-  verifyWorkerPlans(device, direct)
+  verifyWorkerPlans(product, device, direct)
   const privacy = join(root, 'PrivacyInfo.xcprivacy')
   writeFileSync(privacy, direct.privacy_manifest, { flag: 'wx' })
   writeFileSync(join(root, 'entitlements.plist'), direct.entitlements, {
     flag: 'wx'
   })
-  const result = worker(root, 'preflight', icon)
-  assert.equal(result.id, apps.todos.id)
-  assert.equal(result.name, 'Connected Todos')
+  const result = worker(root, product, 'preflight', icon(product))
+  assert.equal(result.id, apps[product].id)
+  assert.equal(result.name, iosNames[product])
   assert.match(result.source, /^[0-9a-f]{64}$/)
   assert.deepEqual(manifest(source), inputs)
   return {
     source: result.source,
     inputs: hash(JSON.stringify(inputs)),
-    icon: digest(icon),
+    icon: digest(icon(product)),
     privacy: digest(privacy),
     plan: direct.plan_digest
   }
@@ -101,7 +103,7 @@ const hosted = () => {
   return { run, commit, runner: hash(env.RUNNER_NAME), buildId: randomUUID() }
 }
 
-const compile = root => {
+const compile = (product, root) => {
   const output = join(root, 'store-input')
   const receipt = JSON.parse(
     execFileSync(
@@ -112,7 +114,7 @@ const compile = root => {
         'ios',
         join(root, 'source'),
         '--icon',
-        icon,
+        icon(product),
         '--privacy',
         join(root, 'PrivacyInfo.xcprivacy'),
         '--version',
@@ -138,8 +140,14 @@ const compile = root => {
   return { approval: receipt.expect, linkedPlan: receipt.plan }
 }
 
-const inspect = (root, { approval, linkedPlan }, inputs, toolchain) => {
-  const meta = worker(root, 'inspect', approval)
+const inspect = (
+  product,
+  root,
+  { approval, linkedPlan },
+  inputs,
+  toolchain
+) => {
+  const meta = worker(root, product, 'inspect', approval)
   assert.equal(meta.compiler, toolchain.exact)
   assert.equal(meta.source, inputs.source)
   // vx-bot/NOTE: The worker selects native scroll views after the CLI hashes its classification plan.
@@ -148,15 +156,14 @@ const inspect = (root, { approval, linkedPlan }, inputs, toolchain) => {
     linkedPlan,
     'Archived plan differs from the Exact worker receipt'
   )
-  assert.equal(meta.id, apps.todos.id)
-  verifyAppleInfo(meta.info, rehearsalSettings, 'ios')
-  assert.equal(meta.info.MinimumOSVersion, '17.0')
+  assert.equal(meta.id, apps[product].id)
   const executable = meta.info.CFBundleExecutable
   assert.equal(meta.bundle, executable + '.app')
   const archive = join(root, 'store-input/App.xcarchive')
   const app = join(archive, 'Products/Applications', meta.bundle)
-  verifyAppleAccountModules(
-    'ios',
+  verifyIosArchive(
+    product,
+    meta.info,
     JSON.parse(readFileSync(join(app, 'ExactModules.json'), 'utf8'))
   )
   const symbols = hash(JSON.stringify(manifest(join(archive, 'dSYMs'))))
@@ -172,18 +179,18 @@ const inspect = (root, { approval, linkedPlan }, inputs, toolchain) => {
   return { build, symbols, approval, digest: hash(JSON.stringify(build)) }
 }
 
-const sample = (root, inputs, job) => {
+const sample = (product, root, inputs, job) => {
   const toolchain = {
     ...versions(),
     hostArch: process.arch,
     deviceSdk: command('xcrun', '--sdk', 'iphoneos', '--show-sdk-build-version')
   }
-  const receipt = withBuildMask(() => compile(root))
+  const receipt = withBuildMask(() => compile(product, root))
   const report = {
     ...job,
     kind: 'unsigned-ios-rehearsal',
     distributable: false,
-    ...inspect(root, receipt, inputs, toolchain)
+    ...inspect(product, root, receipt, inputs, toolchain)
   }
   assert.equal(revision(workspace), job.commit)
   assert.equal(revision(exact), toolchain.exact)
@@ -200,22 +207,25 @@ assert(process.argv.length === 3 && ['preflight', 'archive'].includes(mode))
 assert.equal(process.platform, 'darwin')
 const compiler = revision(exact)
 const job = mode === 'archive' ? hosted() : undefined
-const root = createBuildRoot('todos')
-try {
-  const inputs = preflight(root)
-  assert.equal(revision(exact), compiler)
-  if (job) sample(root, inputs, job)
-  else
-    console.log(
-      JSON.stringify({
-        kind: 'ios-worker-preflight',
-        compiler,
-        inputs,
-        direct: 'blocked',
-        compiled: false,
-        distributable: false
-      })
-    )
-} finally {
-  rmSync(root, { recursive: true, force: true })
+for (const product of job ? ['todos'] : Object.keys(iosNames)) {
+  const root = createBuildRoot(product)
+  try {
+    const inputs = preflight(product, root)
+    assert.equal(revision(exact), compiler)
+    if (job) sample(product, root, inputs, job)
+    else
+      console.log(
+        JSON.stringify({
+          kind: 'ios-worker-preflight',
+          product,
+          compiler,
+          inputs,
+          direct: 'blocked',
+          compiled: false,
+          distributable: false
+        })
+      )
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
 }

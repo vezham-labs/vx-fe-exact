@@ -27,13 +27,15 @@ def check_project(root, ios, meta):
         check(settings.get(key) == value, f"unexpected worker setting {key}")
 
 
-def preflight(root, icon):
+def preflight(root, icon, grants):
     source = root / "source"
     identifier, name = release.identity(source, "ios")
     release.version_check("1.0.0", "1")
     config = json.loads((source / "app.json").read_bytes())
-    check(config["grants"] == ["auth.redirect"], "unexpected capability grants")
+    check(config.get("grants", []) == grants, "unexpected capability grants")
     ios = config["host"]["ios"]
+    # Exact requests a private group for each local Swift module, even without a login.
+    check(not ios.get("keychainGroups"), "unexpected shared Keychain group")
     path = root / "entitlements.plist"
     groups = worker.keychain_request(path, "sha256:" + release.sha(path))
     expected = [release.APP_PREFIX + identifier]
@@ -51,7 +53,7 @@ def preflight(root, icon):
     return {"source": release.source_id(source), "id": identifier, "name": name}
 
 
-def inspect_archive(root, approval):
+def inspect_archive(root, approval, grants):
     output = root / "store-input"
     source = root / "source"
     meta = release.approve(source, output, approval, "ios", "1.0.0", "1")
@@ -65,7 +67,7 @@ def inspect_archive(root, approval):
     binary = app / info["CFBundleExecutable"]
     check(release.run("xcrun", "lipo", "-archs", binary).strip() == "arm64",
           "expected a single arm64 device slice")
-    check(release.linked_capabilities(app) == {"auth.redirect"}, "expected only sign-in")
+    check(release.linked_capabilities(app) == set(grants), "unexpected linked capabilities")
     check(release.sha(app / "PrivacyInfo.xcprivacy") == release.sha(root / "PrivacyInfo.xcprivacy"),
           "packaged privacy manifest changed")
     return {key: meta[key] for key in ("id", "compiler", "source", "plan", "native")} | {
@@ -74,8 +76,11 @@ def inspect_archive(root, approval):
 
 
 if __name__ == "__main__":
-    _, directory, mode, value = sys.argv
+    _, directory, product, mode, value = sys.argv
+    check(product in ("todos", "notes"), "unknown rehearsal product")
+    grants = ["auth.redirect"] if product == "todos" else []
     folder = Path(directory)
     check(mode in ("preflight", "inspect"), "unknown worker check")
-    result = preflight(folder, Path(value)) if mode == "preflight" else inspect_archive(folder, value)
+    result = (preflight(folder, Path(value), grants) if mode == "preflight"
+              else inspect_archive(folder, value, grants))
     print(json.dumps(result))

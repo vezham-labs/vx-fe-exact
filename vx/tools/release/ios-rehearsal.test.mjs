@@ -5,10 +5,14 @@ import { parse } from 'yaml'
 
 import { appleInfo } from '../../../apps/todos-native/exact3/connected/native-account/stage.mjs'
 import { verifyApplePlan } from './apple-account.mjs'
-import { iosPair, repoRun } from './exact3-mac-fixtures.mjs'
-import { hash } from './exact3-payload.mjs'
+import { iosPair, productFiles, repoRun } from './exact3-mac-fixtures.mjs'
+import { apps, hash } from './exact3-payload.mjs'
 import { compareIos } from './ios-evidence.mjs'
-import { rehearsalSettings, verifyWorkerPlans } from './ios-rehearsal.mjs'
+import {
+  rehearsalSettings,
+  verifyIosArchive,
+  verifyWorkerPlans
+} from './ios-rehearsal.mjs'
 
 const device = {
   target: 'ios',
@@ -39,7 +43,7 @@ const direct = {
   entitlements: '<plist version="1.0"/>'
 }
 test('only a missing catalogue link qualifies for a worker rehearsal', () => {
-  verifyWorkerPlans(device, direct)
+  verifyWorkerPlans('todos', device, direct)
   assert.throws(
     () => verifyApplePlan(direct, rehearsalSettings, 'ios', true),
     /blocked/
@@ -59,16 +63,81 @@ test('only a missing catalogue link qualifies for a worker rehearsal', () => {
     { plan_digest: 'b'.repeat(64) },
     { sdk: 'simulator' }
   ])
-    assert.throws(() => verifyWorkerPlans(device, { ...direct, ...patch }))
+    assert.throws(() =>
+      verifyWorkerPlans('todos', device, { ...direct, ...patch })
+    )
   assert.throws(() =>
     verifyWorkerPlans(
+      'todos',
       { ...device, host: { ...device.host, engine: 'other' } },
       direct
     )
   )
   assert.throws(() =>
-    verifyWorkerPlans({ ...device, module_link: false }, direct)
+    verifyWorkerPlans('todos', { ...device, module_link: false }, direct)
   )
+})
+
+test('Notes allows only its local module on both iOS plans', () => {
+  const local = { info_plist: {}, grants: ['module.local/notebook'] }
+  const development = { ...device, ...local }
+  const release = { ...direct, ...local }
+  verifyWorkerPlans('notes', development, release)
+  assert.throws(() => verifyWorkerPlans('notes', device, direct))
+  assert.throws(() => verifyWorkerPlans('todos', development, release))
+  assert.throws(() => verifyWorkerPlans('other', development, release))
+  for (const patch of [
+    { info_plist: appleInfo(rehearsalSettings) },
+    { grants: [...local.grants, 'auth.redirect'] },
+    { grants: device.grants },
+    { sdk: 'simulator' },
+    { target: 'macos' }
+  ])
+    assert.throws(() =>
+      verifyWorkerPlans(
+        'notes',
+        { ...development, ...patch },
+        { ...release, ...patch }
+      )
+    )
+})
+
+test('an iOS Notes archive cannot inherit account settings, grants or modules', t => {
+  const { metadata } = productFiles(t, 'notes')
+  metadata.target = 'ios'
+  const info = {
+    CFBundleIdentifier: apps.notes.id,
+    CFBundleExecutable: 'Vezham Notes',
+    DTPlatformName: 'iphoneos',
+    MinimumOSVersion: '17.0',
+    UIDeviceFamily: [1, 2]
+  }
+  const verify = (patch, modules = metadata) =>
+    verifyIosArchive('notes', { ...info, ...patch }, modules)
+  verify({})
+  verify({ CFBundleExecutable: apps.notes.executable })
+  for (const patch of [
+    { CFBundleIdentifier: apps.todos.id },
+    { CFBundleExecutable: 'Connected Todos' },
+    { CFBundleURLTypes: [{ CFBundleURLSchemes: [apps.todos.id] }] },
+    { VxIssuer: rehearsalSettings.issuer },
+    { VxKeychainGroup: apps.todos.id },
+    { DTPlatformName: 'iphonesimulator' },
+    { MinimumOSVersion: '16.0' },
+    { UIDeviceFamily: [1] },
+    { NSAppTransportSecurity: { NSAllowsArbitraryLoads: true } }
+  ])
+    assert.throws(() => verify(patch))
+  const todos = productFiles(t, 'todos').metadata
+  assert.throws(() => verify({}, { ...todos, target: 'ios' }))
+  assert.throws(() =>
+    verify(
+      {},
+      { ...metadata, grants: [{ kind: 'capability', name: 'auth.redirect' }] }
+    )
+  )
+  metadata.surface.entries.pop()
+  assert.throws(() => verify({}))
 })
 
 test('independent rehearsal jobs must match every application byte, mode, input and toolchain', t => {

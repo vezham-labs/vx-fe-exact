@@ -24,12 +24,18 @@ export const readPublicConfig = path => {
 }
 
 // vx-bot/NOTE: The pinned CLI returns verdict pass and exit code zero for a blocked release plan.
-export const verifyApplePlan = (plan, settings, target, release) => {
+export const verifyApplePlan = (plan, settings, target, release) =>
+  verifyLink(plan, target, release, apps.todos.provider, appleInfo(settings))
+
+export const verifyNotesDevicePlan = plan =>
+  verifyLink(plan, 'ios', false, apps.notes.provider, {})
+
+const verifyLink = (plan, target, release, provider, info) => {
   assert(['ios', 'macos'].includes(target))
   assert.equal(plan.target, target)
   assert.equal(plan.profile, 'direct')
   assert.equal(plan.build_mode, 'local-xcode')
-  assert.deepEqual(plan.info_plist, appleInfo(settings))
+  assert.deepEqual(plan.info_plist, info)
   assert.equal(plan.release, release)
   assert.equal(plan.flavor, release ? 'release' : 'development')
   assert(
@@ -44,7 +50,7 @@ export const verifyApplePlan = (plan, settings, target, release) => {
       'This application requires its Swift provider'
     )
     assert.equal(plan.host?.target, 'aarch64-apple-ios')
-    assert.deepEqual(plan.grants, ['module.local/todo-store'])
+    assert.deepEqual(plan.grants, ['module.' + provider])
     assert.match(plan.plan_digest, /^[0-9a-f]{64}$/)
   } else {
     assert.equal(plan.state, 'prepared')
