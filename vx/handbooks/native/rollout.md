@@ -359,6 +359,16 @@ mini verifies the corresponding APK and reports emulator shutdown.
 
 ### 9. Verify signed-in workspaces
 
+The [standalone Apple sign-in check](./connected-todos.md#check-the-standalone-apple-sign-in-adapter)
+passed locally on 29 December 2026 with `98d88c1a` and Go `76808d1`.
+The macOS process used a synthetic browser callback and memory-only
+credentials. The existing TypeScript sync loop recovered one queued
+edit for its owner after revocation and restart. Sign-out canceled a
+pending read even while the issuer was still checking access.
+The iOS result covers linking only. Next, test a provisioned standalone
+app with the actual sign-in sheet and an approved tenant. Keep the
+Android account provider and signed release checks open.
+
 On 29 December 2026 React `e5d8315a` and Go `f4cd990` passed the
 [provider logout checks](./connected-todos.md#verify-provider-logout).
 The synthetic issuer ended one session, then all sessions belonging to
@@ -368,7 +378,7 @@ Verify the actual provider's registration and delivery before rollout.
 
 The [Exact 3 host checks](./exact/connected-todos.md#go-service-compatibility-on-29-december-2026)
 used temporary tickets with the same Go executable. They cover the
-workspace API and offline recovery. Native provider login remains open.
+workspace API and offline recovery with disposable identities.
 
 React `9bb5b8d8` and Go `5c7cff5` passed the local reader checks on
 29 December 2026. A downgrade during offline editing blocked the next

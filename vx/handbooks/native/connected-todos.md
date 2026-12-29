@@ -859,10 +859,97 @@ checks the login and edit permission on every write. The older client
 lacks this extra read. Use it only to rehearse recovery with local test data.
 The anonymous example and lab ticket client both omit browser cookies.
 
+### Check the standalone Apple sign-in adapter
+
+This is a local integration check for Connected Todos. The normal Contract
+app still offers disposable accounts. The [staging code](../../tools/native/host-tests/apple-account.mjs)
+selects the [Swift account adapter](../../../apps/todos-native/exact3/connected/native-account/Account.swift)
+only in a temporary copy. It keeps the original SQLite methods, generated
+Exact calls and TypeScript sync logic. The test uses a pipe for calls and
+a [local issuer](../../tools/native/host-tests/apple-issuer.mjs) for the
+browser callback. Native Go never receives a token.
+
+Use the [Apple provider prerequisites](./exact/migration.md#check-the-apple-storage-providers),
+Node 24 and Go 1.25 with CGO. Check out `76808d1` in the sibling
+`27-vx-be` proof repository. Run from the frontend root.
+
+```sh
+scratch=$(mktemp -d)
+export TODO_API_BIN="$scratch/todo-api"
+(
+  cd ../27-vx-be/apps/todo-api &&
+  go test -mod=readonly -race ./... &&
+  go build -mod=readonly -o "$TODO_API_BIN" .
+)
+pnpm nx run @vx:test:exact3-apple-account --skipNxCache
+```
+
+The target compiles and links the [system sign-in implementation](../../../apps/todos-native/exact3/connected/native-account/AppleLogin.swift)
+for arm64 with deployment targets of macOS 14 and iOS 17 Simulator. A separate macOS process
+runs the test with synthetic accounts. It accepts only loopback fixture
+endpoints. All issuer settings and test credentials are temporary.
+The test does not launch an Apple sign-in sheet, boot a simulator,
+write to Keychain or make a provisioned app.
+
+**Local results on 29 December 2026.** At `98d88c1a` with Go `76808d1`, the [account checks](../../tools/native/host-tests/apple-check.mjs)
+rejected unsolicited sign-in, canceled login, incorrect callback path,
+state or issuer, duplicated code, a fragment and a redirected token request.
+A mismatched account, absent membership, reader grant or missing write
+scope left the editor closed. The selected identity is a test expectation.
+Go maps the provider subject and decides membership. Require a successful
+initial feed read before loading cached tasks.
+
+An issuer outage kept the queued edit for retry. Revocation and a scope
+downgrade each closed the editor. Signing out canceled an in-flight read
+before the issuer acknowledged revocation. Sign-out also hid local data
+when the revocation endpoint failed. The access token can remain valid
+at the provider until expiry if revocation fails. After restart, only the
+owner could replay the queued edit. The teammate then received one
+server change. A short session expired locally. The test checked bridge
+replies and the local database for the synthetic credentials.
+
+The ignored report is `dist/release/98d88c1a63dae0e830d58feb9e2f34db0ad1a14d/native-account.json`.
+It also records 21 Go race tests, the workspace and SQLite regressions,
+and the React sign-in, provider logout and rollback checks against the
+same Go binary. The browser tests ran with native routes disabled.
+
+**Before provisioned testing**
+
+1. Register a public client for the standalone app. The [Apple host](../../../apps/todos-native/exact3/connected/native-account/Host.swift)
+   expects bundle ID `app.vezham.todos.exact3.connected` and the exact
+   callback `app.vezham.todos.exact3.connected:/oauth`. Register the URL
+   scheme with the app and the redirect with the provider. Set
+   `VxIssuer`, `VxResourceOrigin` and `VxPublicClientID` in the signed
+   app's Info.plist. The current adapter expects HTTPS origins without
+   paths, issuer endpoints `/authorize`, `/token` and `/revoke`, and
+   a callback containing only `code`, `state` and [`iss`](https://datatracker.ietf.org/doc/html/rfc9207).
+2. Configure the private Go policy using the native section in
+   `27-vx-be/apps/todo-api/README.md`. Only Go holds the separate
+   [introspection](https://datatracker.ietf.org/doc/html/rfc7662) secret.
+   The [native authorization flow](https://datatracker.ietf.org/doc/html/rfc8252)
+   uses S256 PKCE and a resource of `VxResourceOrigin` plus `/api/v1`.
+   Issue short-lived bearer grants of up to 900 seconds with `todos.read`
+   and `todos.write`. The pilot refuses refresh tokens. It keeps the
+   access token in memory and requires a fresh login after restart.
+   Test [access-token revocation](https://datatracker.ietf.org/doc/html/rfc7009)
+   separately from browser back-channel logout.
+3. Replace the test account picker with a provider-backed workspace
+   selection and confirm real user activation reaches the module.
+   Check [ASWebAuthenticationSession](https://developer.apple.com/documentation/authenticationservices/aswebauthenticationsession)
+   presentation, cancellation, two windows and expiry on the packaged
+   client. Verify the policy for retained local data, secure storage and
+   recovery before enabling persistent credentials or production access.
+
+For rollback, restore the existing ticket client for isolated tests,
+disable the native client at the provider and revoke outstanding grants.
+Remove the optional `native` policy object before starting the older Go
+service. Preserve account bindings and SQLite files. The browser rollback
+suite covers browser data recovery. A signed native rollback remains open.
+
 ### Native sign-in requirements at the Exact 3 pin
 
-The browser test covers a server-managed session. The current Apple and
-Android Todos modules still use disposable loopback grants. Keep all real
+The browser test covers a server-managed session. The packaged Apple
+and Android Todos modules still use disposable loopback grants. Keep all real
 credentials out of Native Go and out of the shared snapshots.
 
 - **iOS and iPadOS.** Check the [host account flow](https://github.com/expo/exact/blob/c4ad19469dad4a860ec2389223e894a86c683187/docs/site/pages/sign-in.md#configure-sign-in)

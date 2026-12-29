@@ -92,12 +92,14 @@ The Check Ins sample uses `app.vezham.check-ins` on Apple and
 These local results use the Go proof branch in `27-vx-be`. Upgrade the
 service before the browser. Restore the browser before reverting Go.
 
-| Client                            | Go revision | Verified scope                                                                                                                                                                    |
-| --------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| React `9a4e5324`                  | `b7f656f`   | [Initial browser sign-in](./connected-todos.md#local-openid-connect-results-on-29-december-2026) with an isolated issuer. This client lacks a read-only view.                     |
-| React `9bb5b8d8`                  | `5c7cff5`   | [Reader access and rollback](./connected-todos.md#rehearse-a-go-and-browser-rollback). The browser requires the server's workspace role.                                          |
-| React `e5d8315a`                  | `f4cd990`   | [Signed provider logout](./connected-todos.md#verify-provider-logout) on one server with a synthetic issuer. Preserve the session recheck header and the private logout database. |
-| Exact `c4ad1946` on web and macOS | `f4cd990`   | [Local ticket and recovery checks](./exact/connected-todos.md#go-service-compatibility-on-29-december-2026) with the development Mac app.                                         |
+| Client                            | Go revision | Verified scope                                                                                                                                                                                            |
+| --------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| React `9a4e5324`                  | `b7f656f`   | [Initial browser sign-in](./connected-todos.md#local-openid-connect-results-on-29-december-2026) with an isolated issuer. This client lacks a read-only view.                                             |
+| React `9bb5b8d8`                  | `5c7cff5`   | [Reader access and rollback](./connected-todos.md#rehearse-a-go-and-browser-rollback). The browser requires the server's workspace role.                                                                  |
+| React `e5d8315a`                  | `f4cd990`   | [Signed provider logout](./connected-todos.md#verify-provider-logout) on one server with a synthetic issuer. Preserve the session recheck header and the private logout database.                         |
+| Exact `c4ad1946` on web and macOS | `f4cd990`   | [Local ticket and recovery checks](./exact/connected-todos.md#go-service-compatibility-on-29-december-2026) with the development Mac app.                                                                 |
+| Apple probe `98d88c1a`            | `76808d1`   | [System sign-in adapter](./connected-todos.md#check-the-standalone-apple-sign-in-adapter) linked for both Apple targets. A macOS process exercised synthetic login, revocation, expiry and queued replay. |
+| React `e5d8315a`                  | `76808d1`   | The existing [sign-in](./connected-todos.md#verify-the-go-sign-in-flow), [logout](./connected-todos.md#verify-provider-logout) and browser rollback suites passed with native routes disabled.            |
 
 Real tenant delivery, native credential storage and the current mobile
 pairing remain open. Keep account credentials out of Native Go.

@@ -81,17 +81,22 @@ dependencies offline. It removes its build directory and test stores on exit.
 pnpm nx run @vx:test:exact3-apple-providers --skipNxCache
 ```
 
-| Stage                                                               | What a pass establishes                                                                                                                                                                                          |
-| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Generate](../../../tools/native/host-tests/bindings.rs)            | The pinned Exact schema compiler and Apple adapter generator read the staged module declarations. Their operation names match the [pilot catalog](../../../tools/release/exact3-payload.mjs).                    |
-| [Link for Simulator](../../../tools/native/host-tests/swift.mjs)    | Swift 6 links each provider with its generated calls and the Exact runtime modules. The Mach-O files target arm64 iOS Simulator with a minimum of iOS 17.0.                                                      |
-| [Run on macOS](../../../tools/native/host-tests/ProviderTest.swift) | The staged TypeScript calls the same Swift code through a local process. Each new session starts a fresh process. The test checks SQLite and the disposable Go fixture through the generated operation adapters. |
+| Stage                                                                  | What a pass establishes                                                                                                                                                                                          |
+| ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Generate](../../../tools/native/host-tests/bindings.rs)               | The pinned Exact schema compiler and Apple adapter generator read the staged module declarations. Their operation names match the [pilot catalog](../../../tools/release/exact3-payload.mjs).                    |
+| [Link for Simulator](../../../tools/native/host-tests/swift-build.mjs) | Swift 6 links each provider with its generated calls and the Exact runtime modules. The Mach-O files target arm64 iOS Simulator with a minimum of iOS 17.0.                                                      |
+| [Run on macOS](../../../tools/native/host-tests/ProviderTest.swift)    | The staged TypeScript calls the same Swift code through a local process. Each new session starts a fresh process. The test checks SQLite and the disposable Go fixture through the generated operation adapters. |
 
 The [recovery scenarios](../../../tools/native/host-tests/exercise.mjs) also run
 against [Kotlin on the JVM](./android-providers.md#run-the-checks).
 The harness uses pipes in place of the app's call transport. The Apple
 generator covers these two storage modules only. Recheck the adapter
 and its imports when changing the Exact pin.
+
+For account work, run the separate
+[Apple sign-in check](../connected-todos.md#check-the-standalone-apple-sign-in-adapter)
+against the newer Go binary. It uses the same generated Swift calls,
+checks token revocation during sync and keeps the normal lab flow intact.
 
 **Test each packaged app.** The link check stops at the provider
 libraries. Use the [standalone pilot workflow](./mobile-lab.md) on GitHub Actions
