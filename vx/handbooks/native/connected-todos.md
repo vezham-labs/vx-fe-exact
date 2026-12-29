@@ -526,6 +526,78 @@ either stopped worker. The server accepted a write before a simulated
 switch, and retrying in the original scope produced exactly one feed entry.
 Unit tests also exercised expiry before dispatch and during a write.
 
+## Check a browser session with the Go API
+
+The React route `/connected#account/north` uses a same-origin account
+server. The workspace in the URL names the requested data. Only the
+server determines the account and grants access. This is separate from
+`#workspaces`, which issues local test tickets directly to the lab client.
+
+Run these checks with Node 24, Playwright Chromium and the trusted
+[local Go binary](#workspace-isolation-proof) built from `27-vx-be`
+revision `20838e7`. Both runs use disposable data. The reserved HTTPS
+hostnames are intercepted locally. No provider, deployment or secret is required.
+
+```sh
+export TODO_API_BIN="$scratch/todo-api"
+export NODE_ENV=production V_IS_DEBUG=false RAYON_NUM_THREADS=1
+V_TODOS_ACCOUNT_ORIGIN=https://todos-stage.invalid pnpm nx run todos-e2e:test-account --skipNxCache
+unset V_TODOS_ACCOUNT_ORIGIN
+pnpm nx run todos-e2e:test-account --skipNxCache
+```
+
+The first run checks that only the configured origin can reach sign-in
+outside loopback. The second leaves a default build with remote account
+access disabled. Nx includes the public origin in the build inputs.
+Never put an API token, client secret or account identifier in this setting.
+The [fixture](../../../apps/todos-e2e/tools/account-fixture.mjs) supplies
+synthetic identities only. Keep it out of deployed servers.
+
+### Account server requirements
+
+The [React transport](../../../apps/todos/src/pages/connected/account-session.ts)
+uses the same-origin subset of [Exact 3 web cookie sessions](https://github.com/expo/exact/blob/c4ad19469dad4a860ec2389223e894a86c683187/contract/reference/APP-JSON.md#web-cookie-sessions).
+An approved test deployment must provide all three routes on the same
+HTTPS origin as the page. Use a host-only `Secure`, `HttpOnly`,
+`SameSite=Lax` cookie and keep Go bearer tokens on the server. Follow
+[OWASP session guidance](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html).
+
+- `GET /auth/session` returns `state`, `subject` and `error`. Map the
+  provider identity to a stable Go account ID. Never reuse an ID for
+  another person or tenant on that origin.
+- `POST /auth/sign-in` and `POST /auth/sign-out` check the exact origin,
+  the `X-Exact-Account` action and the current login. If sign-in needs
+  a browser redirect, use a same-origin `/auth/` path. A new login must
+  receive a new generation, even for the same person.
+- Return `Cache-Control: no-store` and `Exact-Login` on session, action and
+  workspace replies. Use `none` when signed out. Before any account action
+  or v1 request, reject a missing or stale generation with an empty 409
+  and `Exact-Login: changed`. A normal edit conflict keeps its incoming
+  generation. Omit cookies, generations and bearer values from logs.
+
+The client validates the first page before opening `vx.todos.account`.
+Its snapshots, cursors and unsent writes are keyed by account and
+workspace. Signing out clears the editor and retains that owner's queue.
+The local view requires another check after 15 minutes. A provider change
+outside the app may remain undetected while offline until a request,
+visibility change, peer notification or the local timeout. Same-origin
+IndexedDB data remains on disk. These checks do not establish encrypted
+storage or authorize customer data.
+
+### Local account results on 29 December 2026
+
+At `3cf64203` both builds passed all ten [Chromium checks](../../../apps/todos-e2e/tools/account-check.mjs).
+A stale tab held Alice's offline edit when Bob signed in. Only Alice's next
+session could send it. One reply was dropped. The retry reused the same
+operation ID and the Go database held exactly two receipts for two edits.
+Another tab preserved the editor under the same login and cleared it on
+sign-out. A new generation for the same subject, revoked membership,
+missing headers and a changed reply all triggered a fresh check.
+
+These results cover React and the disposable Go reference. Verify the
+real identity provider, callback, expiry, deployed v1 authorization and
+native credential stores separately before opening a cohort.
+
 ## Exercise disposable identities on web and macOS
 
 Use Node 24, the local Go binary from [the workspace test](#workspace-isolation-proof)

@@ -354,6 +354,12 @@ mini verifies the corresponding APK and reports emulator shutdown.
 
 ### 9. Verify signed-in workspaces
 
+On 29 December 2026 the [React account checks](./connected-todos.md#check-a-browser-session-with-the-go-api)
+at `3cf64203` passed with a local account server and Go test identities.
+The browser kept a pending write with its owner after another login.
+Both the default and origin-specific builds passed. Verify the deployed
+account server and native secure storage before closing this phase.
+
 On 29 December 2026 the [local Go deadline checks](./connected-todos.md#local-ticket-expiry)
 passed with the broker, shared TypeScript client, React rollback and
 a retained Exact 3 Mac client. The earlier simulator results used the
