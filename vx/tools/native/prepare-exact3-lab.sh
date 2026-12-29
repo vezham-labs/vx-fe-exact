@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 
-# Invoked by the manual lab workflow only. Keep both checkouts independent.
+# Used by manually dispatched lab and comparison workflows. Keep both checkouts independent.
 test "${GITHUB_ACTIONS:-}" = true
 test "$GITHUB_EVENT_NAME" = workflow_dispatch
 test "$GITHUB_REF" = refs/heads/timeline
@@ -20,6 +20,14 @@ case "$VX_TARGET" in
     target=aarch64-apple-ios-sim
     extra=(-p exact-apple-tool --bin exact-apple-tool)
     xcrun --sdk iphonesimulator --show-sdk-version
+    ;;
+  ios-device)
+    test "$(uname -sm)" = 'Darwin arm64'
+    test "$RUNNER_ENVIRONMENT" = github-hosted
+    platform=darwin-arm64
+    target=aarch64-apple-ios
+    extra=()
+    xcrun --sdk iphoneos --show-sdk-version
     ;;
   android)
     test "$(uname -sm)" = 'Linux x86_64'

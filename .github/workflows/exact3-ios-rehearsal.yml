@@ -1,0 +1,55 @@
+name: Compare unsigned Todos iOS rehearsals
+run-name: Rehearse Exact 3 iOS archives at ${{ github.sha }}
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Reviewed timeline SHA
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  first:
+    uses: ./.github/workflows/exact3-ios-sample.yml
+    with:
+      slot: first
+      commit: ${{ inputs.commit }}
+  second:
+    uses: ./.github/workflows/exact3-ios-sample.yml
+    with:
+      slot: second
+      commit: ${{ inputs.commit }}
+  compare:
+    needs: [first, second]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Require two independent samples from the requested revision
+        env:
+          FIRST: ${{ needs.first.result }}
+          SECOND: ${{ needs.second.result }}
+          COMMIT: ${{ inputs.commit }}
+        run: |
+          set -eu
+          test "$FIRST" = success
+          test "$SECOND" = success
+          test "$COMMIT" = "$GITHUB_SHA"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: package.json
+          package-manager-cache: false
+      - name: Match the toolchain, source, symbols UUID and every unsigned application file
+        env:
+          FIRST_STATUS: ${{ needs.first.result }}
+          SECOND_STATUS: ${{ needs.second.result }}
+          FIRST: ${{ needs.first.outputs.report }}
+          SECOND: ${{ needs.second.outputs.report }}
+        run: node vx/tools/release/ios-evidence.mjs "$GITHUB_SHA"

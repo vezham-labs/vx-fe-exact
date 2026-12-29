@@ -51,6 +51,27 @@ def preflight(root, icon):
     return {"source": release.source_id(source), "id": identifier, "name": name}
 
 
+def inspect_archive(root, approval):
+    output = root / "store-input"
+    source = root / "source"
+    meta = release.approve(source, output, approval, "ios", "1.0.0", "1")
+    check(meta["product"] == "ios" and meta["rehearsal"] is True, "expected unsigned rehearsal")
+    check(meta[release.KEYCHAIN] == [release.APP_PREFIX + meta["id"]], "unexpected Keychain group")
+    archive = output / "App.xcarchive"
+    native, plan = release.apple_archive(archive, meta, signed=False)
+    check((native, plan) == (meta["native"], meta["plan"]), "worker product changed")
+    app = release.only(archive / "Products/Applications", "*.app")
+    check(release.linked_capabilities(app) == {"auth.redirect"}, "expected only sign-in")
+    check(release.sha(app / "PrivacyInfo.xcprivacy") == release.sha(root / "PrivacyInfo.xcprivacy"),
+          "packaged privacy manifest changed")
+    return {key: meta[key] for key in ("id", "compiler", "source", "plan", "native")} | {
+        "bundle": app.name, "info": plistlib.loads((app / "Info.plist").read_bytes())
+    }
+
+
 if __name__ == "__main__":
-    _, directory, icon_path = sys.argv
-    print(json.dumps(preflight(Path(directory), Path(icon_path))))
+    _, directory, mode, value = sys.argv
+    folder = Path(directory)
+    check(mode in ("preflight", "inspect"), "unknown worker check")
+    result = preflight(folder, Path(value)) if mode == "preflight" else inspect_archive(folder, value)
+    print(json.dumps(result))

@@ -1,13 +1,36 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { cpSync, rmSync, writeFileSync } from 'node:fs'
+import { randomUUID } from 'node:crypto'
+import {
+  appendFileSync,
+  cpSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync
+} from 'node:fs'
 import { join } from 'node:path'
 
 import { stageAppleDeployment } from '../../../apps/todos-native/exact3/connected/native-account/stage.mjs'
 import { env, invoke } from '../native/exact3.mjs'
-import { exact, revision, workspace } from './exact3-mac-inputs.mjs'
-import { apps, digest, hash, manifest } from './exact3-payload.mjs'
-import { createBuildRoot, stageInputs } from './exact3-work.mjs'
+import { verifyAppleInfo } from './apple-account.mjs'
+import { runInfo, serializeReport } from './exact3-evidence.mjs'
+import {
+  command,
+  exact,
+  revision,
+  versions,
+  workspace
+} from './exact3-mac-inputs.mjs'
+import {
+  apps,
+  digest,
+  hash,
+  manifest,
+  verifyAppleAccountModules
+} from './exact3-payload.mjs'
+import { createBuildRoot, stageInputs, withBuildMask } from './exact3-work.mjs'
+import { checkIosReport } from './ios-evidence.mjs'
 import { rehearsalSettings, verifyWorkerPlans } from './ios-rehearsal.mjs'
 
 const icon = join(workspace, 'apps/todos-native/assets/todos.png')
@@ -48,7 +71,7 @@ const preflight = root => {
   writeFileSync(join(root, 'entitlements.plist'), direct.entitlements, {
     flag: 'wx'
   })
-  const result = worker(root, icon)
+  const result = worker(root, 'preflight', icon)
   assert.equal(result.id, apps.todos.id)
   assert.equal(result.name, 'Connected Todos')
   assert.match(result.source, /^[0-9a-f]{64}$/)
@@ -62,23 +85,129 @@ const preflight = root => {
   }
 }
 
-assert.deepEqual(process.argv.slice(2), ['preflight'])
+const hosted = () => {
+  const commit = revision(workspace)
+  assert.equal(process.arch, 'arm64')
+  assert.equal(env.GITHUB_ACTIONS, 'true')
+  assert.equal(env.GITHUB_EVENT_NAME, 'workflow_dispatch')
+  assert.equal(env.RUNNER_ENVIRONMENT, 'github-hosted')
+  assert.equal(env.VX_TARGET, 'ios-device')
+  assert.equal(env.VX_COMMIT, commit)
+  assert.equal(workspace, realpathSync(join(env.GITHUB_WORKSPACE, 'frontend')))
+  assert.equal(exact, realpathSync(join(env.GITHUB_WORKSPACE, 'exact3')))
+  assert(env.RUNNER_NAME && env.GITHUB_OUTPUT && env.RUNNER_TEMP)
+  const run = runInfo(env, env.VX_SLOT, commit)
+  return { run, commit, runner: hash(env.RUNNER_NAME), buildId: randomUUID() }
+}
+
+const compile = root => {
+  const output = join(root, 'store-input')
+  const receipt = JSON.parse(
+    execFileSync(
+      'python3',
+      [
+        '-B',
+        join(exact, 'toolchain/mobile_worker.py'),
+        'ios',
+        join(root, 'source'),
+        '--icon',
+        icon,
+        '--privacy',
+        join(root, 'PrivacyInfo.xcprivacy'),
+        '--version',
+        '1.0.0',
+        '--build-number',
+        '1',
+        '--out',
+        output,
+        '--rehearsal'
+      ],
+      {
+        cwd: exact,
+        env,
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'inherit']
+      }
+    )
+  )
+  assert.equal(receipt.input, output)
+  assert.equal(receipt.rehearsal, true)
+  assert.equal(receipt.product, 'ios')
+  assert.equal(receipt.expect, digest(join(output, 'input.json')))
+  return receipt.expect
+}
+
+const inspect = (root, approval, inputs, toolchain) => {
+  const meta = worker(root, 'inspect', approval)
+  assert.equal(meta.compiler, toolchain.exact)
+  assert.equal(meta.source, inputs.source)
+  assert.equal(meta.plan, inputs.plan)
+  assert.equal(meta.id, apps.todos.id)
+  verifyAppleInfo(meta.info, rehearsalSettings, 'ios')
+  assert.equal(meta.info.MinimumOSVersion, '17.0')
+  const executable = meta.info.CFBundleExecutable
+  assert.equal(meta.bundle, executable + '.app')
+  const archive = join(root, 'store-input/App.xcarchive')
+  const app = join(archive, 'Products/Applications', meta.bundle)
+  verifyAppleAccountModules(
+    'ios',
+    JSON.parse(readFileSync(join(app, 'ExactModules.json'), 'utf8'))
+  )
+  const symbols = hash(JSON.stringify(manifest(join(archive, 'dSYMs'))))
+  const build = {
+    id: meta.id,
+    executable,
+    uuid: meta.native.toUpperCase(),
+    toolchain,
+    inputs,
+    payload: manifest(app)
+  }
+  return { build, symbols, approval, digest: hash(JSON.stringify(build)) }
+}
+
+const sample = (root, inputs, job) => {
+  const toolchain = {
+    ...versions(),
+    deviceSdk: command('xcrun', '--sdk', 'iphoneos', '--show-sdk-build-version')
+  }
+  const approval = withBuildMask(() => compile(root))
+  const report = {
+    ...job,
+    kind: 'unsigned-ios-rehearsal',
+    distributable: false,
+    ...inspect(root, approval, inputs, toolchain)
+  }
+  assert.equal(revision(workspace), job.commit)
+  assert.equal(revision(exact), toolchain.exact)
+  checkIosReport(report, job.commit, job.run.slot, env)
+  const body = serializeReport(report)
+  const name = 'ios-' + job.run.slot + '.json'
+  writeFileSync(join(env.RUNNER_TEMP, name), body, { flag: 'wx', mode: 0o600 })
+  appendFileSync(env.GITHUB_OUTPUT, 'report=' + JSON.stringify(report) + '\n')
+  console.log(name, 'SHA-256', hash(body))
+}
+
+const mode = process.argv[2]
+assert(process.argv.length === 3 && ['preflight', 'archive'].includes(mode))
 assert.equal(process.platform, 'darwin')
 const compiler = revision(exact)
+const job = mode === 'archive' ? hosted() : undefined
 const root = createBuildRoot('todos')
 try {
   const inputs = preflight(root)
   assert.equal(revision(exact), compiler)
-  console.log(
-    JSON.stringify({
-      kind: 'ios-worker-preflight',
-      compiler,
-      inputs,
-      direct: 'blocked',
-      compiled: false,
-      distributable: false
-    })
-  )
+  if (job) sample(root, inputs, job)
+  else
+    console.log(
+      JSON.stringify({
+        kind: 'ios-worker-preflight',
+        compiler,
+        inputs,
+        direct: 'blocked',
+        compiled: false,
+        distributable: false
+      })
+    )
 } finally {
   rmSync(root, { recursive: true, force: true })
 }

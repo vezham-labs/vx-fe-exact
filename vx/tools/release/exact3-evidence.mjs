@@ -26,7 +26,7 @@ export const runInfo = (env, slot, commit) => {
 
 export const serializeReport = report => JSON.stringify(report, null, 2) + '\n'
 
-const checkFiles = (rows, required) => {
+export const checkFiles = (rows, required) => {
   assert(Array.isArray(rows))
   const files = new Map()
   for (const { file, size, mode, sha256 } of rows) {
@@ -41,11 +41,8 @@ const checkFiles = (rows, required) => {
     assert(files.get(file) > 0, 'Missing or empty ' + file)
 }
 
-const verify = (report, product, commit) => {
-  assert.equal(report.product, product)
-  assert.equal(report.commit, commit)
-  assert.match(report.symbols, sha)
-  assert.match(report.toolchain.exact, /^[0-9a-f]{40}$/)
+export const checkToolchain = toolchain => {
+  assert.match(toolchain.exact, /^[0-9a-f]{40}$/)
   for (const lock of [
     'standardLock',
     'cargoLock',
@@ -54,7 +51,7 @@ const verify = (report, product, commit) => {
     'esbuildDigest',
     'typescriptDigest'
   ])
-    assert.match(report.toolchain[lock], sha)
+    assert.match(toolchain[lock], sha)
   for (const key of [
     'node',
     'swift',
@@ -67,7 +64,14 @@ const verify = (report, product, commit) => {
     'typescript',
     'esbuild'
   ])
-    assert(report.toolchain[key], 'Missing version for ' + key)
+    assert(toolchain[key], 'Missing version for ' + key)
+}
+
+const verify = (report, product, commit) => {
+  assert.equal(report.product, product)
+  assert.equal(report.commit, commit)
+  assert.match(report.symbols, sha)
+  checkToolchain(report.toolchain)
   const moduleFiles =
     product === 'todos'
       ? [
@@ -147,7 +151,7 @@ export const verifyLocalRollback = (product, proof) => {
 }
 
 // vx-bot/NOTE: File paths and inodes change when a report is copied. Compare the IDs issued by the two builds before crediting a repeat.
-const checkBuilds = (first, second, hosted) => {
+export const checkBuilds = (first, second, hosted) => {
   if (
     !hosted &&
     !Object.hasOwn(first, 'buildId') &&

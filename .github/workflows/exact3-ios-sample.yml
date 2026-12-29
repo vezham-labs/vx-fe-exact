@@ -1,0 +1,66 @@
+name: Rehearse one unsigned Todos iOS archive
+on:
+  workflow_call:
+    inputs:
+      commit:
+        type: string
+        required: true
+      slot:
+        type: string
+        required: true
+    outputs:
+      report:
+        value: ${{ jobs.sample.outputs.report }}
+
+permissions:
+  contents: read
+
+jobs:
+  sample:
+    if: github.repository == 'vezham-labs/vx-fe-exact' && github.ref == 'refs/heads/timeline' && github.sha == inputs.commit && github.event_name == 'workflow_dispatch' && (inputs.slot == 'first' || inputs.slot == 'second')
+    runs-on: macos-26
+    timeout-minutes: 120
+    outputs:
+      report: ${{ steps.build.outputs.report }}
+    env:
+      EXACT3: ${{ github.workspace }}/exact3
+      VX_COMMIT: ${{ inputs.commit }}
+      VX_TARGET: ios-device
+      VX_SLOT: ${{ inputs.slot }}
+      EXACT_FEEDBACK: '0'
+      RUSTUP_TOOLCHAIN: 1.100.1
+      CARGO_INCREMENTAL: '0'
+      CARGO_BUILD_JOBS: '3'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: frontend
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: exact3
+          repository: expo/exact
+          ref: c4ad19469dad4a860ec2389223e894a86c683187
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: frontend/package.json
+          package-manager-cache: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version: '1.4.5'
+      - name: Prepare pinned Exact 3 tools
+        working-directory: frontend
+        run: bash vx/tools/native/prepare-exact3-lab.sh
+      - name: Link and inspect the unsigned device archive
+        id: build
+        working-directory: frontend
+        run: node vx/tools/release/ios-archive.mjs archive
+      - name: Save the verification report only
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: ios-rehearsal-${{ inputs.slot }}-${{ github.run_attempt }}-${{ github.sha }}
+          path: ${{ runner.temp }}/ios-${{ inputs.slot }}.json
+          if-no-files-found: error
+          retention-days: 14

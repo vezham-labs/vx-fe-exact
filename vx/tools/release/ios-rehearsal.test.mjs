@@ -1,8 +1,14 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
+import { parse } from 'yaml'
 
 import { appleInfo } from '../../../apps/todos-native/exact3/connected/native-account/stage.mjs'
 import { verifyApplePlan } from './apple-account.mjs'
+import { runInfo } from './exact3-evidence.mjs'
+import { builds, repoRun, sampleReport } from './exact3-mac-fixtures.mjs'
+import { apps, hash } from './exact3-payload.mjs'
+import { compareIos } from './ios-evidence.mjs'
 import { rehearsalSettings, verifyWorkerPlans } from './ios-rehearsal.mjs'
 
 const device = {
@@ -63,5 +69,205 @@ test('only a missing catalogue link qualifies for a worker rehearsal', () => {
   )
   assert.throws(() =>
     verifyWorkerPlans({ ...device, module_link: false }, direct)
+  )
+})
+
+const pairFor = t => {
+  const { toolchain, symbolUuid } = sampleReport(t, 'todos')
+  const executable = 'Connected Todos'
+  const payload = [
+    executable,
+    'Info.plist',
+    'hello.plan',
+    'app.ibc',
+    'ExactModules.json',
+    'PrivacyInfo.xcprivacy',
+    'Assets.car'
+  ].map(file => ({
+    file,
+    mode: file === executable ? 0o755 : 0o644,
+    size: 10,
+    sha256: hash(file)
+  }))
+  const build = {
+    id: apps.todos.id,
+    executable,
+    uuid: symbolUuid,
+    toolchain: {
+      ...toolchain,
+      deviceSdk: '23A10',
+      exact: 'c4ad19469dad4a860ec2389223e894a86c683187'
+    },
+    inputs: {
+      source: hash('source'),
+      inputs: hash('files'),
+      icon: hash('icon'),
+      privacy: hash('PrivacyInfo.xcprivacy'),
+      plan: hash('hello.plan')
+    },
+    payload
+  }
+  return ['first', 'second'].map(slot => ({
+    run: runInfo(repoRun, slot, repoRun.GITHUB_SHA),
+    commit: repoRun.GITHUB_SHA,
+    kind: 'unsigned-ios-rehearsal',
+    distributable: false,
+    runner: hash(slot),
+    buildId: builds[slot],
+    approval: hash('approval' + slot),
+    symbols: hash('symbols' + slot),
+    build: structuredClone(build),
+    digest: hash(JSON.stringify(build))
+  }))
+}
+
+test('independent rehearsal jobs must match every application byte, mode, input and toolchain', t => {
+  const pair = pairFor(t)
+  const compare = rows => compareIos(repoRun.GITHUB_SHA, rows, repoRun)
+  assert.equal(compare(pair), pair[0].digest)
+  assert.equal(compareIos(repoRun.GITHUB_SHA, pair), pair[0].digest)
+  assert.throws(() => compare([pair[0]]))
+  assert.throws(() => compare(pair.toReversed()))
+  assert.throws(() =>
+    compareIos(repoRun.GITHUB_SHA, pair, {
+      ...repoRun,
+      GITHUB_RUN_ATTEMPT: '5'
+    })
+  )
+  for (const patch of [
+    { commit: 'f'.repeat(40) },
+    { run: { ...pair[1].run, attempt: '1' } },
+    { runner: pair[0].runner },
+    { buildId: pair[0].buildId },
+    { distributable: true },
+    { kind: 'ios-worker-preflight' },
+    { approval: '' },
+    { symbols: '' },
+    { digest: hash('tamper') }
+  ])
+    assert.throws(() => compare([pair[0], { ...pair[1], ...patch }]))
+  for (const mutate of [
+    b => {
+      b.inputs.source = hash('other')
+    },
+    b => {
+      b.uuid = 'FFFFFFFF-1234-2222-1111-123456789011'
+    },
+    b => {
+      b.toolchain.deviceSdk = '24D21'
+    },
+    b => {
+      b.toolchain.cargoLock = hash('updated')
+    },
+    b => {
+      b.payload[0].sha256 = hash('binary')
+    },
+    b => {
+      b.payload[1].mode = 0o600
+    },
+    b => {
+      b.payload.at(-1).sha256 = hash('other icon')
+    }
+  ]) {
+    const sample = structuredClone(pair[1])
+    mutate(sample.build)
+    sample.digest = hash(JSON.stringify(sample.build))
+    assert.throws(() => compare([pair[0], sample]), /differ/)
+  }
+})
+
+test('two identical incomplete or substituted iOS products do not qualify', t => {
+  const pair = pairFor(t)
+  for (const mutate of [
+    b => {
+      b.payload.pop()
+    },
+    b => {
+      b.payload[0].mode = 0o644
+    },
+    b => {
+      b.inputs.plan = hash('other plan')
+    },
+    b => {
+      b.inputs.privacy = hash('different')
+    },
+    b => {
+      b.toolchain.exact = 'd'.repeat(40)
+    },
+    b => {
+      b.payload.push({ ...b.payload[0], file: 'embedded.mobileprovision' })
+    },
+    b => {
+      b.payload.push({ ...b.payload[0], file: '_CodeSignature/CodeResources' })
+    },
+    b => {
+      b.payload.push(b.payload[1])
+    }
+  ]) {
+    const samples = structuredClone(pair)
+    for (const sample of samples) {
+      mutate(sample.build)
+      sample.digest = hash(JSON.stringify(sample.build))
+    }
+    assert.throws(() => compareIos(repoRun.GITHUB_SHA, samples))
+  }
+})
+
+test('only manual timeline jobs can build two unsigned archives and retain the two reports', () => {
+  const workflow = name => {
+    const raw = readFileSync(
+      new URL(
+        '../../../.github/workflows/exact3-ios-' + name + '.yml',
+        import.meta.url
+      ),
+      'utf8'
+    )
+    assert.doesNotMatch(raw, /secrets\.|write-all|id-token|pull_request/)
+    const document = parse(raw)
+    assert.deepEqual(document.permissions, { contents: 'read' })
+    for (const job of Object.values(document.jobs))
+      for (const step of job.steps ?? []) {
+        if (step.uses) assert.match(step.uses, /@[a-f0-9]{40}$/)
+        if (step.uses?.startsWith('actions/checkout'))
+          assert.equal(step.with['persist-credentials'], false)
+      }
+    return document
+  }
+  const driver = workflow('rehearsal')
+  assert.deepEqual(Object.keys(driver.on), ['workflow_dispatch'])
+  assert.deepEqual(Object.keys(driver.on.workflow_dispatch.inputs), ['commit'])
+  for (const slot of ['first', 'second']) {
+    const call = driver.jobs[slot]
+    assert.equal(call.uses, './.github/workflows/exact3-ios-sample.yml')
+    assert.deepEqual(call.with, { slot, commit: '${{ inputs.commit }}' })
+  }
+  const compare = driver.jobs.compare
+  assert.equal(compare.if, 'always()')
+  assert.deepEqual(compare.needs, ['first', 'second'])
+  assert.equal(
+    compare.steps.at(-1).run,
+    'node vx/tools/release/ios-evidence.mjs "$GITHUB_SHA"'
+  )
+  const child = workflow('sample')
+  assert.deepEqual(Object.keys(child.on), ['workflow_call'])
+  const { sample } = child.jobs
+  assert.match(sample.if, /github\.ref == 'refs\/heads\/timeline'/)
+  assert.match(sample.if, /github\.sha == inputs\.commit/)
+  assert.equal(sample.env.VX_TARGET, 'ios-device')
+  assert.equal(sample['runs-on'], 'macos-26')
+  assert.deepEqual(
+    sample.steps.filter(s => s.run).map(s => s.run),
+    [
+      'bash vx/tools/native/prepare-exact3-lab.sh',
+      'node vx/tools/release/ios-archive.mjs archive'
+    ]
+  )
+  const uploads = sample.steps.filter(s =>
+    s.uses?.startsWith('actions/upload-artifact')
+  )
+  assert.equal(uploads.length, 1)
+  assert.equal(
+    uploads[0].with.path,
+    '${{ runner.temp }}/ios-${{ inputs.slot }}.json'
   )
 })
