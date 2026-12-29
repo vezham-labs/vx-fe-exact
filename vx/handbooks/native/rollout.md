@@ -359,14 +359,22 @@ mini verifies the corresponding APK and reports emulator shutdown.
 
 ### 9. Verify signed-in workspaces
 
+The [Apple credential store](./connected-todos.md#verify-apple-credential-storage)
+at `01c78e13` linked on macOS and iOS Simulator. Local tests at `832771e5`
+with Go `76808d1` covered two modules, a locked store, failed writes,
+deletion errors and unattended expiry. AppKit again passed 88 steps
+across 11 launches with test storage. Verify the system sheet, the
+provisioned Keychain, retained local data, Android credential storage
+and an approved tenant before closing v0.9.
+
 The [Apple workspace screen](./connected-todos.md#exercise-the-apple-workspace-screen)
 at `bacf5124` passed 88 steps in 11 AppKit launches with a disposable
 issuer and Go `76808d1`. The account now comes from the provider.
 The tests covered switching users in one window, expiry, retry and
 an outage during sign-out. Both Apple targets passed two Contract
 cases each. The 151 release tests at `f1165ae9` include Apple source
-reproducibility. Keep the system sign-in sheet, platform credential
-storage, packaged mobile runtime and independent binaries open.
+reproducibility. Packaged mobile verification and independent binaries
+remain open.
 
 The [standalone Apple sign-in check](./connected-todos.md#check-the-standalone-apple-sign-in-adapter)
 passed locally on 29 December 2026 with `98d88c1a` and Go `76808d1`.

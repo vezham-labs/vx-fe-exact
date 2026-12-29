@@ -920,8 +920,12 @@ same Go binary. The browser tests ran with native routes disabled.
    expects bundle ID `app.vezham.todos.exact3.connected` and the exact
    callback `app.vezham.todos.exact3.connected:/oauth`. Register the URL
    scheme with the app and the redirect with the provider. Set
-   `VxIssuer`, `VxResourceOrigin` and `VxPublicClientID` in the signed
-   app's Info.plist. The current adapter expects HTTPS origins without
+   `VxIssuer`, `VxResourceOrigin`, `VxPublicClientID` and
+   `VxKeychainGroup` in the signed app's Info.plist. Use the full
+   provisioned app identifier for the group. It must contain the
+   ten-character App ID prefix, a dot and the exact bundle ID. The app
+   checks the format before sign-in and the system enforces group access
+   on the Keychain operation. The adapter expects HTTPS origins without
    paths, issuer endpoints `/authorize`, `/token` and `/revoke`, and
    a callback containing only `code`, `state` and [`iss`](https://datatracker.ietf.org/doc/html/rfc9207).
 2. Configure the private Go policy using the native section in
@@ -930,8 +934,9 @@ same Go binary. The browser tests ran with native routes disabled.
    The [native authorization flow](https://datatracker.ietf.org/doc/html/rfc8252)
    uses S256 PKCE and a resource of `VxResourceOrigin` plus `/api/v1`.
    Issue short-lived bearer grants of up to 900 seconds with `todos.read`
-   and `todos.write`. The pilot refuses refresh tokens. It keeps the
-   access token in memory and requires a fresh login after restart.
+   and `todos.write`. The pilot refuses refresh tokens. Review the
+   [Keychain checks](#verify-apple-credential-storage) before packaging.
+   Restart always requires a fresh login.
    Test [access-token revocation](https://datatracker.ietf.org/doc/html/rfc7009)
    separately from browser back-channel logout.
 3. Package the [workspace screen](#exercise-the-apple-workspace-screen) with
@@ -986,12 +991,63 @@ retain their sample account picker and ticket transport.
 
 The local report and screenshots are under
 `dist/release/bacf5124da4548ffd3d2999c16070e227558d60d/`. Open
-`apple-window.json` for the build and test revisions. This covers synthetic
+`apple-window.json` for the build and test revisions. This earlier run covered synthetic
 sign-in with memory-only credentials. Repeat with the system sheet, a
 provisioned build, platform credential storage and an approved tenant before
 enabling this flow. The iOS results cover the compiler, Contract engine and
 library link only. Independent release binaries and signed rollback still
 need separate verification.
+
+### Verify Apple credential storage
+
+The standalone [Apple adapter](../../../apps/todos-native/exact3/connected/native-account/Account.swift)
+checks the configured group name before opening the sign-in sheet.
+Go must confirm editor membership before the [credential store](../../../apps/todos-native/exact3/connected/native-account/Credential.swift)
+writes a token. The store runs on a separate Swift actor, verifies the
+write by reading it back and refuses access if the item is missing,
+inaccessible or corrupt. Profile, SQLite, ID generation and sync all
+check the current session. A failed credential read ends the session.
+If a read fails while locked, sign in again after unlocking.
+
+Each login gets an opaque item name and its own temporary wrapping key.
+The item holds [AES-GCM](https://developer.apple.com/documentation/cryptokit/aes/gcm)
+ciphertext. Only the session holds the wrapping key. The item stays
+in the app's [private access group](https://developer.apple.com/documentation/security/sharing-access-to-keychain-items-among-a-collection-of-apps)
+in the [data protection Keychain](https://developer.apple.com/documentation/technotes/tn3137-on-mac-keychains).
+It is [available only while unlocked on this device](https://developer.apple.com/documentation/security/ksecattraccessiblewhenunlockedthisdeviceonly).
+Synchronization is off. A new login cannot reopen another session's item.
+
+Sign-out closes access and cancels outstanding workspace requests before
+it attempts deletion and provider revocation. If deletion fails, the UI
+reports incomplete cleanup. A failed delete or abrupt exit can leave
+unreadable ciphertext behind. There is no broad cleanup of other windows'
+items. If the provider cannot revoke the token, the grant may remain
+active until expiry. Module teardown, expiry and loss of access all
+clear the local session and schedule deletion. None of these events
+deletes queued edits. Sign in again as the owner to recover them.
+
+**Local verification on 29 December 2026.** Run the
+[account](#check-the-standalone-apple-sign-in-adapter) and
+[window](#exercise-the-apple-workspace-screen) commands above.
+Revision `01c78e13` and [tests](../../tools/native/host-tests/apple-credentials.mjs)
+at `832771e5` used Go `76808d1`. The test probe reads input
+asynchronously so the expiry timer can clear the item before another
+profile request. Both Apple libraries linked the system
+Keychain calls. The account test checked that the probe executable
+had no direct references to those calls. Its in-memory substitute
+validated the query attributes and exercised missing entitlements,
+duplicate items, locked and corrupt reads, a failed delete, a credential
+swap across two modules and teardown. The AppKit window test used the
+same substitute. The report is `dist/release/01c78e13de67b8adcd95cf658f1f2918e8c03431/apple-credentials.json`.
+
+**Provisioned checks still required.** Verify the system sheet and real
+Keychain on a signed app with an approved test tenant. Check lock,
+unlock, relaunch, two windows, deletion, provider revocation and an
+update signed for the same app. Confirm a different identity cannot read
+the item. Inspect for stale items after interrupted cleanup. Validate
+the retained SQLite data policy separately. This test covers credential
+access and leaves the managed database location and file protection open.
+Keep Native Go and ordinary lab builds on disposable accounts.
 
 ### Native sign-in requirements at the Exact 3 pin
 
