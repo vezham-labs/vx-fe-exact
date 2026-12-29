@@ -24,7 +24,7 @@ const verifyDelivery = async (response, status) => {
   assert.equal((await response.arrayBuffer()).byteLength, 0)
   return status
 }
-const issuerServer = ({ origin, client, secret, secrets, logout }) => {
+const issuerServer = ({ origin, client, secret, secrets, logout, native }) => {
   let pair = keys()
   let kid = random()
   let fetches = 0
@@ -50,6 +50,15 @@ const issuerServer = ({ origin, client, secret, secrets, logout }) => {
   const send = async (req, res) => {
     assert(!req.headers.cookie)
     const { pathname, searchParams: q } = new URL(req.url, issuer)
+    // vx-bot/NOTE: Native and web share an issuer. Keep the public code exchange separate from browser client authentication.
+    if (
+      native &&
+      ((pathname === '/authorize' && q.get('client_id') !== client) ||
+        (pathname === '/token' && !req.headers.authorization) ||
+        pathname === '/revoke' ||
+        pathname === '/introspect')
+    )
+      return native.serve(req, res)
     if (pathname === '/.well-known/openid-configuration')
       return reply(res, {
         issuer,
@@ -165,6 +174,7 @@ const issuerServer = ({ origin, client, secret, secrets, logout }) => {
   return {
     async start(bind) {
       issuer = await bind(server)
+      native?.attach(issuer)
       return issuer
     },
     stop() {
@@ -234,11 +244,25 @@ const issuerServer = ({ origin, client, secret, secrets, logout }) => {
 
 // vx-bot/NOTE: Use two distinct local hostnames so the provider never receives
 // application cookies. Only the test process controls the simulated login.
-export const oidcFixture = async ({ folder, bind, origin, api, logout }) => {
+export const oidcFixture = async ({
+  folder,
+  bind,
+  origin,
+  api,
+  logout,
+  native
+}) => {
   const secret = random(),
     client = 'todos-browser'
   const secrets = new Set([secret])
-  const server = issuerServer({ origin, client, secret, secrets, logout })
+  const server = issuerServer({
+    origin,
+    client,
+    secret,
+    secrets,
+    logout,
+    native
+  })
   const issuer = await server.start(bind)
   const file = join(folder, 'accounts.json')
   const writes = []
@@ -259,6 +283,7 @@ export const oidcFixture = async ({ folder, bind, origin, api, logout }) => {
       client_id: client,
       client_secret: secret,
       test_loopback: true,
+      ...(native && { native: native.policy(issuer) }),
       members
     }
     writeFileSync(file + '.tmp', JSON.stringify(content), { mode: 0o600 })
@@ -289,7 +314,7 @@ export const oidcFixture = async ({ folder, bind, origin, api, logout }) => {
           response.resume()
           res.writeHead(503, {
             'Cache-Control': 'no-store',
-            'Exact-Login': login
+            ...(login && { 'Exact-Login': login })
           })
           return res.end()
         }
@@ -309,6 +334,7 @@ export const oidcFixture = async ({ folder, bind, origin, api, logout }) => {
   }
   return {
     ...server,
+    issuer,
     file,
     policy,
     writes,
@@ -320,6 +346,7 @@ export const oidcFixture = async ({ folder, bind, origin, api, logout }) => {
       return lost
     },
     hasSecret(value) {
+      native?.checkPublic(value)
       return containsCredential(secrets, value)
     }
   }

@@ -9,6 +9,12 @@
     "e2e": {
       "dependsOn": ["^build"]
     },
+    "test-oidc-native": {
+      "cache": false,
+      "parallelism": false,
+      "dependsOn": ["^build"],
+      "command": "node apps/todos-e2e/tools/connected.mjs --oidc --native-accounts"
+    },
     "test-oidc-logout": {
       "cache": false,
       "dependsOn": ["^build"],

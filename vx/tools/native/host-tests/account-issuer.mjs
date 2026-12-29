@@ -34,7 +34,7 @@ const post = async req => {
   return Object.fromEntries(params)
 }
 
-const provider = (origin, secret, client) => {
+export const nativeIssuer = (origin, secret, clients) => {
   const resource = origin + '/api/v1'
   const challenges = new Set(),
     states = new Set(),
@@ -54,7 +54,8 @@ const provider = (origin, secret, client) => {
   const next = { mode: 'ok', subject: 'subject-01', readOnly: false }
   const authorize = (query, res) => {
     const fields = Object.fromEntries(query)
-    const { state, code_challenge: challenge } = fields
+    const { client_id: client, state, code_challenge: challenge } = fields
+    assert(clients.includes(client))
     assert.equal(query.size, 8)
     assert.deepEqual(fields, {
       client_id: client,
@@ -77,7 +78,7 @@ const provider = (origin, secret, client) => {
     }
     checks.authorized++
     const code = random()
-    codes.set(code, { challenge, ...next })
+    codes.set(code, { challenge, client, ...next })
     if (next.thenSubject) {
       next.subject = next.thenSubject
       delete next.thenSubject
@@ -98,6 +99,9 @@ const provider = (origin, secret, client) => {
   }
   const exchange = (fields, res) => {
     const { code, code_verifier: verifier } = fields
+    const grant = codes.get(code)
+    assert(grant && codes.delete(code))
+    const { client } = grant
     assert.deepEqual(fields, {
       grant_type: 'authorization_code',
       client_id: client,
@@ -108,8 +112,6 @@ const provider = (origin, secret, client) => {
     })
     assert.match(verifier, /^[A-Za-z0-9_-]{43}$/)
     sensitive.add(verifier)
-    const grant = codes.get(code)
-    assert(grant && codes.delete(code))
     assert(
       createHash('sha256').update(verifier).digest('base64url') ===
         grant.challenge
@@ -177,7 +179,7 @@ const provider = (origin, secret, client) => {
     if (pathname === '/token') return exchange(await post(req), res)
     if (pathname === '/revoke') {
       const fields = await post(req)
-      assert.equal(fields.client_id, client)
+      assert.equal(fields.client_id, tokens.get(fields.token)?.client_id)
       assert.equal(fields.token_type_hint, 'access_token')
       assert(tokens.has(fields.token))
       if (next.mode === 'offline') return res.writeHead(503).end()
@@ -192,23 +194,26 @@ const provider = (origin, secret, client) => {
     checks.redirected++
     res.writeHead(404).end()
   }
-  const server = createServer((req, res) => {
+  const serve = (req, res) => {
     handle(req, res).catch(() => {
       error = new Error(
         'Unexpected request to the disposable native login issuer'
       )
       res.destroy()
     })
-  })
+  }
   return {
-    server,
+    serve,
     next,
     checks,
-    start: async () => {
-      issuer = 'http://127.0.0.1:' + (await bind(server))
-      return issuer
+    attach: url => {
+      assert(!issuer && /^http:\/\/127\.0\.0\.1:\d+$/.test(url))
+      issuer = url
     },
-    latest: () => Array.from(tokens.values()).at(-1),
+    latest: client =>
+      Array.from(tokens.values()).findLast(
+        token => !client || token.client_id === client
+      ),
     verify: () => {
       if (error) throw error
       assert.equal(checks.redirected, 0)
@@ -248,10 +253,12 @@ export const withIssuer = async (dir, test, client = 'todos-apple') => {
   const port = await bind(probe)
   const origin = 'http://localhost:' + port
   const secret = random()
-  const fixture = provider(origin, secret, client)
+  const fixture = nativeIssuer(origin, secret, [client])
+  const server = createServer(fixture.serve)
   let child, stopped
   try {
-    const issuer = await fixture.start()
+    const issuer = 'http://127.0.0.1:' + (await bind(server))
+    fixture.attach(issuer)
     const file = join(dir, 'policy.json')
     writeFileSync(
       file,
@@ -307,7 +314,7 @@ export const withIssuer = async (dir, test, client = 'todos-apple') => {
     if (child?.pid && child.exitCode === null) child.kill('SIGTERM')
     await stopped
     if (probe.listening) probe.close()
-    fixture.server.closeAllConnections()
-    fixture.server.close()
+    server.closeAllConnections()
+    server.close()
   }
 }

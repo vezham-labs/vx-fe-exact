@@ -9,22 +9,13 @@ import {
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
-import { stageAndroidAccount } from '../../../../apps/todos-native/exact3/connected/native-account/stage.mjs'
 import { checkControls } from '../exact3-stage.mjs'
 import { invoke, prepareAndroidTools } from '../exact3.mjs'
 import { exerciseAccount } from './account-flow.mjs'
 import { withIssuer } from './account-issuer.mjs'
 import { exerciseRecovery } from './account-recovery.mjs'
-import { buildJvm } from './kotlin.mjs'
-import { stage } from './session.mjs'
+import { buildAndroidAccount, client, prepare } from './android-account.mjs'
 
-const client = 'todos-android'
-const settings = {
-  issuer: 'https://login.example.invalid',
-  origin: 'https://api.example.invalid',
-  client
-}
-const prepare = root => stageAndroidAccount(root, settings)
 const here = import.meta.dirname
 
 const exerciseKeys = async (call, fixture, todos) => {
@@ -136,20 +127,10 @@ assert(
 const dir = realpathSync(mkdtempSync(join(tmpdir(), 'vx-android-account-')))
 try {
   prepareAndroidTools(dir)
-  const todos = await stage(dir, 'todos', 'android', prepare)
-  const folder = join(dir, 'todos/modules/todo-store/android')
-  const files = readdirSync(folder)
-    .filter(name => name.endsWith('.kt'))
-    .map(name => join(folder, name))
-  const start = buildJvm(dir, 'exact.local.todo_store.AndroidFixtureKt', [
-    ...files,
-    join(here, 'AndroidFixture.kt')
-  ])
+  const { todos, start: launch } = await buildAndroidAccount(dir)
   await withIssuer(
     dir,
     async fixture => {
-      const launch = ({ issuer, origin }, base = dir) =>
-        start(issuer, origin, base)
       await exerciseAccount(dir, launch, todos, fixture, exerciseKeys)
       await exerciseRecovery(dir, launch, todos, fixture)
       console.log(

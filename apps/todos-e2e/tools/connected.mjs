@@ -65,7 +65,7 @@ const type = {
   '.ttf': 'font/ttf',
   '.woff2': 'font/woff2'
 }
-let oidc
+let oidc, paired
 let processGo,
   browser,
   site,
@@ -464,7 +464,19 @@ try {
     const { oidcFixture } = await import('./oidc-provider.mjs')
     const logout = process.argv.includes('--logout')
     assert(!logout || !releases)
-    oidc = await oidcFixture({ folder, bind, origin, api, logout })
+    if (process.argv.includes('--native-accounts')) {
+      assert(!logout && !releases)
+      const { prepareNativeAccounts } = await import('./oidc-native.mjs')
+      paired = await prepareNativeAccounts(folder, origin)
+    }
+    oidc = await oidcFixture({
+      folder,
+      bind,
+      origin,
+      api,
+      logout,
+      native: paired?.issuer
+    })
   }
   const old = oidc && releases ? previousApi() : undefined
   await startApi(old ?? binary)
@@ -477,7 +489,8 @@ try {
   if (oidc) {
     browser = await chromium.launch()
     const test = { browser, origin, provider: oidc, folder }
-    if (old) {
+    if (paired) await paired.run({ ...test, restart: () => switchApi(binary) })
+    else if (old) {
       const { verifyOidcRollback } = await import('./oidc-rollback.mjs')
       await verifyOidcRollback({
         ...test,
