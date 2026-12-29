@@ -359,6 +359,16 @@ mini verifies the corresponding APK and reports emulator shutdown.
 
 ### 9. Verify signed-in workspaces
 
+The [standalone Android provider](./connected-todos.md#verify-standalone-android-sign-in)
+at `064b1c4a` passed two Contract cases and the JVM tests at `3d452169`
+against Go `11edaa0`. Android and Apple providers now share issuer,
+workspace isolation and recovery tests. The Android replay produced
+one change from the original and the restored copy. The [Go fix](./connected-todos.md#concurrent-first-sign-in)
+removed an intermittent first-login denial in the two-process test.
+All 152 release tests passed. Check a packaged Android app with the system browser,
+Keystore, real network policy and activity recreation before counting
+this toward device readiness.
+
 The [standalone Apple database](./connected-todos.md#verify-standalone-apple-databases)
 at `0cc33389` separates environments, accounts and workspaces. The
 [recovery suite](../../tools/native/host-tests/account-recovery.mjs) at
@@ -392,7 +402,7 @@ edit for its owner after revocation and restart. Sign-out canceled a
 pending read even while the issuer was still checking access.
 That earlier iOS result covered linking only. Next, test a provisioned standalone
 app with the actual sign-in sheet and an approved tenant. Keep the
-Android account provider and signed release checks open.
+Android system integration and signed release checks open.
 
 On 29 December 2026 React `e5d8315a` and Go `f4cd990` passed the
 [provider logout checks](./connected-todos.md#verify-provider-logout).

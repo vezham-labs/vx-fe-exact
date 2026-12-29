@@ -68,12 +68,21 @@ uses a fresh connection.
 | [Connected Todos](../../../../apps/todos-native/exact3/connected/modules/todo-store/android/TodoStore.kt) | `app.vezham.todos.exact3.connected` · `todos.sqlite` | Initialize schema 2 on an empty store. For an existing legacy store, use the [offline converter](./connected-todos.md#convert-and-roll-back-a-disposable-copy) before copying the database into the pilot. Keep one in-memory session per Exact context. |
 | [Notes](../../../../apps/notes-native/exact3/modules/notebook/android/Notebook.kt)                        | `app.vezham.notes.exact3` · `notes.sqlite`           | Keep schema 0 on read. Add the virtual revision on the first successful write. A stale writer must reread the notebook.                                                                                                                                  |
 
-Todos accepts only the three local account and workspace combinations
+The default Todos lab accepts only the three local account and workspace combinations
 from the [test broker](../../../tools/native/workspace-fixture.mjs).
 The Kotlin provider sends requests only to `127.0.0.1:48786` and checks
 the active session before returning a response. Only test data belongs
 here. A production identity provider, HTTPS transport and device credential
 storage still require separate verification.
+
+## Standalone Android account checks
+
+For signed-in workspaces, follow the [standalone account test](../connected-todos.md#verify-standalone-android-sign-in).
+It uses the same pinned Kotlin and SQLite dependencies. The standalone
+adapter at `064b1c4a` takes its identity from Go and keeps the bearer
+inside Kotlin. The default `@vx:test:exact3-providers` target still tests
+the loopback lab. Run both after a provider change. An APK, system
+browser, device lock and Keystore require a separate Android test.
 
 ## Verification on 28 December 2026
 

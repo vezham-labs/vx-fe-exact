@@ -870,7 +870,7 @@ a [local issuer](../../tools/native/host-tests/account-issuer.mjs) for the
 browser callback. Native Go never receives a token.
 
 Use the [Apple provider prerequisites](./exact/migration.md#check-the-apple-storage-providers),
-Node 24 and Go 1.25 with CGO. Check out `76808d1` in the sibling
+Node 24 and Go 1.25 with CGO. Check out `11edaa0` in the sibling
 `27-vx-be` proof repository. Run from the frontend root.
 
 ```sh
@@ -1118,6 +1118,107 @@ Keep signed app rollback, real Apple file protection, Keychain access and
 the deployed API open. The iOS checks cover compilation, library linking
 and Contract behavior only.
 
+### Verify standalone Android sign-in
+
+The [Android account host](../../../apps/todos-native/exact3/connected/native-account/android/Host.kt)
+is an opt-in source variant for Connected Todos. The default lab and
+Native Go keep their existing test identities. Keep real credentials out
+of both. To reproduce the local test, set `TODO_API_BIN` to the same
+[Go proof binary](#check-the-standalone-apple-sign-in-adapter) at `11edaa0`
+and prepare the [pinned Android libraries](./exact/android-providers.md#run-the-checks)
+with the `jvm` configuration. Use Node 24, JDK 17 and Exact `c4ad1946`.
+
+```sh
+pnpm nx run @vx:test:exact3-android-account --skipNxCache
+```
+
+The [test runner](../../tools/native/host-tests/android-check.mjs) stages
+the standalone screen twice, checks the Android Contract and compiles the
+Kotlin entry points against Android and desktop SQLite classes. It runs
+the provider and SQLite on the JVM. A pipe carries the app's TypeScript
+calls. A local issuer, a simulated browser result, a disposable wrapping
+key and temporary files stand in for Android services. It uses the real
+Go workspace and mutation handlers with disposable accounts.
+
+**Local results on 29 December 2026.** Provider `064b1c4a` and tests
+`3d452169` passed both Android Contract cases and the
+[shared account scenarios](../../tools/native/host-tests/account-flow.mjs).
+A reader, an unassigned user and an editor without write scope could
+not open the database. The provider canceled a pending request before
+revoking access. Missing, locked or replaced keys ended local access.
+The issuer checked a fresh S256 proof for every exchanged code.
+Invalid lifetimes, the wrong token type, an unexpected refresh token and
+failed credential readback caused revocation attempts.
+
+The [recovery suite](../../tools/native/host-tests/account-recovery.mjs)
+raced two JVM processes against a new partition. They opened one store
+and rejected a stale write. A queued edit survived a schema 2 to 1 to 2
+round trip. Replaying the original and restored copies left the server
+at cursor 1. Malformed, linked, overly permissive and misplaced files
+were refused without changing the original. The local report lives at
+`dist/release/064b1c4ab9218155ce15aab564094e142392cbdb/android-account.json`.
+
+### Concurrent first sign-in
+
+Use Go `11edaa0` or a later build with the account binding fix for both
+standalone providers. On `76808d1`, two first sign-ins for the same user
+could race. A request could observe an empty binding and get HTTP 403
+even with valid credentials and membership. The Go adapter now writes
+the complete binding to a private temporary file and links it into place
+without overwriting an existing owner. The server's workspace storage
+must support hard links. Preserve private permissions and original
+bindings on restore. A broken or mismatched binding must fail closed.
+
+In a loopback comparison, each of 12 fresh workspaces received 16
+simultaneous requests for a first grant from one user. The original API
+rejected two of the 192 requests. The fixed API returned the expected
+editor grant for all 192. The competing-user test also verified that
+exactly one subject can claim a new local account. All 24 Go tests
+passed under the race detector. Repeat the focused tests from the
+sibling `27-vx-be/apps/todo-api` directory.
+
+```sh
+go test -mod=readonly -race -count=20 -run 'TestConcurrentFirstBinding|TestCompetingAccountBindings' .
+```
+
+With the fixed server, both provider suites passed. The
+[browser login](#verify-the-go-sign-in-flow), [logout](#verify-provider-logout)
+and [rollback](#rehearse-a-go-and-browser-rollback) checks also passed.
+Reverting the browser and server to the older pair, then upgrading
+again, left one SQLite receipt and no duplicate edit. The development
+AppKit fixture passed 88 steps in 11 launches with a synthetic callback.
+These results cover local workspaces and test identities.
+
+### Verify the packaged Android sign-in flow
+
+**Before an Android rollout** use the standalone build path, keep the
+identity provider separate from Native Go, and verify the following.
+
+1. Register `app.vezham.todos.exact3.connected:/oauth` for a public client.
+   Supply `stageAndroidAccount(directory, { issuer, origin, client })` in
+   [source staging](../../../apps/todos-native/exact3/connected/native-account/stage.mjs)
+   with a fresh directory, the canonical HTTPS issuer and Go API origins,
+   and the public client ID. The issuer must serve `/authorize`, `/token`
+   and `/revoke`. The Go policy must agree on the client and API resource.
+   Configure the issuer's introspection credentials on the server only.
+2. Verify the [Auth Tab](https://developer.chrome.com/docs/android/custom-tabs/guide-auth-tab)
+   handoff on a supported browser. The [Kotlin code](../../../apps/todos-native/exact3/connected/native-account/android/Authorization.kt)
+   uses [native authorization code flow](https://datatracker.ietf.org/doc/html/rfc8252)
+   with S256, state, an exact callback and the issuer response parameter.
+   Try canceling, losing the activity and returning a stale callback.
+   A missing presentation result must leave the editor closed.
+3. Verify [Android Keystore](https://developer.android.com/privacy-and-security/keystore)
+   readback and device locking. The wrapping key can survive a restart.
+   The encrypted bearer stays in process memory and a new process requires
+   another sign-in. The host checks the device lock before key access.
+   Test screen lock during sync, process death, key loss and revocation
+   with an offline queue. A failed revocation still ends local access.
+4. Confirm that private task files in `noBackupFilesDir` meet the product's
+   retention policy. SQLite content is not encrypted by the wrapping key.
+   Recheck the owner-only replay and binary rollback with packaged builds
+   against an approved tenant. JVM results do not cover the Android runtime,
+   HTTPS deployment, browser interoperability or hardware protection.
+
 ### Native sign-in requirements at the Exact 3 pin
 
 The browser test covers a server-managed session. The packaged Apple
@@ -1134,9 +1235,9 @@ credentials out of Native Go and out of the shared snapshots.
 - **Android.** The [built-in browser flow](https://github.com/expo/exact/blob/c4ad19469dad4a860ec2389223e894a86c683187/docs/site/pages/sign-in.md#sign-in-on-android)
   discards its token after UserInfo. A displayed profile does not prove
   authenticated sync. The [separate device store](https://github.com/expo/exact/blob/c4ad19469dad4a860ec2389223e894a86c683187/docs/site/pages/typescript.md#keep-a-secret)
-  supports Keystore-backed values. Verify a reviewed native session adapter
-  that authorizes the v1 calls and clears its grant on sign-out. Test activity
-  recreation and revocation while an edit waits offline.
+  supports Keystore-backed values. The [standalone adapter](#verify-standalone-android-sign-in)
+  authorizes the v1 calls in the JVM rehearsal. Test activity recreation,
+  system key access and revocation with a queued edit on Android.
 
 ## Exercise disposable identities on web and macOS
 
