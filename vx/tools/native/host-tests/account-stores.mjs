@@ -10,12 +10,12 @@ export const dataFolder = root =>
 
 export const storeFile = (
   root,
-  { issuer, origin },
+  { issuer, origin, client },
   account,
   workspace = 'north'
 ) => {
   const id = createHash('sha256')
-    .update([issuer, origin, 'todos-apple', account, workspace].join('\n'))
+    .update([issuer, origin, client, account, workspace].join('\n'))
     .digest('hex')
   return join(dataFolder(root), id, 'todos.sqlite')
 }

@@ -1,17 +1,10 @@
 import assert from 'node:assert/strict'
-import { setTimeout as delay } from 'node:timers/promises'
+
+import { waitForItems } from './account-flow.mjs'
 
 const north = { workspace: 'north' }
 const key = JSON.stringify(['alice', 'north'])
 const first = { path: '/api/v1/workspaces/north/changes?after=0', body: '' }
-
-export const waitForItems = async (call, count) => {
-  for (let i = 0; i < 100; i++) {
-    if ((await call('storage')).items === count) return
-    await delay(10)
-  }
-  assert.equal((await call('storage')).items, count)
-}
 
 export const exerciseCredentials = async (call, fixture, todos) => {
   const { next, checks } = fixture

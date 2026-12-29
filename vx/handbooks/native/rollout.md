@@ -361,7 +361,7 @@ mini verifies the corresponding APK and reports emulator shutdown.
 
 The [standalone Apple database](./connected-todos.md#verify-standalone-apple-databases)
 at `0cc33389` separates environments, accounts and workspaces. The
-[recovery suite](../../tools/native/host-tests/apple-recovery.mjs) at
+[recovery suite](../../tools/native/host-tests/account-recovery.mjs) at
 `c35c69d3` preserved a queued edit through a schema rollback and upgrade.
 Two copies replayed the same operation with one server change on Go
 `76808d1`. Check the signed container, lock behavior, data retention,

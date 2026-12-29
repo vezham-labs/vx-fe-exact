@@ -866,7 +866,7 @@ app still offers disposable accounts. The [staging code](../../../apps/todos-nat
 selects the [Swift account adapter](../../../apps/todos-native/exact3/connected/native-account/Account.swift)
 only in a temporary copy. It keeps the original SQLite methods, generated
 Exact calls and TypeScript sync logic. The test uses a pipe for calls and
-a [local issuer](../../tools/native/host-tests/apple-issuer.mjs) for the
+a [local issuer](../../tools/native/host-tests/account-issuer.mjs) for the
 browser callback. Native Go never receives a token.
 
 Use the [Apple provider prerequisites](./exact/migration.md#check-the-apple-storage-providers),
@@ -1095,7 +1095,7 @@ stops access. Never reset the directory to make the editor open.
   unlock, write interruption, sandbox access and backup restoration on
   the provisioned builds. Decide retention and backup policy before rollout.
 
-**Local results on 29 December 2026.** The [recovery tests](../../tools/native/host-tests/apple-recovery.mjs)
+**Local results on 29 December 2026.** The [recovery tests](../../tools/native/host-tests/account-recovery.mjs)
 at `c35c69d3` used the provider from `0cc33389` and Go `76808d1`.
 The fixture supplies a temporary root with no prior Todos store, synthetic
 credentials and a loopback API. The Swift provider creates the files.

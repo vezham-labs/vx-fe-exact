@@ -19,7 +19,7 @@ import {
   readDatabase,
   validate
 } from '../../../../apps/todos-native/exact3/connected/migrate.mjs'
-import { dataFolder, storeFile, verifyStores } from './apple-stores.mjs'
+import { dataFolder, storeFile, verifyStores } from './account-stores.mjs'
 import { connect } from './session.mjs'
 
 const workspace = 'design-team'
@@ -80,7 +80,7 @@ const createPending = async (start, fixture, todos, root) => {
     assert.equal(await owner.call('leave', { epoch: owner.epoch }), true)
     assert.equal(await other.call('leave', { epoch: other.epoch }), true)
     console.log(
-      'PASS two fresh Apple processes share one private store, reject a stale insert and retain the pending edit'
+      'PASS two fresh provider processes share one private store, reject a stale insert and retain the pending edit'
     )
   } finally {
     await Promise.all(probes.map(probe => probe.stop()))
@@ -190,7 +190,7 @@ const invalidCopies = async (start, fixture, root, legacy, valid) => {
     assert(saved.equals(readFileSync(otherFile)))
     await other.call('leave', { epoch: other.epoch })
     console.log(
-      'PASS missing, malformed, legacy, exposed, linked and misplaced Apple stores refused with the original bytes intact'
+      'PASS missing, malformed, legacy, exposed, linked and misplaced workspace stores refused with the original bytes intact'
     )
   } finally {
     await probe.stop()

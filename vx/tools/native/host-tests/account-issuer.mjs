@@ -9,7 +9,6 @@ import { setTimeout as delay } from 'node:timers/promises'
 
 const random = () => randomBytes(32).toString('base64url')
 const redirect = 'app.vezham.todos.exact3.connected:/oauth'
-const client = 'todos-apple'
 const bind = async server => {
   server.listen(0, '127.0.0.1')
   await once(server, 'listening')
@@ -35,7 +34,7 @@ const post = async req => {
   return Object.fromEntries(params)
 }
 
-const provider = (origin, secret) => {
+const provider = (origin, secret, client) => {
   const resource = origin + '/api/v1'
   const challenges = new Set(),
     states = new Set(),
@@ -133,9 +132,10 @@ const provider = (origin, secret) => {
       exp: now + 300
     })
     respond(res, {
-      token_type: 'Bearer',
+      token_type: grant.mode === 'wrong-type' ? 'Other' : 'Bearer',
       access_token: token,
-      expires_in: grant.mode === 'short' ? 2 : 300
+      ...(grant.mode === 'refresh' ? { refresh_token: random() } : {}),
+      expires_in: { short: 2, expired: 0, excessive: 901 }[grant.mode] ?? 300
     })
   }
   const handle = async (req, res) => {
@@ -195,7 +195,7 @@ const provider = (origin, secret) => {
   const server = createServer((req, res) => {
     handle(req, res).catch(() => {
       error = new Error(
-        'Unexpected request to the disposable Apple login issuer'
+        'Unexpected request to the disposable native login issuer'
       )
       res.destroy()
     })
@@ -242,13 +242,13 @@ const ready = async (child, port) => {
   throw new Error('Timed out waiting for Go')
 }
 
-export const withIssuer = async (dir, test) => {
+export const withIssuer = async (dir, test, client = 'todos-apple') => {
   const api = realpathSync(process.env.TODO_API_BIN)
   const probe = createServer()
   const port = await bind(probe)
   const origin = 'http://localhost:' + port
   const secret = random()
-  const fixture = provider(origin, secret)
+  const fixture = provider(origin, secret, client)
   let child, stopped
   try {
     const issuer = await fixture.start()
@@ -301,7 +301,7 @@ export const withIssuer = async (dir, test) => {
     await once(child, 'spawn')
     stopped = once(child, 'exit')
     await ready(child, port)
-    await test({ issuer, origin, ...fixture })
+    await test({ issuer, origin, client, ...fixture })
     fixture.verify()
   } finally {
     if (child?.pid && child.exitCode === null) child.kill('SIGTERM')

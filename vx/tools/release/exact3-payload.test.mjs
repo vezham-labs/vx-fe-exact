@@ -5,7 +5,10 @@ import { join, resolve } from 'node:path'
 import { test } from 'node:test'
 import { parse } from 'yaml'
 
-import { stageAppleAccount } from '../../../apps/todos-native/exact3/connected/native-account/stage.mjs'
+import {
+  stageAndroidAccount,
+  stageAppleAccount
+} from '../../../apps/todos-native/exact3/connected/native-account/stage.mjs'
 import {
   checkControls,
   stageConnected,
@@ -499,6 +502,40 @@ test('only accepts the Apple silicon linker stamp without a signing team', () =>
     ''
   ])
     assert.throws(() => verifyLinkerStamp(bad))
+})
+
+test('Android account staging refuses unsafe settings before creating the app directory', t => {
+  const root = join(scratch(t), 'app')
+  const settings = {
+    client: 'todos-android',
+    issuer: 'https://login.example.invalid',
+    origin: 'https://api.example.invalid'
+  }
+  const refused = changes => {
+    assert.throws(
+      () => stageAndroidAccount(root, { ...settings, ...changes }),
+      { code: 'ERR_ASSERTION' }
+    )
+  }
+  for (const url of [
+    'http://api.example.invalid',
+    'https://127.0.0.1',
+    'https://localhost',
+    'https://user:pass@example.invalid',
+    'https://api.example.invalid/other',
+    'https://api.example.invalid?secret=123',
+    'https://api.example.invalid#callback',
+    'https://api.example.invalid:0',
+    'https://api.example.invalid\n',
+    'https://api.example.invalid$variable'
+  ]) {
+    refused({ issuer: url })
+    refused({ origin: url })
+  }
+  for (const client of [null, '', 'x'.repeat(129), 'a"b', 'a$b', 'a/b', 'a\nb'])
+    refused({ client })
+  refused({ clientSecret: 'extra' })
+  assert.throws(() => readFileSync(join(root, 'app.json')), { code: 'ENOENT' })
 })
 
 for (const host of ['macos', 'ios']) {

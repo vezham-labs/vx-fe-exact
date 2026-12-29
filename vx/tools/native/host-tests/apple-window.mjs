@@ -6,8 +6,8 @@ import {
   readDatabase,
   validate
 } from '../../../../apps/todos-native/exact3/connected/migrate.mjs'
-import { withIssuer } from './apple-issuer.mjs'
-import { dataFolder, storeFile, verifyStores } from './apple-stores.mjs'
+import { withIssuer } from './account-issuer.mjs'
+import { dataFolder, storeFile, verifyStores } from './account-stores.mjs'
 
 const form = ['Sign in to Todos', 'Workspace ID', 'Sign in']
 const failure = 'Sign-in did not finish. Check your workspace and try again.'

@@ -314,6 +314,11 @@
       "cache": false,
       "parallelism": false
     },
+    "test:exact3-android-account": {
+      "command": "node vx/tools/native/host-tests/android-check.mjs",
+      "cache": false,
+      "parallelism": false
+    },
     "test:exact3-apple-account": {
       "command": "node vx/tools/native/host-tests/apple-check.mjs",
       "cache": false,
