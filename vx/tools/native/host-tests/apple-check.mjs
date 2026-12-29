@@ -9,6 +9,7 @@ import { stageAppleAccount } from '../../../../apps/todos-native/exact3/connecte
 import { buildAccount } from './apple-account.mjs'
 import { exerciseCredentials, waitForItems } from './apple-credentials.mjs'
 import { withIssuer } from './apple-issuer.mjs'
+import { exerciseRecovery } from './apple-recovery.mjs'
 import { storeFile, verifyStores } from './apple-stores.mjs'
 import { connect, stage } from './session.mjs'
 
@@ -253,7 +254,14 @@ const dir = realpathSync(mkdtempSync(join(tmpdir(), 'vx-apple-account-')))
 try {
   const todos = await stage(dir, 'todos', 'ios', stageAppleAccount)
   const start = buildAccount(dir)
-  await withIssuer(dir, fixture => exercise(dir, start, todos, fixture))
+  await withIssuer(dir, async fixture => {
+    await exercise(dir, start, todos, fixture)
+    await exerciseRecovery(dir, start, todos, fixture)
+    console.log(
+      'PASS Apple recovery issuer checks',
+      JSON.stringify(fixture.checks)
+    )
+  })
 } finally {
   rmSync(dir, { recursive: true, force: true })
 }

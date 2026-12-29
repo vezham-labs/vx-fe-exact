@@ -55,7 +55,7 @@ export const buildAccount = dir => {
   console.log(
     'PASS system Keychain calls linked for both Apple targets and absent from the test executable'
   )
-  return ({ issuer, origin }) =>
+  return ({ issuer, origin }, support = dir) =>
     spawn(executable, [], {
       cwd: dir,
       stdio: ['pipe', 'pipe', 'inherit'],
@@ -64,7 +64,7 @@ export const buildAccount = dir => {
         HOME: dir,
         TMPDIR: dir,
         PATH: process.env.PATH,
-        TEST_SUPPORT: dir,
+        TEST_SUPPORT: support,
         TEST_ISSUER: issuer,
         TEST_ORIGIN: origin
       }

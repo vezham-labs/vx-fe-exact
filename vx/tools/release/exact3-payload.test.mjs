@@ -530,6 +530,14 @@ for (const host of ['macos', 'ios']) {
         'SecItemCopyMatching',
         'SecItemDelete'
       ])
+      assert.match(swift, /\.applicationSupportDirectory/)
+      assert.match(swift, /com\.apple\.security\.app-sandbox/)
+      const database = readFileSync(join(provider, 'Database.swift'), 'utf8')
+      assert.match(database, /SQLITE_OPEN_FILEPROTECTION_COMPLETE/)
+      assert.match(database, /SQLITE_OPEN_NOFOLLOW/)
+      assert.match(database, /RENAME_EXCL/)
+      assert.match(database, /CREATE TABLE snapshots/)
+      assert.doesNotMatch(database, /SQLITE_OPEN_CREATE/)
       const credentials = readFileSync(
         join(provider, 'Credential.swift'),
         'utf8'
@@ -542,6 +550,8 @@ for (const host of ['macos', 'ios']) {
         store.match(/try await require\(args.epoch, args.key\)/g)?.length,
         2
       )
+      assert.match(store, /WorkspaceDatabase\.schema/)
+      assert.match(store, /id IS NOT \? OR id IS NOT scope_key/)
       assert.match(store, /guard await account\.checked\(args\.epoch\) != nil/)
       assert.doesNotMatch(
         text('app.ts'),
@@ -560,7 +570,7 @@ for (const host of ['macos', 'ios']) {
         assert.doesNotMatch(file, /\/web\/|Fixture|Probe/)
         assert.doesNotMatch(
           text(file),
-          /TEST_ISSUER|TEST_ORIGIN|VX_TODO_PORT|VX_TODO_REFERENCE|CredentialHost\.storage|VXTEST0001|FixtureBrowser|__vx\/todos|Alice ·|Bob ·|introspection_secret/
+          /TEST_ISSUER|TEST_ORIGIN|TEST_SUPPORT|VX_TODO_|CredentialHost\.storage|VXTEST0001|FixtureBrowser|__vx\/todos|Alice ·|Bob ·|introspection_secret/
         )
       }
       const lab = scratch(t)
@@ -579,7 +589,7 @@ for (const host of ['macos', 'ios']) {
       )
       assert(
         !manifest(lab).some(({ file }) =>
-          /Account\.swift|AppleLogin\.swift|Credential\.swift|Host\.swift/.test(
+          /Account\.swift|AppleLogin\.swift|Credential\.swift|Database\.swift|Host\.swift/.test(
             file
           )
         )
