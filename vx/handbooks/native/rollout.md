@@ -359,6 +359,12 @@ mini verifies the corresponding APK and reports emulator shutdown.
 
 ### 9. Verify signed-in workspaces
 
+React `9bb5b8d8` and Go `5c7cff5` passed the local reader checks on
+29 December 2026. A downgrade during offline editing blocked the next
+upload. The reader saw only the server list, and the original edit
+remained queued. Reader accessibility passed at 320 and 1366 pixels
+in light and dark mode. Roll out the Go role header before the web app.
+
 On 29 December 2026 React `9a4e5324` and Go `b7f656f`
 passed the [OpenID Connect rehearsal](./connected-todos.md#verify-the-go-sign-in-flow)
 using an isolated test issuer. A short session expired while the editor
@@ -889,6 +895,13 @@ offline edit remained private when Bob used the older client. Retrying
 under Alice produced one database receipt. The separate access check
 blocked uploads after membership removal. Both clients used the same
 IndexedDB schema.
+
+On 29 December 2026 the [two-version Go and browser rehearsal](./connected-todos.md#rehearse-a-go-and-browser-rollback)
+at `b76203e5` passed on one Mac with a synthetic issuer. Restarting Go
+required a fresh sign-in. After key rotation and a lost response, the
+upgraded client recovered the pending edit with one SQLite receipt.
+Restore the browser before reverting the service. Keep the database,
+account mappings and browser site data intact.
 
 Independent native builds, signed
 binary and mobile rollback, credential recovery with the real provider

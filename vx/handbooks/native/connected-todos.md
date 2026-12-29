@@ -556,7 +556,7 @@ synthetic identities only. Keep it out of deployed servers.
 ### Verify the Go sign-in flow
 
 Use Go 1.25 with CGO, Node 24 and Playwright Chromium. The local
-`27-vx-be` proof branch at `b7f656f` supplies the server. Start in the
+`27-vx-be` proof branch at `5c7cff5` supplies the server. Start in the
 frontend workspace. Keep the two worktrees side by side.
 
 ```sh
@@ -597,8 +597,8 @@ or log authorization parameters, cookies or session headers.
 Store one issuer and tenant per origin. Keep the account bindings with
 the workspace databases during restore. Go reloads membership for every
 read and write. Local sign-out removes the app session. Provider logout,
-provider-side revocation, key rotation and recovery after a real service
-restart still need rehearsal. The current Go mode stores sessions in
+provider-side revocation, key rotation and restart recovery still need
+verification on the deployed service. The current Go mode stores sessions in
 one process. Restarting it signs everyone out. Never enable its
 `test_loopback` option for a real provider.
 
@@ -618,9 +618,74 @@ sign-out while a request body was still arriving prevented the write.
 The TypeScript integration tests passed with both the anonymous and
 ticket-based API. The [browser rollback](#rehearse-a-browser-account-rollback) used
 the JavaScript session fixture and the previous client at `feef6afc` to
-check queue compatibility. A deployed provider and a second release with
-OpenID Connect remain unverified. The ignored report is
+check queue compatibility. That run covered a single Go version.
+The ignored report is
 `dist/release/9a4e532440922da5f167b0f2eefcf399fcc419bd/browser-oidc.json`.
+
+### Rehearse a Go and browser rollback
+
+Roll out Go before the browser. When reverting, restore the browser
+first. Go keeps sign-ins in memory, so plan for a fresh sign-in on each
+process restart. Preserve the workspace databases, account mappings and
+browser site data. A newer browser on an older service will ask to check
+the session because the service cannot confirm a workspace role.
+The previous browser lacks a reader view. Keep readers on the newer pair
+if they need access. The API enforces the write restriction in both versions.
+
+Use these **local revisions** for the 29 December 2026 rehearsal. The Go
+revisions live on the proof branch in `27-vx-be`. The newer browser
+includes the reader view from `9bb5b8d8`.
+
+| Build                      | Previous   | Candidate  |
+| -------------------------- | ---------- | ---------- |
+| React Todos and test tools | `9a4e5324` | `b76203e5` |
+| Go Todo API                | `b7f656f`  | `5c7cff5`  |
+
+Use the [web build steps](#rehearse-a-web-rollback) with these revisions
+and `V_TODOS_ACCOUNT_ORIGIN` unset. For each matching Go checkout, use the
+same absolute `evidence` directory and `slot` (`previous` or `candidate`).
+Run this from the backend root with Go 1.25 and CGO available.
+
+```sh
+(
+  cd apps/todo-api &&
+  go mod verify &&
+  go test -mod=readonly -race ./... &&
+  go build -mod=readonly -o "${evidence:?}/${slot:?}/todo-api" .
+)
+```
+
+Run the [rehearsal](../../../apps/todos-e2e/tools/oidc-rollback.mjs)
+from the candidate frontend checkout. Use only trusted local binaries.
+The target checks that both executable hashes and both web routes differ.
+It runs the services on loopback with a disposable database, one test
+issuer and one Chromium profile. It never needs a real account.
+
+```sh
+export TODO_PREVIOUS_API_BIN="$evidence/previous/todo-api"
+export TODO_API_BIN="$evidence/candidate/todo-api"
+export TODO_ROLLBACK_PUBLIC="$evidence/previous/todos"
+export TODO_CANDIDATE_PUBLIC="$evidence/candidate/todos"
+pnpm nx run todos-e2e:test-oidc-rollback --skipNxCache
+```
+
+The local run passed all five checks.
+
+1. After the Go upgrade the previous client required a fresh sign-in.
+2. Alice saved offline on the new client. After both builds rolled back,
+   Bob could neither see nor upload her pending edit.
+3. A newer browser on the old Go process withheld the editor and left
+   the pending edit intact.
+4. The old service fetched the test issuer's rotated key. Alice's first
+   submission committed, then the proxy returned a simulated 503.
+5. After upgrading again and signing back in, the browser replayed the
+   identical request. SQLite contained one change and one receipt.
+   The queue was empty at cursor 1.
+
+This checks recovery with an unchanged database schema on one Mac.
+The deployed provider, its revocation behavior, production routing and
+native sign-in remain open. The local report is
+`dist/release/b76203e50fd3ad20d4c9140a3aafc28aabdc1ca1/oidc-rollback.json`.
 
 ### Account server requirements
 
@@ -649,8 +714,19 @@ on the same HTTPS origin as the page. Use a host-only `Secure`, `HttpOnly`,
   or v1 request, reject a missing or stale generation with an empty 409
   and `Exact-Login: changed`. A normal edit conflict keeps its incoming
   generation. Omit cookies, generations and bearer values from logs.
+- Return `Vx-Workspace-Role` on each successful cookie-authenticated
+  change feed read. Accept only `reader` and `editor`. A missing, invalid
+  or changed role closes the view. The server checks permissions again
+  for each write.
 
-The client validates the first page before opening `vx.todos.account`.
+A [reader](../../../apps/todos/src/pages/connected/reader-tasks.tsx)
+sees the server list and remaining count. Refresh, reconnect or return
+to the tab to check access and reload the list. This view reads pages
+in memory. It leaves any pending local edits with their owner. If an
+editor loses write access offline, the first read on reconnect stops the
+upload. Use **Check session** to reopen with the current role.
+
+The editor validates the first page before opening `vx.todos.account`.
 Its snapshots, cursors and unsent writes are keyed by account and
 workspace. Signing out clears the editor and retains that owner's queue.
 The local view expires at the server deadline or sooner. A provider change
