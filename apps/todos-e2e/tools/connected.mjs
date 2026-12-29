@@ -226,6 +226,13 @@ const verifyConnectedClients = async () => {
     browser.newContext({ viewport: { width: 360, height: 760 } }),
     browser.newContext()
   ])
+  await first.addCookies([
+    { url: origin, name: 'vx-account-test', value: 'present', httpOnly: true }
+  ])
+  const anonymous = []
+  first.on('request', request => {
+    if (request.url().startsWith(origin + '/api/')) anonymous.push(request)
+  })
   const one = await pageFor(first)
   await synced(one)
   await first.setOffline(true)
@@ -244,6 +251,14 @@ const verifyConnectedClients = async () => {
   assert.equal(operations.length, 2)
   assert.equal(operations[0], operations[1])
   await verifyReplay(operations[0])
+  assert((await first.cookies(origin)).some(c => c.name === 'vx-account-test'))
+  assert.deepEqual(
+    new Set(anonymous.map(r => r.method())),
+    new Set(['GET', 'POST'])
+  )
+  const cookies = await Promise.all(anonymous.map(r => r.headerValue('cookie')))
+  assert(cookies.every(value => value === null))
+  console.log('PASS anonymous Todo reads and writes omitted the browser cookie')
   assert.equal((await feed()).cursor, 1)
   console.log(
     'PASS lost HTTP acknowledgement, same operation ID and one insert'

@@ -118,7 +118,8 @@ export const accountLogin = async (signal: AbortSignal) => {
     })
     // vx-bot/NOTE: Authenticate the workspace and validate its first page
     // before opening the local database, including after a reload.
-    await workspaceService(scope, client).changes(scope, 0)
+    const service = workspaceService(scope, client)
+    await service.changes(scope, 0)
     await current()
     const expiresAt = Date.now() + 15 * 60 * 1000
     const assertActive = () => {
@@ -132,7 +133,28 @@ export const accountLogin = async (signal: AbortSignal) => {
       assertActive,
       async sync(store: TodoStore) {
         assertActive()
-        const worker = workspaceSync(store, scope, client, expiresAt)
+        // vx-bot/NOTE: A login or membership may have changed offline.
+        // Validate the first read before sending any private body in this
+        // batch. Only the normal pull after writes may advance the cursor.
+        let verified = false
+        const worker = workspaceSync(
+          store,
+          scope,
+          {
+            ...client,
+            async applyMutation(body) {
+              if (!verified) {
+                const { cursor } = await store.read()
+                assertActive()
+                await service.changes(scope, cursor)
+                verified = true
+              }
+              assertActive()
+              return client.applyMutation(body)
+            }
+          },
+          expiresAt
+        )
         const stop = () => void worker.close()
         signal.addEventListener('abort', stop, { once: true })
         try {

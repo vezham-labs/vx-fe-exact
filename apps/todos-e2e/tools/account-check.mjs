@@ -241,14 +241,24 @@ export const checkAccounts = async ({
   assert.equal(pending.scope.accountId, 'alice')
   assert.equal(pending.queue.length, 1)
   const id = pending.queue[0].operation_id
+  const methods = []
+  page.on('request', request => {
+    if (request.url().startsWith(origin + '/api/v1/workspaces/north/'))
+      methods.push(request.method())
+  })
+  const invalidServed = lab.invalidateNextFirstPage()
   server.choose('bob')
   await context.setOffline(false)
   await expect.poll(() => server.writes.length).toBe(1)
   await synced(page)
+  invalidServed()
+  assert.deepEqual(methods.slice(0, 3), ['GET', 'GET', 'POST'])
   verifyReceipt(folder, id)
   await checkScreen(page, 'synced task')
   await verifyStorage(page, server)
-  console.log('PASS local queue recovered exactly once after reconnection')
+  console.log(
+    'PASS invalid access page held the edit until a valid read, then Go committed once'
+  )
 
   await replaceLogin(page)
   await context.setOffline(true)
@@ -257,11 +267,13 @@ export const checkAccounts = async ({
   await expect(
     page.getByRole('checkbox', { name: 'Alice private draft' })
   ).toBeVisible()
+  methods.length = 0
   assert.equal(server.rejected, 1)
   await context.setOffline(false)
   await expect(button(page, 'Check session')).toBeVisible()
   await checkScreen(page, 'session changed')
   assert.equal(server.rejected, 2)
+  assert.deepEqual(methods, ['GET'])
   assert.deepEqual(server.writes, ['alice'])
   const [held] = await rows(page)
   assert.equal(held.queue.length, 1)
@@ -336,16 +348,36 @@ export const checkAccounts = async ({
   console.log(
     'PASS a replacement session for the same subject still required a fresh workspace check'
   )
+  await context.setOffline(true)
+  const privateTask = 'Keep private until membership returns'
+  await field(page).fill(privateTask)
+  await button(page, 'Add').click()
+  await expect(page.getByRole('checkbox', { name: privateTask })).toBeVisible()
+  const queued = (await rows(page)).find(r => r.scope.accountId === 'alice')
+  assert.equal(queued.queue.length, 1)
+  methods.length = 0
   lab.revoke('alice', 403)
-  await button(page, 'Sync now').click()
+  await context.setOffline(false)
   await expect(page.getByRole('alert')).toHaveText(
     'Access to this workspace was removed.'
   )
   await expect(field(page)).toHaveCount(0)
+  assert.deepEqual(methods, ['GET'])
+  assert.equal(server.writes.length, 3)
+  assert.deepEqual(
+    (await rows(page)).find(r => r.scope.accountId === 'alice'),
+    queued
+  )
   await replaceLogin(page)
   await button(page, 'Check session').click()
   await open(page, 'alice')
-  console.log('PASS membership removal hid cached tasks before another sign-in')
+  await expect.poll(() => server.writes.length).toBe(4)
+  await synced(page)
+  assert.equal(lab.operations.at(-1), queued.queue[0].operation_id)
+  assert.equal(server.writes.at(-1), 'alice')
+  console.log(
+    'PASS revoked membership prevented upload and preserved the edit for the returning owner'
+  )
   await checkBadResponses(page, server)
   await page.goto(origin + '/connected#account/south')
   await expect(page.getByRole('alert')).toHaveText(

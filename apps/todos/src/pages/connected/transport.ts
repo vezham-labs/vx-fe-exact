@@ -13,6 +13,8 @@ export const service = referenceService(async (path, body) => {
           headers: { 'content-type': 'application/json' }
         }
       : {}),
+    credentials: 'omit',
+    mode: 'same-origin',
     cache: 'no-store',
     redirect: 'error',
     signal: AbortSignal.timeout(8000)
