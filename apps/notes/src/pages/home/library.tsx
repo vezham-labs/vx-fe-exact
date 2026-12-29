@@ -1,4 +1,4 @@
-import type { Ref } from 'react'
+import { type Ref, memo } from 'react'
 
 import {
   Add,
@@ -26,6 +26,43 @@ interface Props {
   search: (query: string) => void
   open: (id: number) => void
 }
+
+// vx-bot/NOTE: Filtering preserves the objects of matching notes. Reuse
+// their buttons until the note, selection or editor lock changes.
+const Entry = memo(function Entry({
+  item,
+  selected,
+  locked,
+  open
+}: {
+  item: Note
+  selected: boolean
+  locked: boolean
+  open: Props['open']
+}) {
+  return (
+    <Button
+      className="vn-entry"
+      variant="ghost"
+      aria-pressed={selected}
+      isDisabled={locked}
+      onPress={() => open(item.id)}>
+      <span className="vn-entry-heading">
+        {item.pinned && <Pin size={15} />}
+        <strong>{item.title}</strong>
+      </span>
+      <span>
+        {item.body.replace(/[#*_~]/g, '').trim() || 'No additional text'}
+      </span>
+      {item.folder && (
+        <small>
+          <Folder size={13} />
+          {item.folder}
+        </small>
+      )}
+    </Button>
+  )
+})
 
 export const Library = ({
   createButton,
@@ -101,28 +138,13 @@ export const Library = ({
         </div>
         <div className="vn-entries">
           {items.map(item => (
-            <Button
+            <Entry
               key={item.id}
-              className="vn-entry"
-              variant="ghost"
-              aria-pressed={selected === item.id}
-              isDisabled={locked}
-              onPress={() => open(item.id)}>
-              <span className="vn-entry-heading">
-                {item.pinned && <Pin size={15} />}
-                <strong>{item.title}</strong>
-              </span>
-              <span>
-                {item.body.replace(/[#*_~]/g, '').trim() ||
-                  'No additional text'}
-              </span>
-              {item.folder && (
-                <small>
-                  <Folder size={13} />
-                  {item.folder}
-                </small>
-              )}
-            </Button>
+              item={item}
+              selected={selected === item.id}
+              locked={locked}
+              open={open}
+            />
           ))}
           {!items.length && (
             <p className="vn-hint">

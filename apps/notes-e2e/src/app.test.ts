@@ -119,3 +119,45 @@ test('preserve narrow editor input and allow a stale tab to save a copy', async 
   await expect(page.getByRole('button', { name: /My revision/ })).toBeVisible()
   await other.close()
 })
+
+test('keep selection, locks and edited titles current while filtering notes', async ({
+  page
+}) => {
+  await page.setViewportSize({ width: 1200, height: 800 })
+  await page.goto('/')
+  const button = (name: string) =>
+    page.getByRole('button', { name, exact: true })
+  const list = page.getByRole('region', { name: 'Notes' })
+  const first = list.getByRole('button', { name: /Budget draft/ })
+  const second = list.getByRole('button', { name: /Budget final/ })
+  const search = page.getByRole('searchbox', { name: 'Search notes' })
+  const title = page.getByRole('textbox', { name: 'Title', exact: true })
+  for (const name of ['Budget draft', 'Budget final']) {
+    await button('New note').click()
+    await title.fill(name)
+    await button('Save').click()
+    await expect(page.getByRole('heading', { name })).toBeVisible()
+  }
+  await search.fill('budget')
+  await expect(second).toHaveAttribute('aria-pressed', 'true')
+  await first.click()
+  await expect(first).toHaveAttribute('aria-pressed', 'true')
+  await expect(second).toHaveAttribute('aria-pressed', 'false')
+  await search.fill('budget d')
+  await expect(second).toHaveCount(0)
+  await search.clear()
+  await expect(first).toHaveAttribute('aria-pressed', 'true')
+  await button('Edit').click()
+  await expect(first).toBeDisabled()
+  await expect(second).toBeDisabled()
+  await title.fill('Budget approved')
+  await button('Save').click()
+  await expect(first).toHaveCount(0)
+  await expect(
+    list.getByRole('button', { name: /Budget approved/ })
+  ).toHaveAttribute('aria-pressed', 'true')
+  await second.click()
+  await expect(
+    page.getByRole('heading', { name: 'Budget final' })
+  ).toBeVisible()
+})

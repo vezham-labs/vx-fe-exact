@@ -1,4 +1,4 @@
-import { type Ref, useEffect, useRef, useState } from 'react'
+import { type Ref, useCallback, useEffect, useRef, useState } from 'react'
 
 import {
   AltArrowLeft,
@@ -112,6 +112,10 @@ const Home = () => {
   const [selected, open] = useState<number>()
   const [draft, edit] = useState<Draft>()
   const [reading, read] = useState(false)
+  const openNote = useCallback((id: number) => {
+    open(id)
+    read(true)
+  }, [])
   const createButton = useRef<HTMLButtonElement>(null)
   const editButton = useRef<HTMLButtonElement>(null)
   const returnTo = useRef<'create' | 'edit' | null>(null)
@@ -183,10 +187,7 @@ const Home = () => {
         selected={note?.id}
         locked={!!draft || busy}
         start={start}
-        open={id => {
-          open(id)
-          read(true)
-        }}
+        open={openNote}
       />
       <section className="vn-page" aria-label="Note">
         {notice && <p role="alert">{notice}</p>}
