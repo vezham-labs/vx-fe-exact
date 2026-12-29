@@ -66,12 +66,13 @@ const readLogin = async (signal: AbortSignal) => {
   return {
     subject: data.subject,
     generation,
+    recheck: signedIn && reply.headers.get('Vx-Session-Recheck') === '1',
     expiresAt: started + Number(lifetime)
   }
 }
 
 export const accountLogin = async (signal: AbortSignal, workspace: string) => {
-  const { subject, generation, expiresAt } = await readLogin(signal)
+  const { subject, generation, expiresAt, recheck } = await readLogin(signal)
   const send = async (
     path: string,
     body?: unknown,
@@ -222,5 +223,5 @@ export const accountLogin = async (signal: AbortSignal, workspace: string) => {
       }
     }
   }
-  return { subject, change, open, current }
+  return { subject, change, open, current, recheck }
 }

@@ -462,7 +462,9 @@ try {
     assert(!lab && !truncate)
     origin = (await bind(site)).replace('127.0.0.1', 'localhost')
     const { oidcFixture } = await import('./oidc-provider.mjs')
-    oidc = await oidcFixture({ folder, bind, origin, api })
+    const logout = process.argv.includes('--logout')
+    assert(!logout || !releases)
+    oidc = await oidcFixture({ folder, bind, origin, api, logout })
   }
   const old = oidc && releases ? previousApi() : undefined
   await startApi(old ?? binary)
@@ -484,6 +486,9 @@ try {
         upgrade: () => switchApi(binary),
         rollback: () => switchApi(old)
       })
+    } else if (process.argv.includes('--logout')) {
+      const { verifyProviderLogout } = await import('./oidc-logout.mjs')
+      await verifyProviderLogout({ ...test, restart: () => switchApi(binary) })
     } else {
       const { checkOidc } = await import('./oidc-check.mjs')
       await checkOidc(test)

@@ -9,6 +9,11 @@
     "e2e": {
       "dependsOn": ["^build"]
     },
+    "test-oidc-logout": {
+      "cache": false,
+      "dependsOn": ["^build"],
+      "command": "node apps/todos-e2e/tools/connected.mjs --oidc --logout"
+    },
     "test-oidc": {
       "cache": false,
       "dependsOn": ["^build"],

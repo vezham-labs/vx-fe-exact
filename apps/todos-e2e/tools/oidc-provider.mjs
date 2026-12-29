@@ -16,10 +16,19 @@ const reply = (res, data) => {
   })
   res.end(JSON.stringify(data))
 }
-const issuerServer = ({ origin, client, secret, secrets }) => {
+const verifyDelivery = async (response, status) => {
+  assert.equal(response.status, status)
+  assert.equal(response.headers.get('cache-control'), 'no-store')
+  assert(!response.headers.has('set-cookie'))
+  assert(!response.headers.has('exact-login'))
+  assert.equal((await response.arrayBuffer()).byteLength, 0)
+  return status
+}
+const issuerServer = ({ origin, client, secret, secrets, logout }) => {
   let pair = keys()
   let kid = random()
   let fetches = 0
+  let sid
   const other = keys().privateKey
   const pending = new Map()
   const states = new Set()
@@ -30,12 +39,22 @@ const issuerServer = ({ origin, client, secret, secrets }) => {
     exchanges = 0,
     failure,
     issuer
+  const signed = (values, typ, invalid) => {
+    const payload = encode({ alg: 'ES256', kid, typ }) + '.' + encode(values)
+    const signature = sign('sha256', Buffer.from(payload), {
+      key: invalid ? other : pair.privateKey,
+      dsaEncoding: 'ieee-p1363'
+    })
+    return payload + '.' + signature.toString('base64url')
+  }
   const send = async (req, res) => {
     assert(!req.headers.cookie)
     const { pathname, searchParams: q } = new URL(req.url, issuer)
     if (pathname === '/.well-known/openid-configuration')
       return reply(res, {
         issuer,
+        backchannel_logout_supported: logout,
+        backchannel_logout_session_supported: logout,
         authorization_endpoint: issuer + '/authorize',
         token_endpoint: issuer + '/token',
         jwks_uri: issuer + '/keys',
@@ -107,7 +126,10 @@ const issuerServer = ({ origin, client, secret, secrets }) => {
     assert(proof === login.challenge)
     exchanges++
     const now = Math.floor(Date.now() / 1000)
+    sid = random()
+    secrets.add(sid)
     const values = {
+      ...(logout ? { sid } : {}),
       iss: issuer,
       sub: login.subject,
       aud: client,
@@ -123,13 +145,7 @@ const issuerServer = ({ origin, client, secret, secrets }) => {
         party: { azp: 'other-client' }
       }[login.fault] ?? {})
     }
-    const payload =
-      encode({ alg: 'ES256', kid, typ: 'JWT' }) + '.' + encode(values)
-    const signature = sign('sha256', Buffer.from(payload), {
-      key: login.fault === 'signature' ? other : pair.privateKey,
-      dsaEncoding: 'ieee-p1363'
-    })
-    const id = payload + '.' + signature.toString('base64url')
+    const id = signed(values, 'JWT', login.fault === 'signature')
     const access = random()
     secrets.add(id)
     secrets.add(access)
@@ -155,6 +171,49 @@ const issuerServer = ({ origin, client, secret, secrets }) => {
       server.close()
       server.closeAllConnections()
     },
+    session() {
+      assert(logout && sid)
+      return sid
+    },
+    notification(selectors, fault) {
+      assert(logout)
+      const now = Math.floor(Date.now() / 1000)
+      const token = signed(
+        {
+          iss: issuer,
+          aud: client,
+          iat: now,
+          exp: now + 120,
+          jti: random(),
+          events: { 'http://schemas.openid.net/event/backchannel-logout': {} },
+          ...selectors,
+          ...({
+            issuer: { iss: issuer + '/other' },
+            audience: { aud: 'other-client' },
+            expired: { exp: now - 1 },
+            future: { iat: now + 90 },
+            stale: { iat: now - 400 },
+            nonce: { nonce: random() },
+            missingId: { jti: undefined },
+            event: { events: {} },
+            blankSession: { sid: null }
+          }[fault] ?? {})
+        },
+        'logout+jwt',
+        fault === 'signature'
+      )
+      secrets.add(token)
+      return async () => {
+        const response = await fetch(origin + '/auth/backchannel-logout', {
+          method: 'POST',
+          body: new URLSearchParams({ logout_token: token }),
+          redirect: 'error',
+          signal: AbortSignal.timeout(10000)
+        })
+        if (!response.ok) return verifyDelivery(response, 400)
+        return verifyDelivery(response, 200)
+      }
+    },
     rotate() {
       pair = keys()
       kid = random()
@@ -175,11 +234,11 @@ const issuerServer = ({ origin, client, secret, secrets }) => {
 
 // vx-bot/NOTE: Use two distinct local hostnames so the provider never receives
 // application cookies. Only the test process controls the simulated login.
-export const oidcFixture = async ({ folder, bind, origin, api }) => {
+export const oidcFixture = async ({ folder, bind, origin, api, logout }) => {
   const secret = random(),
     client = 'todos-browser'
   const secrets = new Set([secret])
-  const server = issuerServer({ origin, client, secret, secrets })
+  const server = issuerServer({ origin, client, secret, secrets, logout })
   const issuer = await server.start(bind)
   const file = join(folder, 'accounts.json')
   const writes = []

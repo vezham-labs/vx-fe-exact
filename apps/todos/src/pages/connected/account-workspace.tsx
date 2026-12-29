@@ -27,12 +27,14 @@ const watchAccount = (
   const lock = 'vx.todos.login'
   let owner = new AbortController()
   let timer: ReturnType<typeof setTimeout> | undefined
+  let interval: ReturnType<typeof setInterval> | undefined
   let login: Login | undefined
   let reading = false
   let disposed = false
   const clear = () => {
     owner.abort()
     clearTimeout(timer)
+    clearInterval(interval)
     login = undefined
     reading = false
     owner = new AbortController()
@@ -89,6 +91,12 @@ const watchAccount = (
       const identity = await result.open(workspace)
       if (signal.aborted) return
       reading = identity.role === 'reader'
+      // vx-bot/NOTE: A provider sign-out can arrive while the user is
+      // reading a task. Offline views still obey the original deadline.
+      if (result.recheck)
+        interval = setInterval(() => {
+          if (!document.hidden && navigator.onLine) recheck(true)
+        }, 30000)
       timer = setTimeout(
         () => fail('Check your session to continue.'),
         Math.max(0, identity.expiresAt - Date.now())
@@ -114,10 +122,18 @@ const watchAccount = (
       } else fail('Unable to confirm workspace access.')
     }
   }
-  const recheck = () => {
+  const recheck = (periodic = false) => {
     const active = login
     if (!active) return
-    void active.current().catch(() => {
+    void active.current().catch((error: unknown) => {
+      // vx-bot/NOTE: A transient network failure during a background check
+      // must not discard a draft. A server refusal still closes the editor.
+      if (
+        periodic &&
+        (error instanceof TypeError ||
+          (error instanceof DOMException && error.name === 'TimeoutError'))
+      )
+        return
       if (active === login) changed()
     })
   }
