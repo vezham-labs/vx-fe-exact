@@ -87,7 +87,12 @@ export const stage = (product, source) => {
   return stageInputs(source)
 }
 
-export const retained = (product, archive, folder) => {
+export const retained = (
+  product,
+  archive,
+  folder,
+  originalApi = env.TODO_API_BIN
+) => {
   const current = {
     inputs: stage(product, join(folder, 'source')),
     toolchain: versions(),
@@ -96,7 +101,7 @@ export const retained = (product, archive, folder) => {
         ? join(env.TODO_RESTORE_MAC, 'Contents/MacOS/Connected Todos')
         : join(env.NOTES_MAC_APP, 'Contents/MacOS/Vezham Notes')
     ),
-    api: product === 'todos' ? digest(env.TODO_API_BIN) : undefined
+    api: product === 'todos' ? digest(originalApi) : undefined
   }
   const { bundle, proof } = openRollback(archive, product, current)
   const path = payload(product, folder)

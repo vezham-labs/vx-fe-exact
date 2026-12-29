@@ -6,6 +6,7 @@ import { isAbsolute, join } from 'node:path'
 
 import { cli, env } from '../native/exact3.mjs'
 import {
+  apiCompatibility,
   archiveOptions,
   replayResult,
   saveRollback
@@ -83,11 +84,13 @@ const rollback = process.argv[3] === '--rollback'
 const measure = process.argv[3] === '--measure'
 const replay = process.argv[3] === '--replay'
 const lab = process.argv[3] === '--lab'
-if (lab) assert.equal(product, 'todos')
+const checkApi = process.argv[3] === '--check-api'
+if (lab || checkApi) assert.equal(product, 'todos')
+const useArchive = replay || lab || checkApi
 const hostedRecovery = process.argv[3] === '--hosted-notes-rollback'
-const localCheck = measure || rollback || replay || lab
+const localCheck = measure || rollback || useArchive
 const exercise = localCheck || hostedRecovery
-const archive = archiveOptions(env, lab ? '--replay' : process.argv[3])
+const archive = archiveOptions(env, useArchive ? '--replay' : process.argv[3])
 assert(Object.hasOwn(apps, product), 'Expected todos or notes')
 assert(process.argv.length === 3 || (process.argv.length === 4 && exercise))
 const localRunner = async () => {
@@ -122,6 +125,13 @@ const localRunner = async () => {
   )
   realpathSync(env.TODO_API_BIN)
   realpathSync(env.TODO_RESTORE_MAC)
+  if (checkApi) {
+    assert(
+      env.TODO_PREVIOUS_API_BIN && isAbsolute(env.TODO_PREVIOUS_API_BIN),
+      'Set TODO_PREVIOUS_API_BIN to the archived Go fixture'
+    )
+    assert(isAbsolute(env.TODO_API_BIN))
+  }
   if (lab)
     return (
       await import('../../../apps/todos-native/exact3/connected/mobile-mac.mjs')
@@ -181,10 +191,17 @@ Object.assign(env, {
 })
 const folder = createBuildRoot(product)
 try {
-  const proof =
-    replay || lab
-      ? retained(product, archive, folder)
-      : sample(product, folder, commit)
+  const originalApi = checkApi ? env.TODO_PREVIOUS_API_BIN : env.TODO_API_BIN
+  const proof = useArchive
+    ? retained(product, archive, folder, originalApi)
+    : sample(product, folder, commit)
+  const candidate = checkApi ? digest(env.TODO_API_BIN) : undefined
+  if (checkApi)
+    assert.notEqual(
+      candidate,
+      proof.rollback.api,
+      'Expected a different Go service'
+    )
   let result = proof
   if (check) {
     const outcome = await check(folder, proof)
@@ -199,6 +216,18 @@ try {
         rollbackFile: archive.expected,
         ...outcome
       }
+    } else if (checkApi) {
+      assert.equal(
+        digest(originalApi),
+        proof.rollback.api,
+        'Original Go fixture changed'
+      )
+      assert.equal(
+        digest(env.TODO_API_BIN),
+        candidate,
+        'Selected Go service changed'
+      )
+      result = apiCompatibility(proof, commit, outcome, candidate)
     } else if (replay) result = replayResult(proof, commit, outcome)
     else {
       proof[measure ? 'performance' : 'rollback'] = outcome

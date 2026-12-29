@@ -15,6 +15,7 @@ import {
   stageNotes
 } from '../native/exact3-stage.mjs'
 import {
+  apiCompatibility,
   archiveOptions,
   openRollback,
   replayResult,
@@ -803,6 +804,51 @@ test('a replay must exercise the entire previous sequence and cannot count as an
     assert.throws(() => saveRollback(dir, bundle, proof))
     assert.equal(archiveOptions({ VX_MAC_ARCHIVE: dir }, '--rollback').dir, dir)
   }
+})
+
+test('older Todos clients must repeat every restore step against a distinct Go binary', t => {
+  const { proof } = archived(t, 'todos')
+  const previous = serializeReport(proof)
+  const api = hash('new service')
+  const revision = 'd'.repeat(40)
+  const result = { ...structuredClone(proof.rollback), api }
+  const verify = (change, candidate = api) =>
+    apiCompatibility(proof, revision, { ...result, ...change }, candidate)
+  const check = verify({})
+  assert.equal(check.kind, 'mac-api-compatibility')
+  assert.equal(check.rollbackFile, hash(previous))
+  assert.equal(check.originalApi, proof.rollback.api)
+  assert.equal(check.rollback.api, api)
+  assert.equal(check.originalBuildId, proof.buildId)
+  assert.equal(check.verifiedAt, revision)
+  assert.equal(serializeReport(proof), previous)
+  assert(!Object.hasOwn(check, 'buildId'))
+  assert.throws(() => compare('todos', proof.commit, proof, check))
+  assert.throws(() => replayResult(proof, revision, result), /Recovery changed/)
+  assert.throws(() => verify({}, proof.rollback.api), /different Go service/)
+  assert.throws(() => verify({}, ''))
+  for (const change of [
+    { api: hash('unreviewed') },
+    { steps: 1 },
+    { restore: hash('another client') },
+    { launches: result.launches.slice(1) }
+  ])
+    assert.throws(() => verify(change), /full archived recovery/)
+  assert.throws(() =>
+    apiCompatibility(archived(t, 'notes').proof, revision, result, api)
+  )
+})
+
+test('the current Go compatibility check is an uncached local Todos target', () => {
+  const p = JSON.parse(
+    readFileSync(join(root, 'apps/todos-native/package.json'))
+  )
+  const target = 'test-exact3-current-api'
+  assert.deepEqual(p.nx.targets[target], { cache: false, parallelism: false })
+  assert.equal(
+    p.scripts[target],
+    'node ../../vx/tools/release/exact3-mac.mjs todos --check-api'
+  )
 })
 
 test('Nx replays run locally with caching and concurrent app execution disabled', () => {

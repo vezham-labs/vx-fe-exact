@@ -99,3 +99,32 @@ export const replayResult = (proof, verifiedAt, rollback) => {
     rollback
   }
 }
+
+// vx-bot/NOTE: An older app running against a newer server is a separate
+// compatibility check. Never change the archived receipt or credit a build.
+export const apiCompatibility = (proof, verifiedAt, rollback, candidate) => {
+  assert.equal(proof.product, 'todos')
+  verifyLocalRollback('todos', proof)
+  assert.match(verifiedAt, /^[a-f0-9]{40}$/)
+  assert.match(candidate, /^[a-f0-9]{64}$/)
+  assert.notEqual(
+    candidate,
+    proof.rollback.api,
+    'Expected a different Go service'
+  )
+  assert.deepEqual(
+    rollback,
+    { ...proof.rollback, api: candidate },
+    'Expected the full archived recovery sequence against the selected Go service'
+  )
+  return {
+    kind: 'mac-api-compatibility',
+    product: proof.product,
+    commit: proof.commit,
+    verifiedAt,
+    originalBuildId: proof.buildId,
+    rollbackFile: hash(serializeReport(proof)),
+    originalApi: proof.rollback.api,
+    rollback
+  }
+}

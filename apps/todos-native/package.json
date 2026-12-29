@@ -25,6 +25,7 @@
     "test-android-tools": "node --test ../../vx/tools/native/android.test.mjs ../../vx/tools/native/portable-android.test.mjs",
     "test-exact3-connected-mac": "node exact3/run.mjs connected-macos",
     "test-exact3-connected-web": "node exact3/run.mjs connected-web",
+    "test-exact3-current-api": "node ../../vx/tools/release/exact3-mac.mjs todos --check-api",
     "test-exact3-lab-mac": "node ../../vx/tools/release/exact3-mac.mjs todos --lab",
     "test-exact3-mac": "node exact3/run.mjs macos",
     "test-exact3-migration": "node --test exact3/connected/migrate.test.mjs exact3/connected/recovery.test.mjs exact3/connected/profile.test.mjs exact3/connected/mobile-session.test.mjs",
@@ -135,6 +136,10 @@
         "cache": false
       },
       "replay-exact3-release-rollback": {
+        "cache": false,
+        "parallelism": false
+      },
+      "test-exact3-current-api": {
         "cache": false,
         "parallelism": false
       },
