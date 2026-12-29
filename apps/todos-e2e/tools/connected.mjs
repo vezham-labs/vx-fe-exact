@@ -64,6 +64,7 @@ const type = {
   '.ttf': 'font/ttf',
   '.woff2': 'font/woff2'
 }
+let oidc
 let processGo,
   browser,
   site,
@@ -98,6 +99,7 @@ const serve = async (req, res) => {
       return res.end(readFileSync(join(root, path)))
     }
   }
+  if (oidc) return oidc.forward(req, res)
   if (account) return account.serve(req, res, api, origin, url)
   if (lab) return lab.serve(req, res, api, origin, url)
   const mutation = req.method === 'POST' && path === '/api/mutations'
@@ -370,19 +372,39 @@ try {
   const temp = createServer()
   api = await bind(temp)
   await new Promise(resolve => temp.close(resolve))
+  site = createServer((req, res) =>
+    serve(req, res).catch(error => {
+      console.error(error.message)
+      res.destroy()
+    })
+  )
+  if (process.argv.includes('--oidc')) {
+    assert(!lab && !releases)
+    origin = (await bind(site)).replace('127.0.0.1', 'localhost')
+    const { oidcFixture } = await import('./oidc-provider.mjs')
+    oidc = await oidcFixture({ folder, bind, origin, api })
+  }
   processGo = spawn(binary, [], {
     cwd: folder,
     env: {
       TODO_DB: join(folder, 'test.db'),
       TODO_PORT: new URL(api).port,
-      ...(lab ? { TODO_ACCESS_FILE: lab.file } : {})
+      ...(lab ? { TODO_ACCESS_FILE: lab.file } : {}),
+      ...(oidc ? { TODO_OIDC_CONFIG: oidc.file } : {})
     },
     stdio: ['ignore', 'pipe', 'inherit']
   })
   await once(processGo, 'spawn')
   for (let n = 0; n < 100; n++) {
     try {
-      if (lab) {
+      if (oidc) {
+        assert.equal(processGo.exitCode, null)
+        const reply = await fetch(api + '/auth/session', {
+          signal: AbortSignal.timeout(2000),
+          redirect: 'error'
+        })
+        assert.equal(reply.status, 403)
+      } else if (lab) {
         assert.equal(processGo.exitCode, null)
         const response = await fetch(
           api + '/api/v1/workspaces/north/changes?after=0',
@@ -396,19 +418,17 @@ try {
       await delay(50)
     }
   }
-  site = createServer((req, res) =>
-    serve(req, res).catch(error => {
-      console.error(error.message)
-      res.destroy()
-    })
-  )
   const workspaceMac =
     lab && process.argv.includes('--workspace-mac')
       ? await import('./workspaces-mac.mjs')
       : undefined
   const mac = workspaceMac?.prepareWorkspaceMac(folder)
-  origin = await bind(site, mac?.port)
-  if (releases) {
+  if (!oidc) origin = await bind(site, mac?.port)
+  if (oidc) {
+    browser = await chromium.launch()
+    const { checkOidc } = await import('./oidc-check.mjs')
+    await checkOidc({ browser, origin, provider: oidc, folder })
+  } else if (releases) {
     if (!lab)
       console.log(
         'Receipt failure:',
@@ -480,6 +500,7 @@ try {
   }
 } finally {
   await browser?.close()
+  oidc?.stop()
   if (site?.listening) {
     site.close()
     site.closeAllConnections()

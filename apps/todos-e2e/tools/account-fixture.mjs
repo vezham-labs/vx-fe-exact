@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
 
+// vx-bot/NOTE: Each check scans one serialized browser snapshot for any
+// literal fixture credential, including tokens embedded in longer URLs.
+export const containsCredential = (values, snapshot) =>
+  values.size > 0 &&
+  new RegExp(Array.from(values, value => RegExp.escape(value)).join('|')).test(
+    snapshot
+  )
+
 const session = '/auth/session'
 const cookie = '__Host-vx-todos='
 const attributes = '; Path=/; Secure; HttpOnly; SameSite=Lax'
@@ -54,6 +62,17 @@ export const accountFixture = lab => {
     res.setHeader('Cache-Control', 'no-store')
     res.setHeader('Exact-Login', generation)
     if (path === session && req.method === 'GET') {
+      if (user)
+        res.setHeader(
+          'Vx-Session-Remaining-Ms',
+          String(user.until - Date.now())
+        )
+      if (fault === 'missing lifetime' || fault === 'invalid lifetime') {
+        if (fault === 'missing lifetime')
+          res.removeHeader('Vx-Session-Remaining-Ms')
+        else res.setHeader('Vx-Session-Remaining-Ms', '900001')
+        fault = undefined
+      }
       if (fault === 'missing generation' || fault === 'cacheable session') {
         res.removeHeader(
           fault === 'missing generation' ? 'exact-login' : 'cache-control'
@@ -135,7 +154,7 @@ export const accountFixture = lab => {
       next = subject
     },
     hasSecret(value) {
-      return [...secrets].some(secret => value.indexOf(secret) !== -1)
+      return containsCredential(secrets, value)
     }
   }
 }

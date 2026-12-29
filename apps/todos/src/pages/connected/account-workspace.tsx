@@ -70,7 +70,7 @@ const watchAccount = (
       const result = await navigator.locks.request(
         lock,
         { signal, mode: 'shared' },
-        () => accountLogin(signal)
+        () => accountLogin(signal, workspace)
       )
       if (signal.aborted) return
       login = result

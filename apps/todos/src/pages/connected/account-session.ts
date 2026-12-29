@@ -27,6 +27,7 @@ const request = (path: string, signal: AbortSignal, init?: RequestInit) =>
 // vx-bot/NOTE: This identifier detects a changed cookie. Only the server
 // has the Go bearer. Keep the identifier out of storage and UI state.
 const readLogin = async (signal: AbortSignal) => {
+  const started = Date.now()
   const reply = await request('/auth/session', signal)
   const generation = reply.headers.get(header)
   if (reply.status !== 200 || !noStore(reply) || !generation) throw invalid()
@@ -51,11 +52,23 @@ const readLogin = async (signal: AbortSignal) => {
         generation !== 'none'
   )
     throw invalid()
-  return { subject: data.subject, generation }
+  // vx-bot/NOTE: Count the round trip against the remaining lifetime.
+  // A short server session must close the editor even when offline.
+  const lifetime = reply.headers.get('Vx-Session-Remaining-Ms') ?? ''
+  if (
+    signedIn &&
+    (!/^[1-9][0-9]{0,5}$/.test(lifetime) || Number(lifetime) > 900000)
+  )
+    throw invalid()
+  return {
+    subject: data.subject,
+    generation,
+    expiresAt: started + Number(lifetime)
+  }
 }
 
-export const accountLogin = async (signal: AbortSignal) => {
-  const { subject, generation } = await readLogin(signal)
+export const accountLogin = async (signal: AbortSignal, workspace: string) => {
+  const { subject, generation, expiresAt } = await readLogin(signal)
   const send = async (
     path: string,
     body?: unknown,
@@ -67,6 +80,9 @@ export const accountLogin = async (signal: AbortSignal) => {
       headers: {
         [header]: generation,
         ...(action ? { 'X-Exact-Account': action } : {}),
+        // vx-bot/NOTE: The URL fragment never reaches the server. This names
+        // only the return screen. The API checks membership after sign-in.
+        ...(action === 'exactSignIn' ? { 'X-Vx-Workspace': workspace } : {}),
         ...(body === undefined ? {} : { 'Content-Type': 'application/json' })
       },
       body: JSON.stringify(body)
@@ -121,7 +137,6 @@ export const accountLogin = async (signal: AbortSignal) => {
     const service = workspaceService(scope, client)
     await service.changes(scope, 0)
     await current()
-    const expiresAt = Date.now() + 15 * 60 * 1000
     const assertActive = () => {
       if (signal.aborted || Date.now() >= expiresAt) throw invalid()
     }

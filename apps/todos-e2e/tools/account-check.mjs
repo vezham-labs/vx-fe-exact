@@ -130,6 +130,8 @@ const checkBadResponses = async (page, server) => {
   const apiCalls = server.apiCalls
   for (const failure of [
     'missing generation',
+    'missing lifetime',
+    'invalid lifetime',
     'cacheable session',
     'changed login'
   ]) {
