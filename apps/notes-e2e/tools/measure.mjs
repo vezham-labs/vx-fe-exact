@@ -1,9 +1,10 @@
-import { chromium } from '@playwright/test'
+import { chromium, expect } from '@playwright/test'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 
+import { inputDelay } from '../../../vx/tools/native/browser-measure.mjs'
 import { seedBook, workshop } from './fixture.mjs'
-import { loadRestore, loadSite, serveNotes } from './site.mjs'
+import { loadRestore, loadSite, serveNotes, stored } from './site.mjs'
 
 const current = loadSite()
 const { normalized } = current
@@ -61,6 +62,47 @@ const p95 = values =>
   Math.round(
     [...values].sort((a, b) => a - b)[Math.ceil(values.length * 0.95) - 1]
   )
+// vx-bot/NOTE: Keep the old timing windows intact. Exercise search and
+// persistence after capturing editor and heap samples for both clients.
+const searchAndSave = async (page, book, text) => {
+  const current = book.items.at(-1)
+  const updated = {
+    ...current,
+    body: current.body + text,
+    version: book.revision + 1
+  }
+  const expected = {
+    revision: updated.version,
+    items: [updated, ...book.items.slice(0, -1)]
+  }
+  const titles = page.locator('.vn-entry strong')
+  const search = page.getByRole('searchbox', { name: 'Search notes' })
+  const context = page.context()
+  await context.setOffline(true)
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(search).toBeEnabled()
+  await expect(page.locator('article')).toContainText(text.trim())
+  assert.deepEqual(await page.evaluate(stored), expected)
+  // vx-bot/NOTE: Every prefix matches all rows. A selective search also has to show the right note.
+  const searchP95Ms = await inputDelay(search, '', 'synthetic meeting no')
+  const order = [...book.items].reverse().map(note => note.title)
+  assert.deepEqual(await titles.allTextContents(), order)
+  await search.fill(text.trim().toUpperCase())
+  await expect(titles).toHaveText([current.title])
+  await search.fill('Workshop 1')
+  await expect(titles).toHaveText(
+    order.filter(title => title.startsWith('Workshop 1'))
+  )
+  await search.fill('no such workshop')
+  await expect(page.getByText('No matching notes.')).toBeVisible()
+  await context.setOffline(false)
+  await page.reload()
+  await expect(page.locator('article')).toContainText(text.trim())
+  assert.deepEqual(await titles.allTextContents(), order)
+  assert.deepEqual(await page.evaluate(stored), expected)
+  return searchP95Ms
+}
+
 const measure = async (browser, origin, count) => {
   const context = await browser.newContext({
     viewport: { width: 1366, height: 850 },
@@ -69,7 +111,10 @@ const measure = async (browser, origin, count) => {
   try {
     const page = await context.newPage()
     await page.goto(origin + '/seed')
-    await page.evaluate(seedBook, workshop(count))
+    const book = workshop(count)
+    const errors = []
+    page.on('pageerror', e => errors.push(e.message))
+    await page.evaluate(seedBook, book)
     await page.addInitScript(instrument)
     await page.goto(origin, { waitUntil: 'domcontentloaded' })
     await page.waitForFunction(
@@ -86,19 +131,26 @@ const measure = async (browser, origin, count) => {
     const body = page.getByRole('textbox', { name: 'Note body' })
     await body.focus()
     const text = ' measure editor input time '
-    await page.keyboard.press('End')
+    // vx-bot/NOTE: End alone stops at a visual line break in a wrapped textarea.
+    await body.evaluate(field =>
+      field.setSelectionRange(field.value.length, field.value.length)
+    )
     await page.keyboard.type(text, { delay: 55 })
     await page.waitForFunction(
       length => globalThis.measureNotes.inputs.length === length,
       text.length
     )
-    assert((await body.inputValue()).includes(text), 'Editor lost input')
+    assert.equal(await body.inputValue(), book.items.at(-1).body + text)
     const { inputs, heap } = await page.evaluate(() => ({
       inputs: globalThis.measureNotes.inputs,
       heap: globalThis.measureNotes.heap
     }))
+    const searchP95Ms = await searchAndSave(page, book, text)
+    assert.deepEqual(errors, [])
     return {
       notes: count,
+      searchP95Ms,
+      reopenedRevision: book.revision + 1,
       listReadyMs: Math.round(list.ready),
       scrollFrameP95Ms: p95(list.intervals),
       inputP95Ms: p95(inputs),
