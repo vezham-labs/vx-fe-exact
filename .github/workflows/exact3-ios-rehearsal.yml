@@ -1,10 +1,10 @@
-name: Compare unsigned Todos iOS rehearsals
+name: Compare unsigned Todos and Notes iOS rehearsals
 run-name: Rehearse Exact 3 iOS archives at ${{ github.sha }}
 on:
   workflow_dispatch:
     inputs:
       use_intel:
-        description: Cross-compile both arm64 device archives on Intel Macs
+        description: Build both arm64 apps on each of two Intel Macs
         type: boolean
         default: false
       commit:
@@ -54,7 +54,7 @@ jobs:
         with:
           node-version-file: package.json
           package-manager-cache: false
-      - name: Match the toolchain, source, symbols UUID and every unsigned application file
+      - name: Match both app payloads, sources, toolchains and executable UUIDs
         env:
           FIRST_STATUS: ${{ needs.first.result }}
           SECOND_STATUS: ${{ needs.second.result }}

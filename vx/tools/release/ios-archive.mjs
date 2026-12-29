@@ -22,11 +22,10 @@ import {
   versions,
   workspace
 } from './exact3-mac-inputs.mjs'
-import { apps, digest, hash, manifest } from './exact3-payload.mjs'
+import { apps, digest, hash, iosNames, manifest } from './exact3-payload.mjs'
 import { createBuildRoot, stageInputs, withBuildMask } from './exact3-work.mjs'
 import { checkIosReport } from './ios-evidence.mjs'
 import {
-  iosNames,
   rehearsalSettings,
   verifyIosArchive,
   verifyWorkerPlans
@@ -186,14 +185,20 @@ const sample = (product, root, inputs, job) => {
     deviceSdk: command('xcrun', '--sdk', 'iphoneos', '--show-sdk-build-version')
   }
   const receipt = withBuildMask(() => compile(product, root))
-  const report = {
-    ...job,
-    kind: 'unsigned-ios-rehearsal',
-    distributable: false,
-    ...inspect(product, root, receipt, inputs, toolchain)
-  }
+  const record = inspect(product, root, receipt, inputs, toolchain)
   assert.equal(revision(workspace), job.commit)
   assert.equal(revision(exact), toolchain.exact)
+  return record
+}
+
+// vx-bot/NOTE: Publish one receipt only after BOTH isolated products have passed inspection.
+const save = (job, products) => {
+  const report = {
+    ...job,
+    kind: 'unsigned-ios-pilots',
+    distributable: false,
+    products
+  }
   checkIosReport(report, job.commit, job.run.slot, env)
   const body = serializeReport(report)
   const name = 'ios-' + job.run.slot + '.json'
@@ -207,12 +212,13 @@ assert(process.argv.length === 3 && ['preflight', 'archive'].includes(mode))
 assert.equal(process.platform, 'darwin')
 const compiler = revision(exact)
 const job = mode === 'archive' ? hosted() : undefined
-for (const product of job ? ['todos'] : Object.keys(iosNames)) {
+const products = {}
+for (const product of Object.keys(iosNames)) {
   const root = createBuildRoot(product)
   try {
     const inputs = preflight(product, root)
     assert.equal(revision(exact), compiler)
-    if (job) sample(product, root, inputs, job)
+    if (job) products[product] = sample(product, root, inputs, job)
     else
       console.log(
         JSON.stringify({
@@ -229,3 +235,4 @@ for (const product of job ? ['todos'] : Object.keys(iosNames)) {
     rmSync(root, { recursive: true, force: true })
   }
 }
+if (job) save(job, products)

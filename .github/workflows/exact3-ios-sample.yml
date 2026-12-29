@@ -1,4 +1,4 @@
-name: Rehearse one unsigned Todos iOS archive
+name: Rehearse unsigned Todos and Notes iOS archives
 on:
   workflow_call:
     inputs:
@@ -22,7 +22,7 @@ jobs:
   sample:
     if: github.repository == 'vezham-labs/vx-fe-exact' && github.ref == 'refs/heads/timeline' && github.sha == inputs.commit && github.event_name == 'workflow_dispatch' && (inputs.slot == 'first' || inputs.slot == 'second')
     runs-on: ${{ inputs.use_intel && 'macos-26-intel' || 'macos-26' }}
-    timeout-minutes: 120
+    timeout-minutes: 240
     outputs:
       report: ${{ steps.build.outputs.report }}
     env:
@@ -57,7 +57,7 @@ jobs:
       - name: Prepare pinned Exact 3 tools
         working-directory: frontend
         run: bash vx/tools/native/prepare-exact3-lab.sh
-      - name: Link and inspect the unsigned device archive
+      - name: Link and inspect both unsigned device archives
         id: build
         # Keep object modification times out of the Apple linker's UUID calculation.
         env:

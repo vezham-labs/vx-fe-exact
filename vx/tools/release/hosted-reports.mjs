@@ -132,14 +132,18 @@ const verifyPair = (platform, commit, pair, log) => {
     digests.web = compareWeb(commit, ...pair)
     assert(log.includes('Normalized build SHA-256 ' + digests.web))
   } else if (platform === 'ios') {
-    digests.todos = compareIos(commit, pair)
-    assert(
-      log.includes(
-        'Matched two unsigned Todos iOS rehearsals ' +
-          commit +
-          ' ' +
-          digests.todos
-      )
+    Object.assign(digests, compareIos(commit, pair))
+    const lines = log
+      .split(/\r?\n/)
+      .map(line => line.replace(/^[0-9T:.-]+Z /, ''))
+    assert.deepEqual(
+      lines.filter(line => line.startsWith('Matched unsigned iOS ')).sort(),
+      products
+        .map(product =>
+          ['Matched unsigned iOS', product, commit, digests[product]].join(' ')
+        )
+        .sort(),
+      'Expected exactly one iOS comparison for each pilot'
     )
   } else if (platform === 'android') {
     Object.assign(digests, compareAndroid(commit, pair))

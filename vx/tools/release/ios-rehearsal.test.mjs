@@ -1,13 +1,15 @@
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { parse } from 'yaml'
 
 import { appleInfo } from '../../../apps/todos-native/exact3/connected/native-account/stage.mjs'
 import { verifyApplePlan } from './apple-account.mjs'
+import { serializeReport } from './exact3-evidence.mjs'
 import { iosPair, productFiles, repoRun } from './exact3-mac-fixtures.mjs'
 import { apps, hash } from './exact3-payload.mjs'
-import { compareIos } from './ios-evidence.mjs'
+import { compareIos, compareSavedTodos } from './ios-evidence.mjs'
 import {
   rehearsalSettings,
   verifyIosArchive,
@@ -143,8 +145,10 @@ test('an iOS Notes archive cannot inherit account settings, grants or modules', 
 test('independent rehearsal jobs must match every application byte, mode, input and toolchain', t => {
   const pair = iosPair(t)
   const compare = rows => compareIos(repoRun.GITHUB_SHA, rows, repoRun)
-  assert.equal(compare(pair), pair[0].digest)
-  assert.equal(compareIos(repoRun.GITHUB_SHA, pair), pair[0].digest)
+  const { todos, notes } = pair[0].products
+  const expected = { todos: todos.digest, notes: notes.digest }
+  assert.deepEqual(compare(pair), expected)
+  assert.deepEqual(compareIos(repoRun.GITHUB_SHA, pair), expected)
   assert.throws(() => compare([pair[0]]))
   assert.throws(() => compare(pair.toReversed()))
   assert.throws(() =>
@@ -160,9 +164,11 @@ test('independent rehearsal jobs must match every application byte, mode, input 
     { buildId: pair[0].buildId },
     { distributable: true },
     { kind: 'ios-worker-preflight' },
-    { approval: '' },
-    { symbols: '' },
-    { digest: hash('tamper') }
+    { products: { todos } },
+    { products: { notes } },
+    { products: { todos, notes: todos } },
+    { products: { notes, todos: notes } },
+    { products: { todos, notes, other: todos } }
   ])
     assert.throws(() => compare([pair[0], { ...pair[1], ...patch }]))
   for (const mutate of [
@@ -195,24 +201,27 @@ test('independent rehearsal jobs must match every application byte, mode, input 
       b.payload.at(-1).sha256 = hash('other icon')
     }
   ]) {
-    const sample = structuredClone(pair[1])
-    mutate(sample.build)
-    sample.digest = hash(JSON.stringify(sample.build))
-    assert.throws(() => compare([pair[0], sample]), /differ/)
+    for (const product of ['todos', 'notes']) {
+      const sample = structuredClone(pair[1])
+      const record = sample.products[product]
+      mutate(record.build)
+      record.digest = hash(JSON.stringify(record.build))
+      assert.throws(() => compare([pair[0], sample]), /differ/)
+    }
   }
 })
 
 test('matching unsigned archives from separate runs cannot be combined offline', t => {
   const pair = iosPair(t)
   const second = pair[1]
-  assert.equal(pair[0].digest, second.digest)
+  assert.deepEqual(pair[0].products.notes.build, second.products.notes.build)
   second.run.id += '1'
   assert.throws(() => compareIos(repoRun.GITHUB_SHA, pair))
 })
 
 test('the worker and archive must agree after UIKit selects native scrolling', t => {
   const pair = iosPair(t)
-  for (const { build } of pair) {
+  for (const { build } of pair.map(sample => sample.products.todos)) {
     assert.notEqual(build.inputs.plan, build.linkedPlan)
     assert.equal(
       build.payload.find(row => row.file === 'hello.plan').sha256,
@@ -220,7 +229,7 @@ test('the worker and archive must agree after UIKit selects native scrolling', t
     )
   }
   compareIos(repoRun.GITHUB_SHA, pair)
-  for (const sample of pair) {
+  for (const sample of pair.map(row => row.products.todos)) {
     sample.build.payload.find(row => row.file === 'hello.plan').sha256 =
       sample.build.inputs.plan
     sample.digest = hash(JSON.stringify(sample.build))
@@ -262,16 +271,131 @@ test('two identical incomplete or substituted iOS products do not qualify', t =>
       b.payload.push(b.payload[1])
     }
   ]) {
-    const samples = structuredClone(pair)
-    for (const sample of samples) {
-      mutate(sample.build)
-      sample.digest = hash(JSON.stringify(sample.build))
+    for (const product of ['todos', 'notes']) {
+      const samples = structuredClone(pair)
+      for (const sample of samples) {
+        const record = sample.products[product]
+        mutate(record.build)
+        record.digest = hash(JSON.stringify(record.build))
+      }
+      assert.throws(() => compareIos(repoRun.GITHUB_SHA, samples))
     }
-    assert.throws(() => compareIos(repoRun.GITHUB_SHA, samples))
   }
 })
 
-test('only manual timeline jobs can build two unsigned archives and retain the two reports', () => {
+test('both pilots must have complete, distinct receipts for one toolchain within each job', t => {
+  const pair = iosPair(t)
+  for (const mutate of [
+    (notes, todos) => {
+      notes.approval = todos.approval
+    },
+    (notes, todos) => {
+      notes.build.uuid = todos.build.uuid
+    },
+    (notes, todos) => {
+      notes.build.inputs.source = todos.build.inputs.source
+    },
+    notes => {
+      notes.build.toolchain.deviceSdk = 'other'
+    },
+    notes => {
+      notes.approval = ''
+    },
+    notes => {
+      notes.symbols = ''
+    },
+    notes => {
+      notes.build.executable = 'Connected Todos'
+    },
+    notes => {
+      notes.build.id = apps.todos.id
+    },
+    notes => {
+      notes.distributable = true
+    }
+  ]) {
+    const invalid = structuredClone(pair)
+    for (const {
+      products: { notes, todos }
+    } of invalid) {
+      mutate(notes, todos)
+      notes.digest = hash(JSON.stringify(notes.build))
+    }
+    assert.throws(() => compareIos(repoRun.GITHUB_SHA, invalid))
+  }
+  pair[1].products.notes.digest = hash('tamper')
+  assert.throws(() => compareIos(repoRun.GITHUB_SHA, pair))
+})
+
+test('saved Todos-only reports can be replayed but never qualify as a two-app result', t => {
+  const pair = iosPair(t)
+  const old = pair.map(({ products, ...job }) => ({
+    ...job,
+    kind: 'unsigned-ios-rehearsal',
+    ...products.todos
+  }))
+  const commit = repoRun.GITHUB_SHA
+  assert.equal(compareSavedTodos(commit, old), old[0].digest)
+  assert.throws(() => compareIos(commit, old))
+  assert.throws(() => compareIos(commit, old, repoRun))
+  assert.throws(() => compareSavedTodos(commit, pair))
+  assert.throws(() => compareIos(commit, [old[0], pair[1]]))
+  old[1].build.payload.pop()
+  old[1].digest = hash(JSON.stringify(old[1].build))
+  assert.throws(() => compareSavedTodos(commit, old))
+})
+
+test('the comparison command requires two successful jobs from this attempt and logs both digests', t => {
+  const [first, second] = iosPair(t)
+  const run = overrides =>
+    execFileSync(process.execPath, ['ios-evidence.mjs', repoRun.GITHUB_SHA], {
+      cwd: import.meta.dirname,
+      encoding: 'utf8',
+      stdio: 'pipe',
+      env: {
+        ...repoRun,
+        GITHUB_ACTIONS: 'true',
+        FIRST: JSON.stringify(first),
+        SECOND: JSON.stringify(second),
+        FIRST_STATUS: 'success',
+        SECOND_STATUS: 'success',
+        ...overrides
+      }
+    })
+  const output = run({}).trim().split('\n')
+  assert.deepEqual(output, [
+    'Matched unsigned iOS todos ' +
+      first.commit +
+      ' ' +
+      first.products.todos.digest,
+    'Matched unsigned iOS notes ' +
+      first.commit +
+      ' ' +
+      first.products.notes.digest,
+    'first report SHA-256 ' + hash(serializeReport(first)),
+    'second report SHA-256 ' + hash(serializeReport(second))
+  ])
+  for (const patch of [
+    { FIRST_STATUS: 'failure' },
+    { SECOND_STATUS: 'skipped' },
+    { GITHUB_RUN_ATTEMPT: repoRun.GITHUB_RUN_ATTEMPT + '0' },
+    {
+      SECOND: JSON.stringify({
+        ...second,
+        products: { todos: second.products.todos }
+      })
+    }
+  ])
+    assert.throws(() => run(patch))
+  for (const report of [first, second])
+    for (const record of Object.values(report.products)) {
+      delete record.build.toolchain.hostArch
+      record.digest = hash(JSON.stringify(record.build))
+    }
+  assert.throws(() => run({}), /compiler architecture/)
+})
+
+test('only manual timeline jobs can build the unsigned pilot pairs and retain two reports', () => {
   const workflow = name => {
     const raw = readFileSync(
       new URL(

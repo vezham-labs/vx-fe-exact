@@ -7,14 +7,10 @@ import {
 } from './apple-account.mjs'
 import {
   apps,
+  iosNames,
   verifyAppleAccountModules,
   verifyNativeModules
 } from './exact3-payload.mjs'
-
-export const iosNames = Object.freeze({
-  todos: 'Connected Todos',
-  notes: 'Vezham Notes'
-})
 
 // vx-bot/NOTE: The public rehearsal takes no issuer, key or team input.
 export const rehearsalSettings = Object.freeze({

@@ -105,12 +105,10 @@ const setup = (t, ios = false) => {
       logs.push(slot + ' report SHA-256 ' + hash(text))
       samples.push('ios-' + slot + '.json SHA-256 ' + hash(text))
       if (i === 0)
-        logs.push(
-          'Matched two unsigned Todos iOS rehearsals ' +
-            commit +
-            ' ' +
-            report.digest
-        )
+        for (const [product, record] of Object.entries(report.products))
+          logs.push(
+            ['Matched unsigned iOS', product, commit, record.digest].join(' ')
+          )
     }
   } else {
     const samples = {
@@ -185,13 +183,16 @@ test('hosted iOS checks bind both unsigned reports to the GitHub runner and comp
   const collect = () => collectReports({ ...input, platform: 'ios' }, api)
   const { files, summary } = collect()
   assert.deepEqual([...files.keys()], ['ios-first.json', 'ios-second.json'])
-  assert.deepEqual(Object.keys(summary.digests), ['todos'])
+  assert.deepEqual(Object.keys(summary.digests), ['todos', 'notes'])
   assert.equal(summary.workflow, 'exact3-ios-rehearsal.yml')
-  assert.equal(
-    summary.digests.todos,
-    JSON.parse(files.get('ios-first.json')).digest
-  )
+  for (const product of ['todos', 'notes'])
+    assert.equal(
+      summary.digests[product],
+      JSON.parse(files.get('ios-first.json')).products[product].digest
+    )
   assert.throws(() => collectReports(input, api))
+  logs[1] = '2026-12-30T05:00:19.3435321Z ' + logs[1] + '\r'
+  assert.deepEqual(collect().summary.digests, summary.digests)
   for (const [object, key, change] of [
     [jobs[1], 'runner_name', 'replacement'],
     [artifacts[1], 'digest', 'sha256:' + hash('other')],
@@ -199,7 +200,10 @@ test('hosted iOS checks bind both unsigned reports to the GitHub runner and comp
     [samples, 1, ''],
     [samples, 1, samples[1] + '\n' + samples[1]],
     [logs, 0, 'stale report'],
-    [logs, 1, 'other comparison']
+    [logs, 1, 'other comparison'],
+    [logs, 2, 'missing Notes'],
+    [logs, 2, logs[2] + '0'],
+    [logs, 2, logs[2] + '\n' + logs[2]]
   ]) {
     const before = object[key]
     object[key] = change

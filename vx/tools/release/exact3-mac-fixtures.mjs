@@ -137,9 +137,9 @@ export const sampleReport = (t, product) => {
   return { ...record, digest: proofDigest(record) }
 }
 
-export const iosPair = t => {
-  const { toolchain, symbolUuid } = sampleReport(t, 'todos')
-  const executable = 'Connected Todos'
+const iosBuild = (t, product) => {
+  const { toolchain, symbolUuid } = sampleReport(t, product)
+  const executable = product === 'todos' ? 'Connected Todos' : 'Vezham Notes'
   const payload = [
     executable,
     'Info.plist',
@@ -154,36 +154,46 @@ export const iosPair = t => {
     size: 10,
     sha256: hash(file)
   }))
-  const build = {
-    id: apps.todos.id,
+  return {
+    id: apps[product].id,
     executable,
-    uuid: symbolUuid,
+    uuid:
+      product === 'todos' ? symbolUuid : '2380B72E-3769-42AA-940D-3DC21678CEDF',
     toolchain: {
       ...toolchain,
+      hostArch: 'arm64',
       deviceSdk: '23A10',
       exact: 'c4ad19469dad4a860ec2389223e894a86c683187'
     },
     inputs: {
-      source: hash('source'),
-      inputs: hash('files'),
-      icon: hash('icon'),
+      source: hash(product + ' source'),
+      inputs: hash(product + ' files'),
+      icon: hash(product + ' icon'),
       privacy: hash('PrivacyInfo.xcprivacy'),
       plan: hash('classification')
     },
     linkedPlan: hash('hello.plan'),
     payload
   }
+}
+
+export const iosPair = t => {
+  const todos = iosBuild(t, 'todos')
+  const notes = iosBuild(t, 'notes')
+  const record = (slot, build) => ({
+    approval: hash('approval' + slot + build.id),
+    symbols: hash('symbols' + slot + build.id),
+    build: structuredClone(build),
+    digest: hash(JSON.stringify(build))
+  })
   return ['first', 'second'].map(slot => ({
     run: runInfo(repoRun, slot, repoRun.GITHUB_SHA),
     commit: repoRun.GITHUB_SHA,
-    kind: 'unsigned-ios-rehearsal',
+    kind: 'unsigned-ios-pilots',
     distributable: false,
     runner: hash(slot),
     buildId: builds[slot],
-    approval: hash('approval' + slot),
-    symbols: hash('symbols' + slot),
-    build: structuredClone(build),
-    digest: hash(JSON.stringify(build))
+    products: { todos: record(slot, todos), notes: record(slot, notes) }
   }))
 }
 

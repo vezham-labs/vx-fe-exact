@@ -768,11 +768,15 @@ Keep those older native checks separate from the Exact 3 comparisons.
 
 ### iOS device build comparison
 
-Use the [unsigned Todos rehearsal](./exact/ios-archive.md) for the
-standalone account host. Two GitHub jobs must agree on the arm64
-device payload for iPhone and iPad. Verify the reports against the
-workflow run with `VX_RELEASE_PLATFORM=ios`. Keep simulator observations,
-signed-app access and rollback as separate requirements.
+Use the [unsigned iOS comparison](./exact/ios-archive.md) for Connected
+Todos and local Notes. Two GitHub jobs must agree on each arm64 app for
+iPhone and iPad. Verify the reports with `VX_RELEASE_PLATFORM=ios` and
+require both product digests. Keep simulator observations, signed-app
+access and rollback as separate requirements.
+
+The [two-app input check](./exact/ios-archive.md#two-app-preflight-on-30-december-2026)
+passed locally for both products. The hosted two-app comparison remains
+open. The earlier result below covers Connected Todos only.
 
 At `918fe437` the [unsigned iOS comparison](./exact/ios-archive.md#verified-ios-comparison-on-30-december-2026)
 passed in one attempt. Two different Intel runners produced identical

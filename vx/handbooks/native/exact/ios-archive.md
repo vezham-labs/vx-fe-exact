@@ -1,9 +1,9 @@
-# Rehearse the Connected Todos iOS archive
+# Compare unsigned Todos and Notes archives for iOS
 
-Use this check to compare two independent, unsigned builds for iPhone
-and iPad. It builds the standalone account host with the Swift store,
-shared TypeScript and Contract view. Use the [simulator kit](./mobile-lab.md)
-for interactive testing.
+Each of two hosted Macs builds Connected Todos and Vezham Notes for
+arm64 iPhone and iPad. The comparison requires both standalone apps to
+match across the two Macs in one workflow attempt. Use the
+[simulator kit](./mobile-lab.md) for interactive testing.
 
 ## Check the inputs on a Mac
 
@@ -14,11 +14,20 @@ and Python 3.9 or later. From the frontend root run
 pnpm nx run @vx:check-exact3-ios-archive --skipNxCache
 ```
 
-The [preflight](../../../tools/release/ios-archive.mjs) uses fixed
-`.invalid` origins, a public test client and the synthetic prefix
-`TESTTEAM01`. It ignores deployment settings. The command stages the
-standalone host in a private directory and runs the compiler on a separate
-copy. It discards both directories when done.
+The [preflight](../../../tools/release/ios-archive.mjs) prints one JSON
+record per app. Require both products and a successful exit. Each app
+gets its own private directory and a separate compiler copy. The command
+discards both directories after each check.
+
+| App             | Swift provider                                   | Account settings                                                                                                                                    |
+| --------------- | ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Connected Todos | `local/todo-store` with seven operations         | The only capability is `auth.redirect`. The callback uses the app ID. The rehearsal uses `.invalid` origins, a public test client and `TESTTEAM01`. |
+| Vezham Notes    | `local/notebook` with `readBook` and `writeBook` | The local editor has no sign-in capability, callback or Vezham account settings.                                                                    |
+
+Exact requests a private Keychain group for each app with a local module.
+The [pinned implementation](https://github.com/expo/exact/blob/c4ad19469dad4a860ec2389223e894a86c683187/apple/stamp/src/plist.rs#L874-L907)
+explains why the group appears even for Notes. Reject shared groups and
+any identifier other than the app’s own prefixed bundle ID.
 
 At the pinned revision the [direct release command](../connected-todos.md#prepare-a-standalone-apple-account-build)
 returns a blocked plan with exit code zero. The preflight accepts only the
@@ -32,12 +41,12 @@ no device binary.
 
 ## Run the comparison on GitHub
 
-Select [Compare unsigned Todos iOS rehearsals](../../../../.github/workflows/exact3-ios-rehearsal.yml)
+Select [Compare unsigned Todos and Notes iOS rehearsals](../../../../.github/workflows/exact3-ios-rehearsal.yml)
 on `timeline`. Enter the full SHA currently at the tip of the reviewed branch.
-The workflow requests one hosted Mac at a time. After the first job
-saves its report and succeeds, the second builds from a fresh checkout
-on a separate runner. This reduces the number of Macs needed at once.
-It can take twice as long when both runners would have been available.
+The workflow requests one hosted Mac at a time. Each job prepares the
+tools once, builds Todos, clears its staging directory, then builds Notes.
+It saves one report after both inspections succeed. The second job starts
+from a fresh checkout on another runner. Each job has a four-hour limit.
 
 Both jobs must succeed in the same run and attempt. If GitHub cannot
 assign a Mac, rerun the entire workflow. Never combine reports from
@@ -65,13 +74,13 @@ and the packaged file against `linkedPlan`. Each digest must match its
 counterpart in the other build.
 
 The verifier checks the worker inventory, app identity, device SDK,
-minimum OS, arm64 slice, linked plan, requested Keychain group, callback,
-`auth.redirect` grant and seven store operations. Both archives must have
-matching toolchains, source hashes, build inputs, symbol UUIDs and complete
-unsigned application manifests. The comparison includes the executable,
-every resource and file modes. Archive timestamps and dSYM bytes stay
-outside the application comparison. Each report records its own worker
-receipt and symbol digests.
+minimum OS, arm64 slice, linked plan, private Keychain request and each
+app’s capabilities and Swift operations. Within a job the apps use one
+toolchain and have distinct source hashes, worker receipts and executable
+UUIDs. Across jobs each app must match its counterpart on the toolchain,
+source, build inputs, symbol UUID and every unsigned file and mode.
+Archive timestamps and dSYM bytes stay outside the application comparison.
+Both reports retain the receipt and symbol digests for each app.
 
 ## Retain the proof
 
@@ -87,12 +96,39 @@ node vx/tools/release/ios-evidence.mjs "$VX_RELEASE_COMMIT" \
   "$VX_RELEASE_REPORTS/ios-first.json" "$VX_RELEASE_REPORTS/ios-second.json"
 ```
 
+Each current report contains `products.todos` and `products.notes`.
+The hosted verifier requires one comparison digest for each app in the
+job log and retains both in `verification.json`. A partial run cannot pass.
+
+To replay the [saved Todos-only comparison](#verified-ios-comparison-on-30-december-2026),
+set `VX_RELEASE_COMMIT` to the original revision, point `VX_RELEASE_REPORTS`
+at that pair and run the following command offline. The hosted check
+always requires both apps.
+
+```sh
+node vx/tools/release/ios-evidence.mjs "$VX_RELEASE_COMMIT" --todos-only \
+  "$VX_RELEASE_REPORTS/ios-first.json" "$VX_RELEASE_REPORTS/ios-second.json"
+```
+
 An offline comparison cannot establish GitHub provenance on its own.
 A successful rehearsal cannot be signed for distribution or installed
 as a test kit. Before opening a cohort, use reviewed tenant settings,
 verify [the signed application](../connected-todos.md#inspect-an-already-signed-app),
 exercise a real browser callback and Keychain access, and repeat
 [the rollback and performance checks](../rollout.md#10-release-and-roll-back-the-first-cohort).
+
+## Two-app preflight on 30 December 2026
+
+The uncached Nx check passed for both apps at `dae9c42a`. A second run
+from a clean source export with the workflow changes reproduced all five
+input hashes per app. The [Notes archive icon](../../../../apps/notes-native/assets/notes.png)
+decoded to exactly the same pixels as the [web icon](../../../../apps/notes/public/icons/icon-1024x1024.png)
+after lossless conversion to opaque RGB.
+
+All 180 release tests passed locally, including the comparison command
+with test reports. The original Todos reports reproduced their saved
+digest in historical mode and failed the two-app check. The two-app
+workflow still needs a hosted run on a reviewed revision.
 
 ## Local checks on 29 December 2026
 

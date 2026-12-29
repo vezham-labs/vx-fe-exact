@@ -3,6 +3,11 @@ import { createHash } from 'node:crypto'
 import { lstatSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 
+export const iosNames = Object.freeze({
+  todos: 'Connected Todos',
+  notes: 'Vezham Notes'
+})
+
 export const apps = {
   todos: {
     id: 'app.vezham.todos.exact3.connected',
