@@ -43,14 +43,23 @@ const kotlin = (source, dir, folder, file) => {
     writeFileSync(join(dir, path, name), library(name), { flag: 'wx' })
 }
 
-export const stageConnected = (dir, target = 'macos') => {
+export const stageConnected = (
+  dir,
+  target = 'macos',
+  { macOnly = false } = {}
+) => {
+  assert(!macOnly || target === 'macos')
   assert(['web', 'macos', 'ios', 'android'].includes(target))
   const web = target === 'web'
   const source = join(workspace, 'apps/todos-native/exact3/connected')
   const rules = join(workspace, 'packages/vx/products/todos/src/connected.ts')
   mkdirSync(dir, { recursive: true })
   const manifest = join(source, 'app.json')
-  if (target === 'ios' || target === 'android') {
+  if (macOnly) {
+    const app = JSON.parse(readFileSync(manifest, 'utf8'))
+    delete app.host.web
+    writeFileSync(join(dir, 'app.json'), JSON.stringify(app))
+  } else if (target === 'ios' || target === 'android') {
     const app = JSON.parse(readFileSync(manifest, 'utf8'))
     setMobileHost(target, app)
     writeFileSync(join(dir, 'app.json'), JSON.stringify(app))
@@ -73,7 +82,7 @@ export const stageConnected = (dir, target = 'macos') => {
     copy('macos/TodoStore.swift', 'apple/TodoStore.swift')
   else {
     copy('macos/TodoStore.swift')
-    copy('web/index.mjs')
+    if (!macOnly) copy('web/index.mjs')
   }
   const adapter = readFileSync(join(source, 'app.ts'), 'utf8')
   assert.equal(adapter.split('@vx/todos/connected').length, 2)

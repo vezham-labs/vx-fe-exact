@@ -19,9 +19,13 @@ import { stageConnected, stageNotes } from '../exact3-stage.mjs'
 import { env } from '../exact3.mjs'
 import { exercise } from './exercise.mjs'
 
-export const stage = (dir, product, target) => {
+export const stage = (
+  dir,
+  product,
+  target,
+  prepare = product === 'todos' ? stageConnected : stageNotes
+) => {
   const folder = join(dir, product)
-  const prepare = product === 'todos' ? stageConnected : stageNotes
   prepare(folder, target)
   const { provider, operations } = apps[product]
   // vx-bot/NOTE: Keep the product adapters and rules intact. Replace only Exact's native call transport.

@@ -35,7 +35,7 @@ export const macBinary = app => {
 }
 
 export const driver = (app, folder, lab, releaseLog) => {
-  const signed = !!lab.accounts
+  const signed = Boolean(lab.accounts || lab.apple)
   const binary = macBinary(app)
   return async (
     database,
@@ -77,12 +77,15 @@ export const driver = (app, folder, lab, releaseLog) => {
           TMPDIR: folder,
           ...(signed ? {} : { VX_TODO_REFERENCE: '1' }),
           VX_TODO_DATABASE: database,
-          VX_TODO_PORT: lab.port,
+          ...(lab.apple
+            ? { TEST_ISSUER: lab.apple.issuer, TEST_ORIGIN: lab.apple.origin }
+            : { VX_TODO_PORT: lab.port }),
           EXACT_FEEDBACK: '0'
         }
       }
     )
     const report = JSON.parse(readFileSync(path, 'utf8'))
+    lab.apple?.checkPublic(JSON.stringify(report))
     assert.deepEqual(report.script.missed, [])
     assert.equal(report.script.steps, steps.length)
     // vx-bot/NOTE: This release uses URLSession through the Swift module. Exact omits its fetch carrier and emits no transport probe for this plan.

@@ -1,35 +1,13 @@
-import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
-import { readFileSync, writeFileSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { dirname, join } from 'node:path'
 
 import { writeDatabase } from '../../../../apps/todos-native/exact3/connected/migrate.mjs'
 import { generate, runtime, simulator } from './swift-build.mjs'
 
-const source = resolve(
-  import.meta.dirname,
-  '../../../../apps/todos-native/exact3/connected/native-account'
-)
-
-// vx-bot/NOTE: Keep the same schema, SQLite operations and generated call adapter. The lab transport stays in the normal builds.
 export const buildAccount = dir => {
   const [module] = generate(dir, { todos: 'TodoStore' })
   const [bindings, store] = module.files
-  const parts = readFileSync(store, 'utf8').split(
-    '  private final class LocalOnly:'
-  )
-  assert.equal(parts.length, 2)
-  assert.match(parts[0], /func stamp\(/)
-  assert.doesNotMatch(parts[0], /VX_TODO_REFERENCE|VX_TODO_PORT|__vx/)
-  writeFileSync(
-    store,
-    [
-      parts[0],
-      '  let account = TodoAccount()',
-      '  override func destroy() { account.destroy() }',
-      '}'
-    ].join('\n')
-  )
+  const source = dirname(store)
   const files = [
     bindings,
     store,
@@ -53,6 +31,7 @@ export const buildAccount = dir => {
     '-D',
     'VX_TODOS_LOGIN_FIXTURE',
     ...files,
+    join(import.meta.dirname, 'FixtureHost.swift'),
     join(import.meta.dirname, 'Probe.swift'),
     '-o',
     executable

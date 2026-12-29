@@ -1,0 +1,20 @@
+export const confirmProfile = async (epoch: string) => {
+  try {
+    const user = await active(epoch)
+    await service(user).changes(scopeOf(user), 0)
+    await active(epoch)
+    return { saved: true, message: 'Sync to get shared tasks.' }
+  } catch {
+    await leave({ epoch })
+    return { saved: false, message: 'Unable to open this workspace.' }
+  }
+}
+
+export const leaveProfile = async (epoch: string, expired: boolean) => {
+  const revoked = await leave({ epoch })
+  if (expired) return { saved: true, message: 'Session expired. Sign in again.' }
+  return {
+    saved: true,
+    message: revoked ? 'You signed out.' : 'Signed out here. Server sign-out could not be confirmed.'
+  }
+}

@@ -5,16 +5,17 @@ import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 
 import { readDatabase } from '../../../../apps/todos-native/exact3/connected/migrate.mjs'
+import { stageAppleAccount } from '../../../../apps/todos-native/exact3/connected/native-account/stage.mjs'
 import { buildAccount } from './apple-account.mjs'
 import { withIssuer } from './apple-issuer.mjs'
 import { connect, stage } from './session.mjs'
 
-const north = { account: 'alice', workspace: 'north' }
+const north = { workspace: 'north' }
 const first = { path: '/api/v1/workspaces/north/changes?after=0', body: '' }
 const key = JSON.stringify(['alice', 'north'])
 const saved = result => assert.equal(result.saved, true, result.message)
 
-const boundaries = async (call, todos, fixture) => {
+const boundaries = async (call, fixture) => {
   const { next, checks } = fixture
   await assert.rejects(call('background', north), /Provider background/)
   await assert.rejects(
@@ -22,8 +23,8 @@ const boundaries = async (call, todos, fixture) => {
     /Provider enter/
   )
   assert.equal(checks.authorized, 0)
-  const denied = async (user = 'alice', space = 'north') => {
-    assert.equal((await todos.chooseProfile(user, space)).saved, false)
+  const denied = async (workspace = 'north') => {
+    await assert.rejects(call('enter', { workspace }), /Provider enter/)
     assert.equal(await call('profile'), 'null')
   }
   for (const mode of [
@@ -48,15 +49,17 @@ const boundaries = async (call, todos, fixture) => {
     'PASS user activation, canceled login, wrong path, state, issuer, duplicate code, fragments and token redirects'
   )
   next.mode = 'ok'
-  await denied('bob')
-  await denied('alice', 'south')
-  await denied('alice', 'unknown')
+  next.subject = 'unassigned'
+  await denied()
+  next.subject = 'subject-01'
+  await denied('south')
+  await denied('unknown')
   next.readOnly = true
   await denied()
   next.readOnly = false
   assert.equal(checks.revoked, 4)
   console.log(
-    'PASS account mismatch, reader membership, missing workspace and read-only scope refused before local access'
+    'PASS unassigned subject, reader membership, missing workspace and read-only scope refused before local access'
   )
 
   const epoch = await call('enter', north)
@@ -126,18 +129,21 @@ const exercise = async (dir, start, todos, fixture) => {
   const file = join(dir, 'todos.sqlite')
   const snapshot = () =>
     JSON.parse(readDatabase(file).entries.find(entry => entry.id === key).body)
-  const login = async (account = 'alice') => {
+  const login = async (call, account = 'alice') => {
     next.subject = account === 'alice' ? 'subject-01' : 'subject-02'
-    saved(await todos.chooseProfile(account, 'north'))
+    const epoch = await call('enter', north)
+    saved(await todos.confirmProfile(epoch))
     const result = await todos.localTasks()
+    assert.equal(result.epoch, epoch)
+    assert.equal(result.account, account + ' · north')
     assert.match(result.epoch, /^[0-9a-f-]{36}$/)
     return result
   }
   const title = 'Queued on a Mac 🐘'
   let previous, operation
   await run(async call => {
-    await boundaries(call, todos, fixture)
-    const alice = await login()
+    await boundaries(call, fixture)
+    const alice = await login(call)
     previous = alice.epoch
     saved(await todos.addTask(previous, title))
     operation = snapshot().queue[0].operation_id
@@ -156,7 +162,7 @@ const exercise = async (dir, start, todos, fixture) => {
       /Provider lookup/
     )
     assert.equal(snapshot().queue[0].operation_id, operation)
-    const bob = await login('bob')
+    const bob = await login(call, 'bob')
     assert.equal(bob.queued, 0)
     await assert.rejects(
       call('lookup', { epoch: bob.epoch, key }),
@@ -174,7 +180,7 @@ const exercise = async (dir, start, todos, fixture) => {
     console.log(
       'PASS issuer outage, live revocation and scope downgrade, old epoch rejection, personal queue hidden from a teammate'
     )
-    const fresh = await login()
+    const fresh = await login(call)
     assert.notEqual(fresh.epoch, previous)
     previous = fresh.epoch
     assert.equal(fresh.queued, 1)
@@ -182,7 +188,7 @@ const exercise = async (dir, start, todos, fixture) => {
   })
   await run(async call => {
     await assert.rejects(call('stamp', { epoch: previous }), /Provider stamp/)
-    const alice = await login()
+    const alice = await login(call)
     assert.notEqual(alice.epoch, previous)
     assert.equal(alice.queued, 1)
     saved(await todos.syncTasks(alice.epoch))
@@ -196,7 +202,7 @@ const exercise = async (dir, start, todos, fixture) => {
     assert.equal(await call('leave', { epoch: alice.epoch }), false)
     assert((await todos.localTasks()).choose)
     next.mode = 'ok'
-    const bob = await login('bob')
+    const bob = await login(call, 'bob')
     saved(await todos.syncTasks(bob.epoch))
     assert.equal((await todos.localTasks()).items[0].title, title)
     assert.equal(await call('leave', { epoch: bob.epoch }), true)
@@ -204,7 +210,7 @@ const exercise = async (dir, start, todos, fixture) => {
       'PASS clean restart, owner-only queued replay, one server cursor, shared readback and local sign-out during revocation outage'
     )
     next.mode = 'short'
-    const short = await login()
+    const short = await login(call)
     await delay(2150)
     assert((await todos.localTasks()).choose)
     await assert.rejects(
@@ -229,7 +235,7 @@ assert(
 )
 const dir = realpathSync(mkdtempSync(join(tmpdir(), 'vx-apple-account-')))
 try {
-  const todos = await stage(dir, 'todos', 'ios')
+  const todos = await stage(dir, 'todos', 'ios', stageAppleAccount)
   const start = buildAccount(dir)
   await withIssuer(dir, fixture => exercise(dir, start, todos, fixture))
 } finally {

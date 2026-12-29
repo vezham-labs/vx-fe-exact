@@ -7,6 +7,11 @@ import UIKit
 #endif
 
 @MainActor
+func allowedLoginOrigin(_ parts: URLComponents, fixtureHost _: String) -> Bool {
+  parts.scheme == "https" && Bundle.main.bundleIdentifier == AppleLogin.scheme
+}
+
+@MainActor
 func makeAppleLogin(_ context: ExactModuleContext) throws -> AppleLogin {
   #if os(macOS)
   let anchor = context.displayView?.window

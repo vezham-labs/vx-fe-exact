@@ -87,11 +87,7 @@ final class AppleLogin {
             !name.isEmpty, parts.user == nil, parts.password == nil,
             parts.query == nil, parts.fragment == nil, parts.path.isEmpty,
             let url = parts.url, url.absoluteString == raw else { return false }
-      #if VX_TODOS_LOGIN_FIXTURE
-      return parts.scheme == "http" && name == host && (parts.port ?? 0) > 1023
-      #else
-      return parts.scheme == "https" && Bundle.main.bundleIdentifier == AppleLogin.scheme
-      #endif
+      return allowedLoginOrigin(parts, fixtureHost: host)
     }
     guard allowed(issuer, "127.0.0.1"), allowed(origin, "localhost"),
           client.wholeMatch(of: #/[A-Za-z0-9._-]{1,128}/#) != nil else { throw LoginFailure.unavailable }

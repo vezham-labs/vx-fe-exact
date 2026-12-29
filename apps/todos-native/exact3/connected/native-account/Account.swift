@@ -44,9 +44,8 @@ final class TodoAccount {
     return active
   }
 
-  func enter(_ context: ExactModuleContext, _ account: String, _ workspace: String) async throws -> String {
+  func enter(_ context: ExactModuleContext, _ workspace: String) async throws -> String {
     guard !destroyed, current() == nil, client == nil,
-          account.wholeMatch(of: #/[a-z][a-z0-9-]{0,62}/#) != nil,
           workspace.wholeMatch(of: #/[a-z][a-z0-9-]{0,62}/#) != nil
       else { throw LoginFailure.rejected }
     let auth = try makeAppleLogin(context)
@@ -59,7 +58,8 @@ final class TodoAccount {
       let (status, data) = try await auth.api("/auth/native/" + workspace, "", token)
       guard client === auth, !Task.isCancelled, status == 200,
             let grant = try? JSONDecoder().decode(Grant.self, from: data),
-            grant.accountId == account, grant.workspaceId == workspace,
+            grant.accountId.wholeMatch(of: #/[a-z][a-z0-9-]{0,62}/#) != nil,
+            grant.workspaceId == workspace,
             grant.role == "editor", (1...900000).contains(grant.ttlMs)
         else { throw LoginFailure.rejected }
       let end = min(expires, start + .milliseconds(grant.ttlMs))
@@ -132,7 +132,7 @@ extension TodoStoreModule {
 
   func enter(context request: CallContext, args: LocalTodoStore_EnterArgs) async throws -> String {
     guard request.foreground && request.userActivation else { throw LoginFailure.rejected }
-    return try await account.enter(context, args.account, args.workspace)
+    return try await account.enter(context, args.workspace)
   }
 
   func leave(context: CallContext, args: LocalTodoStore_LeaveArgs) async throws -> Bool {

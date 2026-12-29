@@ -1,0 +1,19 @@
+  state workspace = ""
+  mutation login as shape string then entered on failed(error):
+    message = "Sign-in did not finish. Check your workspace and try again."
+    refresh data
+  derive busy = pending(data) || pending(changed) || pending(account) || pending(login)
+  action editWorkspace(value: string):
+    message = ""
+    workspace = value
+  action signIn:
+    if !busy && workspace.trim() != "":
+      draft = ""
+      send login = enter(workspace=workspace.trim())
+  action entered:
+    match login:
+      some(epoch):
+        workspace = ""
+        send account = confirmProfile(epoch)
+      none:
+        message = "Sign-in did not finish. Try again."

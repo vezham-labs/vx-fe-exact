@@ -1,0 +1,49 @@
+answer call "localTasks" with {"choose":true,"epoch":"","account":"","lifetime":0,"items":[],"remaining":0,"queued":0,"cursor":0,"reviews":[]}
+answer call "enter" with "session-1"
+answer call "confirmProfile" with {"saved":false,"message":"Unable to open this workspace."}
+
+test "start sign-in once from a foreground press and check the returned session":
+  clock data
+  expect text "choose" == "Sign in to Todos"
+  expect tree missing "alice-north"
+  expect tree missing "new-todo"
+  expect disabled "sign-in"
+  type "workspace" "   "
+  expect disabled "sign-in"
+  expect sent enter times == 0
+  type "workspace" "  north  "
+  expect enabled "sign-in"
+  defer send login
+  tap "sign-in"
+  expect disabled "sign-in"
+  expect disabled "workspace"
+  expect sent enter times == 1
+  expect sent enter.0.workspace == "north"
+  expect sent confirmProfile times == 0
+  release send login
+  clock settle
+  expect sent confirmProfile times == 1
+  expect sent confirmProfile.0 == "session-1"
+  expect text "message" == "Unable to open this workspace."
+  expect text "workspace" == ""
+  expect tree missing "new-todo"
+  expect no failures
+
+test "sign out before returning to the editor":
+  answer call "localTasks" with {"choose":false,"epoch":"session-2","account":"alba · accounts","lifetime":0,"items":[],"remaining":0,"queued":0,"cursor":0,"reviews":[]}
+  answer call "leaveProfile" with {"saved":true,"message":"You signed out."}
+  clock data
+  expect text "account" == "alba · accounts"
+  type "new-todo" "Do not share"
+  defer send account
+  tap "sign-out"
+  expect sent leaveProfile times == 1
+  expect sent leaveProfile.0 == "session-2"
+  expect sent leaveProfile.1 == false
+  expect tree missing "account"
+  expect tree missing "new-todo"
+  expect tree missing "workspace"
+  release send account
+  clock settle
+  expect text "new-todo" == ""
+  expect no failures

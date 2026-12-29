@@ -79,6 +79,10 @@ const provider = (origin, secret) => {
     checks.authorized++
     const code = random()
     codes.set(code, { challenge, ...next })
+    if (next.thenSubject) {
+      next.subject = next.thenSubject
+      delete next.thenSubject
+    }
     sensitive.add(code)
     const url = new URL(redirect)
     url.searchParams.set('state', state)
@@ -267,6 +271,11 @@ export const withIssuer = async (dir, test) => {
             subject: 'subject-02',
             account: 'bob',
             workspaces: { north: 'editor' }
+          },
+          {
+            subject: 'subject-03',
+            account: 'alba',
+            workspaces: { 'design-team': 'editor', north: 'editor' }
           }
         ],
         native: {
