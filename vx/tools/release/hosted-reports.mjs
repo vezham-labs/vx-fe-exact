@@ -6,6 +6,7 @@ import { isAbsolute, join } from 'node:path'
 import { compareAndroid } from './exact3-android-evidence.mjs'
 import { compare, serializeReport } from './exact3-evidence.mjs'
 import { hash } from './exact3-payload.mjs'
+import { readReportZip } from './read-report-zip.mjs'
 import { compareWeb } from './web-evidence.mjs'
 
 const repo = 'vezham-labs/vx-fe-exact'
@@ -29,17 +30,11 @@ const request = path =>
 // vx-bot/NOTE: Only trusted code in this checkout interprets reports. Never run
 // a file from Actions or use an archive member as an output path.
 export const readReports = (bytes, names) => {
-  const data = JSON.parse(
-    execFileSync(
-      'python3',
-      ['-I', join(import.meta.dirname, 'read-report-zip.py'), ...names],
-      {
-        input: bytes,
-        maxBuffer: 4 * 1024 * 1024,
-        timeout: 10000,
-        stdio: 'pipe'
-      }
-    )
+  const data = readReportZip(bytes)
+  assert.deepEqual(
+    Object.keys(data).sort(),
+    [...names].sort(),
+    'Unexpected report files'
   )
   return names.map(name => {
     const raw = Buffer.from(data[name], 'base64')

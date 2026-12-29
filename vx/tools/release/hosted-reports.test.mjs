@@ -32,7 +32,7 @@ with zipfile.ZipFile(raw, 'w') as z:
         entry = zipfile.ZipInfo(name)
         if link:
             entry.external_attr = (stat.S_IFLNK | 0o777) << 16
-        z.writestr(entry, text)
+        z.writestr(entry, text, compress_type=zipfile.ZIP_DEFLATED)
 sys.stdout.buffer.write(raw.getvalue())`
     ],
     { input: JSON.stringify(entries), stdio: 'pipe' }
@@ -184,7 +184,11 @@ test('unexpected, repeated, linked and noncanonical archive contents are rejecte
   const file = [name, '{}\n', false]
   for (const files of [
     [file, ['extra', 'text', false]],
+    [],
     [file, file],
+    [file, ['extra.json', '{}\n', false]],
+    [['replaced.json', '{}\n', false]],
+    [[name, serializeReport({ large: 'x'.repeat(1024 * 1024) }), false]],
     [['../' + name, '{}\n', false]],
     [[name, '{}\n', true]],
     [[name, '{}', false]]
@@ -192,6 +196,34 @@ test('unexpected, repeated, linked and noncanonical archive contents are rejecte
     const bytes = zip(files)
     assert.throws(() => readReports(bytes, [name]))
   }
+})
+
+test('report selection enforces exact names and product order regardless of ZIP order', () => {
+  const entries = ['notes.json', 'todos.json'].map(name => [
+    name,
+    serializeReport({ name }),
+    false
+  ])
+  const bytes = zip(entries)
+  assert.deepEqual(readReports(bytes, ['todos.json', 'notes.json']), [
+    { name: 'todos.json' },
+    { name: 'notes.json' }
+  ])
+  assert.throws(
+    () => readReports(zip(entries.slice(1)), ['todos.json', 'notes.json']),
+    /Unexpected report files/
+  )
+  assert.throws(() =>
+    readReports(zip([...entries, ['third.json', '{}\n', false]]), [
+      'todos.json',
+      'notes.json',
+      'third.json'
+    ])
+  )
+  assert.throws(
+    () => readReports(Buffer.alloc(8 * 1024 * 1024 + 1), ['todos.json']),
+    /Invalid report archive/
+  )
 })
 
 test('invalid selection is refused before using GitHub', () => {
