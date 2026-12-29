@@ -73,14 +73,26 @@ export const iosEdits = apple => {
   code = edit(code, launch, launch + guard('vxReader = VxIosPreview(window)'))
   code = edit(code, close, close + guard('vxReader?.close(); vxReader = nil'))
   const load = 'func loadBundledPlan() throws -> Data {'
+  const table = '      let sites = try Data(contentsOf: table)'
+  const mappedPlan = edit(
+    read(plan),
+    load,
+    load + guard('if let pair = VxAssets.shared.read() { return pair.plan }')
+  )
   const bytecode =
     '  public static func loadBundled(plan: Data) -> IbexCarrierHost? {'
   return {
     [app]: code + '\n' + asset('IosPreview.swift'),
     [plan]: edit(
-      read(plan),
-      load,
-      load + guard('if let pair = VxAssets.shared.read() { return pair.plan }')
+      mappedPlan,
+      table,
+      [
+        '      #if RESIDENT && targetEnvironment(simulator)',
+        '      let sites = try VxAssets.shared.read()?.sites ?? Data(contentsOf: table)',
+        '      #else',
+        table,
+        '      #endif'
+      ].join('\n')
     ),
     [carrier]: edit(
       read(carrier),

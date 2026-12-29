@@ -5,9 +5,9 @@
   final class VxAssets: @unchecked Sendable {
     static let shared = VxAssets()
     private let lock = NSLock()
-    private var value: (plan: Data, ibc: Data)?
-    func read() -> (plan: Data, ibc: Data)? { lock.withLock { value } }
-    func store(_ next: (plan: Data, ibc: Data)?) { lock.withLock { value = next } }
+    private var value: (plan: Data, ibc: Data, sites: Data)?
+    func read() -> (plan: Data, ibc: Data, sites: Data)? { lock.withLock { value } }
+    func store(_ next: (plan: Data, ibc: Data, sites: Data)?) { lock.withLock { value = next } }
   }
 
   struct VxRequest: Decodable {
@@ -25,6 +25,7 @@
       let generation: Int
       let plan: Data
       let ibc: Data
+      let sites: Data
     }
 
     func verify(_ key: SymmetricKey, _ session: String, _ generation: Int) -> Packet? {
@@ -34,14 +35,17 @@
           auth, authenticating: Data((nonce + ":" + digest + ":").utf8) + payload, using: key),
         SHA256.hash(data: payload).map({ String(format: "%02x", $0) }).joined() == digest,
         let fields = try? JSONSerialization.jsonObject(with: payload) as? [String: Any],
-        fields.count == 8,
+        fields.count == 9,
         let item = try? JSONDecoder().decode(Packet.self, from: payload),
         item.version == 3, item.target == "aarch64-apple-ios-sim",
         item.engine == "c4ad19469dad4a860ec2389223e894a86c683187",
         item.project == "todos" || item.project == "notes",
         item.session == session, item.generation == generation + 1,
         (32...32768).contains(item.plan.count), item.plan.starts(with: "EXPL".utf8),
-        (32...32768).contains(item.ibc.count), item.ibc.starts(with: "IBC0".utf8)
+        (32...32768).contains(item.ibc.count), item.ibc.starts(with: "IBC0".utf8),
+        (69...32768).contains(item.sites.count), item.sites.starts(with: [88, 83, 84, 1]),
+        item.sites[4..<36].elementsEqual(SHA256.hash(data: item.plan)),
+        item.sites.suffix(32).elementsEqual(SHA256.hash(data: item.sites.dropLast(32)))
       else { return nil }
       return item
     }
@@ -143,7 +147,7 @@
       else { return false }
       window.endEditing(true)
       let prior = VxAssets.shared.read()
-      VxAssets.shared.store((item.plan, item.ibc))
+      VxAssets.shared.store((item.plan, item.ibc, item.sites))
       let next = makeWindowScreen(scene)
       next.isPrimaryScene = true
       prepareAppTransport(next)

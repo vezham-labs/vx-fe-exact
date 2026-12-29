@@ -14,14 +14,20 @@ try {
   overlayTools(dir)
   await serveIos(env, (edit, index) => {
     const files = pilotSources('ios')[edit]
-    const { plan, ibc } = compileMobile(dir, 'step-' + index, 'ios', files)
+    const { plan, ibc, sites } = compileMobile(
+      dir,
+      'step-' + index,
+      'ios',
+      files
+    )
     return {
       version: 3,
       engine: exact,
       target: iosTarget,
       project: edit === 'notes' ? 'notes' : 'todos',
       plan: readFileSync(plan, 'base64'),
-      ibc: readFileSync(ibc, 'base64')
+      ibc: readFileSync(ibc, 'base64'),
+      sites: readFileSync(sites, 'base64')
     }
   })
 } finally {

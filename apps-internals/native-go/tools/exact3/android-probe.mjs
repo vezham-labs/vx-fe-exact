@@ -68,8 +68,23 @@ export const packetFor = (data, previous, platform = target) => {
     assert(bytes.length >= 32 && bytes.length <= 32768)
     assert.equal(bytes.toString('ascii', 0, 4), prefix)
   }
+  const ios = platform === 'aarch64-apple-ios-sim'
+  if (ios) {
+    const table = Buffer.from(data.sites, 'base64')
+    assert.equal(data.sites, table.toString('base64'))
+    assert(table.length > 68 && table.length <= 32768)
+    assert.equal(table.readUInt32BE(0), 0x58535401)
+    assert.equal(
+      table.subarray(4, 36).toString('hex'),
+      sha(Buffer.from(data.plan, 'base64'))
+    )
+    assert.equal(
+      table.subarray(-32).toString('hex'),
+      sha(table.subarray(0, -32))
+    )
+  }
   const packet = { ...data, session: previous.session, generation }
-  assert.equal(Object.keys(packet).length, 8)
+  assert.equal(Object.keys(packet).length, ios ? 9 : 8)
   const body = Buffer.from(JSON.stringify(packet))
   assert(body.length <= 49152)
   return { digest: sha(body), payload: body.toString('base64'), packet }

@@ -22,6 +22,7 @@ import {
   requestFor,
   verifyIosKit
 } from './exact3/ios-probe.mjs'
+import { iosSites } from './exact3/ios-sites.mjs'
 import { iosClient } from './pairing.mjs'
 
 const device = {
@@ -42,18 +43,78 @@ const initial = () => ({
   digest: '',
   state: 'ready'
 })
-const data = name => ({
-  version: 3,
-  engine: exact,
-  target: iosTarget,
-  project: name === 'notes' ? 'notes' : 'todos',
-  plan: Buffer.from(
-    'EXPL' + sha(name === 'logic' ? 'contract' : name)
-  ).toString('base64'),
-  ibc: Buffer.from('IBC0' + sha(name === 'contract' ? 'todos' : name)).toString(
-    'base64'
-  )
+const file = 'app.contract'
+const fixture = { [file]: 'é\n  text "A"' }
+const mapFor = plan => ({
+  digest: sha(plan),
+  sources: [{ home: file, file: '/test/' + file, sha256: sha(fixture[file]) }],
+  nodes: [
+    { file: '/test/' + file, line: 2, col: 3, end_line: 2, extent_col: 7 }
+  ]
 })
+const data = name => {
+  const plan = Buffer.from('EXPL' + sha(name === 'logic' ? 'contract' : name))
+  return {
+    version: 3,
+    engine: exact,
+    target: iosTarget,
+    project: name === 'notes' ? 'notes' : 'todos',
+    plan: plan.toString('base64'),
+    sites: iosSites('/test', fixture, plan, mapFor(plan)).toString('base64'),
+    ibc: Buffer.from(
+      'IBC0' + sha(name === 'contract' ? 'todos' : name)
+    ).toString('base64')
+  }
+}
+
+test('iOS node sites use public Contract names and byte offsets from the matching compiler map', () => {
+  const packet = data('todos')
+  const plan = Buffer.from(packet.plan, 'base64')
+  const sites = Buffer.from(packet.sites, 'base64')
+  assert.equal(sites.subarray(0, 4).toString('hex'), '58535401')
+  assert.equal(sites.readUInt8(36), 0)
+  assert.equal(sites.readBigUInt64LE(37), 0n)
+  assert.equal(sites.readUInt32LE(45), file.length)
+  assert.equal(sites.subarray(49, 49 + file.length).toString(), file)
+  assert(!sites.includes('/test/'))
+  assert.deepEqual(
+    Array.from({ length: 6 }, (_, i) =>
+      sites.readUInt32LE(49 + file.length + i * 4)
+    ),
+    [5, 9, 2, 3, 2, 7]
+  )
+  assert.throws(() =>
+    iosSites('/test', fixture, plan, mapFor(Buffer.from('other')))
+  )
+  assert.throws(() =>
+    iosSites('/test', { [file]: 'stale' }, plan, mapFor(plan))
+  )
+  for (const change of [
+    { file: '/different/app.contract' },
+    { line: 0 },
+    { extent_col: 999 },
+    { end_line: 1, extent_col: 1 }
+  ]) {
+    const map = mapFor(plan)
+    Object.assign(map.nodes[0], change)
+    assert.throws(() => iosSites('/test', fixture, plan, map))
+  }
+  const invalidMap = mapFor(plan)
+  invalidMap.sources[0].home = '../app.contract'
+  assert.throws(() => iosSites('/test', fixture, plan, invalidMap))
+  sites[37] ^= 1
+  for (const invalid of [
+    undefined,
+    '',
+    data('notes').sites,
+    sites.toString('base64')
+  ]) {
+    assert.throws(() =>
+      packetFor({ ...packet, sites: invalid }, initial(), iosTarget)
+    )
+  }
+})
+
 test('iOS simulator kit binds both archives and refuses unexpected contents', t => {
   const dir = mkdtempSync(join(tmpdir(), 'vx-ios-kit-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))

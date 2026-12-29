@@ -43,7 +43,8 @@ export const checkWire = base => {
         target: iosTarget,
         project: name === 'notes' ? 'notes' : 'todos',
         plan: bytes('app.plan'),
-        ibc: bytes('app.ibc')
+        ibc: bytes('app.ibc'),
+        sites: bytes('app.sites')
       },
       status,
       iosTarget
@@ -70,7 +71,25 @@ export const checkWire = base => {
       { project: 'inventory' },
       { engine: 'wrong' },
       { plan: packet.ibc },
-      { ibc: packet.plan }
+      { ibc: packet.plan },
+      { sites: undefined },
+      { sites: bytes('app.plan') },
+      {
+        sites: readFileSync(
+          join(
+            base,
+            (name === 'notes' ? 'todos' : 'notes') + '-assets',
+            'app.sites'
+          ),
+          'base64'
+        )
+      },
+      {
+        sites: Buffer.concat([
+          Buffer.from(packet.sites, 'base64').subarray(0, -32),
+          Buffer.alloc(32)
+        ]).toString('base64')
+      }
     ])
       add(false, change)
     status.generation++
@@ -82,7 +101,7 @@ export const checkWire = base => {
   }).trim()
   assert.equal(
     result,
-    'PASS Swift verification with 6 actual payloads and 72 refusals'
+    'PASS Swift verification with 6 actual payloads and 96 refusals'
   )
   console.log(result)
 }

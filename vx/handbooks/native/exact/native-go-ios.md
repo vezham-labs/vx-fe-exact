@@ -10,7 +10,7 @@ and Xcode. It needs no Rust toolchain, dependency install or device signing key.
 1. On the developer Mac, use the [pinned tools](./migration.md) and run
    `pnpm nx run native-go:test-exact3-ios --skipNxCache`. Check all four source
    variants, the Todos toggle Contract and the Swift reader. The Swift test
-   accepts six real preview payloads and refuses 72 incompatible requests.
+   accepts six real preview payloads and refuses 96 incompatible requests.
 2. Dispatch [the simulator workflow](../../../../.github/workflows/exact3-native-go-ios.yml)
    from a reviewed `timeline` commit. Supply its full SHA as `commit`.
    If the default runner cannot be assigned, wait for the job to finish.
@@ -86,7 +86,7 @@ does not test QR pairing, physical devices, signing for distribution, the
 
 ## Runner availability on 29 December 2026
 
-GitHub cancelled four requests before assigning a runner.
+GitHub cancelled the first four requests before assigning a runner.
 The [first Xcode 27 request](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52374452925),
 [macOS 26 fallback](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52377529872),
 [third attempt](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52380314167)
@@ -108,3 +108,28 @@ rendering the plist and signing the app. Apply this only for session
 template and the original checkout unchanged. The package must still declare
 iOS 17.0 and both iPhone and iPad support. Reject a mismatched, unsigned
 or non-simulator package. A source check cannot replace the three live runs.
+
+## Keep source locations with the live plan
+
+At `74d5fcdd` the [Apple silicon request](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52405830571)
+ended before assignment. The [Intel cross-build](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52408282755)
+passed the iOS 17 simulator, architecture and signature checks.
+All [nine QA jobs](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52405828584) passed.
+The iPhone 17 Pro displayed Notes, then refused the first switch to Todos.
+Exact reported a plan digest mismatch. The resident host had loaded the
+bundled Notes source locations for the incoming Todos plan. Keep this
+kit as diagnostic evidence only.
+
+The [iOS compiler adapter](../../../../apps-internals/native-go/tools/exact3/ios-sites.mjs)
+reads the pinned compiler's `--map` output and checks the plan and each
+source digest. It sends the XST v1 node entries with public Contract names
+and UTF-8 byte ranges. The full compiler map stays on the developer Mac.
+The pilot covers node locations for flat Contract files. Inspector write,
+selection and component call locations are outside this adapter's scope.
+
+The iOS simulator reader authenticates the full message, then verifies
+the table checksum and its link to the plan before mounting. Exact
+validates the table as it opens the session. A failed mount restores
+the previous plan, bytecode and table together. A normal launch still
+reads `hello.sites` from the bundle. The simulator requires a kit and
+bridge that both support the new field. The Android packet stays unchanged.

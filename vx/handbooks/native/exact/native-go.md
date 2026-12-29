@@ -69,8 +69,10 @@ pnpm nx run native-go:test-exact3-ios --skipNxCache
 The iOS and Android checks use identical Todos and Notes source files with
 separate host manifests. Exact checks the iOS 17 phone and tablet configuration
 in strict mode. Each of the four previews produces a Contract plan and TypeScript
-bytecode. Changing the heading must change only the plan. Changing the shared
-reducer must change only the bytecode.
+bytecode. A heading change updates the plan and its matching
+[iOS node locations](./native-go-ios.md#keep-source-locations-with-the-live-plan)
+while keeping bytecode stable. A shared reducer edit changes the bytecode
+while preserving the plan and node locations.
 
 UIKit presents the task toggle as a 44-point button with a label and pressed
 state. The [Contract test](../../../../apps/todos-native/exact3/controls.test.contract)
@@ -78,7 +80,7 @@ uses fixed replies to verify completion, reopening, remaining counts and the
 edit and save locks. Android, web and macOS keep their checkbox.
 
 This target checks source compatibility, the Contract engine and the Swift
-reader with six compiled payloads and 72 invalid requests. Testing the
+reader with six compiled payloads and 96 invalid requests. Testing the
 Native Go reader on iPhone, iPad and Duo still requires a hosted simulator build
 and a same-process preview run on each target. Standalone results cover separate
 binaries. Keep mobile distribution on hold.

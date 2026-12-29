@@ -1,9 +1,16 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, realpathSync, symlinkSync } from 'node:fs'
+import {
+  mkdirSync,
+  readFileSync,
+  realpathSync,
+  symlinkSync,
+  writeFileSync
+} from 'node:fs'
 import { join } from 'node:path'
 
 import { cli, env } from '../../../../vx/tools/native/exact3.mjs'
+import { iosSites } from './ios-sites.mjs'
 import { stage } from './source.mjs'
 
 export const overlayTools = dir => {
@@ -24,7 +31,9 @@ export const overlayTools = dir => {
 export const compileMobile = (base, name, target, files) => {
   assert(['ios', 'android'].includes(target))
   assert.deepEqual(Object.keys(JSON.parse(files['app.json']).host), [target])
-  const dir = join(base, name)
+  // vx-bot/NOTE: The compiler resolves imported Contract files through
+  // macOS's /var symlink. Give the entry file the same canonical root.
+  const dir = join(target === 'ios' ? realpathSync(base) : base, name)
   stage(dir, files)
   const out = join(base, name + '-assets')
   mkdirSync(out)
@@ -44,6 +53,7 @@ export const compileMobile = (base, name, target, files) => {
       target,
       '-o',
       plan,
+      ...(target === 'ios' ? ['--map'] : []),
       '--json'
     ],
     {
@@ -54,5 +64,13 @@ export const compileMobile = (base, name, target, files) => {
     }
   )
   assert.deepEqual(JSON.parse(report), [])
+  if (target === 'ios') {
+    const sites = join(out, 'app.sites')
+    const map = JSON.parse(readFileSync(plan + '.map.json', 'utf8'))
+    writeFileSync(sites, iosSites(dir, files, readFileSync(plan), map), {
+      flag: 'wx'
+    })
+    return { dir, out, plan, ibc, sites }
+  }
   return { dir, out, plan, ibc }
 }

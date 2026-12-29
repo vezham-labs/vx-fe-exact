@@ -17,5 +17,5 @@ for row in test.rows {
   precondition(ok == row.ok)
   if ok { changes += 1 } else { rejected += 1 }
 }
-precondition(changes == 6 && rejected == 72)
+precondition(changes == 6 && rejected == 96)
 print("PASS Swift verification with \(changes) actual payloads and \(rejected) refusals")

@@ -34,12 +34,16 @@ try {
   overlayTools(base)
   const assets = {}
   for (const [name, files] of Object.entries(pilotSources('ios'))) {
-    const { dir, plan, ibc } = compileMobile(base, name, 'ios', files)
+    const { dir, plan, ibc, sites } = compileMobile(base, name, 'ios', files)
     const { result } = invoke(dir, 'check', 'check', 'ios', '--strict')
     assert.equal(result.ok, true)
     assert.equal(result.errors, 0)
     assert.deepEqual(result.holes, [])
-    const hashes = { plan: digest(plan, 'EXPL'), ibc: digest(ibc, 'IBC0') }
+    const hashes = {
+      plan: digest(plan, 'EXPL'),
+      ibc: digest(ibc, 'IBC0'),
+      sites: digest(sites, 'XST\x01')
+    }
     const admission = JSON.parse(readFileSync(plan + '.admission.json', 'utf8'))
     assert.equal(admission.digest, hashes.plan)
     assert.equal(admission.role, 'app')
@@ -50,6 +54,8 @@ try {
   const { todos, contract, logic, notes } = assets
   assert.notEqual(todos.plan, contract.plan)
   assert.equal(todos.ibc, contract.ibc)
+  assert.notEqual(todos.sites, contract.sites)
+  assert.equal(contract.sites, logic.sites)
   assert.equal(contract.plan, logic.plan)
   assert.notEqual(contract.ibc, logic.ibc)
   assert.notEqual(notes.plan, todos.plan)
