@@ -97,8 +97,8 @@ const session = (kit, issuer, provider, origin) => {
       saved(await todos.addTask(epoch, value))
       const data = await todos.localTasks()
       assert.equal(data.queued, 1)
-      const op = data.items.find(row => row.title === value).operation
-      assert(op)
+      const op = data.items.find(row => row.title === value)?.operation
+      assert(op, 'Missing operation for the queued task')
       return op
     },
     async complete(row) {
@@ -114,8 +114,8 @@ const session = (kit, issuer, provider, origin) => {
       )
       const local = await todos.localTasks()
       assert.equal(local.queued, 1)
-      const op = local.items.find(item => item.id === row.id).operation
-      assert(op)
+      const op = local.items.find(item => item.id === row.id)?.operation
+      assert(op, 'Missing operation for the completed task')
       return op
     },
     async signOut() {
@@ -205,7 +205,7 @@ const exercise = async ({
   provider.policy()
   const owner = await apple.enter('alice')
   assert.equal(owner.queued, 1)
-  assert.equal(owner.items.find(row => row.title === pending).operation, op)
+  assert.equal(owner.items.find(row => row.title === pending)?.operation, op)
   await android.enter('alice')
   const before = provider.writes.length
   provider.drop()
@@ -221,7 +221,7 @@ const exercise = async ({
   await restart()
   const replay = await apple.enter('alice')
   assert.equal(replay.queued, 1)
-  assert.equal(replay.items.find(row => row.title === pending).operation, op)
+  assert.equal(replay.items.find(row => row.title === pending)?.operation, op)
   assert.equal((await apple.sync()).cursor, 2)
   const submissions = provider.writes.slice(before)
   assert.equal(submissions.length, 2)
@@ -237,7 +237,7 @@ const exercise = async ({
   ledger(folder, receipts)
   const current = await apple.sync()
   assert.equal(current.cursor, 3)
-  assert.equal(current.items.find(row => row.id === item.id).done, true)
+  assert.equal(current.items.find(row => row.id === item.id)?.done, true)
   // vx-bot/NOTE: Reload the document with the pre-restart cookie intact.
   // Navigating to the same fragment can leave the old editor mounted.
   await page.reload()
