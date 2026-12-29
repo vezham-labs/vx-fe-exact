@@ -12,7 +12,12 @@ import {
   scratch
 } from './exact3-mac-fixtures.mjs'
 import { hash } from './exact3-payload.mjs'
-import { collectReports, readReports, saveReports } from './hosted-reports.mjs'
+import {
+  collectReports,
+  readReports,
+  saveReports,
+  withBrowserChecks
+} from './hosted-reports.mjs'
 
 const zip = entries =>
   execFileSync(
@@ -200,4 +205,89 @@ test('invalid selection is refused before using GitHub', () => {
     assert.throws(() => collectReports({ ...input, ...fields }, () => calls++))
   }
   assert.equal(calls, 0)
+})
+
+const browserFixture = () => {
+  const results = []
+  const products = {}
+  for (const [product, states] of Object.entries({
+    todos: ['empty', 'open', 'complete', 'offline page'],
+    notes: ['empty', 'edit', 'read', 'offline page']
+  })) {
+    const digest = hash(product)
+    products[product] = { normalized: digest }
+    for (const state of states)
+      for (const width of [320, 1366])
+        for (const colorScheme of ['dark', 'light'])
+          results.push({
+            product,
+            digest,
+            width,
+            state,
+            colorScheme,
+            passed: 25,
+            violations: [],
+            incomplete: [],
+            overflow: 0
+          })
+  }
+  const raw = serializeReport({ products })
+  const files = new Map(
+    ['first', 'second'].map(slot => ['pilot-web-' + slot + '.json', raw])
+  )
+  const reports = Object.fromEntries(
+    [...files.keys()].map(name => [name, hash(raw)])
+  )
+  return {
+    hosted: { files, summary: { platform: 'web', reports } },
+    scan: { results, chromium: '158.0.8127.18', axe: '4.14.0' }
+  }
+}
+
+test('retain all browser states alongside matching hosted web builds and surface incomplete rules', t => {
+  const { hosted, scan } = browserFixture()
+  scan.results[0].incomplete = ['color-contrast']
+  const result = withBrowserChecks(hosted, scan)
+  const out = join(scratch(t), 'web')
+  saveReports(out, result)
+  const summary = JSON.parse(readFileSync(join(out, 'verification.json')))
+  const bytes = readFileSync(join(out, 'local-accessibility.json'))
+  assert.deepEqual(JSON.parse(bytes), scan)
+  assert.equal(summary.reports['local-accessibility.json'], hash(bytes))
+  assert.deepEqual(summary.localAccessibility, { states: 32, incomplete: 1 })
+  assert.equal(hosted.files.size, 2)
+})
+
+test('a different build in either web slot invalidates the browser evidence', () => {
+  for (const name of ['pilot-web-first.json', 'pilot-web-second.json']) {
+    const { hosted, scan } = browserFixture()
+    const file = JSON.parse(hosted.files.get(name))
+    file.products.notes.normalized = hash('old notes')
+    const raw = serializeReport(file)
+    hosted.files.set(name, raw)
+    assert.throws(() => withBrowserChecks(hosted, scan))
+    hosted.summary.reports[name] = hash(raw)
+    assert.throws(
+      () => withBrowserChecks(hosted, scan),
+      /notes browser payload differs/
+    )
+  }
+})
+
+test('reject mismatched and incomplete browser coverage before writing a release review', () => {
+  for (const change of [
+    ({ hosted }) => (hosted.summary.platform = 'android'),
+    ({ scan }) => scan.results.pop(),
+    ({ scan }) => (scan.results[0] = scan.results[1]),
+    ({ scan }) => (scan.results[0].state = 'edit'),
+    ({ scan }) => (scan.results[0].width = '320'),
+    ({ scan }) => (scan.results[0].digest = hash('wrong site')),
+    ({ scan }) => (scan.results[0].overflow = 1),
+    ({ scan }) => (scan.results[0].passed = 0),
+    ({ scan }) => (scan.results[0].violations = ['label'])
+  ]) {
+    const entry = browserFixture()
+    change(entry)
+    assert.throws(() => withBrowserChecks(entry.hosted, entry.scan))
+  }
 })

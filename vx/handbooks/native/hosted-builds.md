@@ -46,6 +46,40 @@ artifacts expire. Keep the tested revision and the verifier revision with
 the review. If the artifacts or logs have expired, retain any earlier
 verified evidence as historical and use a new comparison for new evidence.
 
+## Match browser checks to both web builds
+
+Use a trusted local checkout with Chromium installed. Build the React
+sites first, then leave their public files in place for the verifier.
+This example uses the [29 December Notes update](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52459976016).
+For a later review, supply that comparison's revision, run and attempt.
+
+```sh
+set -eu
+NODE_ENV=production V_IS_DEBUG=false RAYON_NUM_THREADS=1 \
+  pnpm nx run-many -p todos notes -t build --parallel=1 --skipNxCache
+review=$(mktemp -d)
+VX_RELEASE_PLATFORM=web \
+VX_RELEASE_COMMIT=99bf1d7181a7adfad97ccee3b88cdb685bb11551 \
+VX_RELEASE_RUN=52459976016 VX_RELEASE_ATTEMPT=1 \
+VX_RELEASE_REPORTS="$review/web" VX_RELEASE_CHECK_WEB=1 \
+  pnpm nx run @vx:verify:hosted-builds --skipNxCache
+cat "$review/web/verification.json"
+```
+
+The optional flag runs the [local accessibility check](./web-release.md#check-the-production-pages-for-accessibility)
+against both public directories. Each of the 32 states must have the
+corresponding normalized product digest from **both** hosted reports.
+Missing or repeated states, unexpected dimensions or themes, violations,
+horizontal overflow or a different site stop the review before any reports
+are saved. The check uses the same normalization for prerender timestamps
+as the web comparison.
+
+Keep `local-accessibility.json` with the downloaded reports. Its SHA-256
+appears in `verification.json`. Review the rules in each `incomplete`
+array separately. A match ties the browser results to the public files.
+It does not cover the deployed origin, screen readers or manual review.
+Leave `VX_RELEASE_CHECK_WEB` unset to download the hosted evidence alone.
+
 ## Interpret the result
 
 - [Web](./web-release.md) compares the normalized public files and build

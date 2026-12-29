@@ -255,6 +255,58 @@ export const collectReports = (
   return { files, summary }
 }
 
+// vx-bot/NOTE: A clean local scan can still describe a different site.
+// Match every state to both verified hosted payloads before writing anything.
+export const withBrowserChecks = ({ files, summary }, scan) => {
+  assert.equal(summary.platform, 'web', 'Browser checks require web reports')
+  const builds = slots.map(slot => {
+    const name = 'pilot-web-' + slot + '.json'
+    const raw = files.get(name)
+    assert.equal(hash(raw), summary.reports[name])
+    return JSON.parse(raw).products
+  })
+  const pending = new Set()
+  for (const product of products) {
+    const states = product === 'todos' ? ['open', 'complete'] : ['edit', 'read']
+    for (const width of [320, 1366])
+      for (const scheme of ['light', 'dark'])
+        for (const state of ['empty', ...states, 'offline page'])
+          pending.add(JSON.stringify([product, width, scheme, state]))
+  }
+  for (const version of [scan.chromium, scan.axe])
+    assert.match(version, /^\d+(?:\.\d+)+$/)
+  let incomplete = 0
+  for (const row of scan.results) {
+    const { product, width, colorScheme, state } = row
+    assert(
+      pending.delete(JSON.stringify([product, width, colorScheme, state])),
+      'Unexpected or repeated browser state'
+    )
+    for (const build of builds)
+      assert.equal(
+        row.digest,
+        build[product].normalized,
+        product + ' browser payload differs from hosted build'
+      )
+    assert(Number.isSafeInteger(row.passed) && row.passed > 0)
+    assert.equal(row.overflow, 0)
+    assert.deepEqual(row.violations, [])
+    assert(Array.isArray(row.incomplete))
+    incomplete += row.incomplete.length
+  }
+  assert.equal(pending.size, 0, 'Missing browser states')
+  const name = 'local-accessibility.json'
+  const raw = serializeReport(scan)
+  return {
+    files: new Map([...files, [name, raw]]),
+    summary: {
+      ...summary,
+      localAccessibility: { states: scan.results.length, incomplete },
+      reports: { ...summary.reports, [name]: hash(raw) }
+    }
+  }
+}
+
 export const saveReports = (out, { files, summary }) => {
   assert(isAbsolute(out), 'Choose a new absolute report directory')
   mkdirSync(out, { mode: 0o700 })
@@ -283,8 +335,29 @@ if (import.meta.main) {
     out && isAbsolute(out),
     'Set VX_RELEASE_REPORTS to a new absolute directory'
   )
-  const result = collectReports({ platform, run, attempt, commit })
+  const mode = process.env.VX_RELEASE_CHECK_WEB
+  assert(
+    mode === undefined || (mode === '1' && platform === 'web'),
+    'Use VX_RELEASE_CHECK_WEB=1 with the web comparison only'
+  )
+  const scan =
+    mode &&
+    JSON.parse(
+      execFileSync(
+        process.execPath,
+        [join(import.meta.dirname, 'web-accessibility.mjs')],
+        {
+          encoding: 'utf8',
+          timeout: 180000,
+          stdio: ['ignore', 'pipe', 'inherit']
+        }
+      )
+    )
+  const hosted = collectReports({ platform, run, attempt, commit })
+  const result = mode ? withBrowserChecks(hosted, scan) : hosted
   saveReports(out, result)
+  if (mode)
+    console.log('Local accessibility', result.summary.localAccessibility)
   console.log(
     'Verified',
     platform,
