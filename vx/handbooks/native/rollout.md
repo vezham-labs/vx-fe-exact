@@ -869,6 +869,13 @@ also passed in Chromium and on macOS. On 28 December 2026 the
 verified damaged-store handling and recovery in Chromium and both Mac build modes.
 The [optimized sign-in and rollback run](./exact/mac-release.md#todos-sign-in-and-rollback)
 at `bc72ee4` passed 163 steps in 29 launches on one Mac.
+The [browser account rollback](./connected-todos.md#rehearse-a-browser-account-rollback)
+at `d91a36d7` also passed with local cookies and the Go reference. Alice's
+offline edit remained private when Bob used the older client. Retrying
+under Alice produced one database receipt. The separate access check
+blocked uploads after membership removal. Both clients used the same
+IndexedDB schema.
+
 Independent native builds, signed
 binary and mobile rollback, credential recovery with the real provider
 and approval of performance budgets remain open.

@@ -78,6 +78,12 @@ clears those tasks. For persistent queues and workspace isolation use the
 [connected rehearsal](./connected-todos.md#rehearse-a-web-rollback)
 on its separate loopback origin.
 
+For a release that uses browser account cookies, also run the
+[account rollback rehearsal](./connected-todos.md#rehearse-a-browser-account-rollback).
+It uses two distinct builds and checks isolation across a login change,
+a lost reply and a return to the newer build. This route requires a
+network connection to open. Its private data stays out of the shell cache.
+
 The build creates `/home-offline.js` with an explicit list of public
 assets and their integrity values. The worker fetches the static
 `/_shell.html` without credentials and checks the product name and

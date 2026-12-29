@@ -609,6 +609,51 @@ These results cover React and the disposable Go reference. Verify the
 real identity provider, callback, expiry, deployed v1 authorization and
 native credential stores separately before opening a cohort.
 
+### Rehearse a browser account rollback
+
+Use two trusted builds that support `/connected#account/north`. Keep
+`V_TODOS_ACCOUNT_ORIGIN` unset. Follow the [web rollback build steps](#rehearse-a-web-rollback)
+to save each public directory separately. For this rehearsal use
+`feef6afc` as the previous client and `578ad5e2` as the candidate. Run
+the [account rehearsal](../../../apps/todos-e2e/tools/account-rollback.mjs)
+from `d91a36d7` or a later checkout containing the test. Set `evidence` to the absolute
+directory holding the two builds. Use the same Go binary as above.
+
+```sh
+export TODO_API_BIN="$scratch/todo-api"
+export TODO_ROLLBACK_PUBLIC="$evidence/previous/todos"
+export TODO_CANDIDATE_PUBLIC="$evidence/candidate/todos"
+pnpm nx run todos-e2e:test-account-rollback --skipNxCache
+```
+
+The target never rebuilds either directory. Chromium uses one browser
+profile, one loopback origin and one Go process per run. It checks the
+downloaded route against each build's SHA-256 and rejects an identical
+route or an active service worker. Both clients use version 2 of
+`vx.todos.account`. The [older schema rehearsal](#web-migration-evidence)
+covers version 1 of the separate lab database.
+
+On 29 December 2026 the following sequence passed locally.
+
+1. Alice signed in on the previous client, opened the candidate and saved
+   an edit offline. Closing the tab kept the queued operation.
+2. Bob signed in before the previous client reopened. He saw an empty list.
+   The browser made no mutation request and Alice's stored record remained
+   unchanged.
+3. Alice signed in again on the previous client. The proxy returned 503
+   after Go accepted the write. The browser retried the same request body
+   and operation ID. SQLite held one change and one receipt.
+4. Reopening the candidate showed the saved task, cursor 1 and an empty
+   queue. The client issued no further write.
+
+The candidate checks the workspace change feed at the saved cursor before
+the first write in each sync batch. The extra read does not advance the
+cursor. A malformed page postpones upload. A changed login or revoked
+membership closes the editor and retains the queue. The server still
+checks the login and edit permission on every write. The older client
+lacks this extra read. Use it only to rehearse recovery with local test data.
+The anonymous example and lab ticket client both omit browser cookies.
+
 ### Native sign-in requirements at the Exact 3 pin
 
 The browser test covers a server-managed session. The current Apple and
