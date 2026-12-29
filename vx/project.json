@@ -309,6 +309,11 @@
       "command": "node vx/tools/native/verify-exact3-generator.mjs",
       "cache": false
     },
+    "test:exact3-apple-account": {
+      "command": "node vx/tools/native/host-tests/apple-check.mjs",
+      "cache": false,
+      "parallelism": false
+    },
     "test:exact3-apple-providers": {
       "command": "node vx/tools/native/host-tests/swift.mjs",
       "cache": false
