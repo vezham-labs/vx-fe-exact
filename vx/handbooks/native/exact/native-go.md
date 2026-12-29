@@ -1,6 +1,8 @@
 # Native Go on Exact 3 for macOS
 
-This private development host is for reviewing Todos and Notes on an Apple silicon Mac.
+On an Apple silicon Mac, Native Go opens Todos, Notes and trusted offline
+[projects registered through Vx Native CLI](./generator.md#preview-a-generated-product-on-the-mac).
+Run the registration from the frontend root and restart the host to pick up changes.
 The [Android emulator](./native-go-android.md) and [iOS Simulator](./native-go-ios.md)
 checks use separate Exact 3 hosts and an authenticated lab link.
 The installed protocol 2 kits remain on hold at Exact 2.
@@ -26,11 +28,17 @@ A new native capability needs a reviewed host change and a fresh template.
 Edit the active project's `apps/<product>-native/exact3/app.contract` or
 `packages/vx/products/<product>/src/index.ts`. The watcher reloads the preview when its
 source changes. Every successful reload starts a fresh session. Use disposable data.
-In an interactive Mac terminal, type `todos` or `notes` and press Return to switch
-projects. Type `retry` to rebuild after a failure. Use `quit` to close the window,
+In an interactive Mac terminal, type a name from the launcher's list and
+press Return to switch projects. Type `retry` to rebuild after a failure.
+Use `quit` to close the window,
 remove the session directory and return success to Nx. Ctrl+C interrupts the task
 and closes the app, but Nx can exit before temporary files are removed.
 For runs without a terminal, choose the initial project with `VX_NATIVE_PROJECT`.
+
+For a registered project, the watcher reads the app's Contract and TypeScript
+files. It follows the matching private product package when the app imports
+its rules. The process accepts only the initial project list. Both mobile hosts
+still accept just Todos and Notes.
 
 The [source adapter](../../../../apps-internals/native-go/tools/exact3/source.mjs)
 stages the offline Todos Contract and TypeScript provider. For Notes it keeps the
@@ -84,6 +92,25 @@ reader with six compiled payloads and 96 invalid requests. The
 [iPhone, iPad and Duo runs](./native-go-ios.md#live-preview-results-on-29-december-2026)
 each passed six live updates at `3cb34ce2`. The first iPad attempt timed out. Standalone results cover separate
 binaries. Keep mobile distribution on hold.
+
+## Registered projects on 29 December 2026
+
+At `c68fc013`, [the generated project check](./generator.md#verify-the-registration)
+opened Check Ins and rejected an unregistered name without losing the
+current count. A heading edit changed only the Contract plan. A shared
+TypeScript edit changed only the bytecode. Pressing Add one then raised
+the count from zero to seven. Calendar, Todos, Notes and a fresh Check Ins
+session followed. All six updates kept one process, window and executable.
+
+Two runs of each suite used the same template. Exact signs the development
+bundle after staging the initial project. The runs starting with Check Ins
+matched each other's executable hash. Both Todos launches matched each
+other and had a different hash from Check Ins.
+
+The built-in suite passed six updates, rejected seven requests and kept the
+previous task visible after a compilation error. The local report is in
+`dist/release/c68fc0135ea96ea1fb580e968be2e46a43075e36/registered-mac.json`.
+These checks used disposable data and the local Mac host.
 
 ## Mac verification on 28 December 2026
 

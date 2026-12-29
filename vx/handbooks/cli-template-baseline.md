@@ -120,7 +120,9 @@ For a standalone Exact 3 app, use the [paired project guide](./native/exact/gene
 Run `pnpm nx g @vx-cli/native:app <product> --exact3 --withWeb --dry-run`
 to preview the React, Playwright, shared TypeScript and Contract projects.
 Omit `--withWeb` to keep an existing site. This path skips the Exact 2
-launcher and Native Go registration.
+launcher and leaves the Native Go project list unchanged. To use the Mac host,
+[register a trusted offline app](./native/exact/generator.md#preview-a-generated-product-on-the-mac)
+after generation.
 
 For the previous Native Go catalog, use [Vx Native CLI](./native/internal-preview.md#create-a-native-product)
 to create and register the native app. Run `pnpm nx g @vx-cli/native:app <product>`.

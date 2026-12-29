@@ -43,6 +43,11 @@ The [paired Exact 3 generator](./exact/generator.md) is opt-in.
 The disposable Check Ins pair passed React, Playwright, Contract and
 AppKit checks with the local Vx Native CLI. Both mobile targets passed
 strict checks and engine tests. The sample has no installed mobile result.
+[Opt-in Mac registration](./exact/generator.md#preview-a-generated-product-on-the-mac)
+also passed with Check Ins and a grouped Calendar app. One AppKit process
+handled six updates across those two apps, Todos and Notes. The mobile
+preview hosts still accept only Todos and Notes.
+
 At `cdaa956d`, [both optimized Mac apps](./exact/mac-release.md#fresh-builds-and-archive-replays-on-29-december-2026)
 passed local recovery and a second run from the saved archives.
 The hosted Mac comparison remains open.

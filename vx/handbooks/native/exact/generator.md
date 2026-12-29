@@ -1,6 +1,6 @@
 # Generate a standalone Exact 3 app
 
-Use the local Vx Native CLI at `d33696c` or a compatible later revision.
+Use the local Vx Native CLI at `8719d0b` or a compatible later revision.
 Follow the [Exact 3 setup](./migration.md#run-the-local-pilot) first.
 The pinned compiler has no `new` command. With `--exact3`, Nx writes
 the sources and [the workspace runner](../../../tools/native/exact3-product.mjs)
@@ -62,9 +62,73 @@ development app, checks its signature and bundle ID, then exercises AppKit
 controls. iOS and Android run strict compiler and engine checks only.
 They provide no simulator, emulator or device evidence.
 
-This starter has no live Native Go registration, storage, sign-in,
-server integration, mobile packaging or distribution credentials.
+Generating a standalone app leaves the Native Go project list unchanged.
+The starter has no storage, sign-in, server integration, mobile packaging
+or distribution credentials.
 Qualify those separately before adding a product to the release cohort.
+
+## Preview a generated product on the Mac
+
+Generate the app first. Only register trusted projects that can run without
+persistence, authentication, networking or native extensions. Run these
+from the workspace root after inspecting the app and its private rules.
+
+```sh
+pnpm nx g @vx-cli/native:register check-ins --exact3 --no-interactive --dry-run
+pnpm nx g @vx-cli/native:register check-ins --exact3 --no-interactive
+pnpm nx run check-ins-native:dev-exact3-mac --output-style=stream
+```
+
+Supply the same `--category` and `--directory` used at generation for
+a grouped app. Review the native package and
+[project list](../../../../apps-internals/native-go/exact3-projects.json)
+together. Registration checks both manifests, preserves the standalone
+targets and leaves the older Native Go catalog untouched. Repeating the
+same registration makes no change.
+
+The Mac reads the list once per launch. Use a product name without the
+`-native` suffix to switch in the terminal. The watcher reloads changes
+to `exact3/app.contract`, `exact3/app.ts` and the imported product's
+TypeScript rules. It replaces the app manifest with the development
+host identity. The product keeps its own bundle ID for standalone builds.
+A successful update resets preview state. Use `retry` after a failed
+compilation or `quit` to close.
+
+The [registration helper](../../../../apps-internals/native-go/tools/exact3/projects.mjs)
+accepts 126 generated products in addition to Todos and Notes.
+Restart the host after editing the list. When you remove a product,
+remove its `dev-exact3-mac` script and Nx target at the same time.
+
+This workflow is for the [local Apple silicon Mac](./native-go.md).
+iOS and Android still accept only their two built-in pilots. Never put
+customer data, credentials or unreviewed code in a preview.
+
+### Verify the registration
+
+```sh
+pnpm nx run native-go:test-host --skipNxCache
+pnpm nx run @vx:test:exact3-generator --skipNxCache
+pnpm nx run @vx:test:exact3-preview --skipNxCache
+```
+
+The last target uses the pinned compiler, Chromium and AppKit. It creates
+an isolated Nx workspace, runs real generators with dry runs first,
+checks Nx target discovery and exercises the generated app before and
+after shared rule changes. It never adds example rows to the team's list.
+
+## Mac registration on 29 December 2026
+
+Local CLI `8719d0b` passed 13 tests. The frontend at `c68fc013` used an
+isolated Nx workspace. Check Ins passed two engine cases and both cases in
+Chromium. A second app, Calendar, kept its existing shared package in a
+grouped project. Both registration dry runs left the workspace unchanged.
+Nx discovered both development targets and a second registration changed
+neither file.
+
+The [Mac host test](./native-go.md#registered-projects-on-29-december-2026)
+opened four projects. A separate catalog test checked 50 synthetic names.
+The 50 entries did not each run in AppKit. The team project list is empty
+until the first explicit registration.
 
 ## Verification on 29 December 2026
 
