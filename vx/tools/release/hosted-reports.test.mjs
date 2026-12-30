@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
@@ -212,8 +212,8 @@ test('hosted iOS checks bind both unsigned reports to the GitHub runner and comp
   }
 })
 
-test('push and scheduled QA checks cannot replace the three workflow jobs', t => {
-  const { api, jobs, metadata } = setup(t, true)
+const attachedChecks = t => {
+  const { api, jobs, metadata, samples } = setup(t, true)
   metadata.check_suite_id = 250
   const summary = {
     ...jobs[0],
@@ -247,14 +247,19 @@ test('push and scheduled QA checks cannot replace the three workflow jobs', t =>
     details_url: job.html_url,
     output: { title: job.name }
   }))
-  const collect = (rows, count = rows.length) =>
-    collectReports({ ...input, platform: 'ios' }, path => {
+  const collect = (rows, count = rows.length, blockedOut) =>
+    collectReports({ ...input, platform: 'ios', blockedOut }, path => {
       if (path === root + '/attempts/' + attempt + '/jobs')
         return Buffer.from(JSON.stringify({ total_count: count, jobs: rows }))
       const check = checks.find(row => path === 'check-runs/' + row.id)
       if (check) return Buffer.from(JSON.stringify(check))
       return api(path)
     })
+  return { jobs, summary, scheduled, checks, collect, samples }
+}
+
+test('push and scheduled QA checks cannot replace the three workflow jobs', t => {
+  const { jobs, summary, scheduled, checks, collect } = attachedChecks(t)
   const normal = collect(jobs).summary
   const withCheck = collect([jobs[0], summary, ...jobs.slice(1)]).summary
   assert.deepEqual(withCheck, { ...normal, qaSummaries: [summary.id] })
@@ -307,6 +312,83 @@ test('push and scheduled QA checks cannot replace the three workflow jobs', t =>
     { started_at: 'invalid', completed_at: 'invalid' }
   ])
     assert.throws(() => collect([...jobs, { ...summary, ...patch }]))
+})
+
+test('an authenticated release failure preserves a comparison but always blocks verification', t => {
+  const { jobs, summary, scheduled, checks, collect, samples } =
+    attachedChecks(t)
+  const normal = collect([...jobs, summary])
+  const failed = {
+    ...scheduled,
+    name: '🧾 Release Summary (❌ Release Failed)',
+    conclusion: 'failure'
+  }
+  const rows = [...jobs, summary, failed]
+  const out = join(scratch(t), 'diagnostics')
+  const retain = () => collect(rows, rows.length, out)
+  // vx-bot/NOTE: A different check with the same ID cannot authorize a diagnostic.
+  assert.throws(retain)
+  checks[1] = { ...checks[1], ...failed, output: { title: failed.name } }
+  for (const [object, key, change] of [
+    [failed, 'conclusion', 'success'],
+    [failed, 'steps', [{ name: 'release' }]],
+    [failed, 'runner_id', 99],
+    [jobs[1], 'conclusion', 'failure'],
+    [checks[1], 'check_suite', { id: 251 }],
+    [checks[1], 'conclusion', 'success'],
+    [samples, 0, 'missing digest']
+  ]) {
+    const original = object[key]
+    object[key] = change
+    assert.throws(retain)
+    object[key] = original
+  }
+  assert.equal(existsSync(out), false)
+  assert.throws(() => collect(rows), /release verification is blocked/)
+  assert.throws(retain, /release verification is blocked/)
+  assert.deepEqual(readdirSync(out).sort(), [
+    'blocked-comparison.json',
+    'ios-first.json',
+    'ios-second.json'
+  ])
+  const path = join(out, 'blocked-comparison.json')
+  assert.equal(statSync(path).mode & 0o077, 0)
+  assert.deepEqual(JSON.parse(readFileSync(path)), {
+    status: 'blocked',
+    failedReleaseChecks: [
+      {
+        id: failed.id,
+        url: failed.html_url,
+        conclusion: 'failure',
+        completedAt: failed.completed_at
+      }
+    ],
+    comparison: normal.summary
+  })
+  for (const [name, raw] of normal.files)
+    assert.equal(readFileSync(join(out, name), 'utf8'), raw)
+  assert.throws(retain, /EEXIST/)
+})
+
+test('a check attached during download invalidates the entire review', t => {
+  const { api } = setup(t, true)
+  const blockedOut = join(scratch(t), 'changed')
+  let calls = 0
+  assert.throws(
+    () =>
+      collectReports({ ...input, platform: 'ios', blockedOut }, path => {
+        const raw = api(path)
+        if (path !== root + '/attempts/' + attempt + '/jobs' || ++calls === 1)
+          return raw
+        const listing = JSON.parse(raw)
+        listing.jobs.push({ id: 19, name: 'late check' })
+        listing.total_count++
+        return Buffer.from(JSON.stringify(listing))
+      }),
+    /jobs changed during verification/
+  )
+  assert.equal(calls, 2)
+  assert.equal(existsSync(blockedOut), false)
 })
 
 test('hosted verification saves four checked Mac reports once, without unpacking the archives', t => {

@@ -93,9 +93,14 @@ const id = n => {
   return String(n)
 }
 
-// vx-bot/NOTE: GitHub can attach push and scheduled QA checks to a concurrent comparison on the same SHA.
+// vx-bot/NOTE: GitHub may attach checks from other workflows on this SHA.
+const failedRelease = '🧾 Release Summary (❌ Release Failed)'
 const checkSummary = (job, suite, json) => {
-  assert.equal(job.name, '🧾 QA Summary (🎉 All checks passed)')
+  if (job.name === failedRelease) assert.equal(job.conclusion, 'failure')
+  else {
+    assert.equal(job.name, '🧾 QA Summary (🎉 All checks passed)')
+    assert.equal(job.conclusion, 'success')
+  }
   assert.equal(job.head_branch, 'timeline')
   assert.equal(job.html_url, 'https://github.com/' + repo + '/runs/' + job.id)
   assert.equal(
@@ -128,18 +133,31 @@ const checkSummary = (job, suite, json) => {
     'completed_at'
   ])
     assert.equal(check[field], job[field])
-  return job.id
 }
 
 const checkJobs = (jobs, count, { run, attempt, commit, suite, json }) => {
   assert.equal(count, jobs.length)
   assert.equal(new Set(jobs.map(j => id(j.id))).size, count)
+  const qaSummaries = []
+  const failedReleaseChecks = []
   for (const job of jobs) {
     assert.equal(id(job.run_id), run)
     assert.equal(id(job.run_attempt), attempt)
     assert.equal(job.head_sha, commit)
     assert.equal(job.status, 'completed')
-    assert.equal(job.conclusion, 'success')
+    if (job.runner_id !== null) {
+      assert.equal(job.conclusion, 'success')
+      continue
+    }
+    checkSummary(job, suite, json)
+    if (job.name === failedRelease)
+      failedReleaseChecks.push({
+        id: job.id,
+        url: job.html_url,
+        conclusion: job.conclusion,
+        completedAt: job.completed_at
+      })
+    else qaSummaries.push(job.id)
   }
   const workers = jobs.filter(job => job.runner_id !== null)
   assert.deepEqual(workers.map(j => j.name).sort(), [
@@ -152,9 +170,8 @@ const checkJobs = (jobs, count, { run, attempt, commit, suite, json }) => {
   for (const worker of workers) assert(worker.runner_name)
   return {
     comparison: workers.find(j => j.name === 'compare'),
-    qaSummaries: jobs
-      .filter(job => job.runner_id === null)
-      .map(job => checkSummary(job, suite, json))
+    qaSummaries,
+    failedReleaseChecks
   }
 }
 
@@ -210,7 +227,7 @@ const verifyPair = (platform, commit, pair, log) => {
 }
 
 export const collectReports = (
-  { platform, run, attempt, commit },
+  { platform, run, attempt, commit, blockedOut },
   api = request
 ) => {
   assert(
@@ -257,16 +274,20 @@ export const collectReports = (
   }
   const info = json(base)
   const repositoryId = check(info)
-  const { jobs, total_count: count } = json(
-    base + '/attempts/' + attempt + '/jobs'
+  const jobsPath = base + '/attempts/' + attempt + '/jobs'
+  const listing = json(jobsPath)
+  const { jobs, total_count: count } = listing
+  const { comparison, qaSummaries, failedReleaseChecks } = checkJobs(
+    jobs,
+    count,
+    {
+      run,
+      attempt,
+      commit,
+      suite: info.check_suite_id,
+      json
+    }
   )
-  const { comparison, qaSummaries } = checkJobs(jobs, count, {
-    run,
-    attempt,
-    commit,
-    suite: info.check_suite_id,
-    json
-  })
   const log = api('jobs/' + comparison.id + '/logs').toString()
   const batch = json(base + '/artifacts?per_page=100')
   assert.equal(
@@ -329,8 +350,15 @@ export const collectReports = (
       : { todos: reports[0], notes: reports[1] }
   })
   const digests = verifyPair(platform, commit, pair, log)
-  // vx-bot/NOTE: A new attempt may have started while the reports were downloading.
-  assert.equal(check(json(base)), repositoryId)
+  // vx-bot/NOTE: Checks can arrive even after a successful run has ended.
+  assert.deepEqual(
+    json(jobsPath),
+    listing,
+    'GitHub jobs changed during verification'
+  )
+  const latest = json(base)
+  assert.equal(check(latest), repositoryId)
+  assert.equal(latest.check_suite_id, info.check_suite_id)
   const summary = {
     workflow: workflows[platform] + '.yml',
     repository: repo,
@@ -344,6 +372,18 @@ export const collectReports = (
     digests,
     reports: Object.fromEntries(
       [...files].map(([name, raw]) => [name, hash(raw)])
+    )
+  }
+  if (failedReleaseChecks.length) {
+    if (blockedOut)
+      writeReports(blockedOut, files, 'blocked-comparison.json', {
+        status: 'blocked',
+        failedReleaseChecks,
+        comparison: summary
+      })
+    throw new Error(
+      'Builds match but release verification is blocked by ' +
+        failedReleaseChecks.map(check => check.url).join(', ')
     )
   }
   return { files, summary }
@@ -401,13 +441,16 @@ export const withBrowserChecks = ({ files, summary }, scan) => {
   }
 }
 
-export const saveReports = (out, { files, summary }) => {
+export const saveReports = (out, { files, summary }) =>
+  writeReports(out, files, 'verification.json', summary)
+
+const writeReports = (out, files, filename, summary) => {
   assert(isAbsolute(out), 'Choose a new absolute report directory')
   mkdirSync(out, { mode: 0o700 })
   try {
     for (const [name, raw] of files)
       writeFileSync(join(out, name), raw, { flag: 'wx', mode: 0o600 })
-    writeFileSync(join(out, 'verification.json'), serializeReport(summary), {
+    writeFileSync(join(out, filename), serializeReport(summary), {
       flag: 'wx',
       mode: 0o600
     })
@@ -447,7 +490,13 @@ if (import.meta.main) {
         }
       )
     )
-  const hosted = collectReports({ platform, run, attempt, commit })
+  const hosted = collectReports({
+    platform,
+    run,
+    attempt,
+    commit,
+    blockedOut: out
+  })
   const result = mode ? withBrowserChecks(hosted, scan) : hosted
   saveReports(out, result)
   if (mode)
