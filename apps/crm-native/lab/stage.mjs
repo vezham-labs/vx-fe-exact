@@ -1,0 +1,49 @@
+import assert from 'node:assert/strict'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
+
+import { sha } from '../../../apps-internals/native-go/tools/exact3/android-probe.mjs'
+
+// vx-bot/NOTE: Only test sources travel with the two compiler outputs.
+// Source checkouts, TLS keys, app binaries and account data stay separate.
+export const stageLab = (out, driver) => {
+  const root = resolve(import.meta.dirname, '../../..')
+  const tools = 'apps-internals/native-go/tools/'
+  const project = 'vx/tools/native/ios-draft/'
+  const save = (name, bytes) => {
+    const destination = join(out, name)
+    mkdirSync(dirname(destination), { recursive: true, mode: 0o700 })
+    writeFileSync(destination, bytes, { flag: 'wx', mode: 0o600 })
+  }
+  const copy = (source, name = source) =>
+    save(name, readFileSync(join(root, source)))
+  for (const f of [
+    'ios-mini',
+    'ios-artifact',
+    'ios-probe',
+    'android-mini',
+    'android-probe',
+    'android-observe',
+    'registered-check',
+    'mobile-recovery'
+  ])
+    copy(tools + 'exact3/' + f + '.mjs')
+  for (const f of ['jobs', 'link', 'duo']) copy(tools + 'lab/' + f + '.mjs')
+  for (const f of ['android-accessibility', 'exact3-payload'])
+    copy('vx/tools/release/' + f + '.mjs')
+  for (const f of ['ios', 'android']) copy('apps/crm-native/lab/' + f + '.mjs')
+  for (const f of [
+    'project.pbxproj',
+    'xcshareddata/xcschemes/Observe.xcscheme'
+  ])
+    copy(project + 'Observe.xcodeproj/' + f)
+  copy('apps/crm-native/lab/Observe.swift', project + 'Observe.swift')
+  if (driver) {
+    const bytes = readFileSync(driver)
+    assert.equal(
+      sha(bytes),
+      '7c060666e0d8436bc9497a491113f346c24d30deed75f2b9614bda81bf99a5ec'
+    )
+    save(tools + 'lab/hinge_helper.m', bytes)
+  }
+}

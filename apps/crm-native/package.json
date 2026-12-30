@@ -13,13 +13,15 @@
     "dev": "node ../../apps-internals/native-go/tools/exact3/dev.mjs",
     "dev-exact3-mac": "node ../../apps-internals/native-go/tools/exact3/dev.mjs",
     "mac": "node ../../vx/tools/native/exact3-product.mjs macos run",
+    "prepare-interactions": "node lab/prepare.mjs --interactions",
     "preview": "node ../../apps-internals/native-go/tools/exact3/dev.mjs",
     "test-android": "node ../../vx/tools/native/exact3-product.mjs android",
     "test-exact3-mac": "node ../../vx/tools/native/exact3-product.mjs macos",
     "test-exact3-web": "node ../../vx/tools/native/exact3-product.mjs web",
     "test-ios": "node ../../vx/tools/native/exact3-product.mjs ios",
     "test-mac": "node ../../vx/tools/native/exact3-product.mjs macos",
-    "test-web": "node ../../vx/tools/native/exact3-product.mjs web"
+    "test-web": "node ../../vx/tools/native/exact3-product.mjs web",
+    "verify-interactions": "node lab/verify.mjs --interactions"
   },
   "dependencies": {
     "@vx/crm": "workspace:*",
@@ -88,6 +90,12 @@
       "dev-exact3-mac": {
         "cache": false,
         "continuous": true
+      },
+      "prepare-interactions": {
+        "cache": false
+      },
+      "verify-interactions": {
+        "cache": false
       }
     }
   }
