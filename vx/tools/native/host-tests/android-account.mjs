@@ -1,17 +1,15 @@
 import { readdirSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { stageAndroidAccount } from '../../../../apps/todos-native/exact3/connected/native-account/stage.mjs'
+import {
+  androidRehearsal,
+  stageAndroidRelease
+} from '../../release/android-account.mjs'
 import { buildJvm } from './kotlin.mjs'
 import { stage } from './session.mjs'
 
-export const client = 'todos-android'
-const settings = {
-  issuer: 'https://login.example.invalid',
-  origin: 'https://api.example.invalid',
-  client
-}
-export const prepare = root => stageAndroidAccount(root, settings)
+export const client = androidRehearsal.client
+export const prepare = root => stageAndroidRelease('todos', root)
 const here = import.meta.dirname
 
 export const buildAndroidAccount = async dir => {

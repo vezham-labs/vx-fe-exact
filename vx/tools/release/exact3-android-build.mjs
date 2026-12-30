@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { appendFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
-import { stageConnected, stageNotes } from '../native/exact3-stage.mjs'
+import { accountBinding, verifyAccountDex } from './android-account.mjs'
 import { androidDigest, androidEntries } from './exact3-android-evidence.mjs'
 import { runInfo, serializeReport } from './exact3-evidence.mjs'
 import { kitRevision } from './exact3-kit.mjs'
@@ -24,7 +24,7 @@ export const releaseArgs = (source, output) => [
 ]
 
 // vx-bot/NOTE: Use the pinned builder's disposable local signer. Never upload an APK or keystore.
-export const compareBuild = ({ root, product, inputs, env, cli }) => {
+export const compareBuild = ({ root, product, inputs, env, cli, account }) => {
   const {
     EXACT_ROOT: exact,
     VX_SLOT: slot,
@@ -103,11 +103,24 @@ export const compareBuild = ({ root, product, inputs, env, cli }) => {
     androidTool: digest(join(bin, 'aapt2'))
   }
   const source = join(root, product)
-  const stage = product === 'todos' ? stageConnected : stageNotes
-  stage(source, 'android')
   assert.deepEqual(manifest(source), inputs)
   const output = join(root, product + '.apk')
-  buildAndroid(exec, product, releaseArgs(source, output), output, 'release')
+  const metadata = buildAndroid(
+    exec,
+    product,
+    releaseArgs(source, output),
+    output,
+    'release'
+  )
+  const entries = androidEntries(output)
+  if (product === 'todos') {
+    assert.deepEqual(
+      accountBinding(metadata),
+      account,
+      'Packaged sign-in provider differs from the checked source'
+    )
+    verifyAccountDex(output, entries)
+  } else assert.equal(account, undefined)
   exec('zipalign', '-c', '-P', '16', '4', output)
   verifySqlite(source, output, inputs)
   verify()
@@ -118,7 +131,8 @@ export const compareBuild = ({ root, product, inputs, env, cli }) => {
     abi: 'arm64-v8a',
     tools: toolchain,
     inputs,
-    entries: androidEntries(output)
+    entries,
+    ...(account ? { account } : {})
   }
   const report = {
     run,

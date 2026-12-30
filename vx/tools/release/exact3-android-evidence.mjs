@@ -11,6 +11,16 @@ const hex = /^[a-f0-9]{64}$/
 const project = 'vezham-labs/vx-fe-exact'
 const products = ['todos', 'notes']
 const slots = ['first', 'second']
+// vx-bot/NOTE: The public rehearsal never accepts a live tenant, signing input or secret.
+export const androidRehearsal = Object.freeze({
+  issuer: 'https://login.example.invalid',
+  origin: 'https://api.example.invalid',
+  client: 'todos-android'
+})
+
+// vx-bot/NOTE: Exact c4ad1946, Android core, present enter(workspace: string). Recheck when the module contract changes.
+export const androidAccountSchema =
+  '248bb84b06233665b2f43977dc54229ec49203cc0747f2e088b9542b679344ba'
 const required = [
   'AndroidManifest.xml',
   'resources.arsc',
@@ -67,7 +77,7 @@ export const androidEntries = file => {
 }
 export const androidDigest = value => hash(JSON.stringify(value))
 
-const checkBuild = (report, product, commit, slot) => {
+const checkBuild = (report, product, commit, slot, savedLab) => {
   const { run, build, apk, runner, buildId, digest } = report
   assert.equal(report.commit, commit)
   assert.equal(report.product, product)
@@ -110,25 +120,39 @@ const checkBuild = (report, product, commit, slot) => {
     product === 'todos'
       ? ['connected.ts', 'workspace.ts']
       : ['notes.ts', 'preview.contract', 'ui.contract']
-  checkFiles(
-    build.inputs,
-    [
-      'app.contract',
-      'app.json',
-      'app.ts',
-      ...sources,
-      dir + 'module.contract',
-      dir + 'android/PilotStore.kt',
-      dir +
-        'android/' +
-        (product === 'todos' ? 'TodoStore' : 'Notebook') +
-        '.kt',
-      dir + 'android/sqlite-bundled-android-2.6.2.aar',
-      dir + 'android/sqlite-android-2.6.2.aar',
-      dir + 'android/annotation-jvm-1.9.1.jar'
-    ],
-    false
+  const account = product === 'todos' && !savedLab
+  if (account) {
+    assert(build.account, 'Missing standalone Android sign-in evidence')
+    assert.match(build.account.implementation, hex)
+    assert.deepEqual(build.account, {
+      settings: androidRehearsal,
+      enter: androidAccountSchema,
+      implementation: build.account.implementation
+    })
+  } else assert(!Object.hasOwn(build, 'account'))
+  const expectedInputs = [
+    'app.contract',
+    'app.json',
+    'app.ts',
+    ...sources,
+    dir + 'module.contract',
+    ...(account
+      ? ['Authorization', 'Database', 'Deployment', 'Host'].map(
+          name => dir + 'android/' + name + '.kt'
+        )
+      : []),
+    dir + 'android/PilotStore.kt',
+    dir + 'android/' + (product === 'todos' ? 'TodoStore' : 'Notebook') + '.kt',
+    dir + 'android/sqlite-bundled-android-2.6.2.aar',
+    dir + 'android/sqlite-android-2.6.2.aar',
+    dir + 'android/annotation-jvm-1.9.1.jar'
+  ]
+  assert.equal(
+    build.inputs.length,
+    expectedInputs.length,
+    'Unexpected Android source count'
   )
+  checkFiles(build.inputs, expectedInputs, false)
   checkFiles(build.entries, required, true)
   assert.equal(
     androidDigest(build),
@@ -137,7 +161,7 @@ const checkBuild = (report, product, commit, slot) => {
   )
 }
 
-export const compareAndroid = (commit, pair, hosted) => {
+const compare = (commit, pair, hosted, savedLab) => {
   assert.match(commit, /^[a-f0-9]{40}$/)
   assert.equal(pair.length, 2)
   const ids = new Set()
@@ -150,7 +174,7 @@ export const compareAndroid = (commit, pair, hosted) => {
     const slot = slots[i]
     for (const product of products) {
       const report = group[product]
-      checkBuild(report, product, commit, slot)
+      checkBuild(report, product, commit, slot, savedLab)
       assert.deepEqual(
         report.run,
         hosted ? runInfo(hosted, slot, commit) : { ...base.run, slot }
@@ -185,9 +209,18 @@ export const compareAndroid = (commit, pair, hosted) => {
   return summaries
 }
 
+export const compareAndroid = (commit, pair, hosted) =>
+  compare(commit, pair, hosted, false)
+
+// vx-bot/NOTE: Historical loopback builds are for offline review only. Never infer this mode from missing account evidence.
+export const compareSavedLabAndroid = (commit, pair) =>
+  compare(commit, pair, undefined, true)
+
 if (import.meta.main) {
-  const [commit, ...files] = process.argv.slice(2)
+  const savedLab = process.argv[2] === '--saved-lab'
+  const [commit, ...files] = process.argv.slice(savedLab ? 3 : 2)
   const hosted = process.env.GITHUB_ACTIONS === 'true'
+  assert(!(hosted && savedLab), 'Hosted checks require the standalone provider')
   assert.equal(files.length, hosted ? 0 : 4)
   const groups = slots.map(slot =>
     Object.fromEntries(
@@ -206,12 +239,15 @@ if (import.meta.main) {
       })
     )
   )
-  const summary = compareAndroid(
-    commit,
-    groups,
-    hosted ? process.env : undefined
+  const summary = savedLab
+    ? compareSavedLabAndroid(commit, groups)
+    : compareAndroid(commit, groups, hosted ? process.env : undefined)
+  console.log(
+    savedLab
+      ? 'Matched historical lab Android payloads at'
+      : 'Matched standalone Android release-profile payloads at',
+    commit
   )
-  console.log('Matched Android release-profile payloads at', commit)
   for (const [product, digest] of Object.entries(summary))
     console.log(product, digest)
   for (const group of groups)

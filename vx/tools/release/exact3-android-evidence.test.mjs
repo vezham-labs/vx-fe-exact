@@ -7,11 +7,15 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { parse } from 'yaml'
 
+import { accountBinding, verifyAccountDex } from './android-account.mjs'
 import { releaseArgs } from './exact3-android-build.mjs'
 import {
+  androidAccountSchema,
   androidDigest,
   androidEntries,
-  compareAndroid
+  androidRehearsal,
+  compareAndroid,
+  compareSavedLabAndroid
 } from './exact3-android-evidence.mjs'
 import { kitRevision } from './exact3-kit.mjs'
 import { validateAndroid } from './exact3-lab.mjs'
@@ -70,6 +74,15 @@ const sample = (slot, product) => {
     bundle: apps[product].id,
     abi: 'arm64-v8a',
     tools: { ...tools },
+    ...(todos
+      ? {
+          account: {
+            settings: { ...androidRehearsal },
+            implementation: hash('provider'),
+            enter: androidAccountSchema
+          }
+        }
+      : {}),
     inputs: [
       'app.ts',
       'app.json',
@@ -78,6 +91,11 @@ const sample = (slot, product) => {
         ? ['workspace.ts', 'connected.ts']
         : ['notes.ts', 'preview.contract', 'ui.contract']),
       module + 'module.contract',
+      ...(todos
+        ? ['Authorization', 'Deployment', 'Database', 'Host'].map(
+            name => android + name + '.kt'
+          )
+        : []),
       android + 'PilotStore.kt',
       android + (todos ? 'TodoStore' : 'Notebook') + '.kt',
       android + 'sqlite-bundled-android-2.6.2.aar',
@@ -118,15 +136,22 @@ test('the release-profile APK has no lab network flag, debug attribute or local 
       "package: name='" +
       app.id +
       "'\nminSdkVersion: '31'\ntargetSdkVersion: '36'\nnative-code: 'arm64-v8a'"
-    const check = attrs =>
+    const check = (attrs, network = true) =>
       validateAndroid(
         name,
         badging,
-        '<application ' + attrs + '>',
+        (network
+          ? '<uses-permission android:name="android.permission.INTERNET"/>'
+          : '') +
+          '<application ' +
+          attrs +
+          '>',
         members,
         'release'
       )
     check('')
+    if (name === 'todos') assert.throws(() => check('', false))
+    else check('', false)
     for (const field of [
       'usesCleartextTraffic',
       'debuggable',
@@ -270,4 +295,128 @@ test('the manual Android comparison publishes only the four JSON reports', () =>
   )
   for (const s of [...steps, ...flow.jobs.compare.steps])
     if (s.uses) assert.match(s.uses, /@[0-9a-f]{40}$/)
+})
+
+test('only the standalone Android Contract can describe an account build', () => {
+  const app = apps.todos
+  const entry = {
+    target: 'android',
+    grants: [],
+    implementations: { [app.provider]: hash('provider') },
+    surface: {
+      artifact_id: app.id,
+      artifact_kind: 'main-executable',
+      entries: app.operations.map(symbol_name => ({
+        package_id: app.provider,
+        symbol_kind: 'operation',
+        symbol_name,
+        provider: 'default',
+        slice: 'core',
+        target_schema_digest: androidAccountSchema
+      }))
+    }
+  }
+  assert.deepEqual(
+    accountBinding(entry),
+    sample('first', 'todos').build.account
+  )
+  entry.surface.entries.find(
+    x => x.symbol_name === 'enter'
+  ).target_schema_digest = hash('lab')
+  assert.throws(() => accountBinding(entry), /standalone Android sign-in/)
+  assert.throws(() => accountBinding({ ...entry, target: 'ios' }))
+  assert.throws(() =>
+    accountBinding({
+      ...entry,
+      grants: [{ kind: 'capability', name: 'auth.redirect' }]
+    })
+  )
+})
+
+test('two matching lab reports cannot satisfy the standalone Android comparison', () => {
+  const edit = change => {
+    const reports = pair()
+    for (const group of reports) {
+      const report = group.todos
+      change(report.build)
+      report.digest = androidDigest(report.build)
+    }
+    return reports
+  }
+  const historical = edit(b => {
+    delete b.account
+    b.inputs = b.inputs.filter(
+      ({ file }) => !/(Host|Authorization|Database|Deployment)\.kt$/.test(file)
+    )
+  })
+  assert.throws(() => compareAndroid(sha, historical), /standalone/)
+  assert.throws(() => compareAndroid(sha, historical, env), /standalone/)
+  assert.equal(
+    compareSavedLabAndroid(sha, historical).todos,
+    historical[0].todos.digest
+  )
+  assert.throws(() => compareSavedLabAndroid(sha, pair()))
+  for (const change of [
+    b => delete b.account,
+    b => (b.account.settings.issuer = 'http://127.0.0.1'),
+    b => (b.account.settings.origin = 'https://other.example.invalid'),
+    b => (b.account.settings.client = 'todos-apple'),
+    b => (b.account.settings.extra = 'unexpected'),
+    b => (b.account.implementation = ''),
+    b => (b.account.enter = hash('lab')),
+    b =>
+      (b.inputs.find(e => e.file.endsWith('Host.kt')).file =
+        'modules/todo-store/android/Fixture.kt'),
+    b => b.inputs.push(file('credentials.json'))
+  ])
+    assert.throws(() => compareAndroid(sha, edit(change)))
+})
+
+test('inspect standalone markers across the APK and catch a secondary lab provider', () => {
+  const temp = mkdtempSync(join(tmpdir(), 'vx-android-markers-'))
+  try {
+    const path = join(temp, 'sample.apk')
+    const check = (extra = [], omit = '', magic = 'dex') => {
+      const tags = [
+        androidRehearsal.client,
+        androidRehearsal.issuer,
+        'androidx.browser.auth.extra.LAUNCH_AUTH_TAB',
+        apps.todos.id + ':/oauth',
+        'AndroidKeyStore'
+      ].filter(tag => tag !== omit)
+      const data = [tags, [androidRehearsal.origin, ...extra]]
+      execFileSync('python3', [
+        '-I',
+        '-c',
+        String.raw`import sys,json,zipfile
+with zipfile.ZipFile(sys.argv[1],"w") as z:
+ for entry in json.loads(sys.argv[2]):
+  z.writestr(entry,"placeholder")
+ for name,tags in zip(("classes.dex","classes2.dex"),json.loads(sys.argv[3])):
+  z.writestr(name,sys.argv[4]+"\n039\0"+"\0".join(tags)+"\0")
+`,
+        path,
+        JSON.stringify(members.filter(name => name !== 'classes.dex')),
+        JSON.stringify(data),
+        magic
+      ])
+      verifyAccountDex(path, androidEntries(path))
+    }
+    check()
+    for (const item of [
+      '/__vx/todos/session',
+      'alice/north',
+      'Lexact/local/todo_store/Loopback;'
+    ])
+      assert.throws(() => check([item]), /lab provider/)
+    for (const item of [
+      androidRehearsal.issuer,
+      androidRehearsal.client,
+      'AndroidKeyStore'
+    ])
+      assert.throws(() => check([], item), /markers missing/)
+    assert.throws(() => check([], '', 'bad'), /bytecode/)
+  } finally {
+    rmSync(temp, { recursive: true, force: true })
+  }
 })

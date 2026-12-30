@@ -124,10 +124,14 @@ export const validateAndroid = (
     )
     assert.doesNotMatch(xml, /android:networkSecurityConfig=/)
   }
-  if (product === 'todos' && profile === 'host-dev') {
+  if (product === 'todos')
+    assert.match(
+      xml,
+      /<uses-permission\b[^>]*\bandroid:name="android\.permission\.INTERNET"/
+    )
+  if (product === 'todos' && profile === 'host-dev')
     assert.match(application, /android:usesCleartextTraffic="true"/)
-    assert.match(xml, /android:name="android.permission.INTERNET"/)
-  } else assert.doesNotMatch(application, /android:usesCleartextTraffic="true"/)
+  else assert.doesNotMatch(application, /android:usesCleartextTraffic="true"/)
   assert.equal(new Set(names).size, names.length)
   for (const file of [
     'assets/app.plan',
@@ -262,11 +266,10 @@ export const buildAndroid = (
 ) => {
   exec('sh', ...args)
   exec('apksigner', 'verify', '--verbose', output)
-  verifyNativeModules(
-    product,
-    'android',
-    JSON.parse(exec('unzip', '-p', output, 'assets/ExactModules.json'))
+  const metadata = JSON.parse(
+    exec('unzip', '-p', output, 'assets/ExactModules.json')
   )
+  verifyNativeModules(product, 'android', metadata)
   const names = exec('unzip', '-Z1', output).split('\n')
   validateAndroid(
     product,
@@ -275,6 +278,7 @@ export const buildAndroid = (
     names,
     profile
   )
+  return metadata
 }
 
 // vx-bot/NOTE: Only the hosted job receives build arguments. Restage to exclude the check reports and test fixtures.

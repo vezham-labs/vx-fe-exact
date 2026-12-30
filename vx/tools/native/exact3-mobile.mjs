@@ -7,6 +7,7 @@ import { join, resolve } from 'node:path'
 import { buildKit } from '../release/exact3-lab.mjs'
 import {
   apps,
+  hash,
   manifest,
   verifyNativeModules
 } from '../release/exact3-payload.mjs'
@@ -19,21 +20,29 @@ assert(
   (process.argv.length === 4 ||
     (process.argv.length === 5 &&
       (mode === '--hosted' ||
-        (target === 'android' && mode === '--compare')))) &&
+        (target === 'android' &&
+          ['--compare', '--release-check'].includes(mode))))) &&
     (product === 'todos' || product === 'notes')
 )
 const todos = product === 'todos'
+const release = mode === '--compare' || mode === '--release-check'
 const source = resolve(
   import.meta.dirname,
   '../../../apps',
   product + '-native/exact3',
-  todos ? 'connected' : '.'
+  todos ? (release ? 'connected/native-account' : 'connected') : '.'
 )
 const root = mkdtempSync(join(tmpdir(), 'vx-exact3-' + target + '-'))
 const dir = join(root, 'app')
 try {
-  const stage = todos ? stageConnected : stageNotes
-  stage(dir, target)
+  const rehearsal = release
+    ? await import('../release/android-account.mjs')
+    : undefined
+  if (rehearsal) rehearsal.stageAndroidRelease(product, dir)
+  else {
+    const stage = todos ? stageConnected : stageNotes
+    stage(dir, target)
+  }
   const inputs = manifest(dir)
   if (target === 'android') prepareAndroidTools(root)
   const { result: check } = invoke(dir, 'check', 'check', target, '--strict')
@@ -72,9 +81,28 @@ try {
     'operations'
   )
   checkControls(source, dir, target, invoke)
-  if (mode === '--compare') {
-    const { compareBuild } = await import('../release/exact3-android-build.mjs')
-    compareBuild({ root, product, inputs, env, cli })
+  if (rehearsal) {
+    const account = todos ? rehearsal.accountBinding(result.surface) : undefined
+    const source = join(root, product)
+    rehearsal.stageAndroidRelease(product, source)
+    assert.deepEqual(manifest(source), inputs)
+    if (mode === '--compare') {
+      const { compareBuild } =
+        await import('../release/exact3-android-build.mjs')
+      compareBuild({ root, product, inputs, env, cli, account })
+    } else {
+      console.log(
+        JSON.stringify({
+          kind: 'android-release-preflight',
+          product,
+          account,
+          files: inputs.length,
+          inputs: hash(JSON.stringify(inputs)),
+          compiled: false,
+          distributable: false
+        })
+      )
+    }
   }
   if (mode === '--hosted')
     buildKit({ root, product, target, inputs, env, invoke, cli })
