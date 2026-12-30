@@ -1,0 +1,56 @@
+use Canvas, Screen, Toolbar, PageTitle, Surface, Supporting, PrimaryAction, QuietAction, TextField, Notice, Problem from "./ui.contract"
+
+type Snapshot = { raw: string, epoch: string, ttl: number, role: string, scope: string, version: number, note: string, queued: string, remote: string }
+
+component ContactNotes:
+  state snapshot = ""
+  state draft = ""
+  state closed = false
+  resource data = load(snapshot) as shape Snapshot
+  mutation changed as shape string then finished
+  derive busy = pending(data) || pending(changed)
+  task deadline when !pending(data) && !failed(data) && !closed key=data.epoch:
+    after(data.ttl, expire)
+  action expire:
+    closed = true
+    draft = ""
+    snapshot = ""
+  action edit(value: string):
+    draft = value
+  action run(kind: string):
+    if !busy && !closed:
+      send changed = act(data.epoch, data.raw, kind, draft)
+  action finished:
+    match changed:
+      some(next):
+        snapshot = next
+        draft = ""
+      none:
+        expire()
+  view:
+    main class=Canvas:
+      column class=Screen:
+        text "CRM notes" class=PageTitle role="heading" aria-level=1
+        if failed(data) || failed(changed) || closed:
+          Problem(identifier="denied", message="Session unavailable. Reopen to verify access.")
+        if !failed(data) && !failed(changed) && !pending(data) && !closed:
+          text data.scope class=Supporting testId="scope"
+          column class=Surface:
+            text `Revision ${data.version}` testId="revision"
+            if data.note != "":
+              text data.note testId="note"
+            if data.role == "reader":
+              Notice(identifier="reader", message="Read only")
+            if data.role == "editor":
+              if data.queued == "":
+                TextField(identifier="draft", label="New note", value=draft, disabled=busy, update=edit)
+                PrimaryAction(identifier="save", label="Save offline", disabled=(busy || draft.trim() == "" || draft.trim() == data.note || draft.trim().length > 240), perform=run("save"))
+              else:
+                text data.queued testId="queued"
+                if data.remote == "":
+                  PrimaryAction(identifier="sync", label="Sync", disabled=busy, perform=run("sync"))
+                else:
+                  Problem(identifier="remote", message=data.remote)
+                  row class=Toolbar:
+                    QuietAction(identifier="mine", label="Keep mine", disabled=busy, perform=run("mine"))
+                    QuietAction(identifier="theirs", label="Use remote", disabled=busy, perform=run("theirs"))

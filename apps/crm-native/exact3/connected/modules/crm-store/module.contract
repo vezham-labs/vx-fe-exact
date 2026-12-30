@@ -1,0 +1,6 @@
+module:
+  async profile() -> string
+  async read(epoch: string) -> string
+  async replace(epoch: string, before: string, after: string) -> bool
+  async identifier(epoch: string) -> string
+  async request(epoch: string, body: string) -> string

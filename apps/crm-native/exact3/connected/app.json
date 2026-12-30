@@ -1,0 +1,21 @@
+{
+  "name": "CRM Notes Lab",
+  "app": {
+    "id": "app.vezham.crm.exact3.lab",
+    "name": "CRM Notes Lab"
+  },
+  "host": {
+    "macos": {
+      "minimumOS": "14.0",
+      "window": {
+        "width": 760,
+        "height": 650
+      }
+    },
+    "ios": {
+      "minimumOS": "17.0",
+      "deviceFamily": ["iphone", "ipad"]
+    }
+  },
+  "packages": ["local/crm-store"]
+}

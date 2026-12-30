@@ -3,6 +3,7 @@
   "version": "27.0.0",
   "private": true,
   "scripts": {
+    "build-connected-ios": "node exact3/connected/build.mjs ios",
     "build-mac": "node ../../vx/tools/native/exact3-product.mjs macos build",
     "check-android": "node ../../vx/tools/native/exact3-product.mjs android",
     "check-exact3-android": "node ../../vx/tools/native/exact3-product.mjs android",
@@ -16,6 +17,7 @@
     "prepare-interactions": "node lab/prepare.mjs --interactions",
     "preview": "node ../../apps-internals/native-go/tools/exact3/dev.mjs",
     "test-android": "node ../../vx/tools/native/exact3-product.mjs android",
+    "test-connected-mac": "node exact3/connected/build.mjs macos test",
     "test-exact3-mac": "node ../../vx/tools/native/exact3-product.mjs macos",
     "test-exact3-web": "node ../../vx/tools/native/exact3-product.mjs web",
     "test-ios": "node ../../vx/tools/native/exact3-product.mjs ios",
@@ -95,6 +97,12 @@
         "cache": false
       },
       "verify-interactions": {
+        "cache": false
+      },
+      "test-connected-mac": {
+        "cache": false
+      },
+      "build-connected-ios": {
         "cache": false
       }
     }
