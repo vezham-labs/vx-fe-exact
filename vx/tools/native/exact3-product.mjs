@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process'
 import {
   cpSync,
   lstatSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   readdirSync,
@@ -20,7 +21,11 @@ const project = process.cwd()
 const source = join(project, 'exact3')
 const read = path => readFileSync(path, 'utf8')
 const json = path => JSON.parse(read(path))
-const target = process.argv[2]
+const [, , target, action = 'test'] = process.argv
+assert(
+  process.argv.length <= 4 && ['check', 'test', 'build', 'run'].includes(action)
+)
+if (action === 'run' || action === 'build') assert.equal(target, 'macos')
 assert(['web', 'macos', 'ios', 'android'].includes(target))
 const pkg = json(join(project, 'package.json'))
 assert(pkg.private === true && pkg.name === basename(project))
@@ -102,6 +107,22 @@ const mac = dir => {
       { encoding: 'utf8' }
     ).trim()
   assert.equal(info('CFBundleIdentifier'), config.app.id)
+  if (action !== 'test') {
+    const output = join(project, 'dist/exact3/macos')
+    mkdirSync(output, { recursive: true })
+    assert.equal(
+      realpathSync(output),
+      output,
+      'Refusing linked build directory'
+    )
+    const path = join(output, basename(bundle))
+    // vx-bot/NOTE: Use ditto to preserve the signed bundle and its executable bits.
+    execFileSync('ditto', [bundle, path])
+    execFileSync('codesign', ['--verify', '--deep', '--strict', path])
+    console.log('Built', path)
+    if (action === 'run') execFileSync('open', [path])
+    return
+  }
   const script = json(join(source, 'macos.test.json'))
   assert(script.steps.length > 0 && script.texts.length > 0)
   const path = join(dir, 'probe.json')
@@ -136,9 +157,12 @@ try {
   assert.equal(result.ok, true)
   assert.equal(result.errors, 0)
   assert.deepEqual(result.holes, [])
-  test(dir)
-  if (target === 'web') test(dir, true)
-  if (target === 'macos') mac(dir)
+  if (action === 'test') {
+    test(dir)
+    if (target === 'web') test(dir, true)
+  }
+  if (target === 'macos' && action !== 'check') mac(dir)
+  if (action === 'check') console.log('PASS Exact 3 strict check', key, target)
 } finally {
   rmSync(dir, { recursive: true, force: true })
 }

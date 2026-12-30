@@ -1,11 +1,11 @@
 # Generate a standalone Exact 3 app
 
-Use the local Vx Native CLI at `8719d0b` or a compatible later revision.
+Use the local Vx Native CLI at `3b929d1` or a compatible later revision.
 Follow the [Exact 3 setup](./migration.md#run-the-local-pilot) first.
-The pinned compiler has no `new` command. With `--exact3`, Nx writes
+The pinned compiler has no `new` command. Nx writes
 the sources and [the workspace runner](../../../tools/native/exact3-product.mjs)
-checks them. Exact 2 stays on hold. The default generator still targets
-the older Native Go catalog.
+checks them. Both generators default to Exact 3. The `--no-exact3` switch is reserved
+for explicit rollback with the legacy SDK.
 
 ## Generate a pair
 
@@ -17,7 +17,7 @@ native app leaves an existing product package intact.
 ```sh
 VX_NATIVE_CLI=/absolute/path/to/vx-fe-cli pnpm nx run native-go:link-cli
 pnpm nx run @vx:test:exact3-generator --skipNxCache
-pnpm nx g @vx-cli/native:app check-ins --exact3 --withWeb --displayName="Team Check Ins" --no-interactive --dry-run
+pnpm nx g @vx-cli/native:app check-ins --withWeb --displayName="Team Check Ins" --no-interactive --dry-run
 ```
 
 Choose a new name and inspect the proposed paths before generating.
@@ -25,7 +25,7 @@ Omit `--withWeb` when the web app exists. Use the team's usual registry
 access to install workspace dependencies.
 
 ```sh
-pnpm nx g @vx-cli/native:app check-ins --exact3 --withWeb --displayName="Team Check Ins" --no-interactive
+pnpm nx g @vx-cli/native:app check-ins --withWeb --displayName="Team Check Ins" --no-interactive
 pnpm install
 ```
 
@@ -50,10 +50,10 @@ when the controls change.
 pnpm nx run-many -p @vx/check-ins check-ins check-ins-e2e -t typecheck test lint --parallel=1
 NODE_ENV=production V_IS_DEBUG=false pnpm nx run check-ins:build
 pnpm nx run check-ins-e2e:e2e
-pnpm nx run check-ins-native:test-exact3-web
-pnpm nx run check-ins-native:test-exact3-mac
-pnpm nx run check-ins-native:check-exact3-ios
-pnpm nx run check-ins-native:check-exact3-android
+pnpm nx run check-ins-native:test-web
+pnpm nx run check-ins-native:test-mac
+pnpm nx run check-ins-native:check-ios
+pnpm nx run check-ins-native:check-android
 ```
 
 The React suite exercises the product site. The separate Contract web target
@@ -74,9 +74,9 @@ persistence, authentication, networking or native extensions. Run these
 from the workspace root after inspecting the app and its private rules.
 
 ```sh
-pnpm nx g @vx-cli/native:register check-ins --exact3 --no-interactive --dry-run
-pnpm nx g @vx-cli/native:register check-ins --exact3 --no-interactive
-pnpm nx run check-ins-native:dev-exact3-mac --output-style=stream
+pnpm nx g @vx-cli/native:register check-ins --no-interactive --dry-run
+pnpm nx g @vx-cli/native:register check-ins --no-interactive
+pnpm nx run check-ins-native:dev --output-style=stream
 ```
 
 Supply the same `--category` and `--directory` used at generation for
@@ -97,7 +97,7 @@ compilation or `quit` to close.
 The [registration helper](../../../../apps-internals/native-go/tools/exact3/projects.mjs)
 accepts 126 generated products in addition to Todos and Notes.
 Restart the host after editing the list. When you remove a product,
-remove its `dev-exact3-mac` script and Nx target at the same time.
+remove its `dev`, `preview` and `dev-exact3-mac` scripts and Nx targets together.
 
 This workflow is for the [local Apple silicon Mac](./native-go.md).
 iOS and Android still accept only their two built-in pilots. Never put
@@ -115,6 +115,15 @@ The last target uses the pinned compiler, Chromium and AppKit. It creates
 an isolated Nx workspace, runs real generators with dry runs first,
 checks Nx target discovery and exercises the generated app before and
 after shared rule changes. It never adds example rows to the team's list.
+
+## Default generation on 30 December 2026
+
+Local Vx Native CLI `3b929d1` passed 13 tests. With the old SDK unavailable
+and both version flags omitted, the workspace generated Check Ins and
+Calendar, verified the dry runs and rejected an overwrite. Both Check Ins
+cases passed in the engine and Chromium. The same Mac host ran six revisions
+across Check Ins, Calendar, Todos and Notes, including a Contract change,
+a shared TypeScript change and a deliberately refused update.
 
 ## Mac registration on 29 December 2026
 

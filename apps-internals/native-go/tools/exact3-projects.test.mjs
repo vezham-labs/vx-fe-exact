@@ -93,6 +93,9 @@ test('Mac catalog admits 50 additional products and rejects duplicate, unsafe or
 test('registered Mac projects reload nested private rules and stay out of both mobile clients', async t => {
   const { root, put, add } = setup(t)
   const catalog = add()
+  for (const key of ['todos', 'notes'])
+    assert.equal(catalog.path(key), join(root, 'apps', key + '-native'))
+  assert.throws(() => catalog.path('other'), /Unregistered/)
   const files = sources('orders', catalog)
   assert.equal(files['app.ts'], "import { increment } from './rules/index'")
   assert(!('rules/skip.json' in files))
@@ -124,6 +127,8 @@ test('Mac registration refuses conflicting targets, host permissions, foreign pa
     { ...pkg, name: 'other-native' },
     { ...pkg, nx: { tags: ['category:app'] } },
     { ...pkg, scripts: { 'dev-exact3-mac': 'unrelated' } },
+    { ...pkg, scripts: { dev: 'unrelated' } },
+    { ...pkg, nx: { ...pkg.nx, targets: { preview: { cache: true } } } },
     {
       ...pkg,
       nx: { ...pkg.nx, targets: { 'dev-exact3-mac': { cache: true } } }

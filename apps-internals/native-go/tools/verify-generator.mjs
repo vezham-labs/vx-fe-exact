@@ -88,6 +88,7 @@ try {
     project,
     '--category=internal',
     '--directory=ops/mobile',
+    '--no-exact3',
     '--no-interactive'
   ]
   const app = join(sandbox, 'apps-internals/ops/mobile', project)

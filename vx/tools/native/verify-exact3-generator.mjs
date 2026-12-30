@@ -39,13 +39,7 @@ const write = (file, data) => {
 
 const generate = (args, conflict = false, generator = 'app') =>
   localNx(
-    [
-      'g',
-      '@vx-cli/native:' + generator,
-      ...args,
-      '--exact3',
-      '--no-interactive'
-    ],
+    ['g', '@vx-cli/native:' + generator, ...args, '--no-interactive'],
     conflict
   )
 const localNx = (args, conflict = false) => {
@@ -124,6 +118,15 @@ try {
     )
   const native = json(app + '/package.json')
   assert.equal(native.scripts.preview, undefined)
+  assert.equal(
+    native.scripts['check-native'],
+    'node ../../vx/tools/native/exact3-product.mjs web check'
+  )
+  assert.equal(
+    native.scripts.mac,
+    'node ../../vx/tools/native/exact3-product.mjs macos run'
+  )
+  assert.equal(native.scripts['test-mac'], native.scripts['test-exact3-mac'])
   assert(!native.nx.tags.includes('native-go:preview'))
   assert(!existsSync(path(app + '/exact.mjs')))
   assert.match(read(app + '/exact3/app.ts'), /from '@vx\/check-ins'/)
@@ -143,7 +146,7 @@ try {
   if (process.argv.includes('--mac')) {
     const webResult = localNx([
       'run',
-      'check-ins-native:test-exact3-web',
+      'check-ins-native:test-web',
       '--skipNxCache',
       '--outputStyle=static'
     ])
@@ -178,7 +181,7 @@ try {
   generate(options)
   assert.equal(read(entry), 'export const original = 7')
   const grouped = 'apps-internals/ops/device/calendar-native'
-  const command = json(grouped + '/package.json').scripts['test-exact3-web']
+  const command = json(grouped + '/package.json').scripts['test-web']
   assert.equal(
     command,
     'node ../../../../vx/tools/native/exact3-product.mjs web'
@@ -187,7 +190,7 @@ try {
   console.log('PASS grouped native app with existing rules preserved')
 
   const before = macCatalog(folder)
-  const preview = 'dev-exact3-mac'
+  const preview = 'dev'
   for (const [spec, dir] of [
     [['check-ins-native'], app],
     [options, grouped]
@@ -206,6 +209,8 @@ try {
       localNx(['show', 'project', registered.name, '--json'])
     )
     assert.equal(descriptor.root, dir)
+    assert.equal(registered.scripts.dev, registered.scripts['dev-exact3-mac'])
+    assert.equal(registered.scripts.preview, registered.scripts.dev)
     const resolved = descriptor.targets[preview]
     assert.equal(resolved.cache, false)
     assert.equal(resolved.continuous, true)

@@ -14,7 +14,9 @@ import { digest } from './transport.mjs'
 const commandInput = () => {
   if (
     process.stdin.isTTY ||
-    process.env.NX_TASK_TARGET_TARGET !== 'dev-exact3-mac'
+    !['dev', 'mac', 'preview', 'dev-exact3-mac'].includes(
+      process.env.NX_TASK_TARGET_TARGET
+    )
   )
     return process.stdin
   try {

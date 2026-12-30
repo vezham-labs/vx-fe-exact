@@ -8,7 +8,7 @@ import { location } from '../catalog.mjs'
 const root = resolve(import.meta.dirname, '../../../..')
 const names = ['todos', 'notes']
 const fixed = [...names, 'quit', 'retry']
-const target = 'dev-exact3-mac'
+const commands = ['dev', 'preview', 'dev-exact3-mac']
 const entry = 'apps-internals/native-go/tools/exact3/dev.mjs'
 export const indexPath = 'apps-internals/native-go/exact3-projects.json'
 
@@ -59,18 +59,23 @@ const config = (pkg, key, { offset, category }) => {
   assert.equal(pkg.dependencies?.['@vx/' + key], 'workspace:*')
   const script = 'node ' + offset + entry
   const options = { cache: false, continuous: true }
-  const old = pkg.scripts?.[target]
-  const previous = pkg.nx.targets?.[target]
-  assert(old === undefined || old === script, 'Conflicting Mac preview script')
-  assert(
-    previous === undefined || isDeepStrictEqual(previous, options),
-    'Conflicting Mac preview target'
-  )
-  return {
-    ...pkg,
-    scripts: { ...pkg.scripts, [target]: script },
-    nx: { ...pkg.nx, targets: { ...pkg.nx.targets, [target]: options } }
+  const scripts = { ...pkg.scripts }
+  const targets = { ...pkg.nx.targets }
+  for (const target of commands) {
+    const old = scripts[target]
+    const previous = targets[target]
+    assert(
+      old === undefined || old === script,
+      'Conflicting Mac preview script'
+    )
+    assert(
+      previous === undefined || isDeepStrictEqual(previous, options),
+      'Conflicting Mac preview target'
+    )
+    scripts[target] = script
+    targets[target] = options
   }
+  return { ...pkg, scripts, nx: { ...pkg.nx, targets } }
 }
 
 const source = (workspace, key, project) => {
@@ -152,7 +157,7 @@ export const macCatalog = (workspace = root) => {
     assert.deepEqual(
       config(pkg, key, project),
       pkg,
-      'Run @vx-cli/native:register with --exact3'
+      'Run @vx-cli/native:register'
     )
     return project
   }
@@ -160,6 +165,10 @@ export const macCatalog = (workspace = root) => {
     keys,
     allows: key => names.includes(key) || list.has(key),
     read: key => source(workspace, key, get(key)),
-    path: key => join(workspace, get(key).path)
+    path: key =>
+      join(
+        workspace,
+        names.includes(key) ? location(key, 'app', '').path : get(key).path
+      )
   })
 }
