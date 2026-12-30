@@ -204,6 +204,66 @@ const checkDeadline = async session => {
   }
 }
 
+// vx-bot/NOTE: The same account keeps read access after a scope downgrade.
+// A server-side change must also stop replay of an already committed mutation.
+const checkDowngrade = async session => {
+  const editor = identity('dev', { planning: 'editor' })
+  const reader = {
+    ...editor,
+    grant: { ...editor.grant, workspaces: { planning: 'reader' } }
+  }
+  const alternate = identity('alternate', { planning: 'editor' })
+  authorize(editor, alternate)
+  const local = session(editor, 'planning')
+  const other = session(alternate, 'planning')
+  const elsewhere = session(editor, 'separate')
+  try {
+    const sent = local.save('Already accepted', randomUUID(), randomUUID())
+    const pending = local.save('Keep privately', randomUUID(), randomUUID())
+    const receipt = await local.api.mutate({ scope: local.scope, body: sent })
+    assert.equal(receipt.status, 200)
+    authorize(reader, alternate)
+    const initial = structuredClone(local.read())
+    const changes = () => local.api.changes(local.scope, 0)
+    const page = await changes()
+    assert.equal(page.cursor, 1)
+    assert.equal(page.items[0].resource_id, sent.resource_id)
+    for (const body of [sent, pending]) {
+      await assert.rejects(local.api.mutate({ scope: local.scope, body }), {
+        name: 'TodoAccessError',
+        status: 403
+      })
+    }
+    await assert.rejects(local.sync(), { name: 'TodoAccessError', status: 403 })
+    assert.deepEqual(local.read(), initial)
+    assert.throws(() => local.start(other.client), /Mismatched Todo client/)
+    assert.throws(() => local.start(elsewhere.client), /Mismatched Todo client/)
+    authorize(editor, alternate)
+    await assert.rejects(local.sync(), { status: 403 })
+    assert.deepEqual(await changes(), page)
+    await local.close()
+    const resumed = local.start()
+    try {
+      await Promise.all([resumed.sync(), resumed.sync()])
+      assert.deepEqual(local.read().queue, [])
+      assert.equal((await resumed.sync()).writes, 0)
+      const final = await changes()
+      assert.equal(final.cursor, 2)
+      assert.deepEqual(
+        final.items.map(item => item.resource_id),
+        [sent.resource_id, pending.resource_id]
+      )
+    } finally {
+      await resumed.close()
+    }
+    console.log(
+      'PASS role downgrade preserves reads, blocks queued edits and replay, and resumes once under the original account and workspace'
+    )
+  } finally {
+    await Promise.all([local.close(), other.close(), elsewhere.close()])
+  }
+}
+
 let server
 try {
   authorize(alice, bob, carol)
@@ -390,6 +450,7 @@ try {
     'PASS switch during an accepted write, isolated retry and exactly one server change'
   )
   await checkLimits(origin, session)
+  await checkDowngrade(session)
   await checkDeadline(session)
 } finally {
   if (server?.pid && server.exitCode === null && server.signalCode === null) {
