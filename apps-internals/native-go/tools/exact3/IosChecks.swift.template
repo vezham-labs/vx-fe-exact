@@ -64,6 +64,19 @@
     try finish(app)
   }
 
+  @MainActor func testRegistered() throws {
+    let app = active(previewID)
+    let heading = app.staticTexts.firstMatch
+    XCTAssertTrue(heading.waitForExistence(timeout: 8))
+    XCTAssertTrue(app.windows.firstMatch.frame.intersects(heading.frame))
+    let title = heading.label
+    XCTAssertFalse(title.isEmpty)
+    XCTAssertLessThanOrEqual(title.utf8.count, 256)
+    labels.append([title])
+    let image = XCUIScreen.main.screenshot().pngRepresentation
+    frames.append(SHA256.hash(data: image).map { String(format: "%02x", $0) }.joined())
+    try finish(app)
+  }
   @MainActor func testEmptyReminders() throws {
     let app = active(previewID)
     sample(app, "Reminders", "0 left")

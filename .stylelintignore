@@ -140,6 +140,7 @@ vitest.config.*.timestamp*
 **/dist-ssr/
 **/build/
 **/coverage/
+apps-internals/native-go/target/
 
 tmp/
 out/
