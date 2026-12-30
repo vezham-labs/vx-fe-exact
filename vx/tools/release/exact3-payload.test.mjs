@@ -44,6 +44,7 @@ import {
 import { verifyNotesLaunches } from './exact3-probes.mjs'
 import { withRecoveryCopy } from './exact3-recovery.mjs'
 import { copyForRecovery, stageInputs } from './exact3-work.mjs'
+import { listOptions, measureList } from './mac-list.mjs'
 
 const root = resolve(import.meta.dirname, '../../..')
 for (const product of ['notes', 'todos']) {
@@ -874,6 +875,147 @@ test('startup measurements require recovery with this archive and candidate serv
   ])
     assert.throws(() => check(write({ ...report, ...change })))
   assert.throws(() => check(reference))
+})
+
+test('large-list measurements require an explicit local archive, clean destination and verified API selection', t => {
+  const dir = scratch(t)
+  const env = {
+    VX_MAC_ARCHIVE: dir,
+    VX_MAC_ARCHIVE_SHA256: hash('trusted'),
+    VX_MAC_REPORT: join(dir, 'measurement.json'),
+    TODO_RESTORE_MAC: join(dir, 'previous.app'),
+    NOTES_MAC_APP: join(dir, 'notes.app'),
+    TODO_API_BIN: join(dir, 'go')
+  }
+  for (const product of ['todos', 'notes']) {
+    const config = listOptions(env, [product])
+    assert.deepEqual(config.archive, {
+      dir,
+      expected: env.VX_MAC_ARCHIVE_SHA256
+    })
+    assert.equal(config.reference, undefined)
+    for (const patch of [
+      { VX_MAC_ARCHIVE: undefined },
+      { VX_MAC_ARCHIVE_SHA256: 'invalid' },
+      { VX_MAC_REPORT: dir },
+      { VX_MAC_REPORT: 'relative' },
+      { GITHUB_ACTIONS: 'true' },
+      { CI_XCODE_CLOUD: 'TRUE' },
+      { NOTES_MAC_APP: 'relative', TODO_RESTORE_MAC: '' }
+    ])
+      assert.throws(() => listOptions({ ...env, ...patch }, [product]))
+  }
+  assert.throws(() => listOptions(env, ['notes', '--current-api']))
+  assert.throws(() => listOptions(env, ['todos', '--current-api']))
+  assert.throws(() => listOptions(env, ['todos', '--rollback']))
+  assert.throws(() => listOptions(env, ['other']))
+  const ref = {
+    originalApi: join(dir, 'previous'),
+    file: join(dir, 'compatibility.json'),
+    expected: hash('record')
+  }
+  const current = {
+    ...env,
+    TODO_PREVIOUS_API_BIN: ref.originalApi,
+    VX_MAC_API_REPORT: ref.file,
+    VX_MAC_API_REPORT_SHA256: ref.expected
+  }
+  const args = ['todos', '--current-api']
+  assert.deepEqual(listOptions(current, args).reference, ref)
+  assert.throws(() => listOptions(current, [...args, '--other']))
+  assert.throws(() =>
+    listOptions({ ...current, TODO_API_BIN: 'relative' }, args)
+  )
+})
+
+test('archive timings retain the build identity and reject changes during measurement', async t => {
+  for (const product of ['todos', 'notes']) {
+    const { proof } = archived(t, product)
+    const api = hash('current')
+    const row = {
+      proof,
+      verifiedAt: 'a'.repeat(40),
+      ...(product === 'todos' && {
+        api,
+        compatibility: {
+          originalApi: proof.rollback.api,
+          report: hash('verified'),
+          verifiedAt: 'b'.repeat(40)
+        }
+      })
+    }
+    const performance = {
+      samples: [{ count: 1000 }, { count: 1000 }, { count: 1000 }],
+      ...(product === 'todos'
+        ? { kind: 'connected-todos-exact3-optimized', api }
+        : { warmup: { count: 100 } })
+    }
+    const run = (change = {}, outcome = performance) => {
+      let calls = 0
+      return measureList(
+        () =>
+          ++calls === 1
+            ? { ...row, folder: 'one' }
+            : { ...row, folder: 'two', ...change },
+        async (folder, build) => {
+          assert.equal(folder, 'one')
+          assert.deepEqual(build, proof)
+          return outcome
+        }
+      )
+    }
+    const result = await run()
+    assert.equal(result.kind, 'mac-archive-performance')
+    assert.equal(result.originalBuildId, proof.buildId)
+    assert.equal(result.rollbackFile, hash(serializeReport(proof)))
+    assert.equal(result.verifiedAt, row.verifiedAt)
+    assert.deepEqual(result.compatibility, row.compatibility)
+    assert.deepEqual(result.performance, performance)
+    assert(!Object.hasOwn(result, 'buildId'))
+    assert.throws(() => compare(product, proof.commit, proof, result))
+    for (const change of [
+      { verifiedAt: 'c'.repeat(40) },
+      { proof: { ...proof, buildId: builds.second } },
+      { folder: 'one' },
+      { api: hash('other') },
+      { compatibility: { report: hash('other') } }
+    ])
+      await assert.rejects(run(change))
+    await assert.rejects(
+      run({}, { ...performance, samples: performance.samples.slice(1) })
+    )
+    await assert.rejects(
+      run(
+        {},
+        product === 'todos'
+          ? { ...performance, api: hash('wrong') }
+          : { ...performance, warmup: { count: 0 } }
+      )
+    )
+  }
+})
+
+test('Nx runs the retained list benchmarks locally, uncached and serially', () => {
+  for (const product of ['todos', 'notes']) {
+    const p = JSON.parse(
+      readFileSync(join(root, 'apps', product + '-native', 'package.json'))
+    )
+    const prefix = 'node ../../vx/tools/release/mac-list.mjs ' + product
+    for (const [target, suffix] of [
+      ['measure-exact3-archive', ''],
+      ['measure-exact3-current-api', ' --current-api']
+    ]) {
+      if (product === 'notes' && suffix) {
+        assert.equal(p.scripts[target], undefined)
+        continue
+      }
+      assert.equal(p.scripts[target], prefix + suffix)
+      assert.deepEqual(p.nx.targets[target], {
+        cache: false,
+        parallelism: false
+      })
+    }
+  }
 })
 
 test('the current Go compatibility check is an uncached local Todos target', () => {

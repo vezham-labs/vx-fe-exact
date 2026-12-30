@@ -16,7 +16,9 @@
     "distribute-ios": "node ../../vx/tools/native/ios.mjs testflight",
     "ios": "./exact.mjs ios --run",
     "mac": "./exact.mjs mac --run",
+    "measure-exact3-archive": "node ../../vx/tools/release/mac-list.mjs todos",
     "measure-exact3-catch-up": "node exact3/run.mjs connected-measure",
+    "measure-exact3-current-api": "node ../../vx/tools/release/mac-list.mjs todos --current-api",
     "measure-exact3-release": "node ../../vx/tools/release/exact3-mac.mjs todos --measure",
     "package-exact3-lab": "node exact3/connected/package-lab.mjs",
     "replay-exact3-release-rollback": "node ../../vx/tools/release/exact3-mac.mjs todos --replay",
@@ -125,6 +127,14 @@
         "cache": false
       },
       "measure-exact3-catch-up": {
+        "cache": false,
+        "parallelism": false
+      },
+      "measure-exact3-archive": {
+        "cache": false,
+        "parallelism": false
+      },
+      "measure-exact3-current-api": {
         "cache": false,
         "parallelism": false
       },

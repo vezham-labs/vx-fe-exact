@@ -129,6 +129,16 @@ export const apiCompatibility = (proof, verifiedAt, rollback, candidate) => {
   }
 }
 
+export const currentApiReference = env => {
+  const originalApi = env.TODO_PREVIOUS_API_BIN
+  const file = env.VX_MAC_API_REPORT
+  const expected = env.VX_MAC_API_REPORT_SHA256
+  assert(originalApi && isAbsolute(originalApi), 'Set TODO_PREVIOUS_API_BIN')
+  assert(file && isAbsolute(file), 'Set VX_MAC_API_REPORT')
+  assert.match(expected, /^[a-f0-9]{64}$/, 'Set VX_MAC_API_REPORT_SHA256')
+  return { originalApi, file, expected }
+}
+
 // vx-bot/NOTE: A different server may be timed only after its own complete
 // rollback rehearsal. Recompute the expected report from the retained app.
 export const openApiCompatibility = (proof, { file, expected }, candidate) => {

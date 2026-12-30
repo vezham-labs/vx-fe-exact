@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict'
-import { isAbsolute } from 'node:path'
 
 import { p95 } from '../native/browser-measure.mjs'
-import { archiveOptions } from './exact3-archive.mjs'
+import { archiveOptions, currentApiReference } from './exact3-archive.mjs'
 
 export const startArchives = (env, args) => {
   if (args.length === 0) return
@@ -25,13 +24,7 @@ export const startArchives = (env, args) => {
     'Select one trusted archive per product'
   )
   if (!current) return { todos, notes }
-  const originalApi = env.TODO_PREVIOUS_API_BIN
-  const file = env.VX_MAC_API_REPORT
-  const expected = env.VX_MAC_API_REPORT_SHA256
-  assert(originalApi && isAbsolute(originalApi), 'Set TODO_PREVIOUS_API_BIN')
-  assert(file && isAbsolute(file), 'Set VX_MAC_API_REPORT')
-  assert.match(expected, /^[a-f0-9]{64}$/, 'Set VX_MAC_API_REPORT_SHA256')
-  return { todos, notes, compatibility: { originalApi, file, expected } }
+  return { todos, notes, compatibility: currentApiReference(env) }
 }
 
 // vx-bot/NOTE: Each client goes first twice. Four runs per app show variation without claiming a tail distribution for startup.
