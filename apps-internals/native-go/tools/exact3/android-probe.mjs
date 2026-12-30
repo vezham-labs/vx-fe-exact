@@ -42,15 +42,21 @@ if (registered) {
     'Set VX_LAB_TITLE to the expected first heading'
   )
 }
-export const updates = [
-  'todos',
-  'contract',
-  'logic',
-  'notes',
-  'todos',
-  ...(registered ? ['registered'] : []),
-  'notes'
-]
+// vx-bot/NOTE: Product UI rehearsals load the registered view first so
+// the simulator can measure its first-generation window at every fold.
+export const interactions = process.argv[2] === '--interactions'
+if (interactions) assert(registered, 'Register a product before testing its UI')
+export const updates = interactions
+  ? ['registered', 'notes']
+  : [
+      'todos',
+      'contract',
+      'logic',
+      'notes',
+      'todos',
+      ...(registered ? ['registered'] : []),
+      'notes'
+    ]
 const fingerprint = /^[a-f0-9]{64}$/
 const projectAt = n =>
   updates[n - 1] === 'registered'

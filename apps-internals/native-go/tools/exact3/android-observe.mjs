@@ -3,6 +3,7 @@ import { setTimeout as wait } from 'node:timers/promises'
 
 import {
   bundle,
+  interactions,
   packetFor,
   readStatus,
   registered,
@@ -54,6 +55,7 @@ export const observeAndroid = async ({
   own,
   control,
   receipt,
+  productTest,
   appNodes
 }) => {
   const sh = (...args) => adb('shell', ...args)
@@ -142,6 +144,29 @@ export const observeAndroid = async ({
     assert.equal(status.generation, i)
     assert.equal(status.digest, digest)
     if (previous) assert.equal(status.session, previous.session)
+    if (productTest) {
+      assert(i === 0 && registered)
+      return productTest({
+        initial: status,
+        read,
+        tap,
+        active,
+        sh,
+        nodeFor,
+        see,
+        adb,
+        apply: async ({ digest, payload, packet }) => {
+          assert.deepEqual(inspect(digest, payload), {
+            ...status,
+            generation: packet.generation,
+            state: 'loading',
+            project: packet.project,
+            digest
+          })
+          return ready()
+        }
+      })
+    }
     const notes = status.project === 'notes'
     const start = await read()
     for (const old of [
@@ -257,6 +282,10 @@ export const finishAndroid = async ({
       'Unexpected ADB listing'
     )
     if (!lines.some(line => line.trim().split(/\s+/)[0] === serial)) {
+      if (interactions) {
+        assert.equal(row.status.project, 'notes')
+        return
+      }
       const answer = await control('/advance', { receipt, row, shutdown: true })
       assert.deepEqual(answer, { complete: true })
       return

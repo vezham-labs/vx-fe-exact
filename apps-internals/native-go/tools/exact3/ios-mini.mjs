@@ -21,13 +21,14 @@ import {
   labEndpoint
 } from '../lab/jobs.mjs'
 import { connection } from '../lab/link.mjs'
-import { bundle, registered, updates } from './android-probe.mjs'
+import { bundle, interactions, registered, updates } from './android-probe.mjs'
 import { artifactDigest, digest } from './ios-artifact.mjs'
 import {
   checkDuoImage,
   checkProfile,
   duoDisplay,
   exerciseIos,
+  iosTarget,
   observation,
   requestFor,
   verifyDuoWidth,
@@ -49,9 +50,9 @@ const local = env.VX_PRIVATE_IOS_COMMIT
 const kit = verifyIosKit(dir, receipt, local)
 if (local) assert(family === 'duo' && env.VX_LAB_FOLDS === '1')
 const { address, port } = labEndpoint(env.VX_LAB_ADDRESS, env.VX_LAB_PORT)
-const control = recoverControl(
-  connection(env.VX_LAB_TLS, address, port).control
-)
+const control = interactions
+  ? undefined
+  : recoverControl(connection(env.VX_LAB_TLS, address, port).control)
 const root = mkdtempSync(join(tmpdir(), 'vx-ios-check-'))
 const options = {
   encoding: 'utf8',
@@ -356,22 +357,50 @@ try {
     }
   }
   const initial = await read('')
-  await exerciseIos({
-    device: { ...profile, pid, executable: kit.executable },
-    receipt,
-    initial,
-    control: async (path, input) => {
-      if (local && input.row.status.generation === 1)
-        verifyDuoWidth(input.row.folds)
-      return control(path, input)
-    },
-    send,
-    observe,
-    assertOwned,
-    hinge
-  })
+  if (interactions) {
+    const { runInteractions } = await import('./registered-check.mjs')
+    const { exercise } = await import(
+      `../../../../apps/${registered}-native/lab/ios.mjs`
+    )
+    await runInteractions({
+      platform: iosTarget,
+      initial,
+      device: profile,
+      kit: receipt,
+      root,
+      apply: ({ payload, digest }) =>
+        send(Buffer.from(payload, 'base64'), digest),
+      exercise: status =>
+        exercise({
+          root,
+          profile,
+          pin,
+          folder,
+          hinge,
+          sim,
+          assertOwned,
+          status
+        })
+    })
+    assertOwned()
+  } else {
+    await exerciseIos({
+      device: { ...profile, pid, executable: kit.executable },
+      receipt,
+      initial,
+      control: async (path, input) => {
+        if (local && input.row.status.generation === 1)
+          verifyDuoWidth(input.row.folds)
+        return control(path, input)
+      },
+      send,
+      observe,
+      assertOwned,
+      hinge
+    })
+    console.log('PASS', updates.length, 'updates in one simulator process')
+  }
   checkInstalled()
-  console.log('PASS', updates.length, 'updates in one simulator process')
 } finally {
   if (booted) {
     sim('shutdown', pin)

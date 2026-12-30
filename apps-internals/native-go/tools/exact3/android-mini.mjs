@@ -10,7 +10,13 @@ import { appNodes } from '../../../../vx/tools/release/android-accessibility.mjs
 import { checkProcessCapacity, labEndpoint } from '../lab/jobs.mjs'
 import { connection } from '../lab/link.mjs'
 import { finishAndroid, observeAndroid } from './android-observe.mjs'
-import { bundle, verifyAndroidKit } from './android-probe.mjs'
+import {
+  bundle,
+  interactions,
+  registered,
+  target,
+  verifyAndroidKit
+} from './android-probe.mjs'
 import { recoverControl } from './mobile-recovery.mjs'
 
 process.umask(0o077)
@@ -19,9 +25,9 @@ const dir = resolve(env.VX_KIT_DIR)
 const receipt = env.VX_ANDROID_RECEIPT_SHA256
 const kit = verifyAndroidKit(dir, receipt)
 const { address, port } = labEndpoint(env.VX_LAB_ADDRESS, env.VX_LAB_PORT)
-const control = recoverControl(
-  connection(env.VX_LAB_TLS, address, port).control
-)
+const control = interactions
+  ? undefined
+  : recoverControl(connection(env.VX_LAB_TLS, address, port).control)
 const run = (cmd, ...args) =>
   execFileSync(cmd, args, {
     encoding: 'utf8',
@@ -108,7 +114,31 @@ try {
     assert(file && !file.includes('..'))
     assert.equal(sh('sha256sum', file).split(/\s/)[0], kit.sha256)
   }
-  finalRow = await observeAndroid({ adb, own, control, receipt, appNodes })
+  const productTest = interactions
+    ? async ({ initial, apply, ...api }) => {
+        const { runInteractions } = await import('./registered-check.mjs')
+        const { exercise } = await import(
+          `../../../../apps/${registered}-native/lab/android.mjs`
+        )
+        return runInteractions({
+          platform: target,
+          initial,
+          apply,
+          device: { family: 'android', avd },
+          kit: receipt,
+          root: scratch,
+          exercise: status => exercise({ ...api, status, root: scratch })
+        })
+      }
+    : undefined
+  finalRow = await observeAndroid({
+    adb,
+    own,
+    control,
+    receipt,
+    appNodes,
+    productTest
+  })
 } finally {
   if (alive()) {
     const closed = once(emulator, 'close')
