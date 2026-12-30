@@ -75,6 +75,25 @@ The standard sequence exercises live Contract and shared TypeScript edits in Tod
 
 Unset both variables to run the original seven-observation test. An older host cannot prove registration. Use a separate idle simulator when its installed app differs from the kit. Keep the old installation intact.
 
+## Fold and reconnect checks
+
+Follow the registered project procedure above. Run the same pinned kits with matching lab scripts on both Macs. Reserve an idle Duo first, then use the read-only Android emulator. Before starting the existing commands, choose the additional checks.
+
+| Setting                       | Developer Mac | Lab mini    |
+| ----------------------------- | ------------- | ----------- |
+| `VX_LAB_REGISTERED=reminders` | Both runs     | Both runs   |
+| `VX_LAB_STRESS=1`             | Both runs     | Leave unset |
+| `VX_LAB_FOLDS=1`              | Duo only      | Duo only    |
+
+For Duo, follow the [simulator driver instructions](./native-go-ios.md#optional-duo-fold-check). Unset `VX_LAB_FOLDS` before starting Android. Use fresh report paths, then unset the optional variables to resume normal testing.
+
+- After adding `Desk`, the Duo test drives 0°, 130°, 180° and 0°. Check the actual hinge angle again after each XCTest observation, the task and count, the original process and the final window dimensions. Review the measured window sizes separately for adaptive layout.
+- The developer Mac compiles a temporary 950-entry lookup plus a final `Team Desk` result in the shared TypeScript reducer. Generation 3 must use the last entry and carry 46,080–49,152 decoded bytes. Both platform readers keep their existing limits. Product files stay unchanged.
+- The developer Mac drops the compiled reply for observation 2 before sending its headers. The mini may retry that identical observation up to three times after a transient transport error. Each request authenticates again. The bridge keeps only the latest reply in memory and sends it again without advancing. The worker never retries UI actions, refused responses or the final shutdown report.
+- Require seven distinct accepted updates, `reconnect.observation` equal to 2, `reconnect.generation` equal to 3, a positive retry count and the expected `packetBytes[2]`. Confirm `Team Desk` and the following project switches. Require the four `rows[1].folds` observations for Duo and `shutdown: true` for Android.
+
+This tests a lost response in one running lab session. A restart of either process requires a fresh run. See the [measured results](../stabilization.md#fold-and-reconnect-results).
+
 ## What the test verifies
 
 The worker and the Mac adapter pair on loopback after compilation. The adapter checks

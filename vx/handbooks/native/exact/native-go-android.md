@@ -27,7 +27,7 @@ and verification results.
    digest against GitHub and the SHA-256 of `build.json` against the job log.
    Keep exactly `native-go.apk` and `build.json` together. Set
    `VX_ANDROID_RECEIPT_SHA256` on both Macs from the verified job output.
-4. On the mini, use the reviewed workspace or transfer the six files below
+4. On the mini, use the reviewed workspace or transfer the seven files below
    preserving their relative paths. Keep the kit, reports and TLS keys outside
    the repository. Exchange only public certificates over the trusted Rex session.
 
@@ -35,12 +35,15 @@ and verification results.
 apps-internals/native-go/tools/exact3/android-mini.mjs
 apps-internals/native-go/tools/exact3/android-observe.mjs
 apps-internals/native-go/tools/exact3/android-probe.mjs
+apps-internals/native-go/tools/exact3/mobile-recovery.mjs
 apps-internals/native-go/tools/lab/jobs.mjs
 apps-internals/native-go/tools/lab/link.mjs
 vx/tools/release/android-accessibility.mjs
 ```
 
 ## Run the check
+
+See [fold and reconnect checks](./native-go.md#fold-and-reconnect-checks) to include a large preview and a dropped response.
 
 Set `VX_LAB_ADDRESS` to the private address on the developer certificate and
 `VX_LAB_PORT` to the same free port on both machines. Each Mac uses its own

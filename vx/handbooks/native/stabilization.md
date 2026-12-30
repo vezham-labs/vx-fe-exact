@@ -103,10 +103,27 @@ On 30 December 2026 we used Rex to transfer the two kits to `vezham-lab-mini` an
 
 The test opens empty Notes and adds `Desk` in Todos. A live Contract edit changes the heading to `Review tasks`. A shared TypeScript edit changes the new task to `Team Desk`. After adding `Note One` in Notes, the test reopens empty Todos, checks `Reminders` and `0 left`, then returns to empty Notes. Each successful run keeps one process and session across seven updates and rejects eight invalid requests, including replay. On Apple platforms, XCTest also confirms the original task survives a request with the wrong key and the eight invalid requests.
 
-The Apple workers and developer Nx targets exited successfully. The mini confirmed all three shutdowns. XCTest observed app windows of 402 × 874 points on iPhone, 834 × 1210 on iPad and 381 × 678 on Duo. The Duo run covered one window size. Fold transitions require a separate test. The mini retained the build receipt and all 27 XCTest result bundles privately. `xcresulttool` independently confirmed nine passes per target, including the extra preservation test, with zero failures or skips.
+The Apple workers and developer Nx targets exited successfully. The mini confirmed all three shutdowns. XCTest observed app windows of 402 × 874 points on iPhone, 834 × 1210 on iPad and 381 × 678 on Duo. The first Duo run covered one window size. See the [subsequent fold test](#fold-and-reconnect-results) for hinge measurements and the layout finding. The mini retained the build receipt and all 27 XCTest result bundles privately. `xcresulttool` independently confirmed nine passes per target, including the extra preservation test, with zero failures or skips.
 
 The first Android attempt stopped after four missing accessibility reads during text entry. It produced no pass report. A fresh read-only `Medium_Phone_API_36.1` instance completed the entire sequence with the same APK and test scripts. Both workers exited successfully. The final Android report contains `shutdown: true` after the emulator exited and its serial disappeared from ADB. The cause of the initial missing tree remains unconfirmed.
 
 **Live preview passed on all four targets.** The 32 observations cover Todos, Notes and the registered Reminders project. The three temporary Apple simulators were removed after shutdown. The original simulators remained in place. Keep the JSON reports and receipts outside Git. This check covers authenticated lab pairing and preview switching. QR onboarding, standalone persistence and physical devices have separate checks.
+
+### Fold and reconnect results
+
+On 30 December 2026, the mini ran the original Native Go binaries from `7efd64ed` with the [fold and reconnect checks](./exact/native-go.md#fold-and-reconnect-checks) from `7f84813d`. Each target recorded eight UI observations, seven distinct updates and one retry of observation 2 in a single process and session. The lab bridge dropped the reply after compiling generation 3. The client reauthenticated, recovered the same response and displayed `Team Desk` before switching through Notes, Todos, Reminders and Notes.
+
+| Target                         | Decoded generation 3 | Private report SHA-256                                             |
+| ------------------------------ | -------------------- | ------------------------------------------------------------------ |
+| iPhone Duo on iOS 27.3         | 48,506 bytes         | `8676be4cc6384b30d6d8ce765b09428440704f6ea0ac9a8b92448a4a15e8e870` |
+| Android Medium Phone on API 36 | 46,455 bytes         | `eb4fb465513fc1b32dd641c4c9b969f7ad85a41bf2d3633e7de8c00dfb748d3b` |
+
+Both workers exited successfully. The mini confirmed the Duo shutdown, and the Android report recorded `shutdown: true` after the read-only emulator disappeared from ADB.
+
+**Duo state continuity passed.** The measured hinge sequence was 0° → 130° → 180° → 0°. At each stop XCTest found `Desk` and `1 item left` in the app window. The original process stayed active. All 13 XCTest bundles passed independent inspection with zero skips, including four preservation checks.
+
+**Full-width Duo layout remains open.** XCTest reported first-window sizes of 381 × 678, 222 × 125, 222 × 125 and 381 × 678 points. The deployed host was linked against the iOS 26.5 SDK and ran on the mini's iOS 27.3 simulator. The SDK difference is one possible cause. Check the same Native Go revision with an iOS 27 SDK and inspect the visible content before accepting adaptive layout. Earlier [standalone results](./exact/mobile-lab.md#apple-simulator-preflight) measured content width in Todos and Notes. Those measurements describe different binaries and a different observation method.
+
+The unchanged limit is 49,152 decoded bytes. In local compiler tests, a 1,060-entry variant generated 52,398 bytes on iOS and 50,347 bytes on Android. The packet builder rejected both before delivery. The live test covers a lost reply within a running session. It excludes relaunch, prolonged outages and performance qualification.
 
 Keep the design system last. A real tenant, release distribution, hardware feedback and performance qualification remain separate follow-up checks.

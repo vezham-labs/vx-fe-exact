@@ -35,10 +35,17 @@ apps-internals/native-go/tools/exact3/ios-mini.mjs
 apps-internals/native-go/tools/exact3/ios-probe.mjs
 apps-internals/native-go/tools/exact3/ios-artifact.mjs
 apps-internals/native-go/tools/exact3/android-probe.mjs
+apps-internals/native-go/tools/exact3/mobile-recovery.mjs
 apps-internals/native-go/tools/lab/jobs.mjs
 apps-internals/native-go/tools/lab/link.mjs
 vx/tools/release/exact3-payload.mjs
 ```
+
+## Optional Duo fold check
+
+For the [fold and reconnect checks](./native-go.md#fold-and-reconnect-checks), include `apps-internals/native-go/tools/lab/duo.mjs` in the private transfer. Beside it in the temporary workspace place [the simulator hinge driver](https://github.com/expo/exact/blob/539a36b928b688ac3ec1ad776ac3521ba900d3c0/scripts/duo/hinge_helper.m) as `hinge_helper.m`. Verify SHA-256 `7c060666e0d8436bc9497a491113f346c24d30deed75f2b9614bda81bf99a5ec`. The mini compiles the driver with Xcode for this simulator only. The Exact 3 host and XCTest observer remain the original hosted binaries.
+
+Set `VX_LAB_FAMILY=duo` and `VX_LAB_FOLDS=1` on both Macs. Use a dedicated simulator. Expect 13 passing XCTest results with four extra preservation checks. Only enable the driver on Duo.
 
 ## Run each target separately
 
@@ -167,7 +174,7 @@ Two full reruns with the same timeout and kit passed. Both observed
 the same labels, dimensions and rejected requests in separate sessions.
 The repeat report has SHA-256
 `d2efb2212933738670e54617248176d4595d2615305a9a01f9a93d04b0fc8967`.
-The cause of the initial delay remains open. The Duo run covers switching at one window size.
+The cause of the initial delay remains open. That Duo run covered switching at one window size. See the [later hinge measurements](../stabilization.md#fold-and-reconnect-results).
 See [standalone recovery](./mobile-lab.md#hosted-recovery-totals)
 for the separate fold checks.
 
