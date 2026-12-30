@@ -53,7 +53,9 @@ The [30 December 2026 results](../stabilization.md#live-preview-on-the-lab-mini)
 
 Use a kit built from the [registration change](https://github.com/vezham-labs/vx-fe-exact/commit/7efd64edce4cd5445def2ebadb90ca2dd3c7529b) or a compatible later commit. Use the same reviewed lab scripts on both Macs. Follow the [iOS instructions](./native-go-ios.md) or [Android instructions](./native-go-android.md) for certificates, verified receipts, command and simulator selection.
 
-Before starting either end, set `export VX_LAB_REGISTERED=reminders` on **both** Macs. For another registered offline product, set its registry key and `VX_LAB_TITLE` to its first visible heading on both Macs. The operator chooses the key at launch. The developer Mac revalidates the manifest and stages only the product sources. Each session has a fixed list. The lab client cannot request an arbitrary project or directory.
+For the [CRM pilot](../crm.md), use `export VX_LAB_REGISTERED=crm VX_LAB_TITLE="Vezham CRM"` on both Macs. The generic observer verifies the heading during the registered update. Run the product Contract suite separately to test CRM actions.
+
+For Reminders, set `export VX_LAB_REGISTERED=reminders` on **both** Macs. For another registered offline product, set its registry key and `VX_LAB_TITLE` to its first visible heading on both Macs. The operator chooses the key at launch. The developer Mac revalidates the manifest and stages only the product sources. Each session has a fixed list. The lab client cannot request an arbitrary project or directory.
 
 On the developer Mac, check the selected sources before reserving a simulator.
 

@@ -60,7 +60,7 @@ The following performance targets apply to later qualification on representative
 
 ## Following milestones
 
-**v0.9.8** generates a CRM pilot with contacts, companies, search, filtering, sorting, 10,000 records, desktop tables, mobile lists, adaptive detail views, multiple workspaces, roles, attachments, activity history and offline conflict recovery. Reject product-specific changes to the shared host and CI. Qualify deep links, file sharing and localization first. Add push, background sync, camera, scanning, biometrics, widgets and charts only for products that need them.
+The [v0.9.8 CRM pilot](./crm.md) tests the shared controls with contacts, companies, search, filtering, sorting, 10,000 records, desktop tables, mobile lists, adaptive detail views, multiple workspaces, roles, attachments, activity history and offline conflict recovery. Reject product-specific changes to the shared host and CI. Qualify deep links, file sharing and localization first. Add push, background sync, camera, scanning, biometrics, widgets and charts only for products that need them.
 
 **v1.0** requires a real non-production sign-in and API rehearsal, release signing and distribution, symbolicated diagnostics, accessibility and performance approval, an SDK upgrade rehearsal and verified restore. The [direct iOS route](./connected-todos.md#inspect-an-already-signed-app) still needs packaging qualification. Start with three products and expand in groups of five to ten after each owner approves the results. Keep physical beta feedback separate from internal simulator evidence.
 

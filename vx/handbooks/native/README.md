@@ -1,6 +1,6 @@
 # Vezham Native
 
-**v0.9.5** · [Functional review](./stabilization.md) · [Shared controls and checks](./controls.md)
+**[v0.9.8 CRM pilot](./crm.md)** · [v0.9.5 functional review](./stabilization.md) · [Shared controls and checks](./controls.md)
 
 Use [Todos](../../../apps/todos/README.md) as the reference for 50+ SaaS products
 in `vx-fe-exact`. Each product pairs a React website with a Vezham Native app
@@ -213,7 +213,7 @@ before app-local CSS. Keep product-specific styles in the app.
 ### Native packages
 
 Today the [Exact 3 design system](./controls.md) lives in the private
-`@vx/native` workspace package. Todos and Notes are its two consumers.
+`@vx/native` workspace package. Todos, Notes and the [CRM pilot](./crm.md) use it.
 Use `pnpm nx run @vx/native:test-catalog` when changing shared controls.
 
 Use `@vezham/native` as the public component API and keep engine details behind

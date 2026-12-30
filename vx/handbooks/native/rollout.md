@@ -1,6 +1,6 @@
 # Vezham Native rollout
 
-**v0.9.5** · [Functional review](./stabilization.md) · [Shared controls and checks](./controls.md)
+**[v0.9.8 CRM pilot](./crm.md)** · [v0.9.5 functional review](./stabilization.md) · [Shared controls and checks](./controls.md)
 
 [Architecture](./README.md) · [Exact integration](./exact/README.md) ·
 [Native Go](./native-go.md) · [Central builds](./exact/defaults.md#mobile-builds) ·
@@ -213,7 +213,7 @@ once sync is available. Keep minimum OS testing separate from the Swift sample.
 
 #### Shared components after connected Todos
 
-The [private Exact 3 design system](./controls.md) is shared by Todos and Notes.
+The [private Exact 3 design system](./controls.md) is shared by Todos, Notes and the [CRM pilot](./crm.md).
 The browser gets its own presentation while the product actions and accessible
 names stay in Contract. Test the catalog with `pnpm nx run @vx/native:test-catalog`
 and `pnpm nx run @vx/native:test-catalog-mac`. The `test-web` and `test-mac`

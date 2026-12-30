@@ -5,5 +5,9 @@
   "sourceRoot": "apps/crm-e2e/src",
   "tags": ["category:app", "e2e"],
   "implicitDependencies": ["crm"],
-  "targets": {}
+  "targets": {
+    "e2e": {
+      "dependsOn": ["^build"]
+    }
+  }
 }
