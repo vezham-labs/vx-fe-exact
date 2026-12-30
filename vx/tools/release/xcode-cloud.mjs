@@ -2,12 +2,12 @@ import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
+import { revision as pin } from '../native/exact3-runtime.mjs'
 import { compare, serializeReport } from './exact3-evidence.mjs'
 import { apps, hash, manifest } from './exact3-payload.mjs'
 import { checkIosProducts, matchIosProducts } from './ios-evidence.mjs'
 
 const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
-const pin = 'c4ad19469dad4a860ec2389223e894a86c683187'
 const schemes = ['ExactMacFirst', 'ExactMacSecond']
 const products = ['todos', 'notes']
 

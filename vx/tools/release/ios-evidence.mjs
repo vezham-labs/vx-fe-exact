@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 
+import { revision as pin } from '../native/exact3-runtime.mjs'
 import {
   checkBuilds,
   checkFiles,
@@ -12,7 +13,6 @@ import { apps, hash, iosNames } from './exact3-payload.mjs'
 
 const sha = /^[0-9a-f]{64}$/
 const slots = ['first', 'second']
-const pin = 'c4ad19469dad4a860ec2389223e894a86c683187'
 const products = Object.keys(iosNames)
 
 const verifyPayload = (product, build) => {

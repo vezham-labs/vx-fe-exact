@@ -3,6 +3,11 @@ import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 import { once } from 'node:events'
 import { createServer } from 'node:http'
 
+import {
+  compatibilityId,
+  protocol,
+  revision
+} from '../../../vx/tools/native/exact3-runtime.mjs'
 import { products } from './previews.mjs'
 
 const random = n => randomBytes(n).toString('hex')
@@ -27,10 +32,10 @@ export const listen = async options => {
 }
 
 export const previewClient = Object.freeze({
-  protocol: 3,
-  exact: 'c4ad19469dad4a860ec2389223e894a86c683187',
+  protocol,
+  exact: revision,
   target: 'aarch64-apple-darwin',
-  compatibilityId: 'app.vezham.native.go.exact3'
+  compatibilityId
 })
 
 export const androidClient = Object.freeze({

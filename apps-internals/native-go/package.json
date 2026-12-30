@@ -10,6 +10,7 @@
     "check-native": "node ../../vx/tools/native/exact3-primary.mjs native-go check",
     "dev": "node tools/exact3/dev.mjs",
     "dev-exact3-mac": "node tools/exact3/dev.mjs",
+    "doctor": "node tools/exact3/doctor.mjs",
     "exact2-android": "node ../../vx/tools/native/android.mjs open native-go",
     "exact2-archive-adhoc": "node tools/release.mjs archive",
     "exact2-build-android-ci": "node ../../vx/tools/native/android.mjs ci native-go",
@@ -223,6 +224,9 @@
         "cache": false
       },
       "exact2-test-stock-mac": {
+        "cache": false
+      },
+      "doctor": {
         "cache": false
       },
       "inventory": {

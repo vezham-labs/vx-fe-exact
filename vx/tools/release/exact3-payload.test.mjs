@@ -349,7 +349,10 @@ test('two independent read-only jobs must return matching complete reports', t =
   const pin = checkout.with.ref
   assert.match(pin, /^[0-9a-f]{40}$/)
   assert(
-    readFileSync(join(root, 'vx/tools/native/exact3.mjs'), 'utf8').includes(pin)
+    readFileSync(
+      join(root, 'vx/tools/native/exact3-runtime.mjs'),
+      'utf8'
+    ).includes(pin)
   )
   for (const step of [...sample.steps, ...parent.jobs.compare.steps]) {
     if (step.uses) assert.match(step.uses, /@[0-9a-f]{40}$/)

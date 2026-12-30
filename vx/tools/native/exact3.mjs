@@ -9,8 +9,9 @@ import {
 } from 'node:fs'
 import { delimiter, join, resolve } from 'node:path'
 
+import { revision } from './exact3-runtime.mjs'
+
 const workspace = resolve(import.meta.dirname, '../../..')
-const revision = 'c4ad19469dad4a860ec2389223e894a86c683187'
 const root = realpathSync(process.env.EXACT3 || resolve(workspace, '../exact3'))
 const actual = execFileSync('git', ['-C', root, 'rev-parse', 'HEAD'], {
   encoding: 'utf8'

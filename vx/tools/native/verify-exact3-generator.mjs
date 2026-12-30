@@ -82,6 +82,7 @@ try {
     'apps-internals/native-go/tools/lab/jobs.mjs',
     'vx/tools/native/exact3-product.mjs',
     'vx/tools/native/exact3.mjs',
+    'vx/tools/native/exact3-runtime.mjs',
     'tsconfig.base.json'
   ]) {
     mkdirSync(dirname(path(file)), { recursive: true })
