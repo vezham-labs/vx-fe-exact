@@ -4,9 +4,14 @@ import { join, resolve } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 
 import { location } from '../catalog.mjs'
+import {
+  builtins as names,
+  productDefinition,
+  validateRegistry
+} from './registry.mjs'
 
 const root = resolve(import.meta.dirname, '../../../..')
-const names = ['todos', 'notes']
+
 const fixed = [...names, 'quit', 'retry']
 const commands = ['dev', 'preview', 'dev-exact3-mac']
 const entry = 'apps-internals/native-go/tools/exact3/dev.mjs'
@@ -94,6 +99,7 @@ const source = (workspace, key, project) => {
   )
   const product = join(workspace, 'packages/vx/products', key)
   const alias = '@vx/' + key
+  productDefinition(join(workspace, project.path), key)
   const rules = json(join(product, 'package.json'))
   assert(
     rules.name === alias && rules.private === true,
@@ -141,7 +147,13 @@ export const registerMac = (workspace, rows, row, pkg) => {
   const updated = rows.some(r => isDeepStrictEqual(r, row))
     ? rows
     : [...rows, row]
-  const project = projects(updated).get(row.key)
+  const selected = projects(updated)
+  const project = selected.get(row.key)
+  validateRegistry(
+    Array.from(selected, ([key, item]) =>
+      productDefinition(join(workspace, item.path), key)
+    )
+  )
   const next = config(pkg, row.key, project)
   source(workspace, row.key, project)
   return { rows: updated, pkg: next }
@@ -175,6 +187,16 @@ export const macCatalog = (workspace = root) => {
 
 if (import.meta.main) {
   const catalog = macCatalog()
-  for (const key of [...names, ...catalog.keys])
-    console.log(key, catalog.path(key))
+  const rows = validateRegistry(
+    [...names, ...catalog.keys].map(key =>
+      productDefinition(catalog.path(key), key)
+    )
+  )
+  for (const row of rows)
+    console.log(
+      row.name,
+      catalog.path(row.name),
+      row.preview,
+      row.applicationId
+    )
 }

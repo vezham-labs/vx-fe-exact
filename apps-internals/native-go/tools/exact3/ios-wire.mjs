@@ -55,10 +55,12 @@ export const checkWire = base => {
         Buffer.from(JSON.stringify({ ...packet, ...patch })),
         sum
       )
-      if (ok) assert.equal(request.digest, digest)
+      if (ok && !patch.project) assert.equal(request.digest, digest)
       rows.push({ ok, request, generation: status.generation })
     }
     add(true)
+    add(true, { project: 'project-49' })
+    add(false, { project: 'project-50' })
     add(false, {}, randomBytes(32))
     add(false, {}, key, '0'.repeat(64))
     for (const change of [
@@ -101,7 +103,7 @@ export const checkWire = base => {
   }).trim()
   assert.equal(
     result,
-    'PASS Swift verification with 6 actual payloads and 96 refusals'
+    'PASS Swift verification with 12 actual payloads and 102 refusals'
   )
   console.log(result)
 }

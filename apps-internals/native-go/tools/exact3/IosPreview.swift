@@ -28,7 +28,20 @@
       let sites: Data
     }
 
-    func verify(_ key: SymmetricKey, _ session: String, _ generation: Int) -> Packet? {
+    static func catalog(_ raw: String) -> Set<String>? {
+      guard raw.utf8.count <= 8192 else { return nil }
+      let entries = raw.split(separator: ",", omittingEmptySubsequences: false).map(String.init)
+      guard (1...128).contains(entries.count), Set(entries).count == entries.count,
+        entries.allSatisfy({ name in
+          name.utf8.count <= 63 && !name.hasSuffix("-native")
+            && !["inventory", "constructor", "prototype", "compiled", "quit", "retry"].contains(name)
+            && name.wholeMatch(of: #/[a-z][a-z0-9]*(?:-[a-z0-9]+)*/#) != nil
+        }) else { return nil }
+      return Set(entries)
+    }
+
+    func verify(_ key: SymmetricKey, _ session: String, _ generation: Int,
+                _ allowed: Set<String>) -> Packet? {
       guard UUID(uuidString: nonce) != nil, digest.utf8.count == 64,
         (64...49152).contains(payload.count),
         HMAC<SHA256>.isValidAuthenticationCode(
@@ -39,7 +52,7 @@
         let item = try? JSONDecoder().decode(Packet.self, from: payload),
         item.version == 3, item.target == "aarch64-apple-ios-sim",
         item.engine == "c4ad19469dad4a860ec2389223e894a86c683187",
-        item.project == "todos" || item.project == "notes",
+        allowed.contains(item.project),
         item.session == session, item.generation == generation + 1,
         (32...32768).contains(item.plan.count), item.plan.starts(with: "EXPL".utf8),
         (32...32768).contains(item.ibc.count), item.ibc.starts(with: "IBC0".utf8),
@@ -55,6 +68,7 @@
   final class VxIosPreview {
     private weak var window: UIWindow?
     private let key: SymmetricKey
+    private let projects: Set<String>
     private let session = UUID().uuidString.lowercased()
     private var generation = 0
     private var project = "notes"
@@ -64,9 +78,12 @@
 
     init?(_ window: UIWindow) {
       guard Bundle.main.bundleIdentifier == "app.vezham.native.go.exact3",
+        let allowed = VxRequest.catalog(ProcessInfo.processInfo.environment["VX_GO_PROJECTS"] ?? "todos,notes"),
+        allowed.contains("notes"),
         let value = ProcessInfo.processInfo.environment["VX_GO_LAUNCH_KEY"],
         let bytes = Data(base64Encoded: value), bytes.count == 32
       else { return nil }
+      self.projects = allowed
       self.window = window
       self.key = SymmetricKey(data: bytes)
       waitForMount()
@@ -130,7 +147,7 @@
       let request = read(url)
       do { try FileManager.default.removeItem(at: url) } catch { return }
       guard let request else { return }
-      guard let item = request.verify(key, session, generation), mount(item) else {
+      guard let item = request.verify(key, session, generation, projects), mount(item) else {
         publish(request.nonce, "rejected")
         return
       }

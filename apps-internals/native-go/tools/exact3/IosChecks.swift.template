@@ -64,6 +64,11 @@
     try finish(app)
   }
 
+  @MainActor func testEmptyReminders() throws {
+    let app = active(previewID)
+    sample(app, "Reminders", "0 left")
+    try finish(app)
+  }
   @MainActor func testEmptyNotes() throws { try notes(false) }
   @MainActor func testFirstTodo() throws { try todos("My tasks", "Desk") }
   @MainActor func testContract() throws { try todos("Review tasks", "Desk") }

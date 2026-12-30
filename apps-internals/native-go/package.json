@@ -65,6 +65,8 @@
       "exact:3"
     ],
     "implicitDependencies": [
+      "notes-native",
+      "reminders-native",
       "todos-native"
     ],
     "targets": {

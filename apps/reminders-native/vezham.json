@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "name": "reminders",
+  "shared": "@vx/reminders",
+  "runtime": "exact3",
+  "applicationId": "app.vezham.reminders.exact3",
+  "androidApplicationId": "app.vezham.reminders.exact3",
+  "preview": "isolated",
+  "capabilities": []
+}

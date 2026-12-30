@@ -77,6 +77,7 @@ try {
   for (const file of [
     'apps-internals/native-go/tools/catalog.mjs',
     'apps-internals/native-go/tools/exact3/projects.mjs',
+    'apps-internals/native-go/tools/exact3/registry.mjs',
     'apps-internals/native-go/tools/exact3/dev.mjs',
     'apps-internals/native-go/tools/lab/jobs.mjs',
     'vx/tools/native/exact3-product.mjs',
@@ -120,6 +121,10 @@ try {
   assert.equal(native.scripts.preview, undefined)
   assert.equal(
     native.scripts['check-native'],
+    'node ../../vx/tools/native/exact3-product.mjs macos check'
+  )
+  assert.equal(
+    native.scripts['check-web'],
     'node ../../vx/tools/native/exact3-product.mjs web check'
   )
   assert.equal(
@@ -144,6 +149,21 @@ try {
   }
   assert(existsSync(path(web + '-e2e/src/counter.test.ts')))
   if (process.argv.includes('--mac')) {
+    for (const [target, host] of [
+      ['check-native', 'macos'],
+      ['check-web', 'web']
+    ]) {
+      const output = localNx([
+        'run',
+        'check-ins-native:' + target,
+        '--skipNxCache',
+        '--outputStyle=static'
+      ])
+      assert(
+        output.includes('PASS Exact 3 strict check check-ins ' + host),
+        output
+      )
+    }
     const webResult = localNx([
       'run',
       'check-ins-native:test-web',
@@ -160,6 +180,22 @@ try {
       'PASS generated Contract and shared rules in two engine and two Chromium cases'
     )
   }
+  const definition = read(app + '/vezham.json')
+  assert.equal(JSON.parse(definition).shared, '@vx/check-ins')
+  const prior = structuredClone(native)
+  prior.scripts['check-native'] = prior.scripts['check-web']
+  delete prior.scripts['check-web']
+  write(app + '/package.json', JSON.stringify(prior))
+  rmSync(path(app + '/vezham.json'))
+  generate(['check-ins', '--dry-run'], false, 'migrate')
+  assert(!existsSync(path(app + '/vezham.json')))
+  generate(['check-ins'], false, 'migrate')
+  assert.deepEqual(json(app + '/package.json'), native)
+  assert.deepEqual(json(app + '/vezham.json'), JSON.parse(definition))
+  const upgraded = read(app + '/package.json')
+  generate(['check-ins'], false, 'migrate')
+  assert.equal(read(app + '/package.json'), upgraded)
+  console.log('PASS upgrade, dry run and repeat migration')
   const view = app + '/exact3/app.contract'
   const changed = read(view).replace('Team Check Ins', 'My check ins')
   assert.notEqual(read(view), changed)

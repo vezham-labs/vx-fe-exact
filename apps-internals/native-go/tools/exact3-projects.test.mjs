@@ -13,6 +13,7 @@ import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 
 import { indexPath, macCatalog, registerMac } from './exact3/projects.mjs'
+import { productDefinition, validateRegistry } from './exact3/registry.mjs'
 import { sources, stage } from './exact3/source.mjs'
 import { androidClient, iosClient, listenExact3 } from './pairing.mjs'
 
@@ -28,7 +29,12 @@ const pkg = {
 const manifest = {
   name: 'Orders',
   app: { id: 'app.vezham.orders', name: 'Orders' },
-  host: { macos: { minimumOS: '14.0', window: { width: 900, height: 700 } } }
+  host: {
+    web: {},
+    ios: { minimumOS: '17.0', deviceFamily: ['iphone', 'ipad'] },
+    android: { applicationId: 'app.vezham.orders', minSdkVersion: 31 },
+    macos: { minimumOS: '14.0', window: { width: 900, height: 700 } }
+  }
 }
 const setup = t => {
   const root = mkdtempSync(join(realpathSync(tmpdir()), 'vx-register-'))
@@ -39,6 +45,16 @@ const setup = t => {
     writeFileSync(file, typeof body === 'string' ? body : JSON.stringify(body))
   }
   put(indexPath, [])
+  put(app + '/vezham.json', {
+    schema: 1,
+    name: 'orders',
+    shared: '@vx/orders',
+    runtime: 'exact3',
+    applicationId: manifest.app.id,
+    androidApplicationId: manifest.app.id,
+    preview: 'isolated',
+    capabilities: []
+  })
   put(app + '/exact3/app.json', manifest)
   put(app + '/exact3/app.contract', 'component Main:')
   put(app + '/exact3/app.ts', "import { increment } from '@vx/orders'")
@@ -144,4 +160,33 @@ test('Mac registration refuses conflicting targets, host permissions, foreign pa
   put(rules + '/package.json', { private: true, name: '@vx/orders' })
   symlinkSync(root, join(root, rules, 'src/redirect'))
   assert.throws(() => sources('orders', catalog), /linked product/)
+})
+
+test('registry checks 50 IDs and refuses privilege changes and identity collisions', t => {
+  const { put, add } = setup(t)
+  const catalog = add()
+  const original = productDefinition(catalog.path('orders'), 'orders')
+  const rows = Array.from({ length: 50 }, (_, i) => ({
+    ...original,
+    name: 'item' + i,
+    applicationId: 'app.vezham.item' + i,
+    androidApplicationId: 'app.vezham.item' + i
+  }))
+  assert.equal(validateRegistry(rows).length, 50)
+  for (const key of ['applicationId', 'androidApplicationId', 'name'])
+    assert.throws(
+      () => validateRegistry([...rows, { ...original, [key]: rows[0][key] }]),
+      /Duplicate/
+    )
+  for (const delta of [
+    { capabilities: ['network'] },
+    { preview: 'adapter' },
+    { shared: '@vx/billing' },
+    { runtime: 'exact2' },
+    { applicationId: 'app.vezham.other' },
+    { extra: true }
+  ]) {
+    put(app + '/vezham.json', { ...original, ...delta })
+    assert.throws(() => catalog.read('orders'), /Unsupported/)
+  }
 })
