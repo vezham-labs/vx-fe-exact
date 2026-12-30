@@ -23,7 +23,13 @@ import {
   workspace
 } from './exact3-mac-inputs.mjs'
 import { apps, digest, hash, iosNames, manifest } from './exact3-payload.mjs'
-import { createBuildRoot, stageInputs, withBuildMask } from './exact3-work.mjs'
+import {
+  cloudDeviceRoot,
+  createBuildRoot,
+  deviceEnvironment,
+  stageInputs,
+  withBuildMask
+} from './exact3-work.mjs'
 import { checkIosProducts, checkIosReport } from './ios-evidence.mjs'
 import {
   rehearsalSettings,
@@ -115,7 +121,22 @@ const apple = () => {
   return { action, commit: action.commit, base, compilations: {} }
 }
 
-const compile = (product, root) => {
+const compile = (product, root, job) => {
+  const child = job.action
+    ? deviceEnvironment(
+        env,
+        root,
+        command(
+          'git',
+          '-C',
+          workspace,
+          'show',
+          '-s',
+          '--format=%ct',
+          job.commit
+        )
+      )
+    : env
   const output = join(root, 'store-input')
   const receipt = JSON.parse(
     execFileSync(
@@ -139,7 +160,7 @@ const compile = (product, root) => {
       ],
       {
         cwd: exact,
-        env,
+        env: child,
         encoding: 'utf8',
         stdio: ['ignore', 'pipe', 'inherit']
       }
@@ -198,7 +219,7 @@ const sample = (product, root, inputs, job) => {
     deviceSdk: command('xcrun', '--sdk', 'iphoneos', '--show-sdk-build-version')
   }
   if (job.action) job.compilations[product] = randomUUID()
-  const receipt = withBuildMask(() => compile(product, root))
+  const receipt = withBuildMask(() => compile(product, root, job))
   const record = inspect(product, root, receipt, inputs, toolchain)
   assert.equal(revision(workspace), job.commit)
   assert.equal(revision(exact), toolchain.exact)
@@ -238,7 +259,9 @@ const job =
   mode === 'xcode-cloud' ? apple() : mode === 'archive' ? hosted() : undefined
 const products = {}
 for (const product of Object.keys(iosNames)) {
-  const root = createBuildRoot(product)
+  const root = job?.action
+    ? cloudDeviceRoot(job.base, product)
+    : createBuildRoot(product)
   try {
     const inputs = preflight(product, root)
     assert.equal(revision(exact), compiler)

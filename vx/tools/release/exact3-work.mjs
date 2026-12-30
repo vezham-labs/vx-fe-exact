@@ -1,5 +1,12 @@
 import assert from 'node:assert/strict'
-import { chmodSync, cpSync, mkdtempSync, realpathSync } from 'node:fs'
+import {
+  chmodSync,
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  realpathSync,
+  statSync
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -14,6 +21,39 @@ export const createBuildRoot = (product, parent = tmpdir()) => {
   const root = mkdtempSync(prefix + '_'.repeat(padding))
   chmodSync(root, 0o700)
   return root
+}
+
+// vx-bot/NOTE: Apple provisions one private .pilot folder per action. Use the same source path in each VM, and never reuse a previous run or a linked folder.
+export const cloudDeviceRoot = (base, product) => {
+  assert(Object.hasOwn(apps, product))
+  assert.equal(realpathSync(base), base)
+  const info = statSync(base)
+  assert(
+    info.isDirectory() &&
+      info.uid === process.getuid() &&
+      (info.mode & 0o077) === 0,
+    'Private worker directory required'
+  )
+  const root = join(base, 'ios-' + product)
+  mkdirSync(root, { mode: 0o700 })
+  return root
+}
+
+export const deviceEnvironment = (env, root, epoch) => {
+  assert.match(epoch, /^[1-9][0-9]*$/)
+  assert.equal(env.ZERO_AR_DATE, '1')
+  const tmp = join(root, 'tmp')
+  mkdirSync(tmp, { mode: 0o700 })
+  return {
+    ...env,
+    TMPDIR: tmp,
+    TMP: tmp,
+    TEMP: tmp,
+    SOURCE_DATE_EPOCH: epoch,
+    SWIFT_DETERMINISTIC_HASHING: '1',
+    CLANG_MODULE_CACHE_PATH: join(root, 'clang-cache'),
+    SWIFT_MODULECACHE_PATH: join(root, 'swift-cache')
+  }
 }
 
 // vx-bot/NOTE: copyFile preserves checkout permissions. Normalize only these private source copies before the compiler reads them.

@@ -7,6 +7,7 @@ import {
   mkdtempSync,
   readFileSync,
   readdirSync,
+  realpathSync,
   rmSync,
   statSync,
   utimesSync,
@@ -17,7 +18,13 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 
 import { verifySymbols } from './exact3-symbols.mjs'
-import { createBuildRoot, stageInputs, withBuildMask } from './exact3-work.mjs'
+import {
+  cloudDeviceRoot,
+  createBuildRoot,
+  deviceEnvironment,
+  stageInputs,
+  withBuildMask
+} from './exact3-work.mjs'
 
 test(
   'match real arm64 symbols to the final executable and reject a different build',
@@ -120,4 +127,27 @@ test('private release roots, staged modes and linked bytes stay stable across pa
   // vx-bot/NOTE: Independent runners write identical objects at different times.
   assert.deepEqual(link(first, 1700000000), link(second, 1700003600))
   assert.equal(process.umask(), saved)
+})
+
+test('iOS Cloud inputs use exclusive product roots and a stable build clock in each private worker', t => {
+  const base = mkdtempSync(join(realpathSync(tmpdir()), 'vx-reproducible-'))
+  t.after(() => rmSync(base, { recursive: true, force: true }))
+  chmodSync(base, 0o755)
+  assert.throws(() => cloudDeviceRoot(base, 'todos'), /Private worker/)
+  chmodSync(base, 0o700)
+  assert.throws(() => cloudDeviceRoot(base, '../escape'))
+  const root = cloudDeviceRoot(base, 'todos')
+  assert.equal(root, join(base, 'ios-todos'))
+  assert.equal(statSync(root).mode & 0o777, 0o700)
+  assert.throws(() => cloudDeviceRoot(base, 'todos'), /EEXIST/)
+  assert.notEqual(cloudDeviceRoot(base, 'notes'), root)
+  const parent = { ZERO_AR_DATE: '1', TMPDIR: '/old' }
+  assert.throws(() => deviceEnvironment(parent, root, 'invalid'))
+  assert.throws(() => deviceEnvironment({}, root, '1700000000'))
+  const child = deviceEnvironment(parent, root, '1700000000')
+  assert.equal(child.SOURCE_DATE_EPOCH, '1700000000')
+  assert.equal(child.SWIFT_DETERMINISTIC_HASHING, '1')
+  assert.equal(child.TMPDIR, join(root, 'tmp'))
+  assert.equal(parent.TMPDIR, '/old')
+  assert.throws(() => deviceEnvironment(parent, root, '1700000000'), /EEXIST/)
 })
