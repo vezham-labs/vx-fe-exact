@@ -43,7 +43,7 @@ vx/tools/release/exact3-payload.mjs
 
 ## Optional Duo fold check
 
-For the [fold and reconnect checks](./native-go.md#fold-and-reconnect-checks), include `apps-internals/native-go/tools/lab/duo.mjs` in the private transfer. Beside it in the temporary workspace place [the simulator hinge driver](https://github.com/expo/exact/blob/539a36b928b688ac3ec1ad776ac3521ba900d3c0/scripts/duo/hinge_helper.m) as `hinge_helper.m`. Verify SHA-256 `7c060666e0d8436bc9497a491113f346c24d30deed75f2b9614bda81bf99a5ec`. The mini compiles the driver with Xcode for this simulator only. The Exact 3 host and XCTest observer remain the original hosted binaries.
+For the [fold and reconnect checks](./native-go.md#fold-and-reconnect-checks), include `apps-internals/native-go/tools/lab/duo.mjs` in the private transfer. Beside it in the temporary workspace place [the simulator hinge driver](https://github.com/expo/exact/blob/539a36b928b688ac3ec1ad776ac3521ba900d3c0/scripts/duo/hinge_helper.m) as `hinge_helper.m`. Verify SHA-256 `7c060666e0d8436bc9497a491113f346c24d30deed75f2b9614bda81bf99a5ec`. The mini compiles the driver with Xcode for this simulator only. For the hosted path, keep both original binaries. Use the separate private procedure below when the build needs a newer SDK.
 
 Set `VX_LAB_FAMILY=duo` and `VX_LAB_FOLDS=1` on both Macs. Use a dedicated simulator. Expect 13 passing XCTest results with four extra preservation checks. Only enable the driver on Duo.
 
@@ -74,6 +74,30 @@ VX_KIT_DIR="$LAB/exact3-kit" node frontend/apps-internals/native-go/tools/exact3
 ```
 
 5. Check the [four hinge measurements and live updates](./native-go.md#fold-and-reconnect-checks), actual composer insets, unchanged process and final shutdown. Retain the private build receipt, test report and XCTest results. Remove only the workspace and temporary simulator created for this run after verifying the copies. Clear the private and optional test variables before using a hosted kit.
+
+### Duo full-width result on 30 December 2026
+
+**Passed on the private Xcode 27.3 kit.** On `vezham-lab-mini` the app and observer were built from `5b9b6e05` with Xcode `27C47`, the iOS 27.3 Simulator SDK and Exact `c4ad19469dad4a860ec2389223e894a86c683187`. The retry used the two runner files from `e0884af9` with those same binaries. The measurements below are in points. Each row comes from the Todos preview in Native Go.
+
+| Hinge           | XCTest window | UIKit safe width | Exact viewport | Input and Add span | Capture      |
+| --------------- | ------------- | ---------------- | -------------- | ------------------ | ------------ |
+| 0° closed       | 466 × 678     | 382              | 382            | 342                | `pose-0.png` |
+| 130°            | 951 × 669     | 867              | 867            | 827                | `pose-1.png` |
+| 180°            | 951 × 669     | 867              | 867            | 827                | `pose-2.png` |
+| 0° closed again | 466 × 678     | 382              | 382            | 342                | `pose-3.png` |
+
+UIKit reserved 0 points on the left and 84 on the right at all four stops. Exact matched both safe edges. XCTest measured 20 and 104 points from the window edges to the input and Add button, leaving the 20 points of padding authored in Contract on each side. Keep the system insets dynamic. Do not hardcode an 84-point adjustment in the product.
+
+The first cold launch exceeded 45 seconds. The worker now allows up to 120 seconds for launch. A subsequent screenshot attempt stopped because Xcode exposed two displays. For this runtime the worker selects the outer display (`1`) or inner display (`3`) from the actual window size and checks each PNG's pixel dimensions at 3× scale. For a different runtime, measure the displays before changing these expectations. Check the four PNG hashes against `rows[1].folds[].capture` and the viewport and padding against `geometry` and `composer`. The app records geometry only during the opted-in simulator test.
+
+Visual review confirmed that the header, task, count, Add and Delete controls stayed visible above the keyboard. The keyboard split at 130° and returned to a continuous layout at 180°. XCTest found `Desk` and `1 item left` at each measured angle. All 13 result bundles passed with zero skips. Both workers exited successfully. One Native Go process handled eight observations and seven distinct preview updates. One retry recovered the 48,506-byte TypeScript update after the bridge intentionally dropped its reply. The dedicated simulator shut down. Keep the following evidence outside Git.
+
+| Private file                                     | SHA-256                                                            |
+| ------------------------------------------------ | ------------------------------------------------------------------ |
+| `build.json` (saved as `ios-private-build.json`) | `bb97079f4bbced1ebdf0a3fb0cf1888a59324f8b99b89d0ee4bdc62f513b33d8` |
+| `duo-full-width.json`                            | `87768b9cfe0d6a7255e0b91252ca012811340ffab11b542f06bc2222105fa2ac` |
+
+The older [SDK 26.5 kit](../stabilization.md#fold-and-reconnect-results) still demonstrates continuity only. Use the Xcode 27 kit for Duo layout checks. These results cover the four measured stops on the iOS 27.3 simulator. Hardware, other orientations and other product screens need separate checks.
 
 ## Run each target separately
 
@@ -117,8 +141,8 @@ must also see the original task after a wrong key and eight invalid requests.
 Retain the private report and the XCTest result bundles with the build identity.
 
 This pilot uses a simulator-only launch key and a fixed update sequence. It
-does not test QR pairing, physical devices, signing for distribution, the
-[standalone storage flows](./mobile-lab.md) or fold transitions.
+does not test QR pairing, physical devices, signing for distribution or the
+[standalone storage flows](./mobile-lab.md). Fold transitions require the optional Duo check.
 
 ## Runner availability on 29 December 2026
 

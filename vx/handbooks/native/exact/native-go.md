@@ -85,7 +85,7 @@ Follow the registered project procedure above. Run the same pinned kits with mat
 | `VX_LAB_STRESS=1`             | Both runs     | Leave unset |
 | `VX_LAB_FOLDS=1`              | Duo only      | Duo only    |
 
-For Duo, follow the [simulator driver instructions](./native-go-ios.md#optional-duo-fold-check). Unset `VX_LAB_FOLDS` before starting Android. Use fresh report paths, then unset the optional variables to resume normal testing.
+For Duo, follow the [simulator driver instructions](./native-go-ios.md#optional-duo-fold-check). The standard fold check covers continuity. For full-width acceptance, use the [private Xcode 27 procedure](./native-go-ios.md#private-xcode-27-comparison-on-the-mini) and add `VX_LAB_FULL_WIDTH=1` on the developer Mac. The private Duo worker also enforces this check on the mini. Preserve all four captures with their report. Unset `VX_LAB_FOLDS`, `VX_LAB_FULL_WIDTH`, `VX_PRIVATE_IOS_COMMIT` and `VX_PRIVATE_IOS_INPUT` before switching targets. Use fresh report paths, then unset the optional variables to resume normal testing.
 
 - After adding `Desk`, the Duo test drives 0°, 130°, 180° and 0°. Check the actual hinge angle again after each XCTest observation, the task and count, the original process and the final window dimensions. Review the measured window sizes separately for adaptive layout.
 - The developer Mac compiles a temporary 950-entry lookup plus a final `Team Desk` result in the shared TypeScript reducer. Generation 3 must use the last entry and carry 46,080–49,152 decoded bytes. Both platform readers keep their existing limits. Product files stay unchanged.

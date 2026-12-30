@@ -122,7 +122,9 @@ Both workers exited successfully. The mini confirmed the Duo shutdown, and the A
 
 **Duo state continuity passed.** The measured hinge sequence was 0° → 130° → 180° → 0°. At each stop XCTest found `Desk` and `1 item left` in the app window. The original process stayed active. All 13 XCTest bundles passed independent inspection with zero skips, including four preservation checks.
 
-**Full-width Duo layout remains open.** XCTest reported first-window sizes of 381 × 678, 222 × 125, 222 × 125 and 381 × 678 points. The deployed host was linked against the iOS 26.5 SDK and ran on the mini's iOS 27.3 simulator. The SDK difference is one possible cause. Check the same Native Go revision with an iOS 27 SDK and inspect the visible content before accepting adaptive layout. Earlier [standalone results](./exact/mobile-lab.md#apple-simulator-preflight) measured content width in Todos and Notes. Those measurements describe different binaries and a different observation method.
+**Full-width Duo layout passed on the private Xcode 27.3 build.** The [measurements and report digests](./exact/native-go-ios.md#duo-full-width-result-on-30-december-2026) cover the same four stops on the mini. The window expanded from 466 × 678 to 951 × 669 points at both open angles and returned to 466 × 678. Exact filled the UIKit safe width of 382 → 867 → 867 → 382 points. The task and count survived each transition.
+
+Use the Xcode 27 build for adaptive layout acceptance. The earlier hosted SDK 26.5 binary reported 381 × 678 → 222 × 125 → 222 × 125 → 381 × 678 on the same runtime. Its continuity pass still stands. The [standalone app results](./exact/mobile-lab.md#apple-simulator-preflight) cover separate binaries.
 
 The unchanged limit is 49,152 decoded bytes. In local compiler tests, a 1,060-entry variant generated 52,398 bytes on iOS and 50,347 bytes on Android. The packet builder rejected both before delivery. The live test covers a lost reply within a running session. It excludes relaunch, prolonged outages and performance qualification.
 
