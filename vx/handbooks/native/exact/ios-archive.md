@@ -41,11 +41,16 @@ no device binary.
 
 ## Choose a build provider
 
-Use [the combined Apple silicon workflow](./mac-release.md#compare-mac-and-ios-together-on-apple-silicon)
-to check the Mac and iOS products together in the existing Vezham Xcode
-project. Verify both Apple action logs with the combined Nx target.
-For a standalone iOS comparison, follow the GitHub steps below. Each
-provider must supply its own pair of builds from the same revision.
+Use GitHub Intel for unsigned iPhone and iPad builds until the first
+[combined Xcode Cloud comparison](./mac-release.md#compare-mac-and-ios-together-on-apple-silicon)
+passes for both apps on both platforms. Verify the two original action logs
+with `pnpm nx run @vx:verify:xcode-cloud:apple --skipNxCache` and record
+[compute usage](./mac-release.md#budget-for-apple-builds).
+
+After that check, prefer Xcode Cloud for both platforms. Keep GitHub Intel
+(`use_intel=true`) as the iOS fallback when Apple capacity or included hours
+are unavailable. Always use two independent builds from the same provider,
+revision, run and attempt.
 
 ## Run the comparison on GitHub
 
@@ -236,7 +241,9 @@ Two independent Intel Macs used Xcode 26.6 (17F113) to build unsigned
 arm64 iPhone and iPad apps. The [first job](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52638558826/job/162894324202)
 took 1h 59m 10s and the [second](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52638558826/job/162952987877)
 took 1h 41m 28s. The [comparison](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52638558826/job/162998809655)
-completed the workflow in 3h 41m 09s.
+completed the workflow in 3h 41m 09s. The first job started six seconds after
+dispatch and the second seven seconds after the first finished. Tool setup
+and archive builds accounted for most of the elapsed time.
 
 | Standalone app  | Executable bytes | Build SHA-256                                                      |
 | --------------- | ---------------: | ------------------------------------------------------------------ |
@@ -256,6 +263,12 @@ to check both entries separately. The verifier on the build revision
 expects exactly three entries and rejects this run. All 181 local release
 tests passed with the updated verifier. The saved proof includes the two
 ZIP checksums, producing jobs, report hashes, comparison job and QA check IDs.
+
+After verification GitHub attached a failing summary from a
+[separate scheduled release](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52672482044).
+Nx found no baseline version tag for `@vx/reminders`. The hosted verifier
+rejects this additional failed check on a fresh collection. Retain the
+original comparison and record the release failure separately.
 
 These results cover unsigned packaging with test account settings for
 Todos and local storage for Notes. No signing or installation took place.

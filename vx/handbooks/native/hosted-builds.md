@@ -1,6 +1,10 @@
 # Verify the two hosted builds
 
-Use this after the comparison for a reviewed `timeline` commit succeeds.
+Use this verifier for GitHub Actions comparisons on a reviewed `timeline`
+commit. For Xcode Cloud use the [Mac](./exact/mac-release.md#compare-with-xcode-cloud)
+or [combined Mac and iOS](./exact/mac-release.md#compare-mac-and-ios-together-on-apple-silicon)
+verifier. Keep both samples from one provider.
+
 The reviewer needs Node 24, pnpm, Python 3 and GitHub CLI with read access to
 the repository's Actions runs, artifacts and logs. Use a trusted local
 checkout for the verifier. The command does not build, deploy or sign apps.

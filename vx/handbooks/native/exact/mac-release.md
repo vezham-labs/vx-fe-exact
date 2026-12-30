@@ -76,10 +76,10 @@ and the hosted comparison separate.
 
 ### Compare with Xcode Cloud
 
-Use the [Connected Todos project](../../../tools/native/xcode-cloud/ConnectedTodos.xcodeproj/project.pbxproj)
-when GitHub cannot assign Apple silicon runners. This is an unsigned build
-check. Keep Xcode Cloud evidence separate from GitHub run IDs and from signing,
-installation and recovery checks.
+Prefer Xcode Cloud for unsigned macOS comparisons in `vx-fe-exact`.
+Use the existing [Connected Todos project](../../../tools/native/xcode-cloud/ConnectedTodos.xcodeproj/project.pbxproj).
+The worker checks for Apple silicon at startup. Keep Apple’s evidence
+separate from GitHub run IDs, installation, signing and recovery checks.
 
 1. Check the team's [remaining compute hours](https://developer.apple.com/documentation/xcode/reviewing-xcode-cloud-usage-data)
    in App Store Connect under Users and Access → Xcode Cloud. Both actions
@@ -243,15 +243,25 @@ and `arm64-apple-macosx26.0` on the mini. This comparison does not establish
 the cause. Keep the two sets of results separate. Never pair a mini sample
 with an Apple sample.
 
-For the current pilots use Xcode Cloud for independent Mac checks when
-GitHub has no Apple silicon capacity. Keep the workflow manual. Use Nx
-to select affected products and run clean pairs on release candidates or
-shared runtime changes. At this trial's action times, 25 hours would cover
-about 57 two-app comparisons before retries, other builds and billing
-rounding. Check usage before expanding the schedule. Keep GitHub Actions
-for web and Android. The verified GitHub iOS comparison remains available. This trial
-covers unsigned Mac builds only. Signing, recovery, physical-device and
-production account checks require their own evidence.
+### Budget for Apple builds
+
+Keep starts manual. Use Nx to identify affected products and reserve
+independent comparisons for release candidates and shared runtime changes.
+[Apple includes 25 compute hours per month](https://developer.apple.com/xcode-cloud/get-started/)
+across the team. Parallel actions consume time individually. Unused hours
+expire at the end of the billing period.
+
+The two Mac actions took 13m 02s and 12m 54s. At that rate a full allowance
+would cover about 57 Mac comparisons of both apps before retries, rounding
+and other team usage. Check the team balance before starting a build. If
+the balance is low or unknown, wait or use a GitHub fallback within its
+own budget. Keep paid upgrades out of this workflow.
+
+Measure the first [combined comparison](#compare-mac-and-ios-together-on-apple-silicon)
+separately. Record team usage before and after the run, check for other
+concurrent builds and verify both action logs before adopting it for iOS.
+The Mac timings alone cannot predict the cost of adding iPhone and iPad.
+Keep GitHub Actions for web and Android and the lab mini for simulator tests.
 
 ### Run the two samples
 

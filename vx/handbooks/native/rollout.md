@@ -768,16 +768,14 @@ Keep those older native checks separate from the Exact 3 comparisons.
 
 ### iOS device build comparison
 
-Use the [unsigned iOS comparison](./exact/ios-archive.md) for Connected
-Todos and local Notes. Two GitHub jobs must agree on each arm64 app for
-iPhone and iPad. Verify the reports with `VX_RELEASE_PLATFORM=ios` and
-require both product digests. Keep simulator observations, signed-app
-access and rollback as separate requirements.
-
-The [combined Xcode Cloud check](./exact/mac-release.md#compare-mac-and-ios-together-on-apple-silicon)
-can collect both Apple platforms in the same two actions. Count it only
-when both original action logs pass the combined Nx target. Keep earlier
-Mac-only and GitHub iOS results tied to their separate commits.
+Prefer Xcode Cloud for unsigned Mac comparisons. For iPhone and iPad,
+use the [GitHub Intel comparison](./exact/ios-archive.md) with
+`VX_RELEASE_PLATFORM=ios` until the first [combined Xcode Cloud check](./exact/mac-release.md#compare-mac-and-ios-together-on-apple-silicon)
+passes. Require matching results for both Todos and Notes on each platform
+from two original action logs at one reviewed revision. Record the
+[compute time](./exact/mac-release.md#budget-for-apple-builds) before making
+Xcode Cloud the primary iOS provider. Retain GitHub Intel as an iOS fallback.
+Keep simulator observations, signed-app access and rollback separate.
 
 At `d49f2264` the [two-app comparison](./exact/ios-archive.md#verified-todos-and-notes-comparison-on-30-december-2026)
 passed on two independent Intel Macs. Both standalone apps matched on
