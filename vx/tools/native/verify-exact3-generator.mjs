@@ -94,6 +94,15 @@ try {
   )
   write('tsconfig.json', '{"files":[],"references":[]}')
   write(indexPath, '[]')
+  const hostPkg = 'apps-internals/native-go/package.json'
+  write(
+    hostPkg,
+    JSON.stringify({
+      name: 'native-go',
+      private: true,
+      nx: { implicitDependencies: [] }
+    })
+  )
   write('nx.json', '{"analytics":false}')
   const globs = readFileSync(join(workspace, 'pnpm-workspace.yaml'), 'utf8')
     .split('\ncatalog:')[0]
@@ -233,14 +242,18 @@ try {
     [options, grouped]
   ]) {
     const name = dir + '/package.json'
-    const previous = [read(name), read(indexPath)]
+    const registeredInputs = () => [read(name), read(indexPath), read(hostPkg)]
+    const previous = registeredInputs()
     const plan = register(spec, true)
-    assert(plan.includes(name) && plan.includes(indexPath), plan)
-    assert.deepEqual([read(name), read(indexPath)], previous)
+    assert(
+      plan.includes(name) && plan.includes(indexPath) && plan.includes(hostPkg),
+      plan
+    )
+    assert.deepEqual(registeredInputs(), previous)
     register(spec)
-    const next = [read(name), read(indexPath)]
+    const next = registeredInputs()
     register(spec)
-    assert.deepEqual([read(name), read(indexPath)], next)
+    assert.deepEqual(registeredInputs(), next)
     const registered = json(name)
     const descriptor = JSON.parse(
       localNx(['show', 'project', registered.name, '--json'])
@@ -264,6 +277,18 @@ try {
     })
     assert(!registered.nx.tags.includes('native-go:preview'))
   }
+  const expected = ['check-ins-native', 'calendar-native']
+  assert.deepEqual(json(hostPkg).nx.implicitDependencies, expected)
+  const host = JSON.parse(localNx(['show', 'project', 'native-go', '--json']))
+  assert.deepEqual(host.implicitDependencies, expected)
+  const staleHost = json(hostPkg)
+  staleHost.nx.implicitDependencies = ['check-ins-native']
+  write(hostPkg, JSON.stringify(staleHost))
+  register(options)
+  assert.deepEqual(json(hostPkg).nx.implicitDependencies, expected)
+  console.log(
+    'PASS Native Go depends on both registered Nx products and repairs missing edges'
+  )
   assert(!before.allows('check-ins'))
   const catalog = macCatalog(folder)
   assert.deepEqual(catalog.keys, ['check-ins', 'calendar'])

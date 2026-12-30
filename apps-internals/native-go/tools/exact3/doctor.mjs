@@ -116,6 +116,15 @@ if (import.meta.main) {
       productDefinition(catalog.path(key), key)
     )
   )
+  const dependencies = JSON.parse(read('apps-internals/native-go/package.json'))
+    .nx.implicitDependencies
+  for (const row of rows) {
+    const target = row.name + '-native'
+    assert(
+      dependencies.includes(target) && !dependencies.includes('!' + target),
+      'Run @vx-cli/native:register for ' + target
+    )
+  }
   for (const key of catalog.keys) catalog.read(key)
   // vx-bot/NOTE: Print allowlisted diagnostic fields only. Never dump environment or source.
   console.log(
