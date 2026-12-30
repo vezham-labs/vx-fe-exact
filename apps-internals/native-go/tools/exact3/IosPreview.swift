@@ -137,11 +137,39 @@
       return try? JSONDecoder().decode(VxRequest.self, from: data)
     }
 
+    // Only the dedicated simulator run opts in. Record geometry alone when
+    // it changes so XCTest can distinguish system insets from app padding.
+    private let measureLayout = ProcessInfo.processInfo.environment["VX_GO_DUO_LAYOUT"] == "1"
+    private var lastLayout = [String: Int]()
+    private func recordLayout() {
+      guard generation == 1, let window,
+        let screen = window.rootViewController as? ScreenController,
+        let view = screen.soleSession, view.window === window
+      else { return }
+      let area = window.safeAreaLayoutGuide.layoutFrame
+      let content = view.convert(view.contentRect, to: window)
+      let sample = [
+        "width": Int(window.bounds.width.rounded()), "height": Int(window.bounds.height.rounded()),
+        "safeLeft": Int(area.minX.rounded()),
+        "safeRight": Int((window.bounds.maxX - area.maxX).rounded()),
+        "contentLeft": Int(content.minX.rounded()),
+        "contentRight": Int((window.bounds.maxX - content.maxX).rounded()),
+        "viewport": Int(view.viewport.width.rounded()),
+        "pid": Int(ProcessInfo.processInfo.processIdentifier), "generation": generation,
+      ]
+      guard sample != lastLayout, let data = try? JSONEncoder().encode(sample) else { return }
+      do {
+        try data.write(to: dir.appendingPathComponent("vx-layout.json"), options: .atomic)
+        lastLayout = sample
+      } catch { return }
+    }
+
     private func poll() {
       guard running, window != nil else { return }
       defer {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in self?.poll() }
       }
+      if measureLayout { recordLayout() }
       let url = dir.appendingPathComponent("vx-request.json")
       guard FileManager.default.fileExists(atPath: url.path) else { return }
       let request = read(url)

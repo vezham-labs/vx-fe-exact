@@ -191,13 +191,28 @@ test('Duo full width requires visible, expanding content and restoration on clos
     requested: angle,
     measured: angle,
     width: angle === 0 ? 466 : 951,
-    height: angle === 0 ? 980 : 764,
-    composer: { left: 20, right: 20 }
+    height: angle === 0 ? 678 : 669,
+    geometry: {
+      width: angle === 0 ? 466 : 951,
+      height: angle === 0 ? 678 : 669,
+      safeLeft: 0,
+      safeRight: 84,
+      contentLeft: 0,
+      contentRight: 84,
+      viewport: angle === 0 ? 382 : 867,
+      generation: 1,
+      pid: 234
+    },
+    composer: { left: 20, right: 104 }
   }))
   verifyDuoWidth(poses)
   for (const change of [
     { width: 222, height: 125 },
     { width: 466 },
+    { geometry: { ...poses[1].geometry, safeRight: 0 } },
+    { geometry: { ...poses[1].geometry, viewport: 382 } },
+    { geometry: { ...poses[1].geometry, contentLeft: 10 } },
+    { composer: { left: 20, right: 20 } },
     { composer: { left: 20, right: 485 } },
     { composer: { left: -1, right: 20 } },
     { composer: undefined }

@@ -235,8 +235,10 @@ try {
     ['simctl', 'launch', pin, bundle],
     {
       ...options,
+      timeout: 120000,
       env: {
         ...env,
+        SIMCTL_CHILD_VX_GO_DUO_LAYOUT: local ? '1' : '0',
         SIMCTL_CHILD_VX_GO_PROJECTS: ['todos', 'notes', registered]
           .filter(Boolean)
           .join(','),
@@ -310,7 +312,21 @@ try {
       timeout: 120000
     })
     assertOwned()
-    return observation(stdout, method)
+    const sample = observation(stdout, method)
+    if (local && method === 'testPreserved') {
+      const geometry = JSON.parse(
+        readFileSync(join(folder, 'vx-layout.json'), 'utf8')
+      )
+      assert.equal(geometry.pid, pid)
+      console.log('UIKit and Exact', JSON.stringify(geometry))
+      sample.geometry = geometry
+      if (step >= 4 && step <= 7) {
+        const path = join(root, 'pose-' + (step - 4) + '.png')
+        sim('io', pin, 'screenshot', path)
+        sample.capture = digest(path)
+      }
+    }
+    return sample
   }
   let hinge
   if (env.VX_LAB_FOLDS === '1') {

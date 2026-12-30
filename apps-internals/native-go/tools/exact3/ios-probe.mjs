@@ -161,7 +161,7 @@ export const verifyTransitions = poses => {
 // compatibility host could preserve the labels inside a shrunken window.
 export const verifyDuoWidth = poses => {
   verifyTransitions(poses)
-  for (const { requested, width, height, composer } of poses) {
+  for (const { requested, width, height, composer, geometry } of poses) {
     const expected = requested === 0 ? 466 : 951
     assert(
       Math.abs(width - expected) <= 2,
@@ -169,17 +169,38 @@ export const verifyDuoWidth = poses => {
     )
     assert(height > 500, 'Duo window is too short')
     const { left, right } = composer
-    for (const edge of [left, right])
-      assert(
-        Number.isInteger(edge) && edge >= 0 && edge <= 64,
-        'Inset or clipped composer'
-      )
-    assert(
-      width - left - right >= Math.floor(width * 0.8),
-      'Composer did not reflow'
+    const { safeLeft, safeRight, contentLeft, contentRight, viewport } =
+      geometry
+    assert.equal(geometry.width, width)
+    assert.equal(geometry.height, height)
+    assert.equal(geometry.generation, 1)
+    for (const edge of [
+      safeLeft,
+      safeRight,
+      contentLeft,
+      contentRight,
+      left,
+      right,
+      viewport
+    ])
+      assert(Number.isInteger(edge) && edge >= 0)
+    assert(safeLeft + safeRight <= 100, 'Unexpected display insets')
+    assert.equal(contentLeft, safeLeft, 'Content misses the leading safe edge')
+    assert.equal(
+      contentRight,
+      safeRight,
+      'Content misses the trailing safe edge'
     )
+    assert.equal(viewport, width - safeLeft - safeRight)
+    for (const gap of [left - safeLeft, right - safeRight])
+      assert(
+        Math.abs(gap - 20) <= 2,
+        'Composer must respect the 20-point Contract padding'
+      )
+    assert(width - left - right >= viewport - 44, 'Composer did not reflow')
   }
   assert.deepEqual(poses[0].composer, poses.at(-1).composer)
+  assert.deepEqual(poses[0].geometry, poses.at(-1).geometry)
 }
 
 export const exerciseTransitions = async ({
@@ -220,6 +241,10 @@ export const verifyAppleObservation = (row, index, family, first) => {
     assert.equal(index, 1)
     assert.equal(family, 'duo')
     verifyTransitions(row.folds)
+    for (const pose of row.folds) {
+      if (pose.geometry) assert.equal(pose.geometry.pid, row.status.pid)
+      if (pose.capture) assert.match(pose.capture, fingerprint)
+    }
   }
   const { device, method, width, height } = row
   assert.equal(device.family, family)
