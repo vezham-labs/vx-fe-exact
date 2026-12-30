@@ -1,5 +1,7 @@
 # Vezham Native
 
+**Current work** · [v0.9.5 stabilization and acceptance criteria](./stabilization.md)
+
 Use [Todos](../../../apps/todos/README.md) as the reference for 50+ SaaS products
 in `vx-fe-exact`. Each product pairs a React website with a Vezham Native app
 and shares its TypeScript rules across both. Product teams release independently.

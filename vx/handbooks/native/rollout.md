@@ -1,5 +1,7 @@
 # Vezham Native rollout
 
+**Current work** · [v0.9.5 stabilization and acceptance criteria](./stabilization.md)
+
 [Architecture](./README.md) · [Exact integration](./exact/README.md) ·
 [Native Go](./native-go.md) · [Central builds](./exact/defaults.md#mobile-builds) ·
 [Release checks](#release-checks)
@@ -210,6 +212,8 @@ The dedicated Duo uses 27.3. Repeat the fold sequence with a second client
 once sync is available. Keep minimum OS testing separate from the Swift sample.
 
 #### Shared components after connected Todos
+
+The following catalog records the Exact 2 baseline. The [Exact 3 export](../../../packages/vx/native/exact3/index.contract) currently contains PrimaryAction, EmptyState and LiveCount. Its tests exercise Notes. The initial design system is the final task of [v0.9.5](./stabilization.md).
 
 The private [`@vx/native` package](../../../packages/vx/native/index.contract)
 exports FormRow, PrimaryAction, EmptyState and LiveCount. Import them from
