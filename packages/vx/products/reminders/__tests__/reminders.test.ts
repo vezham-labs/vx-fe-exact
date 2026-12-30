@@ -63,6 +63,24 @@ describe('Reminder calendar and roles', () => {
       time: '08:07'
     })
   })
+  it('matches UTC at Gregorian boundaries, before the epoch and across quarter-hour offsets', () => {
+    for (const year of [
+      1, 99, 100, 400, 1600, 1900, 1969, 1970, 2000, 2026, 2100, 2400, 9998
+    ]) {
+      for (const date of ['01-01', '02-28', '03-01', '12-31']) {
+        const epoch = Date.parse(
+          String(year).padStart(4, '0') + '-' + date + 'T00:07:00Z'
+        )
+        for (const offset of [-720, -1, 0, 345, 840]) {
+          const stamp = new Date(epoch + offset * 60000).toISOString()
+          expect(localClock(epoch, offset)).toEqual({
+            day: stamp.slice(0, 10),
+            time: stamp.slice(11, 16)
+          })
+        }
+      }
+    }
+  })
   it('handles offset changes and dates that differ on either side of midnight', () => {
     const epoch = Date.UTC(2026, 11, 31, 21, 15)
     expect(localClock(epoch, 330)).toEqual({ day: '2027-01-01', time: '02:45' })
@@ -72,6 +90,9 @@ describe('Reminder calendar and roles', () => {
     })
   })
   it.each([
+    ['1900-02-28', '1900-03-01'],
+    ['2000-02-28', '2000-02-29'],
+    ['2100-02-28', '2100-03-01'],
     ['2028-02-28', '2028-02-29'],
     ['2028-02-29', '2028-03-01'],
     ['2026-12-31', '2027-01-01'],

@@ -29,24 +29,52 @@ export type Change =
 export type Result = { list: List; message: string; ok: boolean }
 export const emptyList = (): List => ({ items: [], nextId: 1 })
 
-// vx-bot/NOTE: The host supplies minutes east of UTC, including a new offset on a time-zone change.
+// vx-bot/NOTE: Both Exact hosts use the supplied epoch and offset. Keep the rules independent of ambient Date access.
+const monthLength = (year: number, month: number) => {
+  if (month === 2)
+    return year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0) ? 29 : 28
+  return [4, 6, 9, 11].includes(month) ? 30 : 31
+}
+const digits = (n: number) => String(n).padStart(2, '0')
+const iso = (year: number, month: number, day: number) =>
+  String(year).padStart(4, '0') + '-' + digits(month) + '-' + digits(day)
+const startOfYear = (year: number) => {
+  const y = year - 1
+  return 365 * y + Math.floor(y / 4) - Math.floor(y / 100) + Math.floor(y / 400)
+}
 export const localClock = (epochMs: number, offsetMinutes: number) => {
-  const stamp = new Date(epochMs + offsetMinutes * 60000).toISOString()
-  return { day: stamp.slice(0, 10), time: stamp.slice(11, 16) }
+  const minutes = Math.floor(epochMs / 60000) + offsetMinutes
+  const days = Math.floor(minutes / 1440)
+  const local = minutes - days * 1440
+  const ordinal = startOfYear(1970) + days
+  // vx-bot/NOTE: A Gregorian cycle has 146097 days. Correct the estimate for the leap years in this cycle.
+  let year = 1 + Math.floor((ordinal * 400) / 146097)
+  if (ordinal < startOfYear(year)) year--
+  if (ordinal >= startOfYear(year + 1)) year++
+  let day = ordinal - startOfYear(year) + 1
+  let month = 1
+  while (month < 12 && day > monthLength(year, month)) {
+    day -= monthLength(year, month)
+    month++
+  }
+  return {
+    day: iso(year, month, day),
+    time: digits(Math.floor(local / 60)) + ':' + digits(local % 60)
+  }
 }
 const validDay = (day: string) => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return false
-  const date = new Date(day + 'T00:00:00Z')
+  const [year, month, date] = day.split('-').map(Number)
   return (
-    Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === day
+    month >= 1 && month <= 12 && date >= 1 && date <= monthLength(year, month)
   )
 }
 export const nextDay = (day: string) => {
   if (!validDay(day) || day === '9999-12-31')
     throw new Error('Unsupported calendar date')
-  const date = new Date(day + 'T00:00:00Z')
-  date.setUTCDate(date.getUTCDate() + 1)
-  return date.toISOString().slice(0, 10)
+  const [year, month, date] = day.split('-').map(Number)
+  if (date < monthLength(year, month)) return iso(year, month, date + 1)
+  return month === 12 ? iso(year + 1, 1, 1) : iso(year, month + 1, 1)
 }
 export const overdue = (item: Reminder, now: { day: string; time: string }) =>
   !item.done &&
