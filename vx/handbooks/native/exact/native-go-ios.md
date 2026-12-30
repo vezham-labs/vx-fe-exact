@@ -1,7 +1,7 @@
 # Native Go on Exact 3 iOS Simulator
 
 Use this internal check for live Todos and Notes changes on the shared lab mini.
-The developer Mac compiles the previews. GitHub Actions builds the simulator host
+The developer Mac compiles the previews. For normal runs GitHub Actions builds the simulator host
 and its XCTest observer. The mini runs the existing simulator runtimes with Node 24
 and Xcode. It needs no Rust toolchain, dependency install or device signing key.
 
@@ -46,6 +46,34 @@ vx/tools/release/exact3-payload.mjs
 For the [fold and reconnect checks](./native-go.md#fold-and-reconnect-checks), include `apps-internals/native-go/tools/lab/duo.mjs` in the private transfer. Beside it in the temporary workspace place [the simulator hinge driver](https://github.com/expo/exact/blob/539a36b928b688ac3ec1ad776ac3521ba900d3c0/scripts/duo/hinge_helper.m) as `hinge_helper.m`. Verify SHA-256 `7c060666e0d8436bc9497a491113f346c24d30deed75f2b9614bda81bf99a5ec`. The mini compiles the driver with Xcode for this simulator only. The Exact 3 host and XCTest observer remain the original hosted binaries.
 
 Set `VX_LAB_FAMILY=duo` and `VX_LAB_FOLDS=1` on both Macs. Use a dedicated simulator. Expect 13 passing XCTest results with four extra preservation checks. Only enable the driver on Duo.
+
+## Private Xcode 27 comparison on the mini
+
+Use this procedure for a Duo comparison when the hosted kit was built with an older SDK. The [private builder](../../../../apps-internals/native-go/tools/exact3/ios-private.mjs) uses the same simulator host and XCTest build steps. Its receipt has `provider: private-mini`, Xcode build number, SDK, commit and input digest. It cannot stand in for GitHub evidence. The developer Mac runs the live preview bridge.
+
+1. Reserve the Apple silicon mini while idle. Check disk and memory pressure, Node 24, Xcode 27, the iOS 27.3 runtime and an idle dedicated Duo. On the mini create an empty owner-only directory with `umask 077` and `export LAB=$(mktemp -d /private/tmp/vezham27.XXXXXXXX)`. Keep credentials and reports out of the source export.
+2. From the developer checkout run the [source exporter](../../../../vx/tools/native/private-native-go-ios.sh) below. It uses committed files from HEAD and the pinned simulator driver from `EXACT_HINGE_ROOT` (default `../exact`). Read the printed commit ID and SHA-256 values independently on the developer Mac.
+
+```sh
+out="$(mktemp -d)/transfer"
+bash vx/tools/native/private-native-go-ios.sh export "$out"
+echo "$out"
+```
+
+3. Transfer the three files privately to `$LAB`. Match both printed digests before running the script. Set `VX_PRIVATE_IOS_COMMIT` and `VX_PRIVATE_IOS_INPUT` on the mini to the printed Git revision and the digest of `frontend.tar`. The script uses temporary Rust, Cargo, Bun and Exact directories inside the lab folder. It requires no global installs, Apple account or device signing identity.
+
+```sh
+cd "$LAB"
+bash private-native-go-ios.sh build
+```
+
+4. Verify the printed `Native Go simulator receipt` against `shasum -a 256 exact3-kit/build.json`. Set `VX_IOS_RECEIPT_SHA256` on both Macs. Use the pinned certificates, address and port below. Set `VX_LAB_FAMILY=duo`, `VX_LAB_REGISTERED=reminders` and `VX_LAB_FOLDS=1` on both Macs. On the developer Mac set `VX_LAB_FULL_WIDTH=1`, `VX_LAB_STRESS=1` and a new private `VX_IOS_REPORT` path. Start the existing Nx bridge. On the mini select the dedicated `EXACT_SIM` and run the private worker.
+
+```sh
+VX_KIT_DIR="$LAB/exact3-kit" node frontend/apps-internals/native-go/tools/exact3/ios-mini.mjs
+```
+
+5. Check the [four hinge measurements and live updates](./native-go.md#fold-and-reconnect-checks), actual composer insets, unchanged process and final shutdown. Retain the private build receipt, test report and XCTest results. Remove only the workspace and temporary simulator created for this run after verifying the copies. Clear the private and optional test variables before using a hosted kit.
 
 ## Run each target separately
 

@@ -542,3 +542,48 @@ test('Android releases reject alternate commands, output paths and lab flags bef
   )
   assert.deepEqual(calls, [args])
 })
+
+test('private Duo preparation uses pinned tools and fails before setup on a hosted job or unsafe path', () => {
+  const path = 'vx/tools/native/private-native-go-ios.sh'
+  const source = read(path)
+  const pins = read(
+    'vx/tools/native/xcode-cloud/ci_scripts/ci_pre_xcodebuild.sh'
+  )
+  const primary = read('vx/tools/native/prepare-exact3-lab.sh')
+  for (const name of [
+    'bun-v1.4.5',
+    '1.28.2/aarch64-apple-darwin/rustup-init'
+  ]) {
+    const digest = pins.match(
+      new RegExp(name + '[^\\n]+\\n +([a-f0-9]{64})')
+    )?.[1]
+    assert(digest && source.includes(digest))
+  }
+  for (const pkg of ['@esbuild/', '@typescript/typescript-']) {
+    const prefix = pkg + '$platform@'
+    const version = primary.split(prefix)[1]?.split('"')[0]
+    assert(version && source.includes(pkg + 'darwin-arm64@' + version))
+  }
+  assert(source.includes(kitRevision))
+  const options = { cwd: root, stdio: 'pipe' }
+  execFileSync('bash', ['-n', path], options)
+  for (const [key, expected] of [
+    ['GITHUB_ACTIONS', 'mode'],
+    ['CI_XCODE_CLOUD', 'mode'],
+    ['LAB', 'workspace']
+  ]) {
+    const env = {
+      ...process.env,
+      LAB: '/private/tmp',
+      GITHUB_ACTIONS: '',
+      CI_XCODE_CLOUD: '',
+      [key]: 'invalid'
+    }
+    assert.throws(
+      () => execFileSync('bash', [path, 'build'], { ...options, env }),
+      error =>
+        error.status === 1 &&
+        error.stderr.toString().includes('refused (' + expected + ')')
+    )
+  }
+})
