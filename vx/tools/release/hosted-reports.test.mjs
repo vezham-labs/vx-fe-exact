@@ -212,8 +212,9 @@ test('hosted iOS checks bind both unsigned reports to the GitHub runner and comp
   }
 })
 
-test('a concurrent runnerless QA check is recorded separately and cannot stand in for a worker', t => {
-  const { api, jobs } = setup(t, true)
+test('push and scheduled QA checks cannot replace the three workflow jobs', t => {
+  const { api, jobs, metadata } = setup(t, true)
+  metadata.check_suite_id = 250
   const summary = {
     ...jobs[0],
     id: 13,
@@ -231,15 +232,55 @@ test('a concurrent runnerless QA check is recorded separately and cannot stand i
     steps: [],
     labels: []
   }
+  const scheduled = {
+    ...summary,
+    id: 14,
+    html_url: summary.html_url.replace('/13', '/14'),
+    check_run_url: summary.check_run_url.replace('/13', '/14'),
+    started_at: '2026-12-30T02:58:35Z',
+    completed_at: '2026-12-30T02:58:35Z'
+  }
+  const checks = [summary, scheduled].map(job => ({
+    ...job,
+    check_suite: { id: metadata.check_suite_id },
+    app: { slug: 'github-actions' },
+    details_url: job.html_url,
+    output: { title: job.name }
+  }))
   const collect = (rows, count = rows.length) =>
-    collectReports({ ...input, platform: 'ios' }, path =>
-      path === root + '/attempts/' + attempt + '/jobs'
-        ? Buffer.from(JSON.stringify({ total_count: count, jobs: rows }))
-        : api(path)
-    )
+    collectReports({ ...input, platform: 'ios' }, path => {
+      if (path === root + '/attempts/' + attempt + '/jobs')
+        return Buffer.from(JSON.stringify({ total_count: count, jobs: rows }))
+      const check = checks.find(row => path === 'check-runs/' + row.id)
+      if (check) return Buffer.from(JSON.stringify(check))
+      return api(path)
+    })
   const normal = collect(jobs).summary
   const withCheck = collect([jobs[0], summary, ...jobs.slice(1)]).summary
-  assert.deepEqual(withCheck, { ...normal, qaSummary: summary.id })
+  assert.deepEqual(withCheck, { ...normal, qaSummaries: [summary.id] })
+  const both = [jobs[0], summary, jobs[1], scheduled, jobs[2]]
+  assert.deepEqual(collect(both).summary, { ...normal, qaSummaries: [13, 14] })
+  assert.throws(() => collect([...both, scheduled]))
+  assert.throws(() =>
+    collect([
+      ...both,
+      { ...jobs[1], id: 15, runner_id: 44, runner_name: 'unexpected' }
+    ])
+  )
+  for (const patch of [
+    { app: { slug: 'other' } },
+    { check_suite: { id: 251 } },
+    { head_sha: 'c'.repeat(40) },
+    { details_url: 'other' },
+    { output: { title: 'other' } },
+    { conclusion: 'failure' },
+    { started_at: summary.started_at }
+  ]) {
+    const original = checks[1]
+    checks[1] = { ...original, ...patch }
+    assert.throws(() => collect(both))
+    checks[1] = original
+  }
   assert.throws(() => collect([jobs[0], summary, jobs[2]]))
   assert.throws(() => collect([...jobs, summary, { ...summary, id: 14 }]))
   assert.throws(() => collect(jobs, 4))

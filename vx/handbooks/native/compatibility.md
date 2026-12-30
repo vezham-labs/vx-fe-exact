@@ -116,6 +116,7 @@ service before the browser. Restore the browser before reverting Go.
 | iOS preflight `e2fa7a38`          | Offline     | [Archive inputs](./exact/ios-archive.md#local-checks-on-29-december-2026) passed. The account host uses test origins for unsigned build comparisons.                                                      |
 | iOS worker `6e3806cc`             | Offline     | [Two unsigned archives](./exact/ios-archive.md#matching-files-in-separate-runs-on-29-december-2026) matched across separate runs. These were diagnostic only.                                             |
 | iOS worker `918fe437`             | Offline     | [Two builds in one attempt](./exact/ios-archive.md#verified-ios-comparison-on-30-december-2026) matched all ten files and the executable UUID on separate Intel Macs.                                     |
+| iOS pilots `d49f2264`             | Offline     | [Todos and Notes](./exact/ios-archive.md#verified-todos-and-notes-comparison-on-30-december-2026) matched across two Intel Macs. Both apps targeted arm64 iPhone and iPad.                                |
 
 Real tenant delivery, provisioned Keychain access, Android Auth Tab,
 system Keystore and the current mobile pairing remain open. Keep account credentials out of Native Go.

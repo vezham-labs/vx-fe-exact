@@ -46,12 +46,13 @@ verification. The verifier keeps the reports and discards the worker logs.
 Only a successful comparison writes the original JSON files and
 `verification.json`. An existing output directory is never replaced.
 
-When push QA and a comparison start together, GitHub can attach a QA
-summary check to the comparison. The verifier records its ID separately
-as `qaSummary`. It accepts at most one successful QA summary for that same
-revision, run and attempt. The check must have no runner, labels, steps
-or elapsed time. All three workflow jobs still have to pass on distinct
-runners. Any other extra entry stops verification.
+GitHub may attach a QA summary to a comparison on the same commit.
+A long comparison can receive one from push QA and another from scheduled
+QA. The verifier records their IDs separately in `qaSummaries`. It checks
+each entry against the GitHub Actions check run, including its check suite,
+revision, success status and timestamps. These entries must have no runner,
+steps, labels or elapsed time. The three workflow jobs must still pass
+on distinct runners. Other extra jobs stop verification.
 
 Retain the reports privately with the release review before the Actions
 artifacts expire. Keep the tested revision and the verifier revision with

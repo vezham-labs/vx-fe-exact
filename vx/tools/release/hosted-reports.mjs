@@ -22,7 +22,15 @@ const workflows = {
 const request = path =>
   execFileSync(
     'gh',
-    ['api', '--hostname', 'github.com', 'repos/' + repo + '/actions/' + path],
+    [
+      'api',
+      '--hostname',
+      'github.com',
+      'repos/' +
+        repo +
+        '/' +
+        (path.startsWith('check-runs/') ? path : 'actions/' + path)
+    ],
     {
       maxBuffer: (path.endsWith('/logs') ? 24 : 8) * 1024 * 1024,
       timeout: 60000
@@ -85,8 +93,8 @@ const id = n => {
   return String(n)
 }
 
-// vx-bot/NOTE: GitHub can attach the push workflow's summary check to a concurrent comparison on the same SHA.
-const checkSummary = job => {
+// vx-bot/NOTE: GitHub can attach push and scheduled QA checks to a concurrent comparison on the same SHA.
+const checkSummary = (job, suite, json) => {
   assert.equal(job.name, '🧾 QA Summary (🎉 All checks passed)')
   assert.equal(job.head_branch, 'timeline')
   assert.equal(job.html_url, 'https://github.com/' + repo + '/runs/' + job.id)
@@ -105,12 +113,26 @@ const checkSummary = job => {
     assert.equal(job[key], null)
   assert(Number.isFinite(Date.parse(job.started_at)))
   assert.equal(job.started_at, job.completed_at)
+  const check = json('check-runs/' + id(job.id))
+  assert.equal(id(check.check_suite.id), id(suite))
+  assert.equal(check.app.slug, 'github-actions')
+  assert.equal(check.details_url, job.html_url)
+  assert.equal(check.output.title, job.name)
+  for (const field of [
+    'id',
+    'name',
+    'status',
+    'conclusion',
+    'head_sha',
+    'started_at',
+    'completed_at'
+  ])
+    assert.equal(check[field], job[field])
   return job.id
 }
 
-const checkJobs = (jobs, count, { run, attempt, commit }) => {
+const checkJobs = (jobs, count, { run, attempt, commit, suite, json }) => {
   assert.equal(count, jobs.length)
-  assert(count === 3 || count === 4)
   assert.equal(new Set(jobs.map(j => id(j.id))).size, count)
   for (const job of jobs) {
     assert.equal(id(job.run_id), run)
@@ -128,10 +150,11 @@ const checkJobs = (jobs, count, { run, attempt, commit }) => {
   assert.equal(new Set(workers.map(j => id(j.runner_id))).size, 3)
   assert.equal(new Set(workers.map(j => j.runner_name)).size, 3)
   for (const worker of workers) assert(worker.runner_name)
-  const summary = jobs.find(job => job.runner_id === null)
   return {
     comparison: workers.find(j => j.name === 'compare'),
-    qaSummary: summary && checkSummary(summary)
+    qaSummaries: jobs
+      .filter(job => job.runner_id === null)
+      .map(job => checkSummary(job, suite, json))
   }
 }
 
@@ -232,14 +255,17 @@ export const collectReports = (
     assert.equal(id(info.head_repository.id), id(info.repository.id))
     return id(info.repository.id)
   }
-  const repositoryId = check(json(base))
+  const info = json(base)
+  const repositoryId = check(info)
   const { jobs, total_count: count } = json(
     base + '/attempts/' + attempt + '/jobs'
   )
-  const { comparison, qaSummary } = checkJobs(jobs, count, {
+  const { comparison, qaSummaries } = checkJobs(jobs, count, {
     run,
     attempt,
-    commit
+    commit,
+    suite: info.check_suite_id,
+    json
   })
   const log = api('jobs/' + comparison.id + '/logs').toString()
   const batch = json(base + '/artifacts?per_page=100')
@@ -313,7 +339,7 @@ export const collectReports = (
     attempt,
     commit,
     comparison: comparison.id,
-    ...(qaSummary ? { qaSummary } : {}),
+    ...(qaSummaries.length ? { qaSummaries } : {}),
     archives,
     digests,
     reports: Object.fromEntries(

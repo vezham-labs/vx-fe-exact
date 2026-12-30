@@ -127,8 +127,8 @@ after lossless conversion to opaque RGB.
 
 All 180 release tests passed locally, including the comparison command
 with test reports. The original Todos reports reproduced their saved
-digest in historical mode and failed the two-app check. The two-app
-workflow still needs a hosted run on a reviewed revision.
+digest in historical mode and failed the two-app check. The
+[hosted run](#verified-todos-and-notes-comparison-on-30-december-2026) subsequently passed for both apps.
 
 ## Local checks on 29 December 2026
 
@@ -219,3 +219,38 @@ A clean export of the reviewed source reproduced all five input hashes.
 This covers the unsigned Connected Todos archive with test settings.
 Signing, installation, provisioned Keychain access and rollback on a
 device require their own evidence.
+
+## Verified Todos and Notes comparison on 30 December 2026
+
+[Run 52638558826](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52638558826)
+passed on attempt 1 at `d49f22641f0989db959f93752e9655f70ec673d9`.
+Two independent Intel Macs used Xcode 26.6 (17F113) to build unsigned
+arm64 iPhone and iPad apps. The [first job](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52638558826/job/162894324202)
+took 1h 59m 10s and the [second](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52638558826/job/162952987877)
+took 1h 41m 28s. The [comparison](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52638558826/job/162998809655)
+completed the workflow in 3h 41m 09s.
+
+| Standalone app  | Executable bytes | Build SHA-256                                                      |
+| --------------- | ---------------: | ------------------------------------------------------------------ |
+| Connected Todos |        8,234,824 | `2beaa4372d2a3683dd09558e551eef65ce8d96a6d58d15c6e335df15fee47a44` |
+| Vezham Notes    |        7,959,232 | `d7c27133017cfbd2bd3174cafa3f86418bd95ab152b6c99df92eff91d1b7df48` |
+
+Both builds of each app matched on all ten application files, permissions,
+toolchain, linked plan and executable UUID. The five input hashes for each
+app matched the separate local preflight. The offline replay returned
+the same two build digests.
+
+[Push QA](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52638559256)
+and [scheduled QA](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52666412426)
+both passed on this revision. GitHub attached their summary checks to the
+comparison. Use the [updated verifier](../hosted-builds.md#collect-and-verify)
+to check both entries separately. The verifier on the build revision
+expects exactly three entries and rejects this run. All 181 local release
+tests passed with the updated verifier. The saved proof includes the two
+ZIP checksums, producing jobs, report hashes, comparison job and QA check IDs.
+
+These results cover unsigned packaging with test account settings for
+Todos and local storage for Notes. No signing or installation took place.
+The [Xcode Cloud trial](./mac-release.md#apple-silicon-trial-on-30-december-2026)
+covers macOS. An Apple-hosted iOS comparison needs its own two actions
+and evidence from the same reviewed revision.

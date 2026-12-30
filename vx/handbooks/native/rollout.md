@@ -774,9 +774,12 @@ iPhone and iPad. Verify the reports with `VX_RELEASE_PLATFORM=ios` and
 require both product digests. Keep simulator observations, signed-app
 access and rollback as separate requirements.
 
-The [two-app input check](./exact/ios-archive.md#two-app-preflight-on-30-december-2026)
-passed locally for both products. The hosted two-app comparison remains
-open. The earlier result below covers Connected Todos only.
+At `d49f2264` the [two-app comparison](./exact/ios-archive.md#verified-todos-and-notes-comparison-on-30-december-2026)
+passed on two independent Intel Macs. Both standalone apps matched on
+all ten files, file modes, executable UUID and toolchain. The verifier
+confirmed both worker logs and the offline replay matched each digest.
+Use the verifier that recognizes push and scheduled QA summaries. The
+earlier result below covers Connected Todos only.
 
 At `918fe437` the [unsigned iOS comparison](./exact/ios-archive.md#verified-ios-comparison-on-30-december-2026)
 passed in one attempt. Two different Intel runners produced identical
