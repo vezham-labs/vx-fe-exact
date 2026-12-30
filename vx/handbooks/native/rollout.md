@@ -659,6 +659,36 @@ also passed two sets of 24 launches using the archived release builds.
 First-edit medians varied between runs. Measure physical input through
 display and mobile performance before agreeing on release limits.
 
+#### Large lists with the current Go fixture on 30 December 2026
+
+At `0d3f6573` the Exact web clients and two retained Mac apps from
+`cdaa956d` completed three 1,000-item samples each on one development
+Mac. The [Todos run](./exact/measure-todos.md#optimized-results-on-28-december-2026)
+used the Go binary from the [compatibility check](./exact/measure-mac-start.md#measure-an-archived-app-with-a-newer-go-service).
+Each round recovered 68 browser writes and 33 Mac writes once, then both
+clients loaded nine pages to reach 1,000 tasks. Both [Notes clients](./exact/measure-notes.md#workload-and-correctness)
+saved, reopened and checked the full notebook. The archive digests and
+recovery receipts matched before and after measurement.
+
+| Measurement                                       |   Median |
+| ------------------------------------------------- | -------: |
+| Todos browser replay of 68 writes                 |   859 ms |
+| Todos Mac replay of 33 writes across two launches | 2,310 ms |
+| Todos browser fetch of nine pages                 |   208 ms |
+| Todos Mac fetch of nine pages including launch    | 2,056 ms |
+| Notes browser readiness                           | 220.1 ms |
+| Notes Mac first frame                             | 542.3 ms |
+
+The Mac nine-page fetch ranged from 1,000 to 3,081 ms. Repeat on an
+idle host before attributing that variation to the service or setting a
+budget. These measurements reuse the original Mac binaries. They cannot
+supply another compilation or evidence of physical input latency.
+
+Retain `dist/release/0d3f6573e6ab32bfdbbf96fff14ad606abde8479/large-pilots`
+privately. Verify `SHA256SUMS` there with `shasum -a 256 -c SHA256SUMS`.
+The SHA-256 of `summary.json` is
+`aa5e1a19fea81b62a5e296b253e0b9f8919d81da406c49e9fe7c844b678f7172`.
+
 ### Notes simulator preparation
 
 On 28 December 2026 the [standalone mobile checks](./exact/mobile-lab.md#hosted-recovery-totals)
@@ -781,8 +811,9 @@ At `d49f2264` the [two-app comparison](./exact/ios-archive.md#verified-todos-and
 passed on two independent Intel Macs. Both standalone apps matched on
 all ten files, file modes, executable UUID and toolchain. The verifier
 confirmed both worker logs and the offline replay matched each digest.
-Use the verifier that recognizes push and scheduled QA summaries. The
-earlier result below covers Connected Todos only.
+A later [failed release summary](./hosted-builds.md#when-a-release-check-fails-on-the-same-commit)
+blocked fresh verification. The diagnostic at `c24ca00e` matched the
+earlier reports. The older result below covers Connected Todos only.
 
 At `918fe437` the [unsigned iOS comparison](./exact/ios-archive.md#verified-ios-comparison-on-30-december-2026)
 passed in one attempt. Two different Intel runners produced identical

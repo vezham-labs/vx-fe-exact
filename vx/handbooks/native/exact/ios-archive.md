@@ -266,9 +266,21 @@ ZIP checksums, producing jobs, report hashes, comparison job and QA check IDs.
 
 After verification GitHub attached a failing summary from a
 [separate scheduled release](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52672482044).
-Nx found no baseline version tag for `@vx/reminders`. The hosted verifier
-rejects this additional failed check on a fresh collection. Retain the
-original comparison and record the release failure separately.
+Nx found no baseline version tag for `@vx/reminders` during workspace
+versioning. Publishing had not started.
+
+A fresh collection with verifier `c24ca00e` matched both original JSON
+reports byte for byte, including the earlier proof of both app digests.
+The [failed summary](https://github.com/vezham-labs/vx-fe-exact/runs/163007292245)
+kept the Nx command at exit code 1. The [diagnostic](../hosted-builds.md#when-a-release-check-fails-on-the-same-commit)
+recorded the failure separately and produced no `verification.json`.
+The original review remains unchanged.
+
+All 190 release tests passed. The [web control](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52581650402)
+passed fresh verification with both original files unchanged. The older
+[Android reports](./android-compare.md#replay-an-earlier-lab-comparison)
+matched in historical mode only. The current check correctly refused
+the missing standalone sign-in evidence and saved no diagnostic.
 
 These results cover unsigned packaging with test account settings for
 Todos and local storage for Notes. No signing or installation took place.

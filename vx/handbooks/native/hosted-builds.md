@@ -47,8 +47,9 @@ locally. For Android and iOS it also reads the log of the job that
 produced each archive. Each expected filename and report hash must
 appear there exactly once. A missing log or conflicting receipt stops
 verification. The verifier keeps the reports and discards the worker logs.
-Only a successful comparison writes the original JSON files and
-`verification.json`. An existing output directory is never replaced.
+After downloading, the verifier checks the job listing, attempt and check
+suite again. If they changed, repeat the review. Only a successful check
+writes `verification.json`. An existing directory is never replaced.
 
 GitHub may attach a QA summary to a comparison on the same commit.
 A long comparison can receive one from push QA and another from scheduled
@@ -57,6 +58,22 @@ each entry against the GitHub Actions check run, including its check suite,
 revision, success status and timestamps. These entries must have no runner,
 steps, labels or elapsed time. The three workflow jobs must still pass
 on distinct runners. Other extra jobs stop verification.
+
+### When a release check fails on the same commit
+
+GitHub can attach a failed Release Summary to an otherwise successful
+comparison. The verifier checks its GitHub Actions identity, suite, commit,
+failure status and timestamps. If all comparison checks pass and only this
+type of check fails, the Nx command still exits with an error. It saves
+the original build reports and `blocked-comparison.json` in the new
+directory. Review `failedReleaseChecks` and the corresponding release run.
+The diagnostic records what matched. It never counts as release approval
+and never replaces `verification.json`.
+
+Missing logs, a changed job list, an unknown summary, a failed build
+worker or a bad digest prevent even this diagnostic. Preserve the failure
+and collect new evidence from a successful run after resolving it. See
+the [iOS example](./exact/ios-archive.md#verified-todos-and-notes-comparison-on-30-december-2026).
 
 Retain the reports privately with the release review before the Actions
 artifacts expire. Keep the tested revision and the verifier revision with
