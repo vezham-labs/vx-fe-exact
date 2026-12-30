@@ -43,7 +43,7 @@ const run = (command, args, options = {}) =>
     stdio: ['ignore', 'pipe', 'inherit'],
     ...options
   })?.trim()
-const cli = (...args) => run('./exact.mjs', args)
+const cli = (...args) => run('./exact2.mjs', args)
 cli('--help')
 const exact = checkout()
 env.EXACT = exact

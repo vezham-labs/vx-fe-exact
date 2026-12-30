@@ -106,8 +106,8 @@ jobs:
         run: |
           set -euo pipefail
           cd "apps/$VX_PROJECT"
-          ./exact.mjs ios --no-install --json > "$RUNNER_TEMP/build.json"
-          ./exact.mjs contract test "$PWD/app.test.contract" --app "$PWD" > "$RUNNER_TEMP/suite.json"
+          ./exact2.mjs ios --no-install --json > "$RUNNER_TEMP/build.json"
+          ./exact2.mjs contract test "$PWD/app.test.contract" --app "$PWD" > "$RUNNER_TEMP/suite.json"
           app=$(node -p 'require(process.env.RUNNER_TEMP + "/build.json").path')
           cd "$GITHUB_WORKSPACE"
           node vx/tools/native/package-simulator.mjs "$VX_PROJECT" "$app" "$RUNNER_TEMP/suite.json" "$RUNNER_TEMP/kit"

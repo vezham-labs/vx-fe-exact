@@ -1,5 +1,11 @@
 # Vezham Native Go
 
+**Current workspace** Use [Exact 3 commands](./exact/defaults.md) and
+the [Mac preview guide](./exact/native-go.md). The earlier host below
+uses Exact 2. Keep its kit and pairing settings separate.
+
+## Original Native Go host
+
 Use [daily Nx previews](./internal-preview.md#daily-previews-on-vezham-lab-mini)
 to run a registered product on `vezham-lab-mini`. See the
 [v0.1 verification results](./live-simulators.md#native-go-v01-verification)

@@ -28,7 +28,7 @@ const prepareMac = ({ api, folder, product = 'todos', workspaces = false }) => {
   for (const name of ['app.contract', 'app.json'])
     copyFileSync(join(config, name), join(dir, name))
   // vx-bot/NOTE: Keep the lab crate owner separate from the real Todos client when the cache is shared.
-  const launcher = readFileSync(join(source, 'exact.mjs'), 'utf8')
+  const launcher = readFileSync(join(source, 'exact2.mjs'), 'utf8')
   const from = 'name: "' + product + '-native"'
   assert.equal(launcher.split(from).length, 2)
   writeFileSync(

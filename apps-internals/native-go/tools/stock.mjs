@@ -56,12 +56,12 @@ const stageStock = (dir, contract) => {
   }
   for (const name of ['app.contract', 'app.test.contract', 'app.ts'])
     copyFileSync(join(home, 'tools/stock', name + '.template'), join(dir, name))
-  copyFileSync(join(home, 'exact.mjs'), join(dir, 'exact.mjs'))
+  copyFileSync(join(home, 'exact2.mjs'), join(dir, 'exact.mjs'))
 }
 
 export const stageUsingLauncher = dir =>
   stageStock(dir, args =>
-    execFileSync(join(home, 'exact.mjs'), ['contract', ...args], {
+    execFileSync(join(home, 'exact2.mjs'), ['contract', ...args], {
       cwd: home,
       stdio: 'inherit'
     })

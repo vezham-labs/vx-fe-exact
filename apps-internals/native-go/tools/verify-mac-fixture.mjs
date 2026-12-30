@@ -33,7 +33,7 @@ export const verifyMacFixture = async ({
     stage(source)
     const suite = JSON.parse(
       execFileSync(
-        join(home, 'exact.mjs'),
+        join(home, 'exact2.mjs'),
         [
           'contract',
           'test',

@@ -1,6 +1,6 @@
 # Todos
 
-[React web](src/pages/home/index.tsx) and [Exact Contract](../todos-native/app.contract)
+[React web](src/pages/home/index.tsx) and [Exact Contract](../todos-native/exact3/app.contract)
 share the [`@vx/todos` reducer](../../packages/vx/products/todos/src/index.ts). Add a task with Add
 or Enter, check or reopen it, or delete it. Each session has its own in-memory list.
 Reloading the main page or restarting the native demo starts a fresh list.
@@ -23,15 +23,11 @@ The [app stylesheet](src/app/global.css) loads workspace styles before [local CS
 
 ## macOS
 
-The native launcher uses the sibling [Exact checkout](https://github.com/expo/exact) by path.
-For a different location, set `EXACT` to its absolute directory. The launcher records the
-checkout revision in [exact.mjs](../todos-native/exact.mjs).
-Use Xcode and Bun 1.4.2. Run setup once for a new checkout.
-
-```sh
-bun ../exact/scripts/exact.mjs setup
-pnpm nx run todos-native:mac
-```
+Use [Exact 3](../../vx/handbooks/native/exact/defaults.md) and the
+[pinned compiler setup](../../vx/handbooks/native/exact/migration.md#run-the-local-pilot).
+Run `pnpm nx run todos-native:dev --output-style=stream` for the live
+in-memory preview. Run `pnpm nx run todos-native:mac` to launch the
+[connected Mac client](../../vx/handbooks/native/exact/connected-todos.md).
 
 Use `pnpm nx run todos-native:build-mac` for a build without launching.
 On a low-memory machine, set `CARGO_BUILD_JOBS=2` and `EXACT_SWIFT_JOBS=1` and run builds one at a time.
@@ -49,6 +45,6 @@ pnpm nx run todos-native:check-native
 pnpm nx run todos-native:test-mac
 ```
 
-When an iPhone or iPad simulator is available, select it with `EXACT_SIM`.
-Run `pnpm nx run todos-native:test-ios` and `pnpm nx run todos-native:ios`.
-A successful `build-ios` checks compilation only.
+`pnpm nx run todos-native:test-ios` and `pnpm nx run todos-native:test-android`
+exercise the compiler and Contract engine. Follow the [mobile lab guide](../../vx/handbooks/native/exact/mobile-lab.md)
+for installed-app tests.

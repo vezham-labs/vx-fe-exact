@@ -13,7 +13,7 @@
 
 ### Todos
 
-[Run the React and Exact apps](apps/todos/README.md) or read the [shared TypeScript conventions](vx/handbooks/cli-template-baseline.md#products-with-a-react-site-and-an-exact-app).
+[Use the Exact 3 defaults](vx/handbooks/native/exact/defaults.md), [run the React and Exact apps](apps/todos/README.md) or read the [shared TypeScript conventions](vx/handbooks/cli-template-baseline.md#products-with-a-react-site-and-an-exact-app).
 
 ### Getting Started
 

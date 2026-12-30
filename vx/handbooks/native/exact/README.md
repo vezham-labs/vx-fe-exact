@@ -4,7 +4,7 @@
 the shared TypeScript rules from the Todo reducer into both views, then use
 the same behavior checks to evaluate an engine or renderer change.
 
-For the side-by-side port and its acceptance checks, see the [Exact 3 migration](./migration.md),
+For the [default commands](./defaults.md) and their acceptance checks, see the [Exact 3 migration](./migration.md),
 [Native Go on Mac](./native-go.md), [Native Go on Android Emulator](./native-go-android.md),
 [Native Go on iOS Simulator](./native-go-ios.md), [connected Todos](./connected-todos.md), [Notes recovery](./notes.md),
 [Android storage and sync](./android-providers.md) and the
@@ -22,6 +22,17 @@ Use the [unsigned Mac build comparison](./mac-release.md),
 pilots separately from host automation tests.
 
 ## How Todos works today
+
+Use the [Exact 3 reference implementations](./defaults.md#source-and-storage).
+The Mac watcher uses the [in-memory view](../../../../apps/todos-native/exact3/app.contract)
+and its [snapshot adapter](../../../../apps/todos-native/exact3/app.ts). Standalone Mac
+builds use [Connected Todos](./connected-todos.md). Use the
+[product generator](./generator.md) to start another client.
+
+## Archived Exact 2 baseline
+
+The file map, commands and launcher settings below refer to the original SDK.
+Use the explicit rollback targets on the current branch.
 
 | Responsibility           | Files                                                                                                                                                                                       | How it works                                                                                                                           |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |

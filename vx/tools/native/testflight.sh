@@ -34,7 +34,7 @@ export API_PRIVATE_KEYS_DIR="$dir"
 printf '%s' "${ASC_KEY_P8_BASE64:?}" | base64 -D > "$dir/AuthKey_$ASC_KEY_ID.p8"
 unset ASC_KEY_P8_BASE64
 
-./exact.mjs ios --device --archive "$dir/build.ipa" --json > "$dir/artifact.json"
+./exact2.mjs ios --device --archive "$dir/build.ipa" --json > "$dir/artifact.json"
 shasum -a 256 "$dir/build.ipa"
 auth=(--api-key "$ASC_KEY_ID" --api-issuer "$ASC_ISSUER_ID")
 xcrun altool --validate-app "$dir/build.ipa" "${auth[@]}"

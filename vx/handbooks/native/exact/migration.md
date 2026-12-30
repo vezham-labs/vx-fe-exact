@@ -1,5 +1,13 @@
 # Exact 3 migration
 
+## Default on 30 December 2026
+
+[Daily development](./defaults.md) uses the pinned Exact 3 compiler. The
+four reference projects, Vx Native CLI and editor tasks use this path.
+Use `exact2.mjs` and `exact2-` targets for deliberate rollback. No existing
+database is changed by the launcher switch. The compatibility audit below
+records the starting point and the original verification order.
+
 ## Decision on 28 December 2026
 
 Keep the existing Exact 2 checkout and launchers on hold at
@@ -21,7 +29,7 @@ same Contract and TypeScript sources as the Mac port.
 | Identity          | The lab adapter uses scoped Go requests and temporary credentials              | Prove the new request and credential interfaces on every host. Check expiry, cross-account reads, revoked membership and offline replay.                                          |
 | Native Go         | The installed kits expect `app.plan` and `app.hbc`                             | Use the separate [Mac pilot](./native-go.md) for `plan.bin` and `app.ibc`. Run the [Android lab](./native-go-android.md) with an isolated development APK.                        |
 | Builds            | Our launchers use Exact 2 scripts. Release checks hash those payloads.         | Pin the compiler, replace packaging assumptions and run clean builds on independent runners before changing the default.                                                          |
-| App generator     | Vx Native CLI has a standalone `--exact3` option                               | [Generate and verify a paired app](./generator.md). The default still uses the previous Native Go catalog.                                                                        |
+| App generator     | Vx Native CLI has a standalone `--exact3` option                               | [Generate and verify a paired app](./generator.md). The default now uses Exact 3. Pass `--no-exact3` only for a rollback.                                                         |
 
 The [upstream migration guide](https://exact.expo.dev/docs/migrate)
 describes the separate histories, manual steps and installed-data limitations.
@@ -119,8 +127,8 @@ and SQLite library in the emulator separately. Keep the Exact 2 kits on hold.
 
 The [Todos port](../../../../apps/todos-native/exact3/app.contract) uses
 `app.vezham.todos.exact3`. It has its own launchers and build output.
-`apps/todos-native/app.contract` and the existing preview, build and
-distribution targets still use Exact 2. The production React app keeps
+`apps/todos-native/app.contract` belongs to the frozen Exact 2 baseline.
+Preview and build commands now use `exact3/`. Distribution is a separate step. The production React app keeps
 its own UI and CSS.
 
 Use a separate, clean checkout of [Exact 3 at the audited revision](https://github.com/expo/exact/commit/c4ad19469dad4a860ec2389223e894a86c683187).

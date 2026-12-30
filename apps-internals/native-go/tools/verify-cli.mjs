@@ -39,7 +39,7 @@ const wait = async (fn, msg, timeout = 120000) => {
 const start = target => {
   const child = spawn(
     'pnpm',
-    ['nx', 'run', target + ':dev', '--output-style=stream'],
+    ['nx', 'run', target + ':exact2-dev', '--output-style=stream'],
     {
       cwd: resolve(home, '../..'),
       env: {

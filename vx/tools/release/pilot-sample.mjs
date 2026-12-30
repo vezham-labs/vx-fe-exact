@@ -85,7 +85,7 @@ const nativeSample = (platform, dependencies, products) => {
   try {
     for (const name of names) {
       const app = join(root, 'apps', name + '-native')
-      const launcher = readFileSync(join(app, 'exact.mjs'), 'utf8')
+      const launcher = readFileSync(join(app, 'exact2.mjs'), 'utf8')
       assert(launcher.includes('const commit = "' + pin + '";'))
       const out = join(scratch, name)
       execFileSync(

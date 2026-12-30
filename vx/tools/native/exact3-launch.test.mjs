@@ -1,0 +1,122 @@
+import assert from 'node:assert/strict'
+import { execFileSync, spawnSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+import { test } from 'node:test'
+
+import { macCatalog } from '../../../apps-internals/native-go/tools/exact3/projects.mjs'
+import { dispatch } from './exact3-dispatch.mjs'
+
+const root = resolve(import.meta.dirname, '../../..')
+const head = 'a'.repeat(40)
+const text = file => readFileSync(join(root, file), 'utf8')
+for (const key of ['todos', 'notes', 'reminders', 'native-go']) {
+  const host = key === 'native-go'
+  const dir = host ? 'apps-internals/native-go' : 'apps/' + key + '-native'
+  const pkg = JSON.parse(text(dir + '/package.json'))
+  test(key + ' uses the Exact 3 launcher and keeps rollback explicit', () => {
+    assert(pkg.nx.tags.includes('exact:3'))
+    const env = {
+      ...process.env,
+      EXACT: '/no-old-checkout',
+      EXACT3: '/no-compiler-needed-for-help'
+    }
+    const script = join(root, dir, 'exact.mjs')
+    const help = execFileSync(process.execPath, [script, '--help'], {
+      encoding: 'utf8',
+      env
+    })
+    assert(help.includes(pkg.name + ' · Exact 3'))
+    assert(!help.includes('exact2-'))
+    const old = spawnSync(process.execPath, [script, 'update'], {
+      env,
+      encoding: 'utf8'
+    })
+    assert.notEqual(old.status, 0)
+    assert.match(old.stderr, /Unknown Exact 3 command/)
+    for (const target of [
+      'dev',
+      'mac',
+      'build-mac',
+      'test-mac',
+      'check-native',
+      'check-android',
+      'check-ios',
+      ...(host ? [] : ['test-web'])
+    ]) {
+      assert.match(pkg.scripts[target], /exact3[/-]/)
+      assert.equal(pkg.nx.targets[target].cache, false)
+    }
+    for (const [target, command] of Object.entries(pkg.scripts)) {
+      if (!target.startsWith('exact2-'))
+        assert.doesNotMatch(
+          command,
+          /exact2\.mjs|\.\/exact\.mjs|tools\/(dev|preview|build|run)\.mjs/
+        )
+    }
+    assert.match(
+      text(dir + '/exact2.mjs'),
+      /^const commit = "539a36b928b688ac3ec1ad776ac3521ba900d3c0";/m
+    )
+    if (!host) assert.equal(macCatalog().path(key), join(root, dir))
+  })
+}
+test('mobile dispatch pins the product, workflow and commit without signing', () => {
+  for (const platform of ['android', 'ios']) {
+    for (const key of ['todos', 'notes', 'native-go']) {
+      const args = dispatch(key, platform, head)
+      assert.equal(
+        args[2],
+        key === 'native-go'
+          ? platform === 'ios'
+            ? 'exact3-native-go-ios.yml'
+            : 'exact3-native-go.yml'
+          : 'exact3-mobile-lab.yml'
+      )
+      assert(args.includes('commit=' + head))
+      if (key !== 'native-go') {
+        assert(args.includes('product=' + key))
+        assert(args.includes('target=' + platform))
+      }
+    }
+  }
+  for (const bad of [
+    ['todos', 'device', head],
+    ['reminders', 'ios', head],
+    ['native-go', 'ios', 'main']
+  ])
+    assert.throws(() => dispatch(...bad))
+})
+
+test('Reminders paginates after search and preserves the last page after a deletion', async () => {
+  const { visibleReminders } =
+    await import('../../../apps/reminders-native/exact3/app.ts')
+  const rows = Array.from({ length: 101 }, (_, id) => ({
+    id: String(id),
+    title: 'Reminder ' + id,
+    note: id === 100 ? 'LAST' : '',
+    done: id === 0,
+    day: '2025-01-01',
+    time: '',
+    daily: false,
+    version: 1,
+    next: ''
+  }))
+  const read = (items, query, start) =>
+    visibleReminders(items, query, false, start, 0, Date.UTC(2026, 0, 1))
+  const first = read(rows, '', 0)
+  assert.equal(first.rows.length, 50)
+  assert.equal(first.more, true)
+  assert.equal(first.late, 100)
+  assert(!first.rows[0].due)
+  assert.deepEqual(
+    read(rows, 'last', 0).rows.map(r => r.id),
+    ['100']
+  )
+  assert.deepEqual(
+    read(rows, '', 100).rows.map(r => r.id),
+    ['100']
+  )
+  assert.equal(read(rows.slice(0, 100), '', 100).first, 50)
+  assert.equal(read(rows, '', 50).rows[0].id, '50')
+})

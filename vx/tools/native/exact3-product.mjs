@@ -115,7 +115,7 @@ const mac = dir => {
       output,
       'Refusing linked build directory'
     )
-    const path = join(output, basename(bundle))
+    const path = join(mkdtempSync(join(output, 'build-')), basename(bundle))
     // vx-bot/NOTE: Use ditto to preserve the signed bundle and its executable bits.
     execFileSync('ditto', [bundle, path])
     execFileSync('codesign', ['--verify', '--deep', '--strict', path])

@@ -54,7 +54,7 @@ export const inputs = (product, platform) => {
   manifest.host = { [platform]: base.host[platform] }
   if (platform === 'ios') manifest.deploy = { store: { ios: '0' } }
   else delete manifest.deploy
-  const launcher = read(join(app, 'exact.mjs'))
+  const launcher = read(join(app, 'exact2.mjs'))
   assert.equal(launcher.match(/^const commit = "([a-f0-9]{40})";/m)?.[1], exact)
   const marker = 'name: "' + product + '-native"'
   assert.equal(launcher.split(marker).length, 2)

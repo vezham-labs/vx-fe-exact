@@ -14,7 +14,7 @@ test('host and product launchers use the approved Exact revision and distinct id
     ].exact
   )
   assert(
-    readFileSync(join(products.todos, 'exact.mjs'), 'utf8').includes(
+    readFileSync(join(products.todos, 'exact2.mjs'), 'utf8').includes(
       'const commit = "' + pin + '";'
     )
   )

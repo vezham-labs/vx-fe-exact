@@ -6,6 +6,11 @@
 
 ## Exact 3 migration
 
+Exact 3 now drives the [workspace commands, CLI and launchers](./exact/defaults.md).
+Use the [new product guide](./exact/generator.md) without a version flag.
+Only explicit rollback targets use the frozen SDK. The default change leaves
+production credentials, signing and release approval separate.
+
 Track the [Todos port](./exact/migration.md) and the
 [connected recovery rehearsal](./exact/connected-todos.md) separately
 from the release checks below. Keep the original Exact 2 revision and

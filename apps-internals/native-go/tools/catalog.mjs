@@ -125,7 +125,10 @@ export const fields = (key, source, offset = '../../') => {
 }
 
 const checkPin = (dir, pin) => {
-  const file = join(dir, 'exact.mjs')
+  const file = join(
+    dir,
+    existsSync(join(dir, 'exact2.mjs')) ? 'exact2.mjs' : 'exact.mjs'
+  )
   assert(
     realpathSync(file) === file &&
       readFileSync(file, 'utf8').includes('const commit = "' + pin + '";'),

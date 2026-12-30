@@ -36,7 +36,7 @@ try {
     const nx = project === 'todos' ? 'todos-native' : 'native-go'
     const child = spawn(
       'pnpm',
-      ['nx', 'run', nx + ':preview:' + family, '--output-style=stream'],
+      ['nx', 'run', nx + ':exact2-preview:' + family, '--output-style=stream'],
       {
         detached: true,
         cwd: resolve(home, '../..'),

@@ -28,7 +28,7 @@ const source = resolve('apps', project)
 const read = path => JSON.parse(readFileSync(path, 'utf8'))
 const manifest = read(join(source, 'app.json'))
 const receipt = read(join(app, 'receipt.json'))
-const launcher = readFileSync(join(source, 'exact.mjs'), 'utf8')
+const launcher = readFileSync(join(source, 'exact2.mjs'), 'utf8')
 const exact = launcher.match(/^const commit = "([0-9a-f]{40})";/m)?.[1]
 assert(
   exact && process.env.EXACT && exact === head(process.env.EXACT),

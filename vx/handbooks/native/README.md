@@ -7,7 +7,10 @@ The platform team maintains the runtime, CLI and build infrastructure.
 Check [pilot compatibility](./compatibility.md) for version pins, verified
 combinations and the remaining release checks.
 
-**Today** Standalone Todos uses an in-memory native store. The web
+**Exact 3 is the default.** Start with [daily commands and rollback](./exact/defaults.md).
+Native Go previews use fresh session state. The standalone Mac build of
+Todos uses the connected SQLite adapter. The basic Todos smoke tests
+exercise the separate in-memory view. The web
 client supports IndexedDB. [Vezham Notes](./notes.md) uses IndexedDB
 on web and SQLite in the standalone native app. Both products passed the
 [Mac rehearsal](./ios-builds.md#rehearse-both-suites-on-macos).

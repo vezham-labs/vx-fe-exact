@@ -18,7 +18,7 @@ export const standaloneProject = project => {
   assert.equal(manifest.id, registry[project].bundle)
   assert.equal(manifest.app.id, manifest.id)
   assert.equal(json(join(dir, 'package.json')).name, project)
-  const exact = read(join(dir, 'exact.mjs')).match(
+  const exact = read(join(dir, 'exact2.mjs')).match(
     /^const commit = "([a-f0-9]{40})";/m
   )?.[1]
   assert.match(exact, /^[a-f0-9]{40}$/)

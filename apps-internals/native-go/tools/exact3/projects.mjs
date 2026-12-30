@@ -172,3 +172,9 @@ export const macCatalog = (workspace = root) => {
       )
   })
 }
+
+if (import.meta.main) {
+  const catalog = macCatalog()
+  for (const key of [...names, ...catalog.keys])
+    console.log(key, catalog.path(key))
+}

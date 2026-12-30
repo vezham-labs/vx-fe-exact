@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import {
   copyFileSync,
   mkdirSync,
@@ -100,7 +101,7 @@ export const stageConnected = (
   )
 }
 
-export const stageNotes = (dir, target = 'macos') => {
+export const stageNotes = (dir, target = 'macos', env = process.env) => {
   assert(['web', 'macos', 'ios', 'android'].includes(target))
   const web = target === 'web'
   const source = join(workspace, 'apps/notes-native/exact3')
@@ -159,6 +160,22 @@ export const stageNotes = (dir, target = 'macos') => {
   if (web) {
     const description = 'modules/note-preview/module.contract'
     stage(description, read(description))
+    const mod = 'modules/note-preview'
+    execFileSync(
+      join(env.EXACT_TS_TOOLS_DIR, 'bin/esbuild'),
+      [
+        join(source, 'preview.mjs'),
+        '--bundle',
+        '--format=esm',
+        '--jsx=automatic',
+        '--platform=browser',
+        '--minify',
+        '--alias:@vx/react/markdown=' +
+          join(workspace, 'packages/vx/react/src/markdown.tsx'),
+        '--outfile=' + join(dir, mod, 'web/index.mjs')
+      ],
+      { env, stdio: 'inherit' }
+    )
   }
 }
 

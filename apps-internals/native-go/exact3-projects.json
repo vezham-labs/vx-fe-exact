@@ -1,1 +1,7 @@
-[]
+[
+  {
+    "key": "reminders",
+    "category": "app",
+    "directory": ""
+  }
+]

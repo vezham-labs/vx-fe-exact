@@ -2,144 +2,146 @@
   "name": "native-go",
   "private": true,
   "scripts": {
-    "android": "node ../../vx/tools/native/android.mjs open native-go",
-    "archive-adhoc": "node tools/release.mjs archive",
-    "build-android-ci": "node ../../vx/tools/native/android.mjs ci native-go",
-    "build-device-ci": "node tools/ci.mjs device",
-    "build-ios": "node tools/build.mjs ios",
-    "build-ios-ci": "node tools/ci.mjs",
-    "build-mac": "node tools/build.mjs macos",
-    "check-adhoc": "node tools/check-adhoc.mjs",
-    "check-native": "./exact.mjs contract types app.contract -o app.contract.d.ts && tsc -p tsconfig.json --noEmit",
-    "check-release-store": "node tools/release.mjs check",
-    "dev": "node tools/dev.mjs",
+    "build-android-ci": "node ../../vx/tools/native/exact3-dispatch.mjs native-go android",
+    "build-ios-ci": "node ../../vx/tools/native/exact3-dispatch.mjs native-go ios",
+    "build-mac": "node ../../vx/tools/native/exact3-primary.mjs native-go build",
+    "check-android": "node tools/exact3/android.mjs",
+    "check-ios": "node tools/exact3/ios.mjs",
+    "check-native": "node ../../vx/tools/native/exact3-primary.mjs native-go check",
+    "dev": "node tools/exact3/dev.mjs",
     "dev-exact3-mac": "node tools/exact3/dev.mjs",
-    "fetch-adhoc": "node tools/release.mjs fetch",
-    "inventory": "node tools/inventory.mjs",
-    "lab": "node tools/lab/server.mjs",
+    "exact2-android": "node ../../vx/tools/native/android.mjs open native-go",
+    "exact2-archive-adhoc": "node tools/release.mjs archive",
+    "exact2-build-android-ci": "node ../../vx/tools/native/android.mjs ci native-go",
+    "exact2-build-device-ci": "node tools/ci.mjs device",
+    "exact2-build-ios": "node tools/build.mjs ios",
+    "exact2-build-ios-ci": "node tools/ci.mjs",
+    "exact2-build-mac": "node tools/build.mjs macos",
+    "exact2-check-adhoc": "node tools/check-adhoc.mjs",
+    "exact2-check-native": "./exact2.mjs contract types app.contract -o app.contract.d.ts && tsc -p tsconfig.json --noEmit",
+    "exact2-check-release-store": "node tools/release.mjs check",
+    "exact2-dev": "node tools/dev.mjs",
+    "exact2-fetch-adhoc": "node tools/release.mjs fetch",
+    "exact2-inventory": "node tools/inventory.mjs",
+    "exact2-lab": "node tools/lab/server.mjs",
+    "exact2-mac": "node tools/run.mjs",
+    "exact2-register": "node tools/register.mjs",
+    "exact2-serve-adhoc": "node tools/serve-adhoc.mjs",
+    "exact2-sign-adhoc": "node tools/sign-device.mjs adhoc",
+    "exact2-sign-device": "node tools/sign-device.mjs",
+    "exact2-test-android": "node ../../vx/tools/native/android.mjs test native-go",
+    "exact2-test-cli": "node tools/verify-cli.mjs",
+    "exact2-test-connected-reports": "node ../../vx/tools/native/connected-evidence.mjs",
+    "exact2-test-device": "node tools/verify-device.mjs",
+    "exact2-test-generator": "node tools/verify-generator.mjs",
+    "exact2-test-ios-artifact": "node dist/ios/verify.mjs",
+    "exact2-test-launchers": "node tools/verify-launchers.mjs",
+    "exact2-test-link": "node tools/lab/check-link.mjs",
+    "exact2-test-live": "node tools/verify-live.mjs",
+    "exact2-test-mac": "node dist/macos/verify.mjs",
+    "exact2-test-paired-generator": "node tools/verify-generator.mjs --paired",
+    "exact2-test-registration": "node tools/verify-registration.mjs",
+    "exact2-test-shell": "node tools/verify-shell.mjs",
+    "exact2-test-stock-mac": "node tools/verify-stock.mjs",
+    "inventory": "node tools/exact3/projects.mjs",
     "link-cli": "node tools/link-cli.mjs",
-    "mac": "node tools/run.mjs",
-    "register": "node tools/register.mjs",
-    "serve-adhoc": "node tools/serve-adhoc.mjs",
-    "sign-adhoc": "node tools/sign-device.mjs adhoc",
-    "sign-device": "node tools/sign-device.mjs",
-    "test-android": "node ../../vx/tools/native/android.mjs test native-go",
-    "test-cli": "node tools/verify-cli.mjs",
-    "test-connected-reports": "node ../../vx/tools/native/connected-evidence.mjs",
-    "test-device": "node tools/verify-device.mjs",
+    "mac": "node tools/exact3/dev.mjs",
+    "test-android": "node tools/exact3/android.mjs",
     "test-exact3-android": "node tools/exact3/android.mjs",
     "test-exact3-ios": "node tools/exact3/ios.mjs",
     "test-exact3-mac": "node tools/exact3/verify.mjs",
-    "test-generator": "node tools/verify-generator.mjs",
+    "test-generator": "node ../../vx/tools/native/verify-exact3-generator.mjs",
     "test-host": "node --test tools/*.test.mjs",
-    "test-ios-artifact": "node dist/ios/verify.mjs",
-    "test-launchers": "node tools/verify-launchers.mjs",
-    "test-link": "node tools/lab/check-link.mjs",
-    "test-live": "node tools/verify-live.mjs",
-    "test-mac": "node dist/macos/verify.mjs",
-    "test-paired-generator": "node tools/verify-generator.mjs --paired",
-    "test-registration": "node tools/verify-registration.mjs",
-    "test-shell": "node tools/verify-shell.mjs",
-    "test-stock-mac": "node tools/verify-stock.mjs",
+    "test-ios": "node tools/exact3/ios.mjs",
+    "test-launchers": "node --test ../../vx/tools/native/exact3-launch.test.mjs",
+    "test-mac": "node tools/exact3/verify.mjs",
+    "test-paired-generator": "node ../../vx/tools/native/verify-exact3-generator.mjs --mac",
     "verify-exact3-android": "node tools/exact3/android.mjs --serve",
     "verify-exact3-ios": "node tools/exact3/ios-link.mjs"
   },
   "nx": {
     "tags": [
-      "category:internal"
+      "category:internal",
+      "exact:3"
     ],
     "implicitDependencies": [
       "todos-native"
     ],
     "targets": {
-      "check-native": {
-        "cache": false
-      },
-      "build-mac": {
-        "cache": false
-      },
-      "mac": {
-        "cache": false
-      },
-      "test-mac": {
-        "cache": false
-      },
-      "inventory": {
-        "cache": false
-      },
-      "test-connected-reports": {
-        "cache": false
-      },
-      "test-host": {
-        "cache": false
-      },
-      "build-ios": {
+      "build-android-ci": {
         "cache": false
       },
       "build-ios-ci": {
         "cache": false
       },
-      "test-ios-artifact": {
+      "build-mac": {
+        "cache": false
+      },
+      "check-android": {
+        "cache": false
+      },
+      "check-ios": {
+        "cache": false
+      },
+      "check-native": {
         "cache": false
       },
       "dev": {
         "cache": false,
         "continuous": true
       },
-      "lab": {
+      "dev-exact3-mac": {
         "cache": false,
         "continuous": true
       },
-      "test-live": {
+      "exact2-android": {
         "cache": false
       },
-      "build-device-ci": {
+      "exact2-archive-adhoc": {
         "cache": false
       },
-      "sign-device": {
+      "exact2-build-android-ci": {
         "cache": false
       },
-      "test-stock-mac": {
+      "exact2-build-device-ci": {
         "cache": false
       },
-      "build-android-ci": {
+      "exact2-build-ios": {
         "cache": false
       },
-      "test-android": {
+      "exact2-build-ios-ci": {
         "cache": false
       },
-      "android": {
+      "exact2-build-mac": {
         "cache": false
       },
-      "test-device": {
+      "exact2-check-adhoc": {
         "cache": false
       },
-      "sign-adhoc": {
+      "exact2-check-native": {
         "cache": false
       },
-      "serve-adhoc": {
+      "exact2-check-release-store": {
+        "cache": false
+      },
+      "exact2-dev": {
         "cache": false,
         "continuous": true
       },
-      "check-release-store": {
+      "exact2-fetch-adhoc": {
         "cache": false
       },
-      "archive-adhoc": {
+      "exact2-inventory": {
         "cache": false
       },
-      "fetch-adhoc": {
+      "exact2-lab": {
+        "cache": false,
+        "continuous": true
+      },
+      "exact2-mac": {
         "cache": false
       },
-      "check-adhoc": {
-        "cache": false
-      },
-      "test-cli": {
-        "cache": false
-      },
-      "register": {
-        "cache": false
-      },
-      "preview": {
+      "exact2-preview": {
         "executor": "nx:run-commands",
         "cache": false,
         "continuous": true,
@@ -166,34 +168,109 @@
           }
         }
       },
-      "test-shell": {
+      "exact2-register": {
         "cache": false
       },
-      "test-registration": {
+      "exact2-serve-adhoc": {
+        "cache": false,
+        "continuous": true
+      },
+      "exact2-sign-adhoc": {
         "cache": false
       },
-      "test-launchers": {
+      "exact2-sign-device": {
         "cache": false
       },
-      "test-link": {
+      "exact2-test-android": {
+        "cache": false
+      },
+      "exact2-test-cli": {
+        "cache": false
+      },
+      "exact2-test-connected-reports": {
+        "cache": false
+      },
+      "exact2-test-device": {
+        "cache": false
+      },
+      "exact2-test-generator": {
+        "cache": false
+      },
+      "exact2-test-ios-artifact": {
+        "cache": false
+      },
+      "exact2-test-launchers": {
+        "cache": false
+      },
+      "exact2-test-link": {
+        "cache": false
+      },
+      "exact2-test-live": {
+        "cache": false
+      },
+      "exact2-test-mac": {
+        "cache": false
+      },
+      "exact2-test-paired-generator": {
+        "cache": false
+      },
+      "exact2-test-registration": {
+        "cache": false
+      },
+      "exact2-test-shell": {
+        "cache": false
+      },
+      "exact2-test-stock-mac": {
+        "cache": false
+      },
+      "inventory": {
         "cache": false
       },
       "link-cli": {
         "cache": false
       },
-      "test-paired-generator": {
-        "cache": false
-      },
-      "test-generator": {
-        "cache": false
-      },
-      "verify-exact3-ios": {
+      "mac": {
         "cache": false,
-        "parallelism": false
+        "continuous": true
       },
-      "verify-exact3-android": {
+      "preview": {
+        "executor": "nx:run-commands",
         "cache": false,
-        "parallelism": false
+        "continuous": true,
+        "defaultConfiguration": "macos",
+        "options": {
+          "cwd": "{projectRoot}",
+          "forwardAllArgs": false
+        },
+        "configurations": {
+          "macos": {
+            "command": "node tools/exact3/dev.mjs"
+          },
+          "iphone": {
+            "command": "node tools/exact3/ios-link.mjs",
+            "env": {
+              "VX_LAB_FAMILY": "iphone"
+            }
+          },
+          "ipad": {
+            "command": "node tools/exact3/ios-link.mjs",
+            "env": {
+              "VX_LAB_FAMILY": "ipad"
+            }
+          },
+          "duo": {
+            "command": "node tools/exact3/ios-link.mjs",
+            "env": {
+              "VX_LAB_FAMILY": "duo"
+            }
+          },
+          "android": {
+            "command": "node tools/exact3/android.mjs --serve"
+          }
+        }
+      },
+      "test-android": {
+        "cache": false
       },
       "test-exact3-android": {
         "cache": false
@@ -205,10 +282,31 @@
         "cache": false,
         "parallelism": false
       },
-      "dev-exact3-mac": {
+      "test-generator": {
+        "cache": false
+      },
+      "test-host": {
+        "cache": false
+      },
+      "test-ios": {
+        "cache": false
+      },
+      "test-launchers": {
+        "cache": false
+      },
+      "test-mac": {
+        "cache": false
+      },
+      "test-paired-generator": {
+        "cache": false
+      },
+      "verify-exact3-android": {
         "cache": false,
-        "parallelism": false,
-        "continuous": true
+        "parallelism": false
+      },
+      "verify-exact3-ios": {
+        "cache": false,
+        "parallelism": false
       }
     }
   }

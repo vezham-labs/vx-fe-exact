@@ -1,0 +1,162 @@
+type Reminder = { id: string, title: string, note: string, day: string, time: string, daily: bool, done: bool, version: number, next: string }
+type Result = { items: Reminder[], nextId: number, remaining: number, saved: bool, message: string }
+type Row = { id: string, title: string, note: string, day: string, time: string, daily: bool, done: bool, version: number, next: string, due: bool }
+type Results = { rows: Row[], first: number, more: bool, late: number }
+type Clock = { epochAtZero: number, utcOffset: number }
+type Viewport = { width: number, accessibilityTextSize: bool }
+type Page = { platform: string }
+
+component Reminders:
+  state draft = ""
+  state query = ""
+  state hideDone = false
+  state editing = ""
+  state revision = 0
+  state title = ""
+  state note = ""
+  state day = ""
+  state time = ""
+  state daily = false
+  state status = ""
+  state elapsed = 0
+  state items: Reminder[] = []
+  state nextId = 1
+  state left = 0
+  state adding = false
+  resource instant = exactTime() as shape Clock
+  resource viewport = exactViewport() as shape Viewport
+  resource page = exactPage() as shape Page
+  state start = 0
+  resource visible = visibleReminders(items, query, hideDone, start, instant.utcOffset) with instant.epochAtZero + elapsed as shape Results
+  task refreshTime mount:
+    every(60000, tick)
+  action tick:
+    elapsed = performanceNow()
+  mutation changed as shape Result then applyChange
+  derive busy = pending(changed)
+  derive wide = viewport.width >= 620 && !viewport.accessibilityTextSize
+  derive locked = editing != "" || busy
+  action previous:
+    start = visible.first - 50
+  action nextPage:
+    start = visible.first + 50
+  action applyChange:
+    match changed:
+      some(result):
+        items = result.items
+        nextId = result.nextId
+        left = result.remaining
+        status = result.message
+        if result.saved:
+          if adding:
+            draft = ""
+          editing = ""
+      none:
+        status = "Try again."
+    adding = false
+  action editDraft(value: string):
+    draft = value
+  action search(value: string):
+    start = 0
+    query = value
+  action filterDone:
+    start = 0
+    hideDone = !hideDone
+  action create:
+    if !locked && draft.trim() != "":
+      adding = true
+      send changed = addReminder(items, nextId, draft)
+  action toggle(id: string, version: number, done: bool):
+    if !locked:
+      send changed = completeReminder(items, nextId, id, version, done)
+  action remove(id: string, version: number):
+    if !locked:
+      send changed = removeReminder(items, nextId, id, version)
+  action openEditor(item: Row):
+    editing = item.id
+    revision = item.version
+    title = item.title
+    note = item.note
+    day = item.day
+    time = item.time
+    daily = item.daily
+    status = ""
+  action rename(value: string):
+    title = value
+  action writeNote(value: string):
+    note = value
+  action setDay(value: string):
+    day = value
+  action setTime(value: string):
+    time = value
+  action repeat(value: bool):
+    daily = value
+  action clearDate:
+    day = ""
+    time = ""
+    daily = false
+  action save:
+    if title.trim() != "" && !busy:
+      send changed = editReminder(items, nextId, editing, revision, title, note, day, time, daily)
+  action cancel:
+    editing = ""
+    status = ""
+  view:
+    main width="100%" height="100%" testId="reminders":
+      column width="100%" height="100%" gap=12 padding=16 box-sizing="border-box":
+        row gap=12 align-items="center":
+          text "Reminders" role="heading" aria-level=1 font-size=26 font-weight=700 flex=1
+          if visible.late > 0:
+            text `${visible.late} overdue` color="-exact-system-red" testId="overdue"
+          text `${left} left` role="status" testId="count"
+        row flex=1 min-height=0 gap=16 align-items="stretch":
+          if editing == "" || wide:
+            column flex=1 min-width=0 gap=12:
+              row gap=8 align-items="center":
+                input value=draft input=editDraft submit=create disabled=locked aria-label="New reminder" placeholder="New reminder" testId="new-reminder" flex=1 min-width=0
+                button "Add" press=create testId="add" buttonStyle="filled" disabled=(locked || draft.trim() == "")
+              row align-items="center" gap=8 flex-wrap="wrap":
+                input type="search" input=search value=query aria-label="Search reminders" placeholder="Search titles and notes" testId="search" flex=1 min-width=0
+                button (hideDone ? "Show completed" : "Hide completed") press=filterDone testId="filter" min-height=44
+              column flex=1 min-height=0 overflow-y="auto" gap=8:
+                if visible.rows.length == 0:
+                  text (items.length == 0 ? "Add your first reminder." : "No reminders match.") testId="empty"
+                for r in visible.rows key=r.id:
+                  row align-items="center" gap=10 min-height=44:
+                    if page.platform == "ios":
+                      button (r.done ? "✓" : "○") aria-pressed=r.done min-width=44 min-height=44 disabled=locked press=toggle(r.id, r.version, !r.done) aria-label=r.title testId=`toggle-${r.id}`
+                    else:
+                      input type="checkbox" checked=r.done disabled=locked change=toggle(r.id, r.version) aria-label=r.title testId=`toggle-${r.id}`
+                    button press=openEditor(r) disabled=locked appearance="none" aria-label=`Edit ${r.title}` min-height=44 flex=1 min-width=0 testId=`edit-${r.id}`:
+                      column min-width=0 gap=4:
+                        text r.title text-decoration=(r.done ? "line-through" : "none") testId=`title-${r.id}`
+                        if r.note != "":
+                          text r.note font="-exact-footnote" color="-exact-secondary-label" testId=`note-${r.id}`
+                        if r.day != "":
+                          text `${r.day} ${r.time}${r.daily ? " · Daily" : ""}` color=(r.due ? "-exact-system-red" : "-exact-secondary-label") font="-exact-footnote"
+                    button "Delete" press=remove(r.id, r.version) disabled=locked destructive=true aria-label=`Delete ${r.title}` testId=`delete-${r.id}` min-height=44
+              if visible.first > 0 || visible.more:
+                row gap=12:
+                  button "Previous" press=previous disabled=(visible.first == 0) testId="previous"
+                  button "Next" press=nextPage disabled=(!visible.more) testId="next"
+          if editing != "":
+            column flex=1 gap=12 overflow-y="auto" min-width=0 testId="detail":
+              row gap=8 align-items="center":
+                button "Cancel" press=cancel testId="cancel" disabled=busy
+                text "Details" role="heading" aria-level=2 flex=1
+                button "Save" press=save testId="save" buttonStyle="filled" disabled=(busy || title.trim() == "")
+              input value=title input=rename submit=save aria-label="Title" placeholder="Title" testId="edit-title"
+              textarea value=note input=writeNote rows=4 aria-label="Notes" placeholder="Notes" testId="notes"
+              text "Due date" font="-exact-headline"
+              row align-items="center" flex-wrap="wrap" gap=8:
+                input type="date" value=day change=setDay aria-label="Date" testId="day"
+                input type="time" value=time change=setTime aria-label="Time" testId="time"
+              row align-items="center" gap=8:
+                if page.platform == "ios":
+                  button "Repeat daily" press=repeat(!daily) aria-pressed=daily testId="daily" flex=1 min-height=44
+                else:
+                  input type="checkbox" checked=daily change=repeat aria-label="Repeat daily" testId="daily"
+                  text "Repeat daily" flex=1
+                button "Clear date" press=clearDate testId="clear-date"
+        if status != "":
+          text status aria-live="polite" testId="status" font="-exact-footnote"

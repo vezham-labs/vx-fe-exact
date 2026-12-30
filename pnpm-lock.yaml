@@ -685,6 +685,9 @@ importers:
       '@vx/native':
         specifier: workspace:*
         version: link:../../packages/vx/native
+      '@vx/reminders':
+        specifier: workspace:*
+        version: link:../../packages/vx/products/reminders
 
   apps/todos:
     dependencies:

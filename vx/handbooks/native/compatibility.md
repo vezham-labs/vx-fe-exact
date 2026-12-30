@@ -5,7 +5,7 @@ of inputs used or configured for the pilot. Release approval is still open.
 A shared package version does not establish compatibility with a different
 Exact revision, host binary or preview protocol.
 
-The [Exact 3 pilot](./exact/migration.md) uses a separate checkout
+The [default Exact 3 implementation](./exact/defaults.md) uses a separate checkout
 at `c4ad19469dad4a860ec2389223e894a86c683187` and separate app IDs.
 The [Native Go Mac pilot](./exact/native-go.md) uses `app.vezham.native.go.exact3`
 and preview protocol 3 over loopback. The [Android emulator check](./exact/native-go-android.md)

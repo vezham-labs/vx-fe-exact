@@ -117,7 +117,7 @@ until each product defines its offline data and update policy. Run the
 after changing a pilot template.
 
 For a standalone Exact 3 app, use the [paired project guide](./native/exact/generator.md).
-Run `pnpm nx g @vx-cli/native:app <product> --exact3 --withWeb --dry-run`
+Run `pnpm nx g @vx-cli/native:app <product> --withWeb --dry-run`
 to preview the React, Playwright, shared TypeScript and Contract projects.
 Omit `--withWeb` to keep an existing site. This path skips the Exact 2
 launcher and leaves the Native Go project list unchanged. To use the Mac host,
@@ -125,7 +125,7 @@ launcher and leaves the Native Go project list unchanged. To use the Mac host,
 after generation.
 
 For the previous Native Go catalog, use [Vx Native CLI](./native/internal-preview.md#create-a-native-product)
-to create and register the native app. Run `pnpm nx g @vx-cli/native:app <product>`.
+to create and register the native app. Run `pnpm nx g @vx-cli/native:app <product> --no-exact3`.
 For a new paired product, add `--withWeb` to generate the React and Playwright
 siblings in the same Nx tree. Use `--displayName` for the native title.
 See [the Notes walkthrough](./native/notes.md).

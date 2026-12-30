@@ -23,7 +23,7 @@ export const bundled = {
   inventory: home
 }
 export const hash = bytes => createHash('sha256').update(bytes).digest('hex')
-export const pin = readFileSync(join(home, 'exact.mjs'), 'utf8').match(
+export const pin = readFileSync(join(home, 'exact2.mjs'), 'utf8').match(
   /^const commit = "([0-9a-f]{40})";/m
 )?.[1]
 

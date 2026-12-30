@@ -38,7 +38,7 @@ export const inventory = (graph, hostId, projects) => {
       const meta = graph.nodes[project].data
       assert.equal(meta.root, path, 'Wrong project root for ' + project)
       const offset = '../'.repeat(path.split('/').length)
-      const target = meta.targets.preview
+      const target = meta.targets['exact2-preview'] ?? meta.targets.preview
       const template = previewTarget(offset)
       assert.equal(
         target?.executor,

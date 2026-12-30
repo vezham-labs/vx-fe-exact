@@ -1,0 +1,21 @@
+{
+  "steps": [
+    "type:new-reminder:  Book train  ",
+    "press:add",
+    "wait-for:edit-1:5000",
+    "press:edit-1",
+    "wait-for:notes:5000",
+    "type:notes:Reserve seats",
+    "press:save",
+    "wait-for:note-1:5000",
+    "toggle:toggle-1",
+    "wait:300",
+    "press:filter",
+    "wait-for:empty:5000",
+    "press:filter",
+    "wait-for:edit-1:5000",
+    "toggle:toggle-1",
+    "wait:300"
+  ],
+  "texts": ["Reminders", "1 left", "Book train", "Reserve seats"]
+}

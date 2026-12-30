@@ -1,5 +1,10 @@
 # Vezham Native Go v0.1 for the internal team
 
+**Exact 2 archive** The following instructions describe the earlier SDK and
+the matching lab kits. For current projects, start with [Exact 3](./exact/defaults.md).
+On the current branch use the `exact2-` target prefix for archived commands
+on the four reference projects. Generated legacy projects retain their older targets.
+
 Open a trusted project's Contract and TypeScript in a shared development client.
 The local worker watches edits. GitHub Actions builds the mobile clients. The
 simulator Mac runs one preview at a time. This workflow needs no hosted account
@@ -203,8 +208,8 @@ registered apps use the checked-in preview tools independently of this link.
 ### Generate and preview
 
 ```sh
-pnpm nx g @vx-cli/native:app field-notes --dry-run --no-interactive
-pnpm nx g @vx-cli/native:app field-notes --no-interactive
+pnpm nx g @vx-cli/native:app field-notes --no-exact3 --dry-run --no-interactive
+pnpm nx g @vx-cli/native:app field-notes --no-exact3 --no-interactive
 pnpm nx run field-notes-native:check-native
 pnpm nx run field-notes-native:preview:macos
 ```
@@ -255,8 +260,8 @@ Start with an existing private Nx project named `crm-native` under
 `tsconfig.json`, `exact.mjs`, `app.contract` and `app.ts`.
 
 ```sh
-pnpm nx g @vx-cli/native:register crm --dry-run --no-interactive
-pnpm nx g @vx-cli/native:register crm --no-interactive
+pnpm nx g @vx-cli/native:register crm --no-exact3 --dry-run --no-interactive
+pnpm nx g @vx-cli/native:register crm --no-exact3 --no-interactive
 git diff -- apps/crm-native/package.json
 pnpm nx show project crm-native --json
 ```

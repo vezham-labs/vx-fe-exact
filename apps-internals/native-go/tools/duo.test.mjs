@@ -127,7 +127,19 @@ test('the new configuration preserves existing targets and rejects custom comman
     '../../../apps/todos-native/package.json'
   ]) {
     const pkg = JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'))
-    assert.deepEqual(pkg.nx.targets.preview, previewTarget())
+    assert.deepEqual(pkg.nx.targets['exact2-preview'], previewTarget())
+    const { configurations: current } = pkg.nx.targets.preview
+    assert.match(current.macos.command, /tools\/exact3\/dev\.mjs$/)
+    if (pkg.name === 'native-go') {
+      for (const family of ['iphone', 'ipad', 'duo']) {
+        assert.equal(current[family].env.VX_LAB_FAMILY, family)
+        assert.equal(current[family].command, 'node tools/exact3/ios-link.mjs')
+      }
+      assert.equal(
+        current.android.command,
+        'node tools/exact3/android.mjs --serve'
+      )
+    }
   }
   const args = ['field-notes', 'internal', 'ops/mobile']
   const current = register(

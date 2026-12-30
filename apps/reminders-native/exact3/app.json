@@ -1,0 +1,25 @@
+{
+  "name": "Reminders",
+  "app": {
+    "id": "app.vezham.reminders.exact3",
+    "name": "Reminders"
+  },
+  "host": {
+    "ios": {
+      "minimumOS": "17.0",
+      "deviceFamily": ["iphone", "ipad"]
+    },
+    "macos": {
+      "minimumOS": "14.0",
+      "window": {
+        "width": 900,
+        "height": 700
+      }
+    },
+    "android": {
+      "applicationId": "app.vezham.reminders.exact3",
+      "minSdkVersion": 31
+    },
+    "web": {}
+  }
+}

@@ -36,7 +36,7 @@ export const projectFor = name => {
   assert.equal(manifest.id, 'app.vezham.native.go')
   assert.equal(manifest.app.id, manifest.id)
   assert.equal(
-    readFileSync(join(dir, 'exact.mjs'), 'utf8').match(
+    readFileSync(join(dir, 'exact2.mjs'), 'utf8').match(
       /^const commit = "([a-f0-9]{40})";/m
     )?.[1],
     pin
@@ -145,14 +145,14 @@ const main = () => {
   const env = { ...process.env, EXACT_FEEDBACK: '0' }
   const cli = (args, options = {}, output) => {
     if (name !== 'native-go')
-      return run('./exact.mjs', args, { env, cwd: dir, ...options })
+      return run('./exact2.mjs', args, { env, cwd: dir, ...options })
     mkdirSync(join(dir, '.exact'), { recursive: true })
     const temp = mkdtempSync(join(dir, '.exact', 'stock-work-'))
     try {
       const source = join(temp, 'native-go')
       stageUsingLauncher(source)
       const exact = env.EXACT || join(dir, '.exact/checkout')
-      const result = run('./exact.mjs', args, {
+      const result = run('./exact2.mjs', args, {
         env: { ...env, EXACT: exact },
         cwd: source,
         ...options

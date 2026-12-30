@@ -29,7 +29,7 @@ try {
   const shell = join(sandbox, 'apps-internals/native-go')
   const read = file => readFileSync(file, 'utf8')
   mkdirSync(join(shell, 'dist'), { recursive: true })
-  for (const file of ['exact.mjs', 'app.json'])
+  for (const file of ['exact2.mjs', 'app.json'])
     copyFileSync(join(home, file), join(shell, file))
   cpSync(join(home, 'tools'), join(shell, 'tools'), { recursive: true })
   symlinkSync(join(home, 'dist/macos'), join(shell, 'dist/macos'))

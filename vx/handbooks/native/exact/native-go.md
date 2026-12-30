@@ -14,9 +14,9 @@ Use the pinned Exact 3 checkout, Rust toolchain, Xcode and TypeScript tools from
 [Mac setup](./migration.md). Run these commands from the workspace root.
 
 ```sh
-pnpm nx run native-go:test-exact3-mac --skipNxCache
-pnpm nx run native-go:dev-exact3-mac --output-style=stream
-VX_NATIVE_PROJECT=notes pnpm nx run native-go:dev-exact3-mac --output-style=stream
+pnpm nx run native-go:test-mac --skipNxCache
+pnpm nx run native-go:dev --output-style=stream
+VX_NATIVE_PROJECT=notes pnpm nx run native-go:dev --output-style=stream
 ```
 
 The first build stages a private archive under `apps-internals/native-go/target/exact3-mac`.

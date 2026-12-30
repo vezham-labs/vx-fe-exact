@@ -25,14 +25,14 @@ try {
   mkdirSync(join(shell, 'dist'), { recursive: true })
   cpSync(join(home, 'tools'), join(shell, 'tools'), { recursive: true })
   symlinkSync(join(home, 'dist/macos'), join(shell, 'dist/macos'))
-  for (const name of ['app.json', 'exact.mjs'])
+  for (const name of ['app.json', 'exact2.mjs'])
     copyFileSync(join(home, name), join(shell, name))
   for (const name of [
     'app.json',
     'app.ts',
     'app.contract',
     'tsconfig.json',
-    'exact.mjs'
+    'exact2.mjs'
   ])
     copyFileSync(join(home, name), join(app, name))
   const manifest = join(app, 'package.json')

@@ -20,25 +20,7 @@ const measure = web && process.argv[3] === '--measure'
 assert.equal(process.argv.length, measure ? 4 : 3)
 const report = join(dir, 'performance.json')
 if (measure) rmSync(report, { force: true })
-stageNotes(dir, target)
-if (web) {
-  const mod = 'modules/note-preview'
-  execFileSync(
-    join(env.EXACT_TS_TOOLS_DIR, 'bin/esbuild'),
-    [
-      join(source, 'preview.mjs'),
-      '--bundle',
-      '--format=esm',
-      '--jsx=automatic',
-      '--platform=browser',
-      '--minify',
-      '--alias:@vx/react/markdown=' +
-        join(root, 'packages/vx/react/src/markdown.tsx'),
-      '--outfile=' + join(dir, mod, 'web/index.mjs')
-    ],
-    { env, stdio: 'inherit' }
-  )
-}
+stageNotes(dir, target, env)
 assert.equal(invoke(dir, 'check', 'check', target).result.ok, true)
 if (web) {
   const site = localWebSite(dir)
