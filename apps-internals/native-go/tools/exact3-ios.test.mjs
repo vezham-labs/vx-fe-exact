@@ -140,6 +140,28 @@ test('iOS simulator kit binds both archives and refuses unexpected contents', t 
   writeFileSync(join(dir, 'build.json'), json)
   assert.deepEqual(verifyIosKit(dir, sha(json)), setup)
   assert.throws(() => verifyIosKit(dir, sha('old')))
+  const local = { commit: setup.commit, inputs: sha('frontend') }
+  assert.throws(() => verifyIosKit(dir, sha(json), local))
+  const { runId, attempt, ...shared } = setup
+  const privateKit = {
+    ...shared,
+    ...local,
+    provider: 'private-mini',
+    sdk: '27.3',
+    xcode: '27C47'
+  }
+  const check = (data, pin = local) => {
+    const text = JSON.stringify(data)
+    writeFileSync(join(dir, 'build.json'), text)
+    return verifyIosKit(dir, sha(text), pin)
+  }
+  assert.deepEqual(check(privateKit), privateKit)
+  assert.throws(() => check(privateKit, null))
+  assert.throws(() => check({ ...privateKit, runId, attempt }))
+  assert.throws(() => check({ ...privateKit, sdk: '26.5' }))
+  assert.throws(() => check({ ...privateKit, inputs: sha('other') }))
+  assert.throws(() => check({ ...privateKit, provider: 'hosted' }))
+  writeFileSync(join(dir, 'build.json'), json)
   writeFileSync(join(dir, 'observer.zip'), 'other')
   assert.throws(() => verifyIosKit(dir, sha(json)))
   writeFileSync(join(dir, 'observer.zip'), 'observer')

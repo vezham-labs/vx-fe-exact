@@ -7,7 +7,7 @@ import { labEndpoint } from '../lab/jobs.mjs'
 import { credentials, readBody } from '../lab/link.mjs'
 import { androidClient, iosClient } from '../pairing.mjs'
 import { packetFor, registered, updates, verifyRow } from './android-probe.mjs'
-import { verifyAppleObservation } from './ios-probe.mjs'
+import { verifyAppleObservation, verifyDuoWidth } from './ios-probe.mjs'
 import { handoff } from './mobile-recovery.mjs'
 import { macCatalog } from './projects.mjs'
 import { mobileSources, pilotSources } from './source.mjs'
@@ -80,7 +80,7 @@ export const liveSequence = (
   compile,
   client = androidClient,
   family,
-  { stress = false, folds = false } = {}
+  { stress = false, folds = false, fullWidth = false } = {}
 ) => {
   assert(client === androidClient || client === iosClient)
   const ios = client === iosClient
@@ -90,6 +90,7 @@ export const liveSequence = (
     digests = ['']
   const builds = {}
   const packetBytes = []
+  if (fullWidth) assert(folds)
   if (folds) assert(ios && family === 'duo')
   return async input => {
     const n = rows.length
@@ -109,6 +110,7 @@ export const liveSequence = (
         folds,
         'Both Macs must select the same fold check'
       )
+    if (n === 1 && fullWidth) verifyDuoWidth(input.row.folds)
     if (n === updates.length) {
       rows.push(input.row)
       return {
@@ -118,6 +120,7 @@ export const liveSequence = (
           receipt,
           ...(ios ? {} : { shutdown: true }),
           ...(stress ? { packetBytes } : {}),
+          ...(fullWidth ? { fullWidth: true } : {}),
           rows
         }
       }
@@ -176,7 +179,11 @@ const serveMobile = async (env, compile, client, receipt, file, family) => {
   const stress = env.VX_LAB_STRESS === '1'
   const folds = env.VX_LAB_FOLDS === '1'
   const next = handoff(
-    liveSequence(receipt, compile, client, family, { stress, folds }),
+    liveSequence(receipt, compile, client, family, {
+      stress,
+      folds,
+      fullWidth: env.VX_LAB_FULL_WIDTH === '1'
+    }),
     stress
   )
   assert(file)

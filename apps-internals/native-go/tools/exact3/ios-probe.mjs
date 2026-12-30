@@ -43,7 +43,7 @@ export const checkProfile = (family, device) => {
   assert.equal(id, prefix + 'SimDeviceType.' + type)
 }
 
-export const verifyIosKit = (dir, receipt) => {
+export const verifyIosKit = (dir, receipt, local) => {
   assert.match(receipt, fingerprint)
   assert.deepEqual(readdirSync(dir).sort(), [
     'build.json',
@@ -68,7 +68,25 @@ export const verifyIosKit = (dir, receipt) => {
     attempt,
     ...meta
   } = data
+  if (local) {
+    assert.equal(commit, local.commit)
+    assert.equal(meta.inputs, local.inputs)
+    assert.match(meta.inputs, fingerprint)
+    assert.match(meta.sdk, /^27\.\d+(?:\.\d+)?$/)
+    assert.match(meta.xcode, /^27[A-Z][a-zA-Z0-9]+$/)
+    assert(!('runId' in data || 'attempt' in data))
+  } else {
+    for (const id of [runId, attempt]) assert.match(id, /^[1-9]\d*$/)
+  }
   assert.deepEqual(meta, {
+    ...(local
+      ? {
+          provider: 'private-mini',
+          inputs: local.inputs,
+          sdk: meta.sdk,
+          xcode: meta.xcode
+        }
+      : {}),
     format: 1,
     bundle,
     engine: exact,
@@ -84,7 +102,6 @@ export const verifyIosKit = (dir, receipt) => {
   }
   for (const digest of [plugin, executable]) assert.match(digest, fingerprint)
   assert.match(commit, /^[0-9a-f]{40}$/)
-  for (const id of [runId, attempt]) assert.match(id, /^[1-9]\d*$/)
   return data
 }
 
@@ -103,10 +120,22 @@ export const observation = (stdout, method) => {
   )
   const payload = lines.filter(line => line.startsWith('VX_GO_UI '))
   assert.equal(payload.length, 1)
-  const { labels, screens, width, height } = JSON.parse(payload[0].slice(9))
+  const { labels, screens, width, height, composer } = JSON.parse(
+    payload[0].slice(9)
+  )
   for (const n of [width, height])
     assert(Number.isInteger(n) && n > 0 && n <= 4096)
-  return { labels, screens, width, height }
+  if (composer !== undefined) {
+    assert.equal(method, 'testPreserved')
+    for (const k of ['left', 'right']) assert(Number.isInteger(composer[k]))
+  }
+  return {
+    labels,
+    screens,
+    width,
+    height,
+    ...(composer === undefined ? {} : { composer })
+  }
 }
 
 const angles = [0, 130, 180, 0]
@@ -125,6 +154,32 @@ export const verifyTransitions = poses => {
   }
   assert.equal(poses[0].width, poses.at(-1).width)
   assert.equal(poses[0].height, poses.at(-1).height)
+}
+
+// vx-bot/NOTE: On the dedicated iOS 27.3 Duo, independently measure
+// the XCTest app window and the visible composer row inside it. The previous
+// compatibility host could preserve the labels inside a shrunken window.
+export const verifyDuoWidth = poses => {
+  verifyTransitions(poses)
+  for (const { requested, width, height, composer } of poses) {
+    const expected = requested === 0 ? 466 : 951
+    assert(
+      Math.abs(width - expected) <= 2,
+      'Duo did not fill the active display'
+    )
+    assert(height > 500, 'Duo window is too short')
+    const { left, right } = composer
+    for (const edge of [left, right])
+      assert(
+        Number.isInteger(edge) && edge >= 0 && edge <= 64,
+        'Inset or clipped composer'
+      )
+    assert(
+      width - left - right >= Math.floor(width * 0.8),
+      'Composer did not reflow'
+    )
+  }
+  assert.deepEqual(poses[0].composer, poses.at(-1).composer)
 }
 
 export const exerciseTransitions = async ({
@@ -149,7 +204,8 @@ export const exerciseTransitions = async ({
         'degrees',
         sample.width,
         'x',
-        sample.height
+        sample.height,
+        sample.composer ?? ''
       )
     }
     verifyTransitions(poses)

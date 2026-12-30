@@ -28,6 +28,7 @@ import {
   exerciseIos,
   observation,
   requestFor,
+  verifyDuoWidth,
   verifyIosKit
 } from './ios-probe.mjs'
 import { recoverControl } from './mobile-recovery.mjs'
@@ -40,7 +41,11 @@ assert.equal(process.arch, 'arm64')
 assert.match(pin, /^[0-9A-F]{8}-(?:[0-9A-F]{4}-){3}[0-9A-F]{12}$/i)
 const dir = resolve(env.VX_KIT_DIR)
 const receipt = env.VX_IOS_RECEIPT_SHA256
-const kit = verifyIosKit(dir, receipt)
+const local = env.VX_PRIVATE_IOS_COMMIT
+  ? { commit: env.VX_PRIVATE_IOS_COMMIT, inputs: env.VX_PRIVATE_IOS_INPUT }
+  : undefined
+const kit = verifyIosKit(dir, receipt, local)
+if (local) assert(family === 'duo' && env.VX_LAB_FOLDS === '1')
 const { address, port } = labEndpoint(env.VX_LAB_ADDRESS, env.VX_LAB_PORT)
 const control = recoverControl(
   connection(env.VX_LAB_TLS, address, port).control
@@ -147,6 +152,12 @@ assert.match(
   run('/usr/bin/xcrun', 'vtool', '-show-build', join(app, 'Hello')),
   /^\s*platform\s+IOSSIMULATOR\s*$/m
 )
+if (local) {
+  for (const file of [join(app, 'Hello'), join(runner, observerBinary)]) {
+    const info = run('/usr/bin/xcrun', 'vtool', '-show-build', file)
+    assert.equal(info.match(/^\s*sdk\s+([\d.]+)\s*$/m)?.[1], kit.sdk)
+  }
+}
 assert.deepEqual(readdirSync(root).sort(), ['Hello.app', 'Products'])
 const list = devices()
 const chosen = list.find(x => x.udid === pin)
@@ -328,7 +339,11 @@ try {
     device: { ...profile, pid, executable: kit.executable },
     receipt,
     initial,
-    control,
+    control: async (path, input) => {
+      if (local && input.row.status.generation === 1)
+        verifyDuoWidth(input.row.folds)
+      return control(path, input)
+    },
     send,
     observe,
     assertOwned,

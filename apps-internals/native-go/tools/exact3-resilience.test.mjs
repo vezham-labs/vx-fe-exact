@@ -4,7 +4,11 @@ import { test } from 'node:test'
 
 import { largeLogic } from './exact3/android-link.mjs'
 import { exact, packetFor, target, updates } from './exact3/android-probe.mjs'
-import { exerciseTransitions, verifyTransitions } from './exact3/ios-probe.mjs'
+import {
+  exerciseTransitions,
+  verifyDuoWidth,
+  verifyTransitions
+} from './exact3/ios-probe.mjs'
 import { handoff, recoverControl } from './exact3/mobile-recovery.mjs'
 
 const observation = generation => ({
@@ -179,4 +183,29 @@ test('preview packet and individual asset limits remain independent', () => {
   assert(Buffer.from(valid.payload, 'base64').length >= 49149)
   assert.throws(() => packetFor(sized(largest + 1), prev))
   assert.throws(() => packetFor({ ...data, plan: asset('EXPL', 32769) }, prev))
+})
+
+test('Duo full width requires visible, expanding content and restoration on close', () => {
+  const poses = [0, 130, 180, 0].map(angle => ({
+    ...sample(),
+    requested: angle,
+    measured: angle,
+    width: angle === 0 ? 466 : 951,
+    height: angle === 0 ? 980 : 764,
+    composer: { left: 20, right: 20 }
+  }))
+  verifyDuoWidth(poses)
+  for (const change of [
+    { width: 222, height: 125 },
+    { width: 466 },
+    { composer: { left: 20, right: 485 } },
+    { composer: { left: -1, right: 20 } },
+    { composer: undefined }
+  ]) {
+    const bad = structuredClone(poses)
+    Object.assign(bad[1], change)
+    assert.throws(() => verifyDuoWidth(bad))
+  }
+  poses[3].composer.left++
+  assert.throws(() => verifyDuoWidth(poses))
 })

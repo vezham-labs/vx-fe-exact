@@ -425,9 +425,18 @@ test('Intel and Apple silicon hosts select their own tools and keep the arm64 si
   const arm = parse(read('.github/workflows/exact3-mobile-lab.yml')).jobs.lab
   assert.equal(arm.env.VX_IOS_HOST_ARCH, undefined)
   assert.deepEqual(job.steps.slice(0, -2), arm.steps.slice(0, -2))
-  const compiler = read('apps-internals/native-go/tools/exact3/ios-hosted.mjs')
+  const hosted = read('apps-internals/native-go/tools/exact3/ios-hosted.mjs')
+  assert(hosted.includes('assert.equal(process.arch, env.VX_IOS_HOST_ARCH)'))
+  assert(
+    hosted.includes("assert.equal(env.RUNNER_ENVIRONMENT, 'github-hosted')")
+  )
+  assert(
+    hosted.includes(
+      'buildSimulator(env.RUNNER_TEMP, { commit, runId, attempt })'
+    )
+  )
+  const compiler = read('apps-internals/native-go/tools/exact3/ios-build.mjs')
   for (const part of [
-    'assert.equal(process.arch, env.VX_IOS_HOST_ARCH)',
     "'ARCHS=arm64'",
     "target: 'aarch64-apple-ios-sim'",
     "'lipo', '-archs'",
