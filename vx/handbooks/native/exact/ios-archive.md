@@ -41,16 +41,12 @@ no device binary.
 
 ## Choose a build provider
 
-Use GitHub Intel for unsigned iPhone and iPad builds until the first
-[combined Xcode Cloud comparison](./mac-release.md#compare-mac-and-ios-together-on-apple-silicon)
-passes for both apps on both platforms. Verify the two original action logs
-with `pnpm nx run @vx:verify:xcode-cloud:apple --skipNxCache` and record
-[compute usage](./mac-release.md#budget-for-apple-builds).
-
-After that check, prefer Xcode Cloud for both platforms. Keep GitHub Intel
-(`use_intel=true`) as the iOS fallback when Apple capacity or included hours
-are unavailable. Always use two independent builds from the same provider,
-revision, run and attempt.
+Use the [combined Xcode Cloud comparison](./mac-release.md#compare-mac-and-ios-together-on-apple-silicon)
+for unsigned Mac and iOS builds while the team has included hours.
+Verify both original logs using `pnpm nx run @vx:verify:xcode-cloud:apple --skipNxCache`.
+Check the [compute budget](./mac-release.md#budget-for-apple-builds).
+Keep GitHub Intel (`use_intel=true`) as the iOS fallback. Both samples
+must use the same provider, revision, run and attempt.
 
 ## Run the comparison on GitHub
 

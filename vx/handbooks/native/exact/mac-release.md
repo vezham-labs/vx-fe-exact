@@ -138,7 +138,7 @@ The local check reused one executable.
 
 ### Compare Mac and iOS together on Apple silicon
 
-Use this opt-in workflow to compare both platforms on a single revision
+Use this manual workflow to compare both platforms on a single revision
 of `vx-fe-exact`. It uses the same ConnectedTodos project and two shared
 macOS schemes as the [Mac check](#compare-with-xcode-cloud). The
 [Xcode Cloud GitHub connection](https://developer.apple.com/documentation/xcode/connecting-xcode-cloud-to-github)
@@ -176,11 +176,20 @@ same platform. Keep the inputs, UUIDs, permissions and bytes of every app
 file in the comparison. Missing iOS reports, mixed Apple builds and
 GitHub runner records cannot satisfy this check.
 
-**Local validation on 30 December 2026.** The previous Mac-only logs
-reproduced both original digests and failed the combined check for
-missing iOS evidence. The two original GitHub iOS reports still matched.
-The combined workflow has local tests with sample records. A combined
-Apple-hosted result still requires the original two action logs.
+**Combined verification on 30 December 2026.** Build 4 compiled both
+apps, but the local verifier rejected different Todos iOS executable
+UUIDs and bytes. The [build change](https://github.com/vezham-labs/vx-fe-exact/commit/325b03bf8a3558fec22b536696a0b5a730401aa3)
+used consistent private staging paths, isolated caches and a source timestamp
+from Git. Build 5 still differed on both iOS executables, despite matching
+source inventories. The [next build](https://github.com/vezham-labs/vx-fe-exact/commit/fef921c6ffe6c4b08701ed3f7a9c48003238539d) requested
+reproducible Apple links, limited Swift code generation to one thread
+per compilation and recorded section digests in the original pre-build
+log. The verifier still checks executable identity and every payload file.
+Build 6 passed for [both products on both platforms](./migration.md#verified-migration-on-30-december-2026).
+The checks used the original logs from both schemes and eight distinct
+compilation IDs. All 78 file-backed iOS sections also matched. Apple reported
+29m 56s and 29m 43s for the actions, or 59m 39s of combined elapsed
+action time. Use the billing dashboard for actual team usage.
 
 ### Apple silicon trial on 30 December 2026
 
@@ -257,11 +266,10 @@ and other team usage. Check the team balance before starting a build. If
 the balance is low or unknown, wait or use a GitHub fallback within its
 own budget. Keep paid upgrades out of this workflow.
 
-Measure the first [combined comparison](#compare-mac-and-ios-together-on-apple-silicon)
-separately. Record team usage before and after the run, check for other
-concurrent builds and verify both action logs before adopting it for iOS.
-The Mac timings alone cannot predict the cost of adding iPhone and iPad.
-Keep GitHub Actions for web and Android and the lab mini for simulator tests.
+Budget both actions for a [combined comparison](#compare-mac-and-ios-together-on-apple-silicon).
+Check actual team usage in App Store Connect before and after a run.
+Concurrent work and billing increments can change the total. Keep
+GitHub Actions for web and Android and the lab mini for simulator tests.
 
 ### Run the two samples
 

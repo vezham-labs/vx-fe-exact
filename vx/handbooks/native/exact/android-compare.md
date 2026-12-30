@@ -8,6 +8,10 @@ permission. The Todos comparison uses the standalone sign-in screen and
 Kotlin account host. Its reserved `.invalid` HTTPS origins keep it separate
 from real accounts and the local emulator broker. Notes stays offline.
 
+[Run 52717390209](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52717390209) passed for both apps
+on `fef921c6`. The [migration results](./migration.md#verified-migration-on-30-december-2026)
+include the locally verified digests.
+
 ## Check the standalone inputs
 
 Use the [pinned tools and Android libraries](./android-providers.md#run-the-checks).

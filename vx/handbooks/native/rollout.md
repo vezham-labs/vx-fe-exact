@@ -1,7 +1,7 @@
 # Vezham Native rollout
 
 [Architecture](./README.md) · [Exact integration](./exact/README.md) ·
-[Native Go](./native-go.md) · [Central builds](./mobile-builds.md) ·
+[Native Go](./native-go.md) · [Central builds](./exact/defaults.md#mobile-builds) ·
 [Release checks](#release-checks)
 
 ## Exact 3 migration
@@ -44,7 +44,9 @@ switched previews in one process per simulator. These results cover the
 fixed Todos and Notes session. Keep the installed protocol 2 kits separate.
 General project pairing and release approval remain open.
 
-The [paired Exact 3 generator](./exact/generator.md) is opt-in.
+The [paired generator](./exact/generator.md) defaults to Exact 3.
+See the [verified cutover](./exact/migration.md#verified-migration-on-30-december-2026)
+for the CLI, cloud builds and local checks.
 The disposable Check Ins pair passed React, Playwright, Contract and
 AppKit checks with the local Vx Native CLI. Both mobile targets passed
 strict checks and engine tests. The sample has no installed mobile result.
@@ -66,7 +68,7 @@ and host configuration. The trial does not approve a release on `timeline`.
 
 ## Native Go launch checks
 
-Use the [simulator lab](./live-simulators.md) for mobile acceptance. Run the
+Use the [current simulator guides](./exact/defaults.md#mobile-builds) for mobile acceptance. Run the
 iPhone 17 Pro simulator, iPad Pro simulator and stock Android emulator in order.
 Keep web and macOS available locally. GitHub Actions builds the mobile binaries.
 Collect physical device feedback from beta or public users after launch.
@@ -803,13 +805,9 @@ Keep those older native checks separate from the Exact 3 comparisons.
 
 ### iOS device build comparison
 
-Prefer Xcode Cloud for unsigned Mac comparisons. For iPhone and iPad,
-use the [GitHub Intel comparison](./exact/ios-archive.md) with
-`VX_RELEASE_PLATFORM=ios` until the first [combined Xcode Cloud check](./exact/mac-release.md#compare-mac-and-ios-together-on-apple-silicon)
-passes. Require matching results for both Todos and Notes on each platform
-from two original action logs at one reviewed revision. Record the
-[compute time](./exact/mac-release.md#budget-for-apple-builds) before making
-Xcode Cloud the primary iOS provider. Retain GitHub Intel as an iOS fallback.
+Use the [combined Xcode Cloud comparison](./exact/mac-release.md#compare-mac-and-ios-together-on-apple-silicon)
+for unsigned Mac and iOS builds within the included team hours.
+[GitHub Intel](./exact/ios-archive.md) remains the iOS fallback.
 Keep simulator observations, signed-app access and rollback separate.
 
 At `d49f2264` the [two-app comparison](./exact/ios-archive.md#verified-todos-and-notes-comparison-on-30-december-2026)

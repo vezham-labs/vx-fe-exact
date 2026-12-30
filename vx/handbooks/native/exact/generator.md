@@ -1,6 +1,6 @@
 # Generate a standalone Exact 3 app
 
-Use the local Vx Native CLI at `3b929d1` or a compatible later revision.
+Use the local Vx Native CLI at `696a090` or a compatible later revision.
 Follow the [Exact 3 setup](./migration.md#run-the-local-pilot) first.
 The pinned compiler has no `new` command. Nx writes
 the sources and [the workspace runner](../../../tools/native/exact3-product.mjs)

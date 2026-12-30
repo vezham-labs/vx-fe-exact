@@ -8,17 +8,53 @@ Use `exact2.mjs` and `exact2-` targets for deliberate rollback. No existing
 database is changed by the launcher switch. The compatibility audit below
 records the starting point and the original verification order.
 
+## Verified migration on 30 December 2026
+
+[Frontend revision `fef921c6`](https://github.com/vezham-labs/vx-fe-exact/commit/fef921c6ffe6c4b08701ed3f7a9c48003238539d) passed
+[GitHub QA](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52717351318). The linked local CLI at
+`696a090` passed 14 tests. All 197 release tests and 56 local browser tests passed.
+The launcher checks cover Todos, Notes, Reminders, Native Go and the
+documented Nx commands. Both shared control tests exercised Notes. On Mac, the Reminders test changed the
+Contract, changed shared TypeScript, switched to Todos and Notes and
+returned to a fresh preview in the same process. All eight iOS and
+Android compiler and host checks passed across the four projects.
+These results cover source and runtime checks. See the [lab results](./mobile-lab.md)
+for installed simulator and emulator checks on earlier builds.
+
+Xcode Cloud build 6 ran the same revision on two independent
+Apple silicon actions. The [Android run](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52717390209)
+used two independent GitHub workers. Both providers built Todos and Notes.
+The local verifiers compared both samples per product and platform. All six
+source inventories matched the local staging output. The cloud results
+apply to the comparison revision. A release candidate needs its own verification.
+
+| Platform | Product | Matching report digest                                             |
+| -------- | ------- | ------------------------------------------------------------------ |
+| macOS    | Todos   | `ea287b05d960f0023c5ffcb27934b0354f81649ba1991fc807d345766e947c54` |
+| macOS    | Notes   | `e102098f8b416fbd9103083afd38eeaca6a58d67f55b9b5229bd7cbea81b1c93` |
+| iOS      | Todos   | `14a47311868f20bdab28252ca9b6acc1d3d6c8f12aa9ee24b15c968b5e5c2068` |
+| iOS      | Notes   | `a5ca3478682c919324a477de50de0f7d937af558cdf77cd69da390a9f258690b` |
+| Android  | Todos   | `aa6e6042994621c3a5081b60f5d2b653b0c354cde1df121e7cc3523aaa62515b` |
+| Android  | Notes   | `e528bf33ee43a24898917607b0fba2757f322b8649df4f45052691aa95902d39` |
+
+See [Apple verification](./mac-release.md#compare-mac-and-ios-together-on-apple-silicon)
+and [Android verification](./android-compare.md). The checks cover
+unsigned builds. Keep actual sign-in, production API access, signing,
+distribution and physical-device qualification separate. Mobile live
+preview remains scoped to Todos and Notes. The earlier connected
+Reminders sharing lab stays available under the Exact 2 targets.
+
 ## Decision on 28 December 2026
 
 Keep the existing Exact 2 checkout and launchers on hold at
-`539a36b928b688ac3ec1ad776ac3521ba900d3c0`. This is the tested baseline,
-95 commits before the local `exact2-final` tag. Do not update the sibling
-`exact` directory in place. Exact 3 has separate history. Use a sibling
-`exact3` checkout and isolated pilots under the existing Todos, Notes and Native Go Nx projects.
-The React app remains the web product. The Exact web build exercises the
-same Contract and TypeScript sources as the Mac port.
+`539a36b928b688ac3ec1ad776ac3521ba900d3c0`. Use the sibling `exact3`
+checkout for the primary SDK. The React app remains the web product.
+The Exact web build exercises the same Contract and TypeScript sources
+as the Mac port.
 
 ## Compatibility audit
+
+The dependency column records the pre-migration baseline.
 
 | Boundary          | Current dependency                                                             | Migration check                                                                                                                                                                   |
 | ----------------- | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

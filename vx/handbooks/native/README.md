@@ -7,7 +7,7 @@ The platform team maintains the runtime, CLI and build infrastructure.
 Check [pilot compatibility](./compatibility.md) for version pins, verified
 combinations and the remaining release checks.
 
-**Exact 3 is the default.** Start with [daily commands and rollback](./exact/defaults.md).
+**Exact 3 is the default.** See the [verification results](./exact/migration.md#verified-migration-on-30-december-2026). Start with [daily commands and rollback](./exact/defaults.md).
 Native Go previews use fresh session state. The standalone Mac build of
 Todos uses the connected SQLite adapter. The basic Todos smoke tests
 exercise the separate in-memory view. The web
@@ -40,7 +40,7 @@ and release verification are pending.
 | [Simulator lab](./live-simulators.md#native-go-v01-verification)            | Native Go v0.1 results and automatic pairing checks           |
 | [Remote iPhone installation](./adhoc.md)                                    | Sign an Ad Hoc IPA and issue a private invitation             |
 | [Stock Android](./android.md)                                               | Build centrally and verify the downloaded APK                 |
-| [Centralized mobile builds](./exact/defaults.md#mobile-builds)              | What stays local, what needs a new binary and how to sign it  |
+| [Centralized mobile builds](./exact/defaults.md#mobile-builds)              | How to choose and request a simulator or emulator kit         |
 | [Connected Todos](./connected-todos.md)                                     | Offline sync rules, service protocol and acceptance tests     |
 | [Rollout](./rollout.md)                                                     | Implementation phases, exit criteria and release checks       |
 
