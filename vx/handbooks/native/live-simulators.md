@@ -1,5 +1,7 @@
 # Live Todos previews on the simulator Mac
 
+**Exact 2 reference.** For Exact 3, use the [current simulator workflow](./exact/defaults.md#mobile-builds).
+
 Start with [daily Nx previews](./internal-preview.md#daily-previews-on-vezham-lab-mini)
 for any registered product. This page records lab results, establishes trust
 between the Macs and describes the manual Todos checks.
@@ -169,9 +171,9 @@ credentials for Todos and Inventory. The host suite passed 34 tests.
 
 ```sh
 pnpm nx run native-go:test-host
-pnpm nx run native-go:test-cli
-pnpm nx run native-go:test-mac
-pnpm nx run native-go:test-live
+pnpm nx run native-go:exact2-test-cli
+pnpm nx run native-go:exact2-test-mac
+pnpm nx run native-go:exact2-test-live
 ```
 
 Keep the [earlier iPhone simulator results](./native-go.md#test-an-iphone-simulator-on-mac-2)
@@ -264,7 +266,7 @@ export VX_LAB_DIGEST='<verified binary SHA-256>'
 On the development Mac, run the worker and note its port.
 
 ```sh
-NX_NO_CLOUD=true pnpm nx run native-go:lab --output-style=stream
+NX_NO_CLOUD=true pnpm nx run native-go:exact2-lab --output-style=stream
 ```
 
 In Rex, set `VX_LAB_ADDRESS` to the development Mac's address and

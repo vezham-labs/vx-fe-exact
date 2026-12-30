@@ -1,5 +1,7 @@
 # Install Vezham Native Go on a remote iPhone
 
+**Exact 2 reference.** For Exact 3, use the [current build targets](./exact/defaults.md#mobile-builds).
+
 Use this flow to test the internal `app.vezham.native.go` client without TestFlight.
 Apple authorizes the device through a provisioning profile. The private invitation
 controls access to the download. An installation still requires the owner's
@@ -54,7 +56,7 @@ with Expo and Vezham. The Native Go installation link does not collect identifie
 
 Use the [Native Go workflow](../../../.github/workflows/native-go.yml) with
 `destination=device`. To request a run from a clean, reviewed checkout already
-published on `timeline`, use `pnpm nx run native-go:build-device-ci`.
+published on `timeline`, use `pnpm nx run native-go:exact2-build-device-ci`.
 Wait for a successful job and check the commit, run, attempt and SHA-256 summary.
 Download the exact artifact and extract the outer archive only. Its inner
 `native-go.zip` targets `aarch64-apple-ios`. The temporary code signature
@@ -77,7 +79,7 @@ printf 'Registered iPhone UDID (input hidden) '
 read -rs VX_DEVICE_UDID
 printf '\n'
 export VX_DEVICE_UDID
-pnpm nx run native-go:sign-adhoc
+pnpm nx run native-go:exact2-sign-adhoc
 unset VX_DEVICE_UDID EXACT_IDENTITY EXACT_PROFILE
 ```
 
@@ -103,8 +105,8 @@ checks the owner, repository ID and private visibility. On the signer, review
 `VX_SIGNED_OUTPUT` and the destination before explicitly starting an upload.
 
 ```sh
-pnpm nx run native-go:check-release-store
-VX_ARCHIVE_ADHOC=1 pnpm nx run native-go:archive-adhoc
+pnpm nx run native-go:exact2-check-release-store
+VX_ARCHIVE_ADHOC=1 pnpm nx run native-go:exact2-archive-adhoc
 ```
 
 The second command publishes a private prerelease in `vezham-labs/vx-native-builds`.
@@ -118,7 +120,7 @@ On the installation host, use read access and a new output directory outside the
 ```sh
 export VX_INSTALL_PIN="<64 hexadecimal characters from the signing Mac>"
 export VX_SIGNED_OUTPUT="$HOME/NativeGo-download-01"
-pnpm nx run native-go:fetch-adhoc
+pnpm nx run native-go:exact2-fetch-adhoc
 ```
 
 The downloader checks the release type, tag, asset list, metadata digest, expiry
@@ -161,7 +163,7 @@ export VX_INSTALL_PROXY_PORT=8632
 Start the server with `VX_SIGNED_OUTPUT` still set.
 
 ```sh
-pnpm nx run native-go:serve-adhoc --output-style=stream
+pnpm nx run native-go:exact2-serve-adhoc --output-style=stream
 ```
 
 The terminal prints a private invitation file path and expiration time. From a
@@ -213,7 +215,7 @@ On the installation host, keep the same `VX_SIGNED_OUTPUT` and run the following
 ```sh
 export VX_SWITCH_RUN="<UUID from this installer session>"
 export VX_SWITCH_REPORT="$HOME/Downloads/NativeGo-<UUID>.json"
-VX_DEVICE_FAMILY=iphone pnpm nx run native-go:check-adhoc
+VX_DEVICE_FAMILY=iphone pnpm nx run native-go:exact2-check-adhoc
 ```
 
 The report must match the invitation, family, commit and executable hash from

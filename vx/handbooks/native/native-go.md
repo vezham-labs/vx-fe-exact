@@ -44,11 +44,11 @@ Use the pinned Exact checkout, Bun 1.4.2, Rust toolchain and Xcode 27.1 or later
 Only the build step compiles the client. Use the Nx targets from the repository root.
 
 ```sh
-pnpm nx run native-go:check-native
+pnpm nx run native-go:exact2-check-native
 pnpm nx run native-go:test-host
-pnpm nx run native-go:build-mac
-pnpm nx run native-go:test-mac
-pnpm nx run native-go:mac
+pnpm nx run native-go:exact2-build-mac
+pnpm nx run native-go:exact2-test-mac
+pnpm nx run native-go:exact2-mac
 ```
 
 The switch test runs the original Todos suite, rejects an unknown selection,
@@ -65,7 +65,7 @@ requires no build or installation.
 ## Test an iPhone simulator on Mac 2
 
 From a clean checkout of the published `timeline` revision, run
-`pnpm nx run native-go:build-ios-ci`. The [simulator workflow](../../../.github/workflows/native-go.yml)
+`pnpm nx run native-go:exact2-build-ios-ci`. The [simulator workflow](../../../.github/workflows/native-go.yml)
 has read-only repository access and no distribution step. It packages the app,
 two compiled suites and a portable test runner. Check the job's SHA-256 summary
 before extracting the inner ZIP. The GitHub artifact expires after three days.
@@ -104,7 +104,7 @@ It requires hardware verification. Keep the verified simulator kit separate.
 Use this path to collect automated switch evidence on a connected Mac.
 
 1. After review and separate authorization to publish, run
-   `pnpm nx run native-go:build-device-ci` from the clean published revision.
+   `pnpm nx run native-go:exact2-build-device-ci` from the clean published revision.
    The workflow compiles for `aarch64-apple-ios` and packages a temporarily signed
    device executable. It has no installation rights on a stock device. The
    public build job uses no Apple credentials and uploads no profile.
@@ -117,7 +117,7 @@ Use this path to collect automated switch evidence on a connected Mac.
    `app.vezham.native.go`, `VX_DEVICE_UDID` as the selected registered device
    and `VX_SIGNED_OUTPUT` as a new absolute directory outside the checkout.
    Keep all signing inputs and the resulting app private.
-3. Run `pnpm nx run native-go:sign-device`. The signer checks the build,
+3. Run `pnpm nx run native-go:exact2-sign-device`. The signer checks the build,
    certificate, team, expiration, entitlement and device membership before
    signing. It never installs or uploads the result. See Apple's
    [provisioning profiles](https://developer.apple.com/documentation/technotes/tn3125-inside-code-signing-provisioning-profiles).
@@ -141,7 +141,7 @@ Use the private signed kit on the connected Mac. Keep its `build.json` beside
 unlocked and the development build installed, run the following command.
 
 ```sh
-VX_DEVICE_FAMILY=iphone pnpm nx run native-go:test-device --output-style=stream
+VX_DEVICE_FAMILY=iphone pnpm nx run native-go:exact2-test-device --output-style=stream
 ```
 
 The [runner](../../../apps-internals/native-go/tools/verify-device.mjs) launches
@@ -159,7 +159,7 @@ signed executable digest, process ID, project order and single active session.
 It saves a new report under `apps-internals/native-go/dist/device-checks`.
 The recorder stores no task text, pairing codes or device identifiers.
 Ordinary launches do not create a report. The same recorder runs during
-`native-go:test-mac`. Physical device collection remains unverified.
+`native-go:exact2-test-mac`. Physical device collection remains unverified.
 
 After the iPhone passes, install on the registered iPad and repeat with its
 own UDID and `VX_DEVICE_FAMILY=ipad`. Use [the separate live check](#private-https-on-a-prepared-worker)
@@ -192,10 +192,10 @@ Mac. The worker compiles one project's Contract and TypeScript using the pinned
 Exact compiler. It does not build a mobile client. Use trusted local sources.
 The worker and the terminal run under the same operating system account.
 
-1. Run `pnpm nx run native-go:build-mac` once after a host change.
-2. Run `pnpm nx run todos-native:dev` in one terminal. For the embedded
-   Inventory example use `pnpm nx run native-go:dev` in another.
-3. Open the app with `pnpm nx run native-go:mac`. Select the project, choose
+1. Run `pnpm nx run native-go:exact2-build-mac` once after a host change.
+2. Run `pnpm nx run todos-native:exact2-dev` in one terminal. For the embedded
+   Inventory example use `pnpm nx run native-go:exact2-dev` in another.
+3. Open the app with `pnpm nx run native-go:exact2-mac`. Select the project, choose
    **Pair** and paste the private code using the command printed by its worker.
    Keep the code out of chat, source control, screenshots and shared clipboards.
    The QR image contains an invitation without the private code. The app asks
@@ -217,7 +217,7 @@ The worker checks the shipped SDK revision, target and compatibility ID. Switchi
 cancels the poll, closes the old session and starts with fresh state. Each
 worker holds one project's current preview in memory. Re-pair to return.
 
-`pnpm nx run native-go:test-live` uses disposable source copies. It drives the
+`pnpm nx run native-go:exact2-test-live` uses disposable source copies. It drives the
 real Mac app and checks a completed Todo keeps its title and state through
 a Contract edit, a compile error and recovery. It then tests a dropped connection,
 a shared TypeScript edit, a switch during a pending request and access revocation. It also pairs a separate worker process, checks the initial snapshot,
@@ -227,7 +227,7 @@ reconnection and checks the new invitation, empty state and next live save.
 Its report is `apps-internals/native-go/dist/macos/live-passed.json`.
 The two reference apps have no user accounts or persistent product credentials.
 
-Run `pnpm nx run native-go:test-cli` with a loopback Mac build. This starts the
+Run `pnpm nx run native-go:exact2-test-cli` with a loopback Mac build. This starts the
 actual Todos and Inventory Nx targets together. It verifies QR generation,
 private file permissions, authenticated pairing, receipt digests and rejection
 of keys from the other worker. Closing Todos must leave Inventory connected.
@@ -320,7 +320,7 @@ before wider use. Leave the alias unset for the local proof.
 native projects and registers existing ones. The workspace catalog discovers
 opted-in products by Nx tag. The offline client still bundles Todos and
 Inventory only. Each compatible product gets its own `dev` worker and
-`preview` target. Run `pnpm nx run native-go:test-generator` to check this
+`preview` target. Run `pnpm nx run native-go:exact2-test-generator` to check this
 integration on a prepared Mac.
 
 For a shared service, validate capabilities and the test suite against the

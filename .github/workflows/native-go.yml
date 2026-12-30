@@ -1,4 +1,4 @@
-name: Native Go Apple
+name: Exact 2 rollback · Native Go Apple
 run-name: Native Go · ${{ inputs.destination }} · ${{ github.sha }}
 
 on:

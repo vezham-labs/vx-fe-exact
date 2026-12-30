@@ -1,4 +1,4 @@
-name: Native Android
+name: Exact 2 rollback · Native Android
 run-name: Android · ${{ inputs.project }} · ${{ github.sha }}
 on:
   workflow_dispatch:

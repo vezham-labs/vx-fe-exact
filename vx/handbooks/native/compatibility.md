@@ -155,8 +155,10 @@ It included Reminders, which had no Exact 3 targets. The Exact 3 pilots
 at `c4ad1946` were Todos and Notes. Their web apps, native apps and
 preview sources shared `@vx/todos` and `@vx/notes` respectively.
 
-Run `pnpm nx run native-go:inventory --skipNxCache` from the workspace root
-before adding a group of products. It reads the Native Go registrations
+Use `pnpm nx run native-go:inventory` to list the current Exact 3 Mac catalog.
+It prints the keys and paths of Todos, Notes and registered products such
+as Reminders. Run `pnpm nx run native-go:exact2-inventory --skipNxCache`
+only when reviewing the earlier Exact 2 catalog. It reads the Native Go registrations
 and the Nx project graph. It checks each registered product's shared rules
 path, the native and same-name web dependencies and the five preview
 commands. It also rejects duplicate standalone, connected or host app IDs.

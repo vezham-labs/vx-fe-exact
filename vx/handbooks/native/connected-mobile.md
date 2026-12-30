@@ -1,5 +1,7 @@
 # Connected simulator builds
 
+**Exact 2 reference.** For Exact 3, use the [standalone lab](./exact/mobile-lab.md).
+
 Use this lane when a change needs a real SQLite store, sync, permissions or a
 restart. For fast Contract and TypeScript edits, keep using the [Native Go
 preview](./live-simulators.md). A preview discards state on project switches.
@@ -19,7 +21,7 @@ Use a trusted signed development host with the existing loopback and SQLite
 grants. Stop other previews on the same port, then run
 
 ```sh
-pnpm nx run todos-native:test-rehearsal-mac --skipNxCache
+pnpm nx run todos-native:exact2-test-rehearsal-mac --skipNxCache
 ```
 
 On 23 December 2026 the same eight Todos scenario groups used by the
@@ -54,8 +56,8 @@ node vx/tools/native/connected-mobile.mjs ci both
 For a build of just one product, choose one of the following targets.
 
 ```sh
-pnpm nx run todos-native:build-connected-ci
-pnpm nx run reminders-native:build-connected-ci
+pnpm nx run todos-native:exact2-build-connected-ci
+pnpm nx run reminders-native:exact2-build-connected-ci
 ```
 
 Each job checks the pinned Exact revision and builds a standalone development
@@ -162,7 +164,7 @@ the reference. Use the same checkout that generated it.
 export VX_CONNECTED_RUN="$RUN" VX_CONNECTED_COMMIT="$COMMIT"
 export VX_CONNECTED_PLAN="$stage/kit/plan.json"
 export VX_CONNECTED_REPORTS="${reports:?Set an absolute path to the returned reports}"
-pnpm nx run native-go:test-connected-reports --skipNxCache
+pnpm nx run native-go:exact2-test-connected-reports --skipNxCache
 ```
 
 The target compares each report with the run, attempt, commit, Go service

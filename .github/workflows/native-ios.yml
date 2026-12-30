@@ -1,4 +1,4 @@
-name: Native iOS
+name: Exact 2 rollback · Native iOS
 run-name: >-
   ${{ inputs.project }} · ${{ inputs.simulator_result != '' && 'TestFlight' || 'iPhone simulator' }} · ${{ github.sha }}
 

@@ -46,10 +46,23 @@ commands. `./exact.mjs mac` builds, `./exact.mjs mac --run` opens, and
 | Native Go | [Mac catalog](../../../../apps-internals/native-go/tools/exact3/projects.mjs)                                                                     | Todos and Notes are built in. Reminders uses the same registration path as a generated product.                                                                                                           |
 
 For a new product, follow [Vx Native CLI](./generator.md) using CLI commit
-`3b929d1` or a compatible later build. The `app` and `register` generators
+`696a090` or a compatible later build. The `app` and `register` generators
 both select Exact 3 with no version flag. Registration is a separate action
 for trusted offline Mac projects. Adding a name to the Mac list does not
 install a mobile client.
+
+## Shared controls
+
+`@vx/native` exports [the Exact 3 controls](../../../../packages/vx/native/exact3/index.contract).
+Notes stages this file as `ui.contract` so its relative imports also work
+in the sandbox. Run `pnpm nx run @vx/native:test-web` and
+`pnpm nx run @vx/native:test-mac` to exercise those controls inside Notes.
+Use `pnpm nx run reminders-native:test-live-mac` to confirm that a view edit
+changes the plan, a rules edit changes the bytecode and returning from Todos
+and Notes restores an empty Reminders preview.
+
+Older Contract files use `@vx/native/exact2`. The rollback worker maps the
+original unversioned import to the same older controls for archived projects.
 
 ## Mobile builds
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { test } from 'node:test'
 
@@ -119,4 +119,46 @@ test('Reminders paginates after search and preserves the last page after a delet
   )
   assert.equal(read(rows.slice(0, 100), '', 100).first, 50)
   assert.equal(read(rows, '', 50).rows[0].id, '50')
+})
+
+test('handbook commands point to existing native targets and configurations', () => {
+  const projects = new Map()
+  for (const dir of [
+    'apps-internals/native-go',
+    'apps/todos-native',
+    'apps/notes-native',
+    'apps/reminders-native',
+    'packages/vx/native'
+  ]) {
+    const pkg = JSON.parse(text(dir + '/package.json'))
+    projects.set(pkg.name, pkg)
+  }
+  const folder = 'vx/handbooks/native'
+  const seen = new Set()
+  for (const file of readdirSync(join(root, folder), { recursive: true })) {
+    if (!file.endsWith('.md')) continue
+    const commands = text(folder + '/' + file).matchAll(
+      /\bnx run ([\w@/-]+):([\w-]+)(?::([\w-]+))?/g
+    )
+    for (const [command, project, target, configuration] of commands) {
+      const pkg = projects.get(project)
+      if (!pkg) continue
+      const label = file + ' · ' + command
+      assert(
+        Object.hasOwn(pkg.scripts, target) ||
+          Object.hasOwn(pkg.nx.targets, target),
+        label
+      )
+      if (configuration)
+        assert(
+          Object.hasOwn(
+            pkg.nx.targets[target]?.configurations ?? {},
+            configuration
+          ),
+          label
+        )
+      seen.add(project)
+    }
+  }
+  assert.deepEqual(seen, new Set(projects.keys()))
 })

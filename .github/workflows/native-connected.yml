@@ -1,4 +1,4 @@
-name: Connected mobile
+name: Exact 2 rollback · Connected mobile
 run-name: Connected ${{ inputs.product }} · ${{ github.sha }}
 on:
   workflow_dispatch:

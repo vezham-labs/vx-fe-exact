@@ -1,5 +1,7 @@
 # Build Todos and Notes centrally for iOS Simulator
 
+**Exact 2 reference.** For Exact 3, use the [iOS lab instructions](./exact/native-go-ios.md).
+
 [Native overview](./README.md) · [Rollout](./rollout.md) · [Workflow](../../../.github/workflows/native-ios.yml)
 
 The primary Mac dispatches a simulator build, GitHub Actions compiles it
@@ -55,7 +57,7 @@ export VX_CONTRACT_BIN="/path/to/target/debug/contract"
 export VX_PROOF_BAKER="/path/to/target/host-dev/exact-js-bake"
 export TODOS_MAC_APP="/path/to/Vezham Todos.app"
 export NOTES_MAC_APP="/path/to/Vezham Notes.app"
-pnpm nx run-many -p notes-native,todos-native -t test-portable-mac --parallel=1 --skipNxCache
+pnpm nx run-many -p notes-native,todos-native -t exact2-test-portable-mac --parallel=1 --skipNxCache
 ```
 
 The [Mac runner](../../tools/native/portable-mac.mjs) checks each signed
@@ -81,14 +83,14 @@ and authenticate GitHub CLI with workflow access. Nothing pushes from Nx.
 
 ```sh
 pnpm nx run todos-native:test-ios-tools
-pnpm nx run todos-native:check-native
-pnpm nx run todos-native:build-ios-ci
+pnpm nx run todos-native:exact2-check-native
+pnpm nx run todos-native:exact2-build-ios-ci
 gh run list --workflow native-ios.yml --limit 5
 ```
 
 For standalone Notes use `pnpm nx run notes-native:test-ios-tools` and
-`pnpm nx run notes-native:build-ios-ci`. The equivalent manual run selects
-**Native iOS**, branch **timeline**, the exact published commit and either
+`pnpm nx run notes-native:exact2-build-ios-ci`. The equivalent manual run selects
+**Exact 2 rollback · Native iOS**, branch **timeline**, the exact published commit and either
 **todos-native** or **notes-native**. Leave `simulator_result` empty. A caller may also
 use `workflow_call` from a manually dispatched workflow on the same branch.
 Use the same caller for the simulator and TestFlight requests.
@@ -141,7 +143,7 @@ cat "$kit/todos-native/passed.json"
 ```
 
 When Mac 2 already has the matching source revision and Nx installed,
-`VX_IOS_KIT="$kit/todos-native" EXACT_SIM="$UDID" pnpm nx run todos-native:test-ios-artifact`
+`VX_IOS_KIT="$kit/todos-native" EXACT_SIM="$UDID" pnpm nx run todos-native:exact2-test-ios-artifact`
 also checks the project, commit, Exact pin and bundle ID. The existing
 `test-ios` target remains the full Exact driver and can compile locally.
 
@@ -212,7 +214,7 @@ the fingerprint of the compiled suite and app receipt. A different revision,
 expired artifact or rerun requires another simulator check.
 
 ```sh
-VX_IOS_RESULT="$HOME/Downloads/passed.json" pnpm nx run todos-native:distribute-ios
+VX_IOS_RESULT="$HOME/Downloads/passed.json" pnpm nx run todos-native:exact2-distribute-ios
 ```
 
 Approve the deployment only after checking the result. The job creates an

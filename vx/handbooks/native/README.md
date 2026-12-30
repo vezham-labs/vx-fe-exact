@@ -14,7 +14,7 @@ exercise the separate in-memory view. The web
 client supports IndexedDB. [Vezham Notes](./notes.md) uses IndexedDB
 on web and SQLite in the standalone native app. Both products passed the
 [Mac rehearsal](./ios-builds.md#rehearse-both-suites-on-macos).
-The [central iPhone simulator build](./ios-builds.md) passed on Mac 2. The
+For the earlier Exact 2 baseline, the [central iPhone simulator build](./ios-builds.md) passed on Mac 2. The
 [Native Go client](./native-go.md) passed project switching on macOS,
 iPhone and iPad simulators and the stock Android emulator. The
 [simulator lab](./live-simulators.md) verified live Contract and shared
@@ -40,7 +40,7 @@ and release verification are pending.
 | [Simulator lab](./live-simulators.md#native-go-v01-verification)            | Native Go v0.1 results and automatic pairing checks           |
 | [Remote iPhone installation](./adhoc.md)                                    | Sign an Ad Hoc IPA and issue a private invitation             |
 | [Stock Android](./android.md)                                               | Build centrally and verify the downloaded APK                 |
-| [Centralized mobile builds](./mobile-builds.md)                             | What stays local, what needs a new binary and how to sign it  |
+| [Centralized mobile builds](./exact/defaults.md#mobile-builds)              | What stays local, what needs a new binary and how to sign it  |
 | [Connected Todos](./connected-todos.md)                                     | Offline sync rules, service protocol and acceptance tests     |
 | [Rollout](./rollout.md)                                                     | Implementation phases, exit criteria and release checks       |
 
@@ -92,41 +92,27 @@ for infrastructure shared across products.
 
 The [native project](../../../apps/todos-native/package.json) lives at
 `apps/todos-native` alongside `apps/todos` and `apps/todos-e2e`. Follow the
-[Exact configuration](./exact/README.md#native-project-configuration) for
-generated files and source mapping.
+[Exact 3 guide](./exact/defaults.md) for sources and project setup.
 
-Run `pnpm nx run <project>:<target>` from the workspace root.
+From the workspace root, use `pnpm nx run <project>:<target>`.
 
-| Available today                              | Purpose                                                    |
-| -------------------------------------------- | ---------------------------------------------------------- |
-| `pnpm nx run todos:dev`                      | Start the React site                                       |
-| `pnpm nx run todos-native:preview:iphone`    | Preview on the mini after starting standby in Rex          |
-| `pnpm nx run todos-native:preview:ipad`      | Preview on the dedicated iPad simulator                    |
-| `pnpm nx run todos-native:preview:android`   | Preview on the dedicated Android emulator                  |
-| `pnpm nx run todos-native:dev`               | Start the local Todos preview worker                       |
-| `pnpm nx run native-go:dev`                  | Start the local Inventory preview worker                   |
-| `pnpm nx run native-go:build-ios-ci`         | Request the central iPhone and iPad simulator kit          |
-| `pnpm nx run native-go:build-android-ci`     | Request the central stock Android APK                      |
-| `pnpm nx run native-go:lab`                  | Run the paired simulator preview worker                    |
-| `pnpm nx run native-go:build-device-ci`      | Request a central Apple device kit                         |
-| `pnpm nx run native-go:sign-adhoc`           | Sign and audit an IPA on a private Mac                     |
-| `pnpm nx run native-go:serve-adhoc`          | Offer one expiring iPhone installation                     |
-| `pnpm nx run native-go:test-cli`             | Exercise concurrent Nx previews and isolation              |
-| `pnpm nx run native-go:check-adhoc`          | Verify a remote switch report against a signed kit         |
-| `pnpm nx run native-go:test-live`            | Verify edits and recovery on macOS                         |
-| `pnpm nx run todos-native:mac`               | Run the local macOS app                                    |
-| `pnpm nx run todos-native:ios`               | Run the iOS Simulator on a configured Mac                  |
-| `pnpm nx run todos-native:test-mac`          | Run the Contract suite on macOS                            |
-| `pnpm nx run todos-native:test-ios`          | Run the Contract suite on the simulator                    |
-| `pnpm nx run todos-native:test-ios-tools`    | Check the portable runner and release rules                |
-| `pnpm nx run todos-native:build-ios-ci`      | Request a GitHub simulator build                           |
-| `pnpm nx run todos-native:test-ios-artifact` | Test the matching extracted package on Mac 2               |
-| `pnpm nx run todos-native:distribute-ios`    | Defer internal TestFlight until a product beta requires it |
-| `pnpm nx run @vx/todos:test`                 | Test the shared rules                                      |
+| Project and target                                        | Purpose                                                            |
+| --------------------------------------------------------- | ------------------------------------------------------------------ |
+| `todos:dev`                                               | Start the React site                                               |
+| `@vx/todos:test`                                          | Test shared rules                                                  |
+| `todos-native:dev`                                        | Watch the in-memory Todos view in Native Go on Mac                 |
+| `todos-native:mac`                                        | Open standalone Connected Todos on Mac                             |
+| `todos-native:test-mac`                                   | Exercise the in-memory Mac app                                     |
+| `todos-native:test-connected-mac`                         | Exercise the standalone Mac client                                 |
+| `todos-native:test-ios`                                   | Run the iOS compiler and engine checks locally                     |
+| `native-go:inventory`                                     | List the current Mac previews                                      |
+| `reminders-native:test-live-mac`                          | Exercise live Contract and TypeScript edits and switching          |
+| `native-go:build-ios-ci` or `native-go:build-android-ci`  | Request the corresponding simulator or emulator kit                |
+| `native-go:preview:iphone`, `:ipad`, `:duo` or `:android` | Serve the verified Todos and Notes sequence to a paired lab client |
 
-The [local worker](./native-go.md#private-preview-proof) handles
-`pnpm nx run todos-native:dev` on macOS. Keep `todos:dev` for web.
-Inspect the available targets with `pnpm nx show project todos-native --json`.
+See [mobile setup](./exact/defaults.md#mobile-builds) before pairing a kit.
+The [Exact 2 archive](./internal-preview.md) covers the earlier host and
+its private installation procedure. Keep the two sets of builds separate.
 
 ## Names and identifiers
 

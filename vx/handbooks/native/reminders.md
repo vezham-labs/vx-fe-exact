@@ -1,5 +1,8 @@
 # Shared reminders pilot
 
+**Exact 2 reference.** For current setup, see [Reminders on Exact 3](./exact/defaults.md#source-and-storage).
+Run `pnpm nx run reminders-native:test-live-mac` to check the current watcher.
+
 The generated pilot lives in [apps/reminders-native](../../../apps/reminders-native/).
 The app ID is `app.vezham.reminders`. The pilot uses local test data and the
 private [Contract controls](../../../packages/vx/native/index.contract). Its
@@ -11,11 +14,11 @@ Use the existing Native Go Mac host. Install the frozen workspace lockfile
 and point `EXACT` at the same pinned checkout as Native Go.
 
 ```sh
-pnpm nx run reminders-native:check-native
+pnpm nx run reminders-native:exact2-check-native
 pnpm nx run @vx/reminders:test
-pnpm nx run reminders-native:test-preview-mac
-pnpm nx run reminders-native:test-live-mac
-pnpm nx run reminders-native:preview:macos
+pnpm nx run reminders-native:exact2-test-preview-mac
+pnpm nx run reminders-native:exact2-test-live-mac
+pnpm nx run reminders-native:exact2-preview:macos
 ```
 
 The test uses a temporary copy of the Mac host and checks its signature,
@@ -55,10 +58,10 @@ the iPad accessibility text size. From the development Mac, run one target
 at a time.
 
 ```sh
-VX_LAB_VERIFY=1 pnpm nx run reminders-native:preview:iphone
-VX_LAB_VERIFY=1 pnpm nx run reminders-native:preview:ipad
-VX_LAB_VERIFY=1 pnpm nx run reminders-native:preview:android
-VX_LAB_VERIFY=1 pnpm nx run reminders-native:preview:duo
+VX_LAB_VERIFY=1 pnpm nx run reminders-native:exact2-preview:iphone
+VX_LAB_VERIFY=1 pnpm nx run reminders-native:exact2-preview:ipad
+VX_LAB_VERIFY=1 pnpm nx run reminders-native:exact2-preview:android
+VX_LAB_VERIFY=1 pnpm nx run reminders-native:exact2-preview:duo
 ```
 
 ## Evidence and limits
@@ -112,7 +115,7 @@ Exact checkout as the other Mac checks, Node 24, Go 1.25 and CGO enabled.
 ```sh
 scratch=$(mktemp -d)
 (cd ../27-vx-be/apps/todo-api && go test -race ./... && go vet ./... && go build -o "$scratch/todo-api" .)
-TODO_API_BIN="$scratch/todo-api" pnpm nx run reminders-native:test-sharing-mac --skip-nx-cache
+TODO_API_BIN="$scratch/todo-api" pnpm nx run reminders-native:exact2-test-sharing-mac --skip-nx-cache
 ```
 
 The harness starts a local service with two disposable identities.

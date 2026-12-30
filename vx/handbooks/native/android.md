@@ -1,5 +1,7 @@
 # Stock Android verification
 
+**Exact 2 reference.** For Exact 3, use the [Android lab instructions](./exact/native-go-android.md).
+
 The [Native Go fixture](#trusted-switching-fixture) passed on the stock
 Android emulator. Use it for the launch checks after the two Apple simulators.
 Standalone Todos and Notes each have a separate APK and test suite.
@@ -11,8 +13,8 @@ worker commands below still select the pinned Exact 2 baseline.
 
 ## Central worker
 
-After publishing the reviewed revision, run `pnpm nx run todos-native:build-android-ci`
-or `pnpm nx run notes-native:build-android-ci`. The Notes worker links the local
+After publishing the reviewed revision, run `pnpm nx run todos-native:exact2-build-android-ci`
+or `pnpm nx run notes-native:exact2-build-android-ci`. The Notes worker links the local
 `@vx/native` Contract library. Run `pnpm nx run notes-native:test-android-tools`
 to check the verifier locally without an SDK.
 The [workflow](../../../.github/workflows/native-android.yml) checks the Exact pin
@@ -29,7 +31,7 @@ the compiled `suite.json`, application APK, build manifest and a
 Node 24, its existing Android tools and Xcode for lab capacity checks.
 It can run the suite without a project checkout, Bun, Gradle or a compiler.
 
-Choose the successful `Native Android` run for the reviewed `timeline`
+Choose the successful `Exact 2 rollback · Native Android` run for the reviewed `timeline`
 commit. Confirm the project and attempt. Keep the ZIP intact when
 transferring it to the mini. Before running any code from the archive,
 compare its SHA-256 with the artifact digest from GitHub. Take the separate
@@ -58,8 +60,8 @@ artifact and `ZIP_SHA` to its 64 hex digits without the `sha256:` prefix.
 For Todos, use its own archive and digests and pass `todos-native`.
 On a provisioned lab Mac with a trusted workspace at the tested revision,
 set `VX_ANDROID_KIT` and `VX_ANDROID_BUILD_SHA256` in that shell and use
-`pnpm nx run notes-native:test-android-lab` or
-`pnpm nx run todos-native:test-android-lab` instead.
+`pnpm nx run notes-native:exact2-test-android-lab` or
+`pnpm nx run todos-native:exact2-test-android-lab` instead.
 
 The runner reserves the lab, starts a read-only emulator and verifies the
 installed APK around the test. It uses no connection to a Go service.
@@ -92,8 +94,8 @@ adb devices -l
 export ANDROID_SERIAL='<selected serial>'
 export VX_ANDROID_KIT='<absolute directory containing build.json and the APK>'
 export VX_ANDROID_SHA256='<APK digest from the workflow summary>'
-pnpm nx run todos-native:test-android
-pnpm nx run todos-native:android
+pnpm nx run todos-native:exact2-test-android
+pnpm nx run todos-native:exact2-android
 ```
 
 The test checks the artifact and passes `EXACT_ANDROID_BIN` to the pinned
@@ -108,7 +110,7 @@ to run the artifact checks without an SDK or a device.
 
 For an additional Exact CLI check of Notes, select the dedicated ARM64 emulator. Set the same three variables
 to its serial and the Notes artifact directory and digest, then run
-`pnpm nx run notes-native:test-android`. This can replace `app.vezham.notes`.
+`pnpm nx run notes-native:exact2-test-android`. This can replace `app.vezham.notes`.
 The verifier requires an emulator and the suite name from
 [the product Contract](../../../apps/notes-native/app.test.contract).
 Save the new `apps/notes-native/dist/android/passed-*.json` with the
@@ -128,10 +130,10 @@ also verified four Todos revisions and recovery after a dropped response.
 The mini handles authentication for the development reader over an adb
 reverse mapping. The Android app has no pairing screen.
 
-Use `pnpm nx run native-go:build-android-ci` for the separate
+Use `pnpm nx run native-go:exact2-build-android-ci` for the separate
 `app.vezham.native.go` development APK. Use a fresh artifact folder and the
-matching summary digest, then run `pnpm nx run native-go:test-android`.
-To open that build on the same selected device, run `pnpm nx run native-go:android`.
+matching summary digest, then run `pnpm nx run native-go:exact2-test-android`.
+To open that build on the same selected device, run `pnpm nx run native-go:exact2-android`.
 
 The [stock adapter](../../../apps-internals/native-go/tools/stock.mjs) gives
 the two examples a Home screen, a recent project and a developer menu.
@@ -144,7 +146,7 @@ A single app runtime holds both trusted examples. Never supply credentials
 or third-party code. A product requiring account or storage isolation needs
 a dedicated build until Android session isolation is verified.
 
-`pnpm nx run native-go:test-stock-mac` compiles the same Contract and modules
+`pnpm nx run native-go:exact2-test-stock-mac` compiles the same Contract and modules
 for the Mac host, uses a temporary signed copy of Native Go, and runs 47 steps
 with 19 assertions. Set `VX_LAB_BAKER` to the [cached tool](./notes.md#rehearse-notes-recovery)
 from the pinned checkout to reuse it. On 23 December 2026 the Mac switching,

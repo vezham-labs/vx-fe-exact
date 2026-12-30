@@ -344,7 +344,7 @@ export EXACT="/absolute/path/to/exact"
 export TODO_API_BIN="/absolute/path/to/todo-api"
 export TODO_RESTORE_MAC="/absolute/path/to/Connected Todos.app"
 export TODO_MAC_BAKER="/absolute/path/to/exact-js-bake"
-pnpm nx run todos-native:test-rollback-mac --skipNxCache
+pnpm nx run todos-native:exact2-test-rollback-mac --skipNxCache
 ```
 
 The [runner](../../../apps/todos-native/connected/rollback.mjs) verifies

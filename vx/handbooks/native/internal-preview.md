@@ -98,15 +98,15 @@ pnpm nx show project todos-native --json
 Use `pnpm nx run <product>-native:preview:<target>`. Run **one** command
 at a time, replacing `todos-native` with your registered project.
 The preview target starts its own worker and pairs automatically. Skip the
-separate `dev` and `native-go:lab` commands.
+separate `dev` and `native-go:exact2-lab` commands.
 
-| Target                | Command                                    |
-| --------------------- | ------------------------------------------ |
-| iPhone 17 Pro         | `pnpm nx run todos-native:preview:iphone`  |
-| iPad Pro 11-inch (M5) | `pnpm nx run todos-native:preview:ipad`    |
-| Android Medium Phone  | `pnpm nx run todos-native:preview:android` |
+| Target                | Command                                           |
+| --------------------- | ------------------------------------------------- |
+| iPhone 17 Pro         | `pnpm nx run todos-native:exact2-preview:iphone`  |
+| iPad Pro 11-inch (M5) | `pnpm nx run todos-native:exact2-preview:ipad`    |
+| Android Medium Phone  | `pnpm nx run todos-native:exact2-preview:android` |
 
-For the built-in Inventory example, use `pnpm nx run native-go:preview:ipad`
+For the built-in Inventory example, use `pnpm nx run native-go:exact2-preview:ipad`
 or substitute another mobile target. Omitting the configuration selects
 [local macOS](#start-on-macos). If your app is missing, [register it](#register-another-product).
 
@@ -141,8 +141,8 @@ Run these commands at the workspace root with the pinned Exact checkout, Bun
 SDK changes. No simulator runtime is required for this path.
 
 ```sh
-pnpm nx run native-go:build-mac
-pnpm nx run todos-native:preview:macos
+pnpm nx run native-go:exact2-build-mac
+pnpm nx run todos-native:exact2-preview:macos
 ```
 
 The preview target starts its own worker, verifies the signed client and passes
@@ -152,8 +152,8 @@ A compatible Contract update preserves the current data. Changes to logic can
 reset it. Fix compile errors in the editor and save to recover.
 
 Close the window or press Control-C in the Nx terminal to stop. Run
-`pnpm nx run native-go:preview:macos` for Inventory. Run
-`pnpm nx run native-go:mac` for Home without a live worker. The separate
+`pnpm nx run native-go:exact2-preview:macos` for Inventory. Run
+`pnpm nx run native-go:exact2-mac` for Home without a live worker. The separate
 `dev` target still supports [manual pairing](./native-go.md#private-preview-proof).
 
 ## Use the controls
@@ -269,7 +269,7 @@ pnpm nx show project crm-native --json
 For a grouped app, supply its original `--category` and `--directory`.
 Re-running `:app` refuses an existing app. Re-running `:register` with the
 same settings makes no changes. The workspace also supports
-`VX_NATIVE_PRODUCT=crm pnpm nx run native-go:register` without the CLI link.
+`VX_NATIVE_PRODUCT=crm pnpm nx run native-go:exact2-register` without the CLI link.
 For that command set `VX_NATIVE_CATEGORY` and `VX_NATIVE_DIRECTORY` for a
 nonstandard location.
 
@@ -383,9 +383,9 @@ comes from GitHub Actions. Keep this helper out of every app bundle.
 With standby running in Rex, choose one command at a time on the developer Mac.
 
 ```sh
-pnpm nx run todos-native:preview:duo
-VX_LAB_VERIFY=1 pnpm nx run todos-native:preview:duo
-VX_GENERATOR_LAB=duo pnpm nx run native-go:test-generator --skip-nx-cache
+pnpm nx run todos-native:exact2-preview:duo
+VX_LAB_VERIFY=1 pnpm nx run todos-native:exact2-preview:duo
+VX_GENERATOR_LAB=duo pnpm nx run native-go:exact2-test-generator --skip-nx-cache
 ```
 
 The first command is interactive. The second checks an unsaved title and
@@ -403,7 +403,7 @@ After [linking the CLI](#connect-the-unpublished-cli), update the
 developer shell to run the following from the repository root.
 
 ```sh
-VX_GENERATOR_LAB=all pnpm nx run native-go:test-generator --skip-nx-cache --output-style=stream
+VX_GENERATOR_LAB=all pnpm nx run native-go:exact2-test-generator --skip-nx-cache --output-style=stream
 ```
 
 With no variable, the check stays on the developer Mac. Set
@@ -442,7 +442,7 @@ With standby running, use verification mode on the developer Mac.
 Repeat for `ipad` and `android` in order, waiting for shutdown between runs.
 
 ```sh
-VX_LAB_VERIFY=1 pnpm nx run todos-native:preview:iphone
+VX_LAB_VERIFY=1 pnpm nx run todos-native:exact2-preview:iphone
 ```
 
 The worker edits a disposable copy of the Contract and shared rules and checks

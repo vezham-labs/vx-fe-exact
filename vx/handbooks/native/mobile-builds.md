@@ -1,5 +1,7 @@
 # Centralized mobile builds
 
+**Exact 2 reference.** For Exact 3, use the [current build targets](./exact/defaults.md#mobile-builds).
+
 Build the [Native Go](./native-go.md) simulator kit and development APK on
 GitHub Actions. Use the [simulator lab](./live-simulators.md) for launch checks.
 The developer Mac runs web, macOS and the preview worker. The dedicated mini

@@ -1,5 +1,7 @@
 # Vezham Notes
 
+**Exact 2 reference.** For current setup, see [Notes on Exact 3](./exact/notes.md) and [the paired generator](./exact/generator.md).
+
 Notes is the v0.8 reference for starting a paired product. The web client
 uses React and local CSS. The native client uses Exact Contract and the
 shared Vezham controls. Both pass edits to the same TypeScript rules.
@@ -20,8 +22,8 @@ standalone mobile clients and Native Go preview kits on the pinned baseline.
 
 Use Node 24, the pinned pnpm, Bun and Exact versions and the
 [linked Vx Native CLI](./internal-preview.md#connect-the-unpublished-cli).
-The paired generator lives in `vx-fe-cli`. Use a checkout containing
-`1fb088c` until a reviewed package version is available. This includes the
+The paired generator lives in `vx-fe-cli`. Use CLI revision
+`696a090` or later with `--no-exact3` until a reviewed package version is available. This includes the
 paired generator and isolates type declarations from public web assets.
 It also keeps the product ID out of the generated Playwright environment
 so a nested preview reads the app's own ID. The generated clients run
@@ -30,8 +32,8 @@ without a globally installed CLI.
 From the frontend workspace, choose a new project key. Run a dry run first.
 
 ```sh
-pnpm nx g @vx-cli/native:app journal --withWeb --displayName="Vezham Journal" --no-interactive --dry-run
-pnpm nx g @vx-cli/native:app journal --withWeb --displayName="Vezham Journal" --no-interactive
+pnpm nx g @vx-cli/native:app journal --no-exact3 --withWeb --displayName="Vezham Journal" --no-interactive --dry-run
+pnpm nx g @vx-cli/native:app journal --no-exact3 --withWeb --displayName="Vezham Journal" --no-interactive
 pnpm install
 pnpm nx run @vx/journal:test
 pnpm nx run journal-native:check-native
@@ -46,7 +48,7 @@ For Notes we set the web preview port to 8086 so it can run alongside Todos.
 
 ### Verify the paired generator
 
-Run `pnpm nx run native-go:test-paired-generator --skipNxCache` with the
+Run `pnpm nx run native-go:exact2-test-paired-generator --skipNxCache` with the
 linked CLI. It creates a disposable nested project, checks the React
 dependency and Playwright project, confirms all five Native Go targets,
 type-checks the Exact app and runs the generated shared Vitest test.
@@ -61,9 +63,9 @@ No simulator is needed. This passed alongside all eight CLI tests on
 pnpm nx run @vx/notes:test
 pnpm nx run notes:build
 pnpm nx run notes-e2e:e2e -- --project=chromium
-pnpm nx run notes-native:check-native
-pnpm nx run notes-native:test-mac
-pnpm nx run notes-native:test-live-mac
+pnpm nx run notes-native:exact2-check-native
+pnpm nx run notes-native:exact2-test-mac
+pnpm nx run notes-native:exact2-test-live-mac
 ```
 
 The last command needs a prepared Native Go macOS host. It checks a draft
@@ -207,7 +209,7 @@ temporary plan for that host. It leaves the installed binary unchanged.
 ```sh
 export NOTES_MAC_APP="/path/to/Vezham Notes.app"
 export NOTES_MAC_BAKER="/path/to/host-dev/exact-js-bake"
-pnpm nx run notes-native:measure-mac --skipNxCache
+pnpm nx run notes-native:exact2-measure-mac --skipNxCache
 ```
 
 Retain the first JSON line with the OS and SHA-256 digests of the executable,
@@ -257,9 +259,9 @@ Exact checkout. With `VX_LAB_BAKER` set, that check skips Cargo entirely.
 export NOTES_RESTORE_WEB="/absolute/path/to/previous/notes/.output/public"
 NODE_ENV=production V_IS_DEBUG=false RAYON_NUM_THREADS=1 \
   pnpm nx run notes-e2e:test-rollback-web --skipNxCache
-pnpm nx run notes-native:test-rollback-mac --skipNxCache
+pnpm nx run notes-native:exact2-test-rollback-mac --skipNxCache
 VX_LAB_BAKER="/absolute/path/to/exact/target/host-dev/build/exact-js-bake-tool/<hash>/out/build_script_build" \
-  pnpm nx run notes-native:test-live-mac --skipNxCache
+  pnpm nx run notes-native:exact2-test-live-mac --skipNxCache
 ```
 
 Both checks create one note in the older client, edit it in the current
@@ -344,10 +346,10 @@ in both kit files. Run one command at a time on the developer Mac.
 Save each report from the path printed after `Verified`.
 
 ```sh
-VX_LAB_VERIFY=1 pnpm nx run notes-native:preview:iphone
-VX_LAB_VERIFY=1 pnpm nx run notes-native:preview:ipad
-VX_LAB_VERIFY=1 pnpm nx run notes-native:preview:duo
-VX_LAB_VERIFY=1 pnpm nx run notes-native:preview:android
+VX_LAB_VERIFY=1 pnpm nx run notes-native:exact2-preview:iphone
+VX_LAB_VERIFY=1 pnpm nx run notes-native:exact2-preview:ipad
+VX_LAB_VERIFY=1 pnpm nx run notes-native:exact2-preview:duo
+VX_LAB_VERIFY=1 pnpm nx run notes-native:exact2-preview:android
 ```
 
 Expect `0 notes`, `Live 1 note`, `Live 7 notes`, then `0 notes`.
@@ -373,7 +375,7 @@ credentials are required.
 ```sh
 export VX_LAB_KITS="$HOME/.config/vezham/simulator-kits.json"
 export VX_LAB_REPORTS="/absolute/path/to/notes-reports"
-pnpm nx run notes-native:test-live-reports --skipNxCache
+pnpm nx run notes-native:exact2-test-live-reports --skipNxCache
 ```
 
 Expect four distinct jobs and 16 confirmed revisions. The [checker](../../../apps-internals/native-go/tools/lab/notes-reports.mjs)
