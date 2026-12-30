@@ -11,11 +11,17 @@ struct Probe: Decodable {
 }
 let test = try JSONDecoder().decode(Probe.self, from: FileHandle.standardInput.readDataToEndOfFile())
 let key = SymmetricKey(data: test.secret)
+let entries = (0..<50).map { "project-" + String($0) }
+let catalog = VxRequest.catalog((["todos", "notes"] + entries).joined(separator: ","))!
+precondition(catalog.count == 52)
+for bad in ["", "todos,todos", "../todos", "notes,", "test-native", "inventory", "Bad"] {
+  precondition(VxRequest.catalog(bad) == nil)
+}
 var changes = 0, rejected = 0
 for row in test.rows {
-  let ok = row.request.verify(key, test.session, row.generation) != nil
+  let ok = row.request.verify(key, test.session, row.generation, catalog) != nil
   precondition(ok == row.ok)
   if ok { changes += 1 } else { rejected += 1 }
 }
-precondition(changes == 6 && rejected == 96)
+precondition(changes == 12 && rejected == 102)
 print("PASS Swift verification with \(changes) actual payloads and \(rejected) refusals")

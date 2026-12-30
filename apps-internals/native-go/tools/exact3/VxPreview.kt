@@ -20,6 +20,21 @@ internal class VxGeneration(
 // component, socket, broadcast, file or deep link accepts preview data.
 internal object VxPreview {
     private val session = UUID.randomUUID().toString()
+    private var projects = setOf("todos", "notes")
+    private var registered = false
+
+    // vx-bot/NOTE: Only the privileged emulator observer can bind the catalog, once per process.
+    private fun register(raw: String, expectedSession: String): Boolean {
+        if (registered || current.generation != 0 || expectedSession != session || raw.length > 8192) return false
+        val names = raw.split(',')
+        val pattern = Regex("[a-z][a-z0-9]*(?:-[a-z0-9]+)*")
+        val reserved = setOf("inventory", "constructor", "prototype", "compiled", "quit", "retry")
+        if (names.size !in 1..128 || names.toSet().size != names.size || "notes" !in names ||
+            names.any { it.length > 63 || !pattern.matches(it) || it.endsWith("-native") || it in reserved }) return false
+        projects = names.toSet()
+        registered = true
+        return true
+    }
     var current = VxGeneration()
         private set
 
@@ -45,7 +60,7 @@ internal object VxPreview {
         require(packet.get("engine") == "c4ad19469dad4a860ec2389223e894a86c683187")
         require(packet.get("target") == "aarch64-linux-android" && packet.get("session") == session)
         val project = packet.getString("project")
-        require(project == "todos" || project == "notes")
+        require(project in projects)
         val generation = current.generation + 1
         require(packet.get("generation") == generation)
         return VxGeneration(project, generation, digest, payload(packet, "plan", "EXPL"), payload(packet, "ibc", "IBC0"))
@@ -58,7 +73,9 @@ internal object VxPreview {
         checkHost(host)
         val ready = shown && !host.isFinishing && !host.isDestroyed && host.vxRelease === current
         var state = if (ready) "ready" else "loading"
-        if (ready && args.size != at + 1) {
+        if (ready && args.size == at + 4 && args[at+1] == "register") {
+            state = if (register(args[at+3], args[at+2])) "registered" else "rejected"
+        } else if (ready && args.size != at + 1) {
             val next = try {
                 require(args.size == at + 3)
                 parse(args[at+1], args[at+2])
