@@ -34,7 +34,7 @@ component Catalog:
   action signOut:
     reply = rtl ? "تم تسجيل الخروج" : "Signed out"
   view:
-    main class=Canvas direction=(rtl ? "rtl" : "ltr"):
+    main class=Canvas lang=(rtl ? "ar" : "en") direction=(rtl ? "rtl" : "ltr"):
       column class=Screen:
         row class=Toolbar:
           text (rtl ? "المكونات" : "Native controls") class=PageTitle role="heading" aria-level=1 testId="heading"

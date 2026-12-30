@@ -11,7 +11,7 @@ import {
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import {
   checkControls,
@@ -79,6 +79,35 @@ const contrast = async node => {
   )
 }
 
+// vx-bot/NOTE: Check the actual accessibility tree in each state. Keep axe in the test process.
+const scan = async (page, name) => {
+  const result = await page.evaluate(async () => {
+    const report = await window.axe.run(document, {
+      runOnly: {
+        type: 'tag',
+        values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
+      }
+    })
+    return {
+      passes: report.passes.length,
+      violations: report.violations.map(issue => [
+        issue.id,
+        issue.nodes.map(node => node.target)
+      ]),
+      incomplete: report.incomplete.map(issue => issue.id)
+    }
+  })
+  assert(result.passes > 0)
+  assert.deepEqual(result.violations, [], name + ' accessibility violations')
+  console.log(
+    'PASS axe',
+    name,
+    result.passes,
+    'checks. Needs review',
+    result.incomplete
+  )
+}
+
 const accessibility = async dir => {
   const site = join(dir, 'site')
   execFileSync(cli, ['--static-web', 'build', '.', '--out', site], {
@@ -105,6 +134,11 @@ const accessibility = async dir => {
     await expect(
       page.getByRole('columnheader', { name: 'Field' })
     ).toBeVisible()
+    await page.addScriptTag({
+      path: fileURLToPath(import.meta.resolve('axe-core/axe.min.js'))
+    })
+    await expect(button('Notes Personal')).toBeVisible()
+    await expect(page.getByRole('main')).toHaveAttribute('lang', 'en')
     const pin = page.getByRole('checkbox', { name: 'Pin' })
     await expect(pin).toBeVisible()
     await expect(button('Save')).toBeDisabled()
@@ -129,11 +163,13 @@ const accessibility = async dir => {
     await expect(
       page.getByRole('alertdialog', { name: 'Clear draft?' })
     ).toBeVisible()
+    await scan(page, 'confirmation')
     await page.keyboard.press('Escape')
     await expect(button('Clear')).toBeFocused()
     await expect(id('title')).toHaveValue('Review')
     for (const scheme of ['light', 'dark']) {
       await page.emulateMedia({ colorScheme: scheme })
+      await scan(page, scheme)
       for (const name of ['heading', 'count', 'save', 'discard', 'connection'])
         await contrast(id(name))
     }
@@ -145,6 +181,9 @@ const accessibility = async dir => {
     await expect(page.getByRole('main')).toHaveCSS('direction', 'rtl')
     await expect(page.getByRole('searchbox', { name: 'بحث' })).toBeVisible()
     await expect(id('heading')).toHaveText('المكونات')
+    await expect(page.getByRole('main')).toHaveAttribute('lang', 'ar')
+    await expect(button('ملاحظات شخصي')).toBeVisible()
+    await scan(page, 'compact RTL')
     await expect(id('compact')).toHaveText('2027-01-12')
     await expect(id('title')).toHaveValue('Review')
     await expect(id('title')).toHaveCSS('font-size', '24px')
