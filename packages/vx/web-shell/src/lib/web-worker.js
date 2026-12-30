@@ -26,7 +26,10 @@ const install = async () => {
     !refs.every(path => Object.hasOwn(files, path))
   )
     throw Error('App shell and build differ')
-  const existing = await caches.has(cacheName)
+  // vx-bot/NOTE: Opening the cache creates it. Check ownership first so a failed install preserves an earlier copy.
+  return storeShell(response, options, await caches.has(cacheName))
+}
+const storeShell = async (response, options, existing) => {
   const storage = await caches.open(cacheName)
   try {
     await storage.addAll(

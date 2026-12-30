@@ -16,6 +16,7 @@ import { parse } from 'yaml'
 import { downloadLibrary } from '../native/exact3-android-libs.mjs'
 import { kitRevision } from './exact3-kit.mjs'
 import {
+  buildAndroid,
   buildArgs,
   labRun,
   simulatorOutput,
@@ -494,4 +495,41 @@ test('Intel and Apple silicon hosts select their own tools and keep the arm64 si
     ['Darwin arm64', 'arm64', 'ios-device', 'self-hosted']
   ])
     assert.throws(() => select(...args))
+})
+
+test('Android releases reject alternate commands, output paths and lab flags before execution', () => {
+  const args = buildArgs('todos', 'android', 'src', 'out.apk', 'release')
+  const calls = []
+  for (const invalid of [
+    args.with(0, 'other.sh'),
+    args.with(3, 'other.apk'),
+    args.with(5, 'host-dev'),
+    [...args, '--allow-cleartext']
+  ]) {
+    assert.throws(() =>
+      buildAndroid(
+        (...argv) => calls.push(argv),
+        'todos',
+        invalid,
+        'out.apk',
+        'release'
+      )
+    )
+  }
+  assert.deepEqual(calls, [])
+  assert.throws(
+    () =>
+      buildAndroid(
+        (...argv) => {
+          calls.push(argv)
+          throw new Error('stop after dispatch')
+        },
+        'todos',
+        args,
+        'out.apk',
+        'release'
+      ),
+    /stop after dispatch/
+  )
+  assert.deepEqual(calls, [args])
 })

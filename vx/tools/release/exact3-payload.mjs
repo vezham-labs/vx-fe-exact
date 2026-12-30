@@ -70,6 +70,7 @@ export const verifyLinkerStamp = details => {
 export const verifyNativeModules = (product, host, metadata) => {
   assert.deepEqual(metadata.grants, [])
   verifySurface(product, host, metadata)
+  return metadata
 }
 
 // vx-bot/NOTE: Only standalone sign-in hosts may carry the callback grant. Keep the lab and preview checks grant-free.

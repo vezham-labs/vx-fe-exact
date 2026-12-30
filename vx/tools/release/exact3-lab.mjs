@@ -143,7 +143,13 @@ export const validateAndroid = (
     assert(names.includes(file), file)
 }
 
-export const buildArgs = (product, target, source, output) => {
+export const buildArgs = (
+  product,
+  target,
+  source,
+  output,
+  profile = 'host-dev'
+) => {
   assert(Object.hasOwn(apps, product))
   if (target === 'ios')
     return [
@@ -155,16 +161,19 @@ export const buildArgs = (product, target, source, output) => {
       join(source, 'app.contract')
     ]
   assert.equal(target, 'android')
+  assert(['host-dev', 'release'].includes(profile))
   return [
     'android/hybrid/build.sh',
     source,
     '--out',
     output,
     '--profile',
-    'host-dev',
+    profile,
     '--core',
     '--steps',
-    ...(product === 'todos' ? ['--allow-cleartext'] : [])
+    ...(product === 'todos' && profile === 'host-dev'
+      ? ['--allow-cleartext']
+      : [])
   ]
 }
 
@@ -264,12 +273,17 @@ export const buildAndroid = (
   output,
   profile = 'host-dev'
 ) => {
-  exec('sh', ...args)
+  // vx-bot/NOTE: Only run the pinned Exact builder. Read the packaged JSON after the command exits.
+  const [script, source] = args
+  assert.equal(script, 'android/hybrid/build.sh')
+  const expected = buildArgs(product, 'android', source, output, profile)
+  assert.deepEqual(args, expected, 'Unexpected Android build arguments')
+  exec(...expected)
+  return inspectAndroid(exec, product, output, profile)
+}
+
+const inspectAndroid = (exec, product, output, profile) => {
   exec('apksigner', 'verify', '--verbose', output)
-  const metadata = JSON.parse(
-    exec('unzip', '-p', output, 'assets/ExactModules.json')
-  )
-  verifyNativeModules(product, 'android', metadata)
   const names = exec('unzip', '-Z1', output).split('\n')
   validateAndroid(
     product,
@@ -278,7 +292,11 @@ export const buildAndroid = (
     names,
     profile
   )
-  return metadata
+  return verifyNativeModules(
+    product,
+    'android',
+    JSON.parse(exec('unzip', '-p', output, 'assets/ExactModules.json'))
+  )
 }
 
 // vx-bot/NOTE: Only the hosted job receives build arguments. Restage to exclude the check reports and test fixtures.
