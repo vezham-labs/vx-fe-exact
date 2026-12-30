@@ -10,7 +10,7 @@ import {
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { apps, manifest } from './exact3-payload.mjs'
+import { apps, hash, manifest } from './exact3-payload.mjs'
 
 // vx-bot/NOTE: The Apple linker can change the final UUID when the paths of identical objects differ in length. Use private, unique roots of equal byte length.
 export const createBuildRoot = (product, parent = tmpdir()) => {
@@ -51,6 +51,8 @@ export const deviceEnvironment = (env, root, epoch) => {
     TEMP: tmp,
     SOURCE_DATE_EPOCH: epoch,
     SWIFT_DETERMINISTIC_HASHING: '1',
+    // vx-bot/NOTE: Apply only to the child building the unsigned device host. Keep the linker's content-based UUID and dSYM.
+    ADDITIONAL_SWIFT_DRIVER_FLAGS: '-num-threads 1 -Xlinker -reproducible',
     CLANG_MODULE_CACHE_PATH: join(root, 'clang-cache'),
     SWIFT_MODULECACHE_PATH: join(root, 'swift-cache')
   }
@@ -79,4 +81,32 @@ export const copyForRecovery = (source, copy, expected) => {
     cpSync(source, copy, { recursive: true, errorOnExist: true, force: false })
   )
   assert.deepEqual(manifest(copy), expected)
+}
+
+// vx-bot/NOTE: Report the location of drift without exporting the program or symbols. The verifier still compares the complete file.
+export const deviceSections = (contents, layout) => {
+  const sections = []
+  const header =
+    /^Section\s+sectname (\S+)\s+segname (\S+)\s+addr 0x[\da-f]+\s+size (0x[\da-f]+)\s+offset (\d+)/gim
+  for (const [, name, segment, hex, position] of layout.matchAll(header)) {
+    const offset = Number(position)
+    const size = Number(hex)
+    if (!offset || !size) continue
+    assert(
+      Number.isSafeInteger(offset + size) && offset + size <= contents.length
+    )
+    sections.push({
+      segment,
+      name,
+      offset,
+      size,
+      digest: hash(contents.subarray(offset, offset + size))
+    })
+  }
+  assert(
+    sections.some(
+      section => section.name === '__text' && section.segment === '__TEXT'
+    )
+  )
+  return sections
 }

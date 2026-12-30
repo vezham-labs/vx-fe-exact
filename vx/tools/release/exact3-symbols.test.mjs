@@ -22,6 +22,7 @@ import {
   cloudDeviceRoot,
   createBuildRoot,
   deviceEnvironment,
+  deviceSections,
   stageInputs,
   withBuildMask
 } from './exact3-work.mjs'
@@ -147,7 +148,95 @@ test('iOS Cloud inputs use exclusive product roots and a stable build clock in e
   const child = deviceEnvironment(parent, root, '1700000000')
   assert.equal(child.SOURCE_DATE_EPOCH, '1700000000')
   assert.equal(child.SWIFT_DETERMINISTIC_HASHING, '1')
+  assert.equal(
+    child.ADDITIONAL_SWIFT_DRIVER_FLAGS,
+    '-num-threads 1 -Xlinker -reproducible'
+  )
+  assert.equal(parent.ADDITIONAL_SWIFT_DRIVER_FLAGS, undefined)
   assert.equal(child.TMPDIR, join(root, 'tmp'))
   assert.equal(parent.TMPDIR, '/old')
   assert.throws(() => deviceEnvironment(parent, root, '1700000000'), /EEXIST/)
 })
+
+test('section diagnostics ignore empty sections and reject truncated executables', () => {
+  const section = (name, offset) => `Section
+ sectname ${name}
+ segname __TEXT
+ addr 0x010001
+ size 0x03
+ offset ${offset}
+`
+  const input = Buffer.from('0abc')
+  const layout = section('__text', 1) + section('__bss', 0)
+  assert.deepEqual(deviceSections(input, layout), [
+    {
+      segment: '__TEXT',
+      name: '__text',
+      offset: 1,
+      size: 3,
+      digest: 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'
+    }
+  ])
+  assert.throws(() => deviceSections(input.subarray(0, 3), layout))
+  assert.throws(() => deviceSections(input, ''))
+})
+
+test(
+  'the device Swift driver links with reproducible mode and preserves its UUID',
+  {
+    skip: process.platform !== 'darwin' || process.arch !== 'arm64'
+  },
+  t => {
+    const base = mkdtempSync(join(realpathSync(tmpdir()), 'vx-device-'))
+    t.after(() => rmSync(base, { recursive: true, force: true }))
+    const file = join(base, 'main.swift')
+    writeFileSync(file, 'print(42)\n')
+    const sdk = execFileSync(
+      'xcrun',
+      ['--sdk', 'iphoneos', '--show-sdk-path'],
+      { encoding: 'utf8' }
+    ).trim()
+    const outputs = ['todos', 'notes'].map((name, i) => {
+      const dir = cloudDeviceRoot(base, name)
+      const env = deviceEnvironment(
+        { ...process.env, SDKROOT: sdk, ZERO_AR_DATE: '1' },
+        dir,
+        '1700000000'
+      )
+      const path = join(dir, 'Fixture')
+      const args = [
+        'swiftc',
+        '-Osize',
+        '-whole-module-optimization',
+        '-gline-tables-only',
+        '-module-name',
+        'Fixture',
+        '-target',
+        'arm64-apple-ios17.0',
+        '-sdk',
+        sdk,
+        file,
+        '-o',
+        path
+      ]
+      const run = (...args) =>
+        execFileSync('xcrun', args, { encoding: 'utf8', env })
+      assert.match(run(...args, '-driver-print-jobs'), /-reproducible/)
+      utimesSync(file, 1700000000 + i, 1700000000 + i)
+      run(...args)
+      const uuid = run('dwarfdump', '--uuid', path).split(' ')[1]
+      assert.match(uuid, /^[A-F0-9-]{36}$/i)
+      assert.equal(
+        run('dwarfdump', '--uuid', path + '.dSYM').split(' ')[1],
+        uuid
+      )
+      // vx-bot/NOTE: Match Exact's finalize_bundle step after saving debug symbols.
+      run('strip', '-S', '-x', path)
+      assert.equal(run('dwarfdump', '--uuid', path).split(' ')[1], uuid)
+      const binary = readFileSync(path)
+      deviceSections(binary, run('otool', '-l', path))
+      return binary
+    })
+    assert(outputs[0].equals(outputs[1]), 'device executables differ')
+  }
+)

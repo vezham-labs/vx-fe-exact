@@ -211,7 +211,8 @@ jobs:
         with:
           HEROUI_AUTH_TOKEN: ${{ secrets.HEROUI_AUTH_TOKEN }}
 
-      - name: 🔵 · 🎭 E2E • Playwright
+      - name: Discover end-to-end projects
+        id: projects
         shell: bash
         run: |
           E2E_PROJECTS="$(pnpm nx show projects --withTarget e2e --json)"
@@ -220,8 +221,15 @@ jobs:
             exit 0
           fi
 
-          npx playwright install --with-deps
-          pnpm nx run-many -t e2e
+          echo "enabled=true" >> "$GITHUB_OUTPUT"
+
+      - name: Install pinned Playwright browsers and dependencies
+        if: steps.projects.outputs.enabled == 'true'
+        run: pnpm exec playwright install --with-deps
+
+      - name: 🔵 · 🎭 E2E • Playwright
+        if: steps.projects.outputs.enabled == 'true'
+        run: pnpm nx run-many -t e2e --parallel=1 --output-style=stream
 
       - name: Check install assets and accessibility in production Todos and Notes
         env:

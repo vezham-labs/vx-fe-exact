@@ -27,6 +27,7 @@ import {
   cloudDeviceRoot,
   createBuildRoot,
   deviceEnvironment,
+  deviceSections,
   stageInputs,
   withBuildMask
 } from './exact3-work.mjs'
@@ -221,6 +222,21 @@ const sample = (product, root, inputs, job) => {
   if (job.action) job.compilations[product] = randomUUID()
   const receipt = withBuildMask(() => compile(product, root, job))
   const record = inspect(product, root, receipt, inputs, toolchain)
+  if (job.action) {
+    const executable = record.build.executable
+    const path = join(
+      root,
+      'store-input/App.xcarchive/Products/Applications',
+      executable + '.app',
+      executable
+    )
+    const sections = deviceSections(
+      readFileSync(path),
+      command('xcrun', 'otool', '-l', path)
+    )
+    for (const section of sections)
+      console.log('VX_IOS_SECTION', product, JSON.stringify(section))
+  }
   assert.equal(revision(workspace), job.commit)
   assert.equal(revision(exact), toolchain.exact)
   return record
