@@ -1,0 +1,182 @@
+import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
+import { test } from 'node:test'
+
+import { largeLogic } from './exact3/android-link.mjs'
+import { exact, packetFor, target, updates } from './exact3/android-probe.mjs'
+import { exerciseTransitions, verifyTransitions } from './exact3/ios-probe.mjs'
+import { handoff, recoverControl } from './exact3/mobile-recovery.mjs'
+
+const observation = generation => ({
+  receipt: 'kit',
+  row: { status: { generation } }
+})
+const wire = n => JSON.stringify(observation(n))
+const reset = () =>
+  Object.assign(new Error('lost reply'), { code: 'ECONNRESET' })
+
+test('a lost reply resumes with the original request and one compilation', async () => {
+  let compiled = 0
+  const next = handoff(input => {
+    if (input.row.status.generation === updates.length)
+      return { report: { rows: [] } }
+    compiled++
+    return { packet: { generation: 3, payload: 'one-time' } }
+  }, true)
+  const delays = []
+  const control = recoverControl(
+    async (path, input) => {
+      assert.equal(path, '/advance')
+      const result = await next(JSON.stringify(input))
+      if (result.drop) {
+        input.receipt = 'another'
+        await assert.rejects(next(JSON.stringify(input)), /exact interrupted/)
+        throw reset()
+      }
+      assert.equal(result.cached, true)
+      return result.reply
+    },
+    ms => delays.push(ms)
+  )
+  assert.deepEqual(await control('/advance', observation(2)), {
+    packet: { generation: 3, payload: 'one-time' }
+  })
+  assert.deepEqual(delays, [300])
+  assert.equal(compiled, 1)
+  const { report } = await next(wire(updates.length))
+  assert.deepEqual(report.reconnect, {
+    observation: 2,
+    generation: 3,
+    retries: 1
+  })
+})
+
+test('ordinary sessions retain only the last accepted observation', async () => {
+  let expected = 0
+  const next = handoff(({ row, receipt }) => {
+    assert.equal(receipt, 'kit')
+    assert.equal(row.status.generation, expected)
+    return { n: ++expected }
+  })
+  const first = await next(wire(0))
+  assert.deepEqual(await next(wire(0)), { ...first, cached: true })
+  await assert.rejects(next(wire(0).replace('kit', 'bad')))
+  assert.deepEqual(await next(wire(1)), { reply: { n: 2 } })
+  await assert.rejects(next(wire(0)))
+  assert.equal(expected, 2)
+})
+
+test('retry budget is bounded and excludes shutdown, other paths and refusals', async () => {
+  for (const [path, n, error, tries] of [
+    ['/advance', 1, reset(), 4],
+    ['/advance', updates.length, reset(), 1],
+    ['/advance', -1, reset(), 1],
+    ['/begin', 1, reset(), 1],
+    ['/advance', 1, Error('Bridge refused'), 1],
+    [
+      '/advance',
+      1,
+      Object.assign(Error('certificate'), { code: 'CERT_HAS_EXPIRED' }),
+      1
+    ]
+  ]) {
+    let count = 0
+    const waits = []
+    const send = recoverControl(
+      () => {
+        count++
+        throw error
+      },
+      ms => waits.push(ms)
+    )
+    await assert.rejects(send(path, observation(n)), e => e === error)
+    assert.equal(count, tries)
+    assert.deepEqual(waits, tries === 4 ? [300, 600, 1200] : [])
+  }
+})
+
+const sample = () => ({
+  labels: [['Desk', '1 item left']],
+  screens: ['a'.repeat(64)],
+  width: 381,
+  height: 678
+})
+test('Duo reads the hinge after each UI check and validates state at all four stops', async () => {
+  const reads = []
+  let angle,
+    checks = 0
+  const poses = await exerciseTransitions({
+    fold: n => (angle = n),
+    readAngle: () => angle,
+    observe: method => {
+      assert.equal(method, 'testPreserved')
+      reads.push(angle)
+      return { ...sample(), width: angle === 180 ? 951 : 381 }
+    },
+    assertOwned: () => checks++
+  })
+  assert.deepEqual(reads, [0, 130, 180, 0])
+  assert.equal(checks, 8)
+  for (const [i, change] of [
+    [1, { measured: 0 }],
+    [2, { labels: [['Desk', '0 left']] }],
+    [3, { width: 951 }],
+    [1, { screens: [] }]
+  ]) {
+    const bad = structuredClone(poses)
+    Object.assign(bad[i], change)
+    assert.throws(() => verifyTransitions(bad))
+  }
+  assert.throws(() => verifyTransitions(poses.slice(1)))
+})
+
+test('Duo restores the starting angle if it moves during observation', async () => {
+  const visits = []
+  let checks = 0
+  await assert.rejects(
+    exerciseTransitions({
+      fold: n => {
+        visits.push(n)
+        return n
+      },
+      readAngle: () => 0,
+      observe: sample,
+      assertOwned: () => checks++
+    }),
+    error => error.actual === 0 && error.expected === 130
+  )
+  assert.equal(checks, 4)
+  assert.deepEqual(visits, [0, 130, 0])
+})
+
+test('the large preview exercises the final lookup without changing the product', () => {
+  const files = {
+    'todo-core.ts': "const title = 'Team ' + action.title.trim()"
+  }
+  const code = largeLogic(files)['todo-core.ts']
+  assert.match(code, /Team desk for account 949\|Team Desk"/)
+  assert.match(code, /choices\[950\]/)
+  assert(!files['todo-core.ts'].includes('choices'))
+  assert.throws(() => largeLogic({ 'todo-core.ts': code }))
+})
+
+test('preview packet and individual asset limits remain independent', () => {
+  const prev = { state: 'ready', generation: 2, session: randomUUID() }
+  const asset = (prefix, n) =>
+    Buffer.from(prefix.padEnd(n, 'x')).toString('base64')
+  const data = {
+    project: 'todos',
+    version: 3,
+    engine: exact,
+    target,
+    plan: asset('EXPL', 32768),
+    ibc: asset('IBC0', 33)
+  }
+  const bytes = Buffer.from(packetFor(data, prev).payload, 'base64').length
+  const largest = 33 + 3 * Math.floor((49152 - bytes) / 4)
+  const sized = n => ({ ...data, ibc: asset('IBC0', n) })
+  const valid = packetFor(sized(largest), prev)
+  assert(Buffer.from(valid.payload, 'base64').length >= 49149)
+  assert.throws(() => packetFor(sized(largest + 1), prev))
+  assert.throws(() => packetFor({ ...data, plan: asset('EXPL', 32769) }, prev))
+})

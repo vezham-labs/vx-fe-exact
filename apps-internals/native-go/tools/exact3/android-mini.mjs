@@ -11,6 +11,7 @@ import { checkProcessCapacity, labEndpoint } from '../lab/jobs.mjs'
 import { connection } from '../lab/link.mjs'
 import { finishAndroid, observeAndroid } from './android-observe.mjs'
 import { bundle, verifyAndroidKit } from './android-probe.mjs'
+import { recoverControl } from './mobile-recovery.mjs'
 
 process.umask(0o077)
 const { env } = process
@@ -18,7 +19,9 @@ const dir = resolve(env.VX_KIT_DIR)
 const receipt = env.VX_ANDROID_RECEIPT_SHA256
 const kit = verifyAndroidKit(dir, receipt)
 const { address, port } = labEndpoint(env.VX_LAB_ADDRESS, env.VX_LAB_PORT)
-const { control } = connection(env.VX_LAB_TLS, address, port)
+const control = recoverControl(
+  connection(env.VX_LAB_TLS, address, port).control
+)
 const run = (cmd, ...args) =>
   execFileSync(cmd, args, {
     encoding: 'utf8',

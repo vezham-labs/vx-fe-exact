@@ -109,7 +109,62 @@ export const observation = (stdout, method) => {
   return { labels, screens, width, height }
 }
 
+const angles = [0, 130, 180, 0]
+export const verifyTransitions = poses => {
+  assert.deepEqual(
+    poses.map(p => p.requested),
+    angles
+  )
+  for (const p of poses) {
+    assert.equal(p.measured, p.requested)
+    assert.deepEqual(p.labels, [['Desk', '1 item left']])
+    assert.equal(p.screens.length, 1)
+    assert.match(p.screens[0], fingerprint)
+    for (const n of [p.width, p.height])
+      assert(Number.isInteger(n) && n > 0 && n <= 4096)
+  }
+  assert.equal(poses[0].width, poses.at(-1).width)
+  assert.equal(poses[0].height, poses.at(-1).height)
+}
+
+export const exerciseTransitions = async ({
+  fold,
+  readAngle,
+  observe,
+  assertOwned
+}) => {
+  const poses = []
+  try {
+    for (const requested of angles) {
+      await assertOwned()
+      assert.equal(await fold(requested), requested)
+      const sample = await observe('testPreserved')
+      const measured = await readAngle()
+      await assertOwned()
+      assert.equal(measured, requested)
+      poses.push({ requested, measured, ...sample })
+      console.log(
+        'Duo retained Desk at',
+        measured,
+        'degrees',
+        sample.width,
+        'x',
+        sample.height
+      )
+    }
+    verifyTransitions(poses)
+    return poses
+  } finally {
+    if (poses.length !== angles.length) await fold(0)
+  }
+}
+
 export const verifyAppleObservation = (row, index, family, first) => {
+  if (row.folds !== undefined) {
+    assert.equal(index, 1)
+    assert.equal(family, 'duo')
+    verifyTransitions(row.folds)
+  }
   const { device, method, width, height } = row
   assert.equal(device.family, family)
   checkProfile(family, device)
@@ -146,7 +201,8 @@ export const exerciseIos = async ({
   control,
   send,
   observe,
-  assertOwned
+  assertOwned,
+  hinge
 }) => {
   let previous,
     last,
@@ -185,6 +241,14 @@ export const exerciseIos = async ({
       await reject({})
       row.rejected.push('replay')
       row.preserved = await observe('testPreserved')
+      if (hinge) {
+        assert.equal(device.family, 'duo')
+        row.folds = await exerciseTransitions({
+          ...hinge,
+          observe,
+          assertOwned
+        })
+      }
     }
     await assertOwned()
     verifyAppleObservation(row, i, device.family)

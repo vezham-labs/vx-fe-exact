@@ -8,9 +8,30 @@ import { credentials, readBody } from '../lab/link.mjs'
 import { androidClient, iosClient } from '../pairing.mjs'
 import { packetFor, registered, updates, verifyRow } from './android-probe.mjs'
 import { verifyAppleObservation } from './ios-probe.mjs'
+import { handoff } from './mobile-recovery.mjs'
 import { macCatalog } from './projects.mjs'
 import { mobileSources, pilotSources } from './source.mjs'
 import { paired } from './transport.mjs'
+
+// vx-bot/NOTE: Use actual compiled shared logic, with a lookup whose final
+// entry must be read to produce Team Desk. The product source stays untouched.
+export const largeLogic = (files, count = 950) => {
+  const examples = Array.from(
+    { length: count },
+    (_, i) => 'Team desk for account ' + i
+  )
+  examples.push('Team Desk')
+  const from = "const title = 'Team ' + action.title.trim()"
+  const replacement =
+    'const choices = ' +
+    JSON.stringify(examples.join('|')) +
+    ".split('|')\n      const title = action.title.trim() === 'Desk' ? choices[" +
+    count +
+    "] : 'Team ' + action.title.trim()"
+  const source = files['todo-core.ts']
+  assert.equal(source.split(from).length, 2)
+  return { ...files, 'todo-core.ts': source.replace(from, replacement) }
+}
 
 export const mobileStep = (target, edit) => {
   if (edit === 'registered') {
@@ -23,9 +44,13 @@ export const mobileStep = (target, edit) => {
     }
   }
   assert(updates.includes(edit))
+  const files = pilotSources(target)[edit]
   return {
     project: edit === 'notes' ? 'notes' : 'todos',
-    files: pilotSources(target)[edit]
+    files:
+      edit === 'logic' && process.env.VX_LAB_STRESS === '1'
+        ? largeLogic(files)
+        : files
   }
 }
 
@@ -54,7 +79,8 @@ export const liveSequence = (
   receipt,
   compile,
   client = androidClient,
-  family
+  family,
+  { stress = false, folds = false } = {}
 ) => {
   assert(client === androidClient || client === iosClient)
   const ios = client === iosClient
@@ -63,6 +89,8 @@ export const liveSequence = (
   const rows = [],
     digests = ['']
   const builds = {}
+  const packetBytes = []
+  if (folds) assert(ios && family === 'duo')
   return async input => {
     const n = rows.length
     assert(n <= updates.length)
@@ -75,6 +103,12 @@ export const liveSequence = (
         'Require Android shutdown confirmation only on the final observation'
       )
     const status = verifyRow(input.row, n, rows.at(-1)?.status, digests[n])
+    if (n === 1)
+      assert.equal(
+        input.row.folds !== undefined,
+        folds,
+        'Both Macs must select the same fold check'
+      )
     if (n === updates.length) {
       rows.push(input.row)
       return {
@@ -83,6 +117,7 @@ export const liveSequence = (
           kind: ios ? 'native-go-exact3-ios' : 'native-go-exact3-android',
           receipt,
           ...(ios ? {} : { shutdown: true }),
+          ...(stress ? { packetBytes } : {}),
           rows
         }
       }
@@ -102,6 +137,13 @@ export const liveSequence = (
     }
     if (edit === 'logic') assert.notEqual(builds.contract.ibc, data.ibc)
     const packet = await pairedPacket(data, status, client, edit)
+    const bytes = Buffer.from(packet.payload, 'base64').length
+    if (stress && edit === 'logic')
+      assert(
+        bytes >= 45 * 1024 && bytes <= 49152,
+        'Expected a near-limit compiled preview'
+      )
+    packetBytes.push(bytes)
     builds[edit] = hashes
     rows.push(input.row)
     digests.push(packet.digest)
@@ -131,7 +173,12 @@ export const serveIos = (env, compile) =>
 const serveMobile = async (env, compile, client, receipt, file, family) => {
   const { address, port } = labEndpoint(env.VX_LAB_ADDRESS, env.VX_LAB_PORT)
   const { options, check } = credentials(env.VX_LAB_TLS)
-  const next = liveSequence(receipt, compile, client, family)
+  const stress = env.VX_LAB_STRESS === '1'
+  const folds = env.VX_LAB_FOLDS === '1'
+  const next = handoff(
+    liveSequence(receipt, compile, client, family, { stress, folds }),
+    stress
+  )
   assert(file)
   let busy = false,
     complete = false
@@ -147,8 +194,16 @@ const serveMobile = async (env, compile, client, receipt, file, family) => {
         check(req.socket)
         assert.equal(req.method, 'POST')
         assert.equal(req.url, '/advance')
-        const input = JSON.parse(await readBody(req, 8192))
-        const { report, ...response } = await next(input)
+        const wire = await readBody(req, 8192)
+        const { report, reply: response, drop, cached } = await next(wire)
+        if (drop) {
+          console.log(
+            'Dropping the compiled reply before delivery for the recovery test'
+          )
+          res.destroy()
+          return
+        }
+        const input = JSON.parse(wire)
         if (report) {
           writeFileSync(file, JSON.stringify(report) + '\n', {
             flag: 'wx',
@@ -157,7 +212,7 @@ const serveMobile = async (env, compile, client, receipt, file, family) => {
           complete = true
         }
         console.log(
-          'Verified',
+          cached ? 'Resent cached reply for' : 'Verified',
           family || 'Android',
           'generation',
           input.row.status.generation,

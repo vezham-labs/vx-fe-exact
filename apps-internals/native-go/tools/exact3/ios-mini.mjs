@@ -30,6 +30,7 @@ import {
   requestFor,
   verifyIosKit
 } from './ios-probe.mjs'
+import { recoverControl } from './mobile-recovery.mjs'
 
 const { env } = process
 const family = env.VX_LAB_FAMILY
@@ -41,7 +42,9 @@ const dir = resolve(env.VX_KIT_DIR)
 const receipt = env.VX_IOS_RECEIPT_SHA256
 const kit = verifyIosKit(dir, receipt)
 const { address, port } = labEndpoint(env.VX_LAB_ADDRESS, env.VX_LAB_PORT)
-const { control } = connection(env.VX_LAB_TLS, address, port)
+const control = recoverControl(
+  connection(env.VX_LAB_TLS, address, port).control
+)
 const root = mkdtempSync(join(tmpdir(), 'vx-ios-check-'))
 const options = {
   encoding: 'utf8',
@@ -298,6 +301,28 @@ try {
     assertOwned()
     return observation(stdout, method)
   }
+  let hinge
+  if (env.VX_LAB_FOLDS === '1') {
+    assert.equal(family, 'duo')
+    const { hinge: makeFold } = await import('../lab/duo.mjs')
+    const cli = (tool, ...args) => {
+      assert(['xcrun', 'codesign'].includes(tool))
+      return execFileSync('/usr/bin/' + tool, args, options).trim()
+    }
+    const fold = makeFold({ cli, sim, hash: digest, scratch: root, udid: pin })
+    hinge = {
+      fold: async angle => {
+        const value = fold(angle)
+        await wait(1200)
+        return value
+      },
+      readAngle: () => {
+        const reading = sim('spawn', pin, join(root, 'hinge_helper'), 'angle')
+        assert(reading)
+        return Number(reading)
+      }
+    }
+  }
   const initial = await read('')
   await exerciseIos({
     device: { ...profile, pid, executable: kit.executable },
@@ -306,7 +331,8 @@ try {
     control,
     send,
     observe,
-    assertOwned
+    assertOwned,
+    hinge
   })
   checkInstalled()
   console.log('PASS', updates.length, 'updates in one simulator process')

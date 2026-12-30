@@ -40,6 +40,7 @@ export const hinge = ({ cli, sim, hash, scratch, udid }) => {
     assert(sequence.includes(angle))
     const reading = sim('spawn', udid, file, 'fold', String(angle))
     assert(reading && Number.isFinite(Number(reading)), 'No hinge reading')
+    return Number(reading)
   }
 }
 
