@@ -1423,8 +1423,10 @@ identity provider separate from Native Go, and verify the following.
 
 ### Native sign-in requirements at the Exact 3 pin
 
-The browser test covers a server-managed session. The packaged Apple
-and Android Todos modules still use disposable loopback grants. Keep all real
+The browser test covers a server-managed session. The simulator and
+emulator kits use disposable loopback grants. The [iOS archive](./exact/ios-archive.md)
+and [Android comparison](./exact/android-compare.md#check-the-standalone-inputs)
+use standalone account hosts with reserved test origins. Keep all real
 credentials out of Native Go and out of the shared snapshots.
 
 - **iOS and iPadOS.** Check the [host account flow](https://github.com/expo/exact/blob/c4ad19469dad4a860ec2389223e894a86c683187/docs/site/pages/sign-in.md#configure-sign-in)

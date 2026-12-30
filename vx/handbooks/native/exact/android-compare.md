@@ -4,9 +4,33 @@ Use the [Android comparison](../../../../.github/workflows/exact3-android-compar
 for the standalone Todos and Notes pilots. Keep this separate from the
 [emulator workflow](./mobile-lab.md). The comparison compiles the release
 profile with Exact's core renderer. It omits the lab's global cleartext
-permission. The Todos provider still targets a disposable loopback service.
-Use a deployment-specific HTTPS provider and approved identities before
-considering a production rollout.
+permission. The Todos comparison uses the standalone sign-in screen and
+Kotlin account host. Its reserved `.invalid` HTTPS origins keep it separate
+from real accounts and the local emulator broker. Notes stays offline.
+
+## Check the standalone inputs
+
+Use the [pinned tools and Android libraries](./android-providers.md#run-the-checks).
+Set `EXACT3`, `EXACT_TS_TOOLS_DIR` and `VX_EXACT3_LIBS` as described there.
+From the frontend checkout run
+
+```sh
+pnpm nx run @vx:check-exact3-android-release --skipNxCache
+```
+
+The [runner](../../../tools/native/exact3-mobile.mjs) checks each Contract
+with strict mode, inspects the module operations, runs the button tests
+and stages the same sources again in a fresh directory. The second tree
+must match every file, mode and digest in the first. This check needs
+neither the Android SDK nor an emulator. Its JSON records mark both
+`compiled` and `distributable` as false.
+
+Use the [JVM and Go test](../connected-todos.md#verify-standalone-android-sign-in)
+to exercise account switching and offline recovery. It uses the same Kotlin
+sources and a simulated browser result. Keep the
+[packaged sign-in checks](../connected-todos.md#verify-the-packaged-android-sign-in-flow)
+open until an Android system browser and Keystore complete the flow with
+an authorized test tenant.
 
 ## Run the comparison
 
@@ -37,6 +61,16 @@ signature, alignment, package ID, API levels, module operations and arm64
 SQLite bytes. Only two reports leave each runner. The disposable signer
 and APKs stay on that runner.
 
+For Todos, the [account check](../../../tools/release/android-account.mjs)
+requires Internet permission, compares the packaged Kotlin implementation
+digest with the one inspected before the build and checks the schema for
+`present enter(workspace: string)`. Each report includes the public test
+settings and both digests. The worker scans the DEX files for the two
+HTTPS origins, client ID, callback, Auth Tab flag and Keystore provider.
+It rejects the lab session route and sample account markers. The string
+checks cover packaging only. They cannot establish that a browser or a
+system credential store actually handled a request.
+
 The verifier checks the staged sources and dependencies, Exact revision,
 compiler versions, lockfiles and tool digests. For every APK member it compares
 the path, order, uncompressed length, mode, compression method and SHA-256
@@ -49,6 +83,48 @@ must fail the check.
 Matching results cover the contents of the release-profile pilot APKs.
 They do not cover Play App Bundles, distribution signing, an upgrade on
 a device, service availability or database rollback.
+
+## Local checks on 30 December 2026
+
+The final preflight at `e0572a4d` matched the inputs recorded before
+enforcing the standalone schema. Both Todo account cases and the Notes
+draft case passed. The unchanged lab Contract also passed completion,
+reopening and deletion. Use that run for functional coverage only.
+
+Keep the [Nx targets](../../../project.json) and local evidence together.
+The private folder `dist/release/e0572a4d2e57c8595271f9a3fcb895bf3e7bb178/android-preflight`
+contains `summary.json`, both preflight logs, account recovery results,
+the lab run, release tests, historical rejection and `SHA256SUMS`.
+
+| App   | Files | Operations | SHA-256 of staged file records                                     |
+| ----- | ----: | ---------: | ------------------------------------------------------------------ |
+| Todos |    15 |          7 | `965400c8047edddc1d8504e79ecb5bcda79b868fff56cd0955c73c02e9a8b73c` |
+| Notes |    12 |          2 | `9f7e655f23f16585e0ca6d5cb8de176cebd9076ae2460adfaa0b13e9eb129c52` |
+
+The JVM rehearsal with Go `1e56b85` verified owner-only access, cancellation,
+revocation and one server change after a schema 2 → 1 → 2 recovery.
+The local suite passed 188 release tests. The packaged DEX tests used ZIP
+fixtures. A hosted comparison of both standalone APKs is still required.
+
+## Replay an earlier lab comparison
+
+The previous hosted Todos builds used 11 files and the lab session
+provider. The normal verifier rejects those reports, even when both
+workers produced identical builds. Use the explicit offline mode to
+review saved reports in their original order. For example, from the
+[workspace access run](../hosted-builds.md#workspace-access-revision) use
+
+```sh
+revision=918fe437f9e96a6395322e1750fcd6227aabed7d
+reports="dist/release/$revision/hosted/android"
+node vx/tools/release/exact3-android-evidence.mjs --saved-lab "$revision" \
+  "$reports/android-first-todos.json" "$reports/android-first-notes.json" \
+  "$reports/android-second-todos.json" "$reports/android-second-notes.json"
+```
+
+This replay matched the two original digests. The standalone check also
+rejected the actual lab schema returned by Exact. Hosted verification
+always requires standalone evidence.
 
 ## Verified comparison on 29 December 2026
 

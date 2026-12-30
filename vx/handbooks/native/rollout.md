@@ -796,10 +796,15 @@ to both jobs, the comparison and a clean export of the inputs. Keep
 
 The [Android release comparison](./exact/android-compare.md#verified-comparison-on-29-december-2026)
 at `ca16eb36` and the [repeat at `918fe437`](./hosted-builds.md#workspace-access-revision)
-matched all 11 APK members for each standalone product
-on independent GitHub runners. Keep
-the four reports with their workflow, revision and attempt. The
-emulator kits exercise recovery with a separate build profile.
+matched all 11 APK members per product on independent GitHub runners.
+Those builds included the Todos loopback provider. Keep the four reports
+with their workflow, revision and attempt for historical review.
+
+At `e0572a4d` the [standalone Android preflight](./exact/android-compare.md#local-checks-on-30-december-2026)
+matched the inputs twice for Todos and Notes. Both the JVM recovery test
+and the release suite passed. Require a new hosted pair for the account
+host, then verify the system browser and Keystore with an approved tenant.
+The emulator kits still exercise recovery with a separate build profile.
 
 ### Offline web pilot checks
 

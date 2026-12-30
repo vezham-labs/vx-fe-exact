@@ -104,7 +104,10 @@ Leave `VX_RELEASE_CHECK_WEB` unset to download the hosted evidence alone.
   Verify the two product digests in `verification.json`. Earlier Todos-only
   reports have a [separate offline replay](./exact/ios-archive.md#retain-the-proof).
 - [Android](./exact/android-compare.md) compares APK contents with separate
-  disposable signatures. The verifier checks each report's runner digest.
+  disposable signatures. The verifier checks each report's runner digest
+  and requires standalone Todos sign-in evidence. Use the
+  [offline lab replay](./exact/android-compare.md#replay-an-earlier-lab-comparison)
+  for earlier reports.
 
 This command covers reproducibility. Keep QA, simulator observations,
 performance, private data recovery and owner approval as separate
