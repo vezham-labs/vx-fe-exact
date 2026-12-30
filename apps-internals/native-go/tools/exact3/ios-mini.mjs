@@ -21,7 +21,7 @@ import {
   labEndpoint
 } from '../lab/jobs.mjs'
 import { connection } from '../lab/link.mjs'
-import { bundle } from './android-probe.mjs'
+import { bundle, registered, updates } from './android-probe.mjs'
 import { artifactDigest, digest } from './ios-artifact.mjs'
 import {
   checkProfile,
@@ -221,7 +221,13 @@ try {
     ['simctl', 'launch', pin, bundle],
     {
       ...options,
-      env: { ...env, SIMCTL_CHILD_VX_GO_LAUNCH_KEY: key.toString('base64') }
+      env: {
+        ...env,
+        SIMCTL_CHILD_VX_GO_PROJECTS: ['todos', 'notes', registered]
+          .filter(Boolean)
+          .join(','),
+        SIMCTL_CHILD_VX_GO_LAUNCH_KEY: key.toString('base64')
+      }
     }
   ).trim()
   const pid = Number(result.split(': ').at(-1))
@@ -303,7 +309,7 @@ try {
     assertOwned
   })
   checkInstalled()
-  console.log('PASS Six updates in one simulator process')
+  console.log('PASS', updates.length, 'updates in one simulator process')
 } finally {
   if (booted) {
     sim('shutdown', pin)

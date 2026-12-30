@@ -6,13 +6,15 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 
 import { appNodes } from '../../../vx/tools/release/android-accessibility.mjs'
-import { liveSequence } from './exact3/android-link.mjs'
+import { liveSequence, mobileStep } from './exact3/android-link.mjs'
 import { finishAndroid, readAppTree } from './exact3/android-observe.mjs'
 import {
   bundle,
   exact,
   packetFor,
   readStatus,
+  registered,
+  registeredLabels,
   sha,
   target,
   updates,
@@ -30,12 +32,43 @@ const initial = {
   digest: '',
   state: 'ready'
 }
+test('only the selected registered project can join a mobile session at launch', () => {
+  const response = status => 'VxPreview=' + JSON.stringify(status)
+  const ack = { ...initial, state: 'registered' }
+  assert.throws(() => readStatus(response(ack)))
+  if (!registered) {
+    assert.throws(() => readStatus(response(ack), true))
+    assert.throws(() => mobileStep('ios', 'registered'))
+    return
+  }
+  assert.deepEqual(readStatus(response(ack), true), ack)
+  assert.throws(() =>
+    readStatus(
+      response({
+        ...ack,
+        generation: 1,
+        project: 'todos',
+        digest: sha('late')
+      }),
+      true
+    )
+  )
+  for (const target of ['ios', 'android']) {
+    const { project, files } = mobileStep(target, 'registered')
+    assert.equal(project, registered)
+    const manifest = JSON.parse(files['app.json'])
+    assert.equal(manifest.app.id, bundle)
+    assert.deepEqual(Object.keys(manifest.host), [target])
+    assert(files['rules/index.ts'])
+  }
+})
 const receipt = sha('kit')
 const data = edit => ({
   version: 3,
   engine: exact,
   target,
-  project: edit === 'notes' ? 'notes' : 'todos',
+  project:
+    edit === 'registered' ? registered : edit === 'notes' ? 'notes' : 'todos',
   plan: Buffer.from(
     'EXPL' + sha(edit === 'logic' ? 'contract' : edit)
   ).toString('base64'),
@@ -102,15 +135,17 @@ test('Android control rejects mixed devices, clients, invalid packages and ambig
     )
   assert.throws(() => verifyRow({ ...row, labels: [['1 note']] }, 0, null, ''))
 })
-test('Android pairs six revisions and refuses stale or incomplete evidence', async () => {
+test('Android pairs each revision and refuses stale or incomplete evidence', async () => {
   const live = liveSequence(receipt, data)
   let status = initial
   for (let i = 0; i <= updates.length; i++) {
     const notes = status.project === 'notes'
     const labels = [
-      notes
-        ? ['Vezham Notes', '0 notes']
-        : [i === 2 || i === 3 ? 'Review tasks' : 'My tasks', '0 items left']
+      status.project === registered
+        ? registeredLabels
+        : notes
+          ? ['Vezham Notes', '0 notes']
+          : [i === 2 || i === 3 ? 'Review tasks' : 'My tasks', '0 items left']
     ]
     if (i > 0 && i < 5)
       labels.push(
@@ -153,7 +188,7 @@ test('Android pairs six revisions and refuses stale or incomplete evidence', asy
     await assert.rejects(live(input))
     if (result.complete) {
       assert.equal(result.report.shutdown, true)
-      assert.equal(result.report.rows.length, 7)
+      assert.equal(result.report.rows.length, updates.length + 1)
       return
     }
     const { packet, digest } = packetFor(result.data, status)

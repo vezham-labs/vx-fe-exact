@@ -7,10 +7,57 @@ export const bundle = 'app.vezham.native.go.exact3'
 export const exact = 'c4ad19469dad4a860ec2389223e894a86c683187'
 export const target = 'aarch64-linux-android'
 export const sha = bytes => createHash('sha256').update(bytes).digest('hex')
-export const updates = ['todos', 'contract', 'logic', 'notes', 'todos', 'notes']
+// vx-bot/NOTE: Both ends select the same optional project before starting the session.
+// Only the developer checks out sources and grants access to a validated manifest.
+export const registered = process.env.VX_LAB_REGISTERED ?? ''
+if (registered) {
+  assert(
+    registered.length <= 63 &&
+      /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(registered)
+  )
+  assert(
+    !registered.endsWith('-native') &&
+      ![
+        'todos',
+        'notes',
+        'inventory',
+        'constructor',
+        'prototype',
+        'compiled',
+        'quit',
+        'retry'
+      ].includes(registered)
+  )
+}
+export const registeredLabels =
+  registered === 'reminders'
+    ? ['Reminders', '0 left']
+    : [process.env.VX_LAB_TITLE]
+if (registered) {
+  const [heading] = registeredLabels
+  assert(
+    heading?.trim() &&
+      Buffer.byteLength(heading) <= 256 &&
+      !/[\r\n]/.test(heading),
+    'Set VX_LAB_TITLE to the expected first heading'
+  )
+}
+export const updates = [
+  'todos',
+  'contract',
+  'logic',
+  'notes',
+  'todos',
+  ...(registered ? ['registered'] : []),
+  'notes'
+]
 const fingerprint = /^[a-f0-9]{64}$/
 const projectAt = n =>
-  n === 0 || updates[n - 1] === 'notes' ? 'notes' : 'todos'
+  updates[n - 1] === 'registered'
+    ? registered
+    : n === 0 || updates[n - 1] === 'notes'
+      ? 'notes'
+      : 'todos'
 
 export const verifyAndroidKit = (dir, receipt) => {
   assert.match(receipt, fingerprint)
@@ -30,7 +77,7 @@ export const verifyAndroidKit = (dir, receipt) => {
   return { receipt, commit, runId, attempt, sha256 }
 }
 
-export const readStatus = text => {
+export const readStatus = (text, registering = false) => {
   const hits = [...text.matchAll(/^\s*VxPreview=(\{[^\n]+\})\s*$/gm)]
   assert.equal(hits.length, 1, 'Expected one Exact 3 preview activity')
   const status = JSON.parse(hits[0][1])
@@ -46,7 +93,10 @@ export const readStatus = text => {
   assert.equal(project, projectAt(generation))
   if (generation) assert.match(digest, fingerprint)
   else assert.equal(digest, '')
-  assert(['ready', 'loading', 'rejected'].includes(state))
+  if (registering) {
+    assert(registered && generation === 0)
+    assert.equal(state, 'registered')
+  } else assert(['ready', 'loading', 'rejected'].includes(state))
   return status
 }
 
@@ -105,7 +155,12 @@ export const verifyRow = (row, index, prior, digest) => {
   const adding = index > 0 && index < 5
   const label = index === 2 || index === 3 ? 'Review tasks' : 'My tasks'
   const title = index === 3 ? 'Team Desk' : 'Desk'
-  const start = notes ? ['Vezham Notes', '0 notes'] : [label, '0 items left']
+  const start =
+    status.project === registered
+      ? registeredLabels
+      : notes
+        ? ['Vezham Notes', '0 notes']
+        : [label, '0 items left']
   const end = notes ? ['Note One', '1 note'] : [title, '1 item left']
   assert.deepEqual(labels, adding ? [start, end] : [start])
   assert.equal(screens.length, labels.length)

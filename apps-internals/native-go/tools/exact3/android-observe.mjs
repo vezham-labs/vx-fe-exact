@@ -5,6 +5,8 @@ import {
   bundle,
   packetFor,
   readStatus,
+  registered,
+  registeredLabels,
   sha,
   updates,
   verifyRow
@@ -81,7 +83,7 @@ export const observeAndroid = async ({
       throw new Error(
         'No preview marker from activity: ' + result.slice(0, 108)
       )
-    const status = readStatus(result)
+    const status = readStatus(result, args[0] === 'register')
     assert.equal(String(status.pid), pid)
     return status
   }
@@ -127,6 +129,16 @@ export const observeAndroid = async ({
     last
   for (let i = 0; i <= updates.length; i++) {
     const status = await ready()
+    if (i === 0 && registered) {
+      assert.deepEqual(
+        inspect(
+          'register',
+          status.session,
+          ['todos', 'notes', registered].join(',')
+        ),
+        { ...status, state: 'registered' }
+      )
+    }
     assert.equal(status.generation, i)
     assert.equal(status.digest, digest)
     if (previous) assert.equal(status.session, previous.session)
@@ -140,13 +152,15 @@ export const observeAndroid = async ({
     ])
       assert(!nodeFor(start.nodes, old), 'Stale ' + old)
     const labels = [
-      notes
-        ? see(start, 'Vezham Notes', '0 notes')
-        : see(
-            start,
-            i === 2 || i === 3 ? 'Review tasks' : 'My tasks',
-            '0 items left'
-          )
+      status.project === registered
+        ? see(start, ...registeredLabels)
+        : notes
+          ? see(start, 'Vezham Notes', '0 notes')
+          : see(
+              start,
+              i === 2 || i === 3 ? 'Review tasks' : 'My tasks',
+              '0 items left'
+            )
     ]
     const screens = [start.hash],
       rejected = []

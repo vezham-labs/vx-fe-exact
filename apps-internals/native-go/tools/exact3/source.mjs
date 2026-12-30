@@ -71,18 +71,19 @@ export const sources = (project, catalog) => {
   }
 }
 
-export const pilotSources = target => {
+export const mobileSources = (target, project, catalog) => {
   assert(['android', 'ios'].includes(target), 'Unknown preview platform')
-  const mobile = project => {
-    const files = sources(project)
-    const config = JSON.parse(files['app.json'])
-    assert.equal(config.app.id, 'app.vezham.native.go.exact3')
-    config.host =
-      target === 'android'
-        ? { android: { applicationId: config.app.id, minSdkVersion: 31 } }
-        : { ios: { minimumOS: '17.0', deviceFamily: ['iphone', 'ipad'] } }
-    return { ...files, 'app.json': JSON.stringify(config) }
-  }
+  const files = sources(project, catalog)
+  const config = JSON.parse(files['app.json'])
+  assert.equal(config.app.id, 'app.vezham.native.go.exact3')
+  config.host =
+    target === 'android'
+      ? { android: { applicationId: config.app.id, minSdkVersion: 31 } }
+      : { ios: { minimumOS: '17.0', deviceFamily: ['iphone', 'ipad'] } }
+  return { ...files, 'app.json': JSON.stringify(config) }
+}
+export const pilotSources = target => {
+  const mobile = project => mobileSources(target, project)
   const initial = mobile('todos')
   const renamed = {
     ...initial,

@@ -7,6 +7,7 @@ import {
   bundle,
   exact,
   packetFor,
+  registered,
   sha,
   updates,
   verifyRow
@@ -21,6 +22,9 @@ const methods = [
   'testReducer',
   'testAddNote',
   'testEmptyTodos',
+  ...(registered
+    ? [registered === 'reminders' ? 'testEmptyReminders' : 'testRegistered']
+    : []),
   'testEmptyNotes'
 ]
 const prefix = 'com.apple.CoreSimulator.'

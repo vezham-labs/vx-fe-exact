@@ -10,6 +10,8 @@ import {
   bundle,
   exact,
   packetFor,
+  registered,
+  registeredLabels,
   sha,
   updates
 } from './exact3/android-probe.mjs'
@@ -58,7 +60,8 @@ const data = name => {
     version: 3,
     engine: exact,
     target: iosTarget,
-    project: name === 'notes' ? 'notes' : 'todos',
+    project:
+      name === 'registered' ? registered : name === 'notes' ? 'notes' : 'todos',
     plan: plan.toString('base64'),
     sites: iosSites('/test', fixture, plan, mapFor(plan)).toString('base64'),
     ibc: Buffer.from(
@@ -231,8 +234,9 @@ test('paired iOS sequence binds each revision to the same lab process, family an
       testEmptyTodos: 'My tasks'
     }
     const heading = headings[method]
-    const labels =
-      method === 'testPreserved'
+    const labels = ['testEmptyReminders', 'testRegistered'].includes(method)
+      ? [registeredLabels]
+      : method === 'testPreserved'
         ? [['Desk', '1 item left']]
         : [[heading, heading === 'Vezham Notes' ? '0 notes' : '0 items left']]
     if (method === 'testAddNote') labels.push(['Note One', '1 note'])
@@ -258,8 +262,8 @@ test('paired iOS sequence binds each revision to the same lab process, family an
     observe
   })
   assert.equal(denials, 9)
-  assert.equal(generation, 6)
-  assert.equal(report.rows.length, 7)
+  assert.equal(generation, updates.length)
+  assert.equal(report.rows.length, updates.length + 1)
   assert.equal(report.kind, 'native-go-exact3-ios')
   const replay = liveSequence(receipt, data, iosClient, 'ipad')
   await assert.rejects(replay({ receipt, row: report.rows[0] }))

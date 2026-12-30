@@ -190,15 +190,11 @@ const dir = mkdtempSync(join(tmpdir(), 'vx-go-android-'))
 try {
   overlayTools(dir)
   if (args.length === 1 && args[0] === '--serve') {
-    const { serveAndroid } = await import('./android-link.mjs')
-    await serveAndroid(env, (edit, index) =>
-      compile(
-        dir,
-        'step-' + index,
-        edit === 'notes' ? 'notes' : 'todos',
-        pilotSources('android')[edit]
-      )
-    )
+    const { mobileStep, serveAndroid } = await import('./android-link.mjs')
+    await serveAndroid(env, (edit, index) => {
+      const { project, files } = mobileStep('android', edit)
+      return compile(dir, 'step-' + index, project, files)
+    })
   } else {
     const data = pilots(dir)
     if (args.length === 1 && args[0] === '--hosted') hosted(dir)

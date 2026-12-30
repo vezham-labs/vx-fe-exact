@@ -52,7 +52,9 @@ export const listenExact3 = async ({
 }) => {
   assert(
     ['todos', 'notes'].includes(project) ||
-      (client === previewClient && catalog?.allows(project)),
+      (client === previewClient
+        ? catalog?.allows(project)
+        : catalog?.allowsMobile?.(project)),
     'Unknown Exact 3 preview'
   )
   assert(

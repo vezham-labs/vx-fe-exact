@@ -6,9 +6,28 @@ import { createServer } from 'node:https'
 import { labEndpoint } from '../lab/jobs.mjs'
 import { credentials, readBody } from '../lab/link.mjs'
 import { androidClient, iosClient } from '../pairing.mjs'
-import { packetFor, updates, verifyRow } from './android-probe.mjs'
+import { packetFor, registered, updates, verifyRow } from './android-probe.mjs'
 import { verifyAppleObservation } from './ios-probe.mjs'
+import { macCatalog } from './projects.mjs'
+import { mobileSources, pilotSources } from './source.mjs'
 import { paired } from './transport.mjs'
+
+export const mobileStep = (target, edit) => {
+  if (edit === 'registered') {
+    assert(registered)
+    const catalog = macCatalog()
+    assert(catalog.keys.includes(registered), 'Unregistered mobile project')
+    return {
+      project: registered,
+      files: mobileSources(target, registered, catalog)
+    }
+  }
+  assert(updates.includes(edit))
+  return {
+    project: edit === 'notes' ? 'notes' : 'todos',
+    files: pilotSources(target)[edit]
+  }
+}
 
 // vx-bot/NOTE: Only this fixed test sequence crosses the pinned lab link.
 // The paired worker stays on loopback. The mini cannot select files, commands or compiler arguments.
@@ -67,7 +86,16 @@ export const liveSequence = (
       data.project,
       data,
       async generation => packetFor(generation, status, client.target),
-      client
+      client,
+      edit === 'registered'
+        ? {
+            allowsMobile: key => {
+              assert(key === registered)
+              macCatalog().read(key)
+              return true
+            }
+          }
+        : undefined
     )
     builds[edit] = hashes
     rows.push(input.row)
