@@ -1,0 +1,76 @@
+use Canvas, Screen, Surface, PageTitle, Toolbar, Item, Collection, SectionTitle, Supporting, PrimaryAction, QuietAction, DangerAction, EmptyState, LiveCount, SearchField, TextField, DateField, FilterAction, Selection, Notice, Problem, AccountRow, ConnectionState, ListEntry, ConfirmAction, DetailTable, Detail from "./ui.contract"
+
+type Viewport = { width: number, accessibilityTextSize: bool }
+
+component Catalog:
+  state query = ""
+  state title = ""
+  state selected = false
+  state offline = false
+  state rtl = false
+  state date = "2026-12-31"
+  state reply = ""
+  resource viewport = exactViewport() as shape Viewport
+  derive compact = viewport.width < 620 || viewport.accessibilityTextSize
+  action find(value: string):
+    query = value
+  action update(value: string):
+    title = value
+  action choose(value: bool):
+    selected = value
+  action pick(value: string):
+    date = value
+  action toggle:
+    offline = !offline
+  action english:
+    rtl = false
+  action arabic:
+    rtl = true
+  action confirm:
+    reply = title
+  action erase:
+    title = ""
+    reply = ""
+  action signOut:
+    reply = rtl ? "تم تسجيل الخروج" : "Signed out"
+  view:
+    main class=Canvas direction=(rtl ? "rtl" : "ltr"):
+      column class=Screen:
+        row class=Toolbar:
+          text (rtl ? "المكونات" : "Native controls") class=PageTitle role="heading" aria-level=1 testId="heading"
+          LiveCount(identifier="count", label=(rtl ? (selected ? "تم اختيار ١" : "لم يتم الاختيار") : (selected ? "1 selected" : "0 selected")))
+        column class=Collection testId="catalog":
+          row class=Toolbar:
+            FilterAction(identifier="english", label="English", selected=!rtl, choose=english)
+            FilterAction(identifier="arabic", label="العربية", selected=rtl, choose=arabic)
+          column class=Surface:
+            text (rtl ? "المكتبة" : "Library") class=SectionTitle role="heading" aria-level=2
+            SearchField(identifier="search", label=(rtl ? "بحث" : "Search"), value=query, update=find)
+            if query == "":
+              ListEntry(identifier="open", title=(rtl ? "ملاحظات" : "Notes"), detail=(rtl ? "شخصي" : "Personal"), open=toggle)
+            else:
+              EmptyState(identifier="empty", message=(rtl ? "لا توجد نتائج" : "No matching notes."))
+          column class=Surface:
+            text (rtl ? "التفاصيل" : "Details") class=SectionTitle role="heading" aria-level=2
+            TextField(identifier="title", label=(rtl ? "العنوان" : "Title"), value=title, disabled=false, update=update)
+            DateField(identifier="due", label=(rtl ? "تاريخ الاستحقاق" : "Due date"), value=date, update=pick)
+            row class=Item:
+              Selection(identifier="select", label=(rtl ? "تثبيت" : "Pin"), selected=selected, disabled=false, update=choose)
+              text (rtl ? "تثبيت" : "Pin")
+            if title != "" && title.trim() == "":
+              Problem(identifier="error", message=(rtl ? "أدخل عنوانًا." : "Enter a title."))
+            row class=Toolbar:
+              PrimaryAction(identifier="save", label=(rtl ? "حفظ" : "Save"), disabled=(title.trim() == ""), perform=confirm)
+              QuietAction(identifier="reset", label=(rtl ? "إعادة ضبط" : "Reset"), disabled=false, perform=erase)
+              DangerAction(identifier="discard", label=(rtl ? "تجاهل" : "Discard"), name=(rtl ? "تجاهل المسودة" : "Discard draft"), disabled=(title == ""), perform=erase)
+            if reply != "":
+              Notice(identifier="result", message=reply)
+          column class=Surface:
+            text (rtl ? "مساحة العمل" : "Workspace") role="heading" aria-level=2 class=SectionTitle
+            AccountRow(name="Taylor", label=(rtl ? "تسجيل الخروج" : "Sign out"), disabled=false, leave=signOut)
+            ConnectionState(identifier="connection", label=(rtl ? (offline ? "غير متصل" : "متصل") : (offline ? "Offline" : "Connected")), offline=offline)
+            if compact:
+              text date class=Supporting testId="compact"
+            else:
+              DetailTable(identifier="details", first=(rtl ? "الحقل" : "Field"), second=(rtl ? "القيمة" : "Value"), rows=[Detail(label=(rtl ? "الاستحقاق" : "Due"), value=date), Detail(label=(rtl ? "العنوان" : "Title"), value=title)])
+            ConfirmAction(label=(rtl ? "مسح" : "Clear"), prompt=(rtl ? "هل تريد مسح المسودة؟" : "Clear draft?"), message=(rtl ? "سيتم مسح المسودة." : "This clears the draft."), cancel=(rtl ? "إلغاء" : "Cancel"), perform=erase)

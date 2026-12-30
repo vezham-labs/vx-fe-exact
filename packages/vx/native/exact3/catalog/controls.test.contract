@@ -1,0 +1,52 @@
+test "actions, validation and selection carry the current value":
+  size 390x844
+  expect disabled "save"
+  expect tree has "compact"
+  type "title" "   "
+  expect tree has "error"
+  expect disabled "save"
+  type "title" "Morning"
+  expect tree missing "error"
+  tap "save"
+  expect text "result" == "Morning"
+  tap "select"
+  expect text "count" == "1 selected"
+  tap "reset"
+  expect disabled "save"
+  expect tree missing "result"
+  expect no failures
+
+test "a draft survives resizing and switching direction":
+  size 950x720
+  expect tree has "details"
+  tap "open"
+  expect text "connection" == "Offline"
+  type "title" "Travel"
+  tap "arabic"
+  expect text "heading" == "المكونات"
+  type "search" "أ"
+  expect text "empty" == "لا توجد نتائج"
+  resize 375x720
+  expect tree has "compact"
+  expect text "title" == "Travel"
+  expect tree missing "details"
+  tap "english"
+  expect text "empty" == "No matching notes."
+  tap "sign-out"
+  expect text "result" == "Signed out"
+  expect no failures
+
+test "dark appearance and larger type allow a destructive action to be cancelled":
+  size 390x844
+  prefer prefers-color-scheme dark
+  prefer prefers-reduced-motion reduce
+  prefer root-font-size "24px"
+  type "title" "Retain"
+  tap "ask"
+  tap "dismiss"
+  expect text "title" == "Retain"
+  tap "ask"
+  tap "confirm-action"
+  expect text "title" == ""
+  expect disabled "discard"
+  expect no failures

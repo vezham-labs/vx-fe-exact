@@ -56,7 +56,18 @@ for (const product of ['notes', 'todos']) {
     assert.equal(app.app.id, apps[product].id)
     assert.deepEqual(app.packages, [apps[product].provider])
     assert.doesNotMatch(readFileSync(join(dir, 'app.ts'), 'utf8'), /@vx\//)
-    assert.equal(manifest(dir).length, 8)
+    const inputs = manifest(dir)
+    assert.equal(inputs.length, product === 'todos' ? 10 : 9)
+    for (const [staged, original] of [
+      ['ui.contract', 'index.contract'],
+      ['controls.contract', 'controls.contract']
+    ]) {
+      assert.deepEqual(
+        readFileSync(join(dir, staged)),
+        readFileSync(join(root, 'packages/vx/native/exact3', original))
+      )
+    }
+    assert(!inputs.some(row => row.file === 'controls.web.contract'))
     const source =
       product === 'todos'
         ? ['connected.ts', 'connected.ts']
@@ -648,15 +659,29 @@ test('stage the same guarded Todo delete action for the Mac swipe and both butto
   const view = web => {
     const dir = scratch(t)
     stageConnected(dir, web ? 'web' : 'macos')
+    if (web)
+      assert.deepEqual(
+        readFileSync(join(dir, 'controls.web.contract')),
+        readFileSync(
+          join(root, 'packages/vx/native/exact3/controls.web.contract')
+        )
+      )
     return readFileSync(join(dir, 'app.contract'), 'utf8')
   }
   const action =
-    'change(task.id, task.version, task.operation, true, task.done) disabled=(task.locked || busy)'
+    'change(task.id, task.version, task.operation, true, task.done)'
+  const guard = 'disabled=(task.locked || busy)'
   const browser = view(true)
   const mac = view(false)
-  assert(browser.includes('button "Delete" press=' + action))
+  const buttons = browser
+    .split('\n')
+    .filter(line => line.includes('DangerAction('))
+  assert.equal(buttons.length, 1)
+  assert(buttons[0].includes('label="Delete"'))
+  assert(buttons[0].includes('name=`Delete ${task.title}`'))
+  assert(buttons[0].includes(guard + ', perform=' + action + ')'))
   assert(!browser.includes(' delete='))
-  assert.equal(mac.replace(' delete=' + action, ''), browser)
+  assert.equal(mac.replace(' delete=' + action + ' ' + guard, ''), browser)
   assert.notEqual(mac, browser)
 })
 

@@ -14,6 +14,8 @@
   ],
   "scripts": {
     "exact2-test-mac": "node ../../../apps-internals/native-go/tools/verify-controls.mjs",
+    "test-catalog": "node exact3/catalog/verify.mjs",
+    "test-catalog-mac": "node exact3/catalog/verify.mjs --macos",
     "test-mac": "node ../../../apps/notes-native/exact3/run.mjs macos",
     "test-web": "node ../../../apps/notes-native/exact3/run.mjs web"
   },
@@ -26,6 +28,12 @@
         "cache": false
       },
       "test-web": {
+        "cache": false
+      },
+      "test-catalog": {
+        "cache": false
+      },
+      "test-catalog-mac": {
         "cache": false
       }
     }
