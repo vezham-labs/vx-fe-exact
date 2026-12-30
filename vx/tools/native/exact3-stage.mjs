@@ -44,6 +44,15 @@ const kotlin = (source, dir, folder, file) => {
     writeFileSync(join(dir, path, name), library(name), { flag: 'wx' })
 }
 
+export const stageNativeUI = (dir, target) => {
+  const source = join(workspace, 'packages/vx/native/exact3')
+  const copy = (name, dest = name) =>
+    copyFileSync(join(source, name), join(dir, dest))
+  copy('index.contract', 'ui.contract')
+  copy('controls.contract')
+  if (target === 'web') copy('controls.web.contract')
+}
+
 export const stageConnected = (
   dir,
   target = 'macos',
@@ -55,6 +64,7 @@ export const stageConnected = (
   const source = join(workspace, 'apps/todos-native/exact3/connected')
   const rules = join(workspace, 'packages/vx/products/todos/src/connected.ts')
   mkdirSync(dir, { recursive: true })
+  stageNativeUI(dir, target)
   const manifest = join(source, 'app.json')
   if (macOnly) {
     const app = JSON.parse(readFileSync(manifest, 'utf8'))
@@ -125,10 +135,7 @@ export const stageNotes = (dir, target = 'macos', env = process.env) => {
     join(workspace, 'packages/vx/products/notes/src/index.ts'),
     join(dir, 'notes.ts')
   )
-  copyFileSync(
-    join(workspace, 'packages/vx/native/exact3/index.contract'),
-    join(dir, 'ui.contract')
-  )
+  stageNativeUI(dir, target)
   stage(
     'preview.contract',
     read(web ? 'preview.contract' : 'preview.macos.contract')

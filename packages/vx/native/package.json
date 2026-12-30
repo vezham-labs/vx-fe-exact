@@ -8,6 +8,8 @@
   },
   "files": [
     "exact3/index.contract",
+    "exact3/controls.contract",
+    "exact3/controls.web.contract",
     "index.contract"
   ],
   "scripts": {

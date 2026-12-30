@@ -700,7 +700,11 @@ importers:
 
   apps/todos-e2e: {}
 
-  apps/todos-native: {}
+  apps/todos-native:
+    dependencies:
+      '@vx/native':
+        specifier: workspace:*
+        version: link:../../packages/vx/native
 
   packages/vx/native: {}
 

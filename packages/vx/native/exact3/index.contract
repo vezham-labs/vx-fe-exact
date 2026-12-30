@@ -1,11 +1,136 @@
+use Editor, Touch, Emphasis, Danger from "./controls.contract" by platform
+
+style Canvas:
+  width="100%" height="100%" box-sizing="border-box"
+  background-color="light-dark(#f6f7fa, #151619)" color="light-dark(#191c24, #f4f5f7)"
+
+style Screen:
+  width="100%" height="100%" box-sizing="border-box" gap=16 padding=20
+
+style Toolbar:
+  gap=12 align-items="center" flex-wrap="wrap"
+
+style PageTitle:
+  font-size=26 font-weight=700 flex=1 min-width=0
+
+style SectionTitle:
+  font="-exact-headline" font-weight=600
+
+style Supporting:
+  color="light-dark(#545d70, #b8c1d3)" font="-exact-footnote"
+
+style Surface:
+  background-color="light-dark(#ffffff, #22252c)"
+  border-color="light-dark(#dfe3ec, #393e49)" border-style="solid" border-width=1 border-radius=16
+  padding=16 gap=12 min-width=0 box-sizing="border-box"
+
+style Collection:
+  flex=1 min-width=0 min-height=0 gap=12 overflow-y="auto"
+
+style Item:
+  min-height=48 gap=12 align-items="center"
+
+style Field = Editor with:
+  min-width=0
+
 component PrimaryAction(identifier: string, label: string, disabled: bool, perform: action()):
   view:
-    button label press=perform disabled=disabled testId=identifier buttonStyle="filled" aria-label=label min-height=44
+    button label class=Emphasis press=perform disabled=disabled testId=identifier aria-label=label
+
+component QuietAction(identifier: string, label: string, disabled: bool, perform: action()):
+  view:
+    button label class=Touch press=perform disabled=disabled testId=identifier aria-label=label
+
+component DangerAction(identifier: string, label: string, name: string, disabled: bool, perform: action()):
+  view:
+    button label class=Danger destructive=true press=perform disabled=disabled testId=identifier aria-label=name
 
 component EmptyState(message: string, identifier: string):
   view:
-    text message testId=identifier flex-shrink=1 min-width=0
+    text message testId=identifier color="light-dark(#545d70, #b8c1d3)" flex-shrink=1 min-width=0
 
 component LiveCount(label: string, identifier: string):
   view:
-    text label testId=identifier role="status" aria-live="polite" font-variant-numeric="tabular-nums"
+    text label testId=identifier role="status" aria-live="polite" font-variant-numeric="tabular-nums" font-weight=600 color="light-dark(#344da6, #bbc7ff)"
+
+component SearchField(identifier: string, label: string, value: string, update: action(string)):
+  view:
+    input type="search" class=Field input=update value=value aria-label=label placeholder=label testId=identifier
+
+component TextField(identifier: string, label: string, value: string, disabled: bool, update: action(string)):
+  view:
+    input class=Field value=value input=update aria-label=label disabled=disabled placeholder=label testId=identifier
+
+component DateField(identifier: string, label: string, value: string, update: action(string)):
+  view:
+    input type="date" class=Field value=value change=update testId=identifier aria-label=label
+
+component FilterAction(identifier: string, label: string, selected: bool, choose: action()):
+  view:
+    button label class=Touch press=choose testId=identifier aria-label=label aria-pressed=selected
+
+type ControlPage = { platform: string }
+
+component Selection(identifier: string, label: string, selected: bool, disabled: bool, update: action(bool)):
+  resource platform = exactPage() as shape ControlPage
+  action toggle:
+    update(!selected)
+  view:
+    if platform.platform == "ios":
+      button (selected ? "✓" : "○") class=Touch aria-pressed=selected disabled=disabled press=toggle aria-label=label testId=identifier
+    else:
+      input type="checkbox" checked=selected disabled=disabled change=update aria-label=label testId=identifier
+
+component Notice(identifier: string, message: string):
+  view:
+    text message role="status" aria-live="polite" testId=identifier
+
+component Problem(identifier: string, message: string):
+  view:
+    text message role="alert" color="light-dark(#a11b35, #ffb2be)" testId=identifier
+
+component AccountRow(name: string, label: string, disabled: bool, leave: action()):
+  view:
+    row class=Item:
+      text name testId="account" flex=1 min-width=0
+      QuietAction(identifier="sign-out", label=label, disabled=disabled, perform=leave)
+
+component ConnectionState(identifier: string, label: string, offline: bool):
+  view:
+    text label class=Supporting font-weight=(offline ? 600 : 400) role="status" testId=identifier
+
+component ListEntry(identifier: string, title: string, detail: string, open: action()):
+  view:
+    button appearance="none" press=open aria-label=title min-height=48 testId=identifier:
+      column min-width=0 gap=4 flex=1:
+        text title class=SectionTitle
+        if detail != "":
+          text detail class=Supporting
+
+component ConfirmAction(label: string, prompt: string, message: string, cancel: string, perform: action()):
+  view:
+    column:
+      button label class=Danger destructive=true command="show-modal" commandfor="confirm" testId="ask"
+      dialog id="confirm" role="alertdialog" aria-label=prompt:
+        text message
+        button label class=Danger destructive=true press=perform commandfor="confirm" command="close" testId="confirm-action"
+        button cancel class=Touch commandfor="confirm" command="close" testId="dismiss"
+
+type Detail = { label: string, value: string }
+
+component DetailTable(identifier: string, first: string, second: string, rows: Detail[]):
+  view:
+    table testId=identifier:
+      thead:
+        tr:
+          th scope="col":
+            text first
+          th scope="col":
+            text second
+      tbody:
+        for item in rows key=item.label:
+          tr:
+            td:
+              text item.label
+            td:
+              text item.value

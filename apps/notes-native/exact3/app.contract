@@ -1,5 +1,5 @@
 use FormattedNote from "./preview.contract"
-use LiveCount, EmptyState, PrimaryAction from "./ui.contract"
+use Canvas, PageTitle, SectionTitle, Toolbar, Surface, Supporting, LiveCount, EmptyState, PrimaryAction, SearchField, FilterAction, TextField, QuietAction, Notice, ConnectionState from "./ui.contract"
 
 type Note = {
   id: number,
@@ -105,28 +105,20 @@ component Notes:
   action afterChange:
     status = match changed { case some(r) => r.message, case none => "" }
   view:
-    main width="100%" height="100%" testId="notes":
+    main class=Canvas testId="notes":
       column height="100%" width="100%":
-        header appearance="none" display="flex" align-items="center" padding="8px 16px" gap=8 flex-wrap="wrap":
-          text "Vezham Notes" role="heading" aria-level=1 flex=1 testId="heading"
+        header appearance="none" display="flex" class=Toolbar padding="16px 20px":
+          text "Vezham Notes" role="heading" aria-level=1 class=PageTitle testId="heading"
           if !editing:
             PrimaryAction(identifier="new", label="New note", disabled=locked, perform=compose)
-        row flex=1 min-height=0:
+        row flex=1 min-height=0 gap=16 padding="0px 16px":
           if !editing || wide:
-            column flex=1 min-width=0 gap=8 padding="8px 16px" testId="library":
-              input type="search"
-                input=search
-                value=query
-                aria-label="Search notes"
-                placeholder="Search notes"
-                testId="search"
-              row align-items="center" gap=8 flex-wrap="wrap":
-                button press=choose("all") testId="all" disabled=(group == "all"):
-                  text "All notes"
-                button press=choose("pinned") testId="pinned" disabled=(group == "pinned"):
-                  text "Pinned"
-                button press=choose("trash") testId="trash" disabled=(group == "trash"):
-                  text "Trash"
+            column class=Surface flex=1 gap=8 testId="library":
+              SearchField(identifier="search", label="Search notes", value=query, update=search)
+              row gap=8 align-items="center" flex-wrap="wrap":
+                FilterAction(identifier="all", label="All notes", selected=(group == "all"), choose=choose("all"))
+                FilterAction(identifier="pinned", label="Pinned", selected=(group == "pinned"), choose=choose("pinned"))
+                FilterAction(identifier="trash", label="Trash", selected=(group == "trash"), choose=choose("trash"))
               LiveCount(label=library.count, identifier="count")
               if library.folders.length > 0:
                 row gap=8 overflow-x="auto":
@@ -151,7 +143,7 @@ component Notes:
                           column flex=1 gap=4 min-width=0:
                             text n.title font="-exact-headline" testId=`title-${n.id}`
                             if n.folder != "":
-                              text n.folder font="-exact-footnote" color="-exact-secondary-label"
+                              text n.folder class=Supporting
                             if n.body != "":
                               text n.body max-height=48 overflow="hidden" testId=`body-${n.id}`
                         row gap=12 align-items="center":
@@ -160,11 +152,10 @@ component Notes:
                           button press=update(n, "trash") disabled=locked destructive=true testId=`trash-${n.id}` min-height=44:
                             text "Move to Trash"
           if editing:
-            column flex=1 min-width=0 min-height=0 gap=12 padding=16 testId="detail":
+            column class=Surface flex=1 min-height=0 testId="detail":
               row gap=8 align-items="center":
-                button press=cancel testId="cancel" disabled=pending(saved):
-                  text "Cancel"
-                text (selected == 0 ? "New note" : "Edit note") role="heading" aria-level=2 flex=1
+                QuietAction(identifier="cancel", label="Cancel", disabled=pending(saved), perform=cancel)
+                text (selected == 0 ? "New note" : "Edit note") role="heading" aria-level=2 class=SectionTitle flex=1
                 PrimaryAction(
                   identifier="save",
                   label="Save",
@@ -174,16 +165,8 @@ component Notes:
               if offerCopy:
                 button "Save a copy" press=saveCopy disabled=(pending(saved) || title.trim() == "") testId="copy"
               column flex=1 min-height=0 gap=12 overflow-y="auto" testId="editor-fields":
-                input value=title
-                  input=rename
-                  aria-label="Title" disabled=pending(saved)
-                  placeholder="Title"
-                  testId="title"
-                input value=folder
-                  input=move
-                  aria-label="Folder" disabled=pending(saved)
-                  placeholder="Folder"
-                  testId="folder"
+                TextField(identifier="title", label="Title", value=title, disabled=pending(saved), update=rename)
+                TextField(identifier="folder", label="Folder", value=folder, disabled=pending(saved), update=move)
                 button press=showPreview testId="preview" min-height=44:
                   text (preview ? "Write" : "Preview")
                 if preview:
@@ -196,6 +179,8 @@ component Notes:
                     placeholder="Start writing…"
                     testId="body"
         if !busy && library.available:
-          text "On this device" testId="ready" padding="0px 16px" font-size=11
+          column padding="8px 20px":
+            ConnectionState(identifier="ready", label="On this device", offline=false)
         if status != "":
-          text status role="status" testId="status" padding="8px 16px"
+          column padding="8px 20px":
+            Notice(identifier="status", message=status)

@@ -87,9 +87,11 @@ const sample = (slot, product) => {
       'app.ts',
       'app.json',
       'app.contract',
+      'ui.contract',
+      'controls.contract',
       ...(todos
         ? ['workspace.ts', 'connected.ts']
-        : ['notes.ts', 'preview.contract', 'ui.contract']),
+        : ['notes.ts', 'preview.contract']),
       module + 'module.contract',
       ...(todos
         ? ['Authorization', 'Deployment', 'Database', 'Host'].map(

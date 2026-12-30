@@ -58,6 +58,9 @@
     "test-rollback-mac": "node ../../vx/tools/release/exact3-mac.mjs todos --rollback",
     "test-web": "node exact3/run.mjs web"
   },
+  "dependencies": {
+    "@vx/native": "workspace:*"
+  },
   "nx": {
     "tags": [
       "category:app",

@@ -84,7 +84,6 @@ const verify = (report, product, commit) => {
       : [
           'notes.ts',
           'preview.contract',
-          'ui.contract',
           'modules/notebook/module.contract',
           'modules/notebook/macos/Notebook.swift'
         ]
@@ -92,6 +91,8 @@ const verify = (report, product, commit) => {
     'app.contract',
     'app.json',
     'app.ts',
+    'ui.contract',
+    'controls.contract',
     ...moduleFiles
   ])
   const executable = 'Contents/MacOS/' + apps[product].executable

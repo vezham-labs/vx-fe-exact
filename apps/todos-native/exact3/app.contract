@@ -1,3 +1,5 @@
+use Canvas, Screen, Toolbar, PageTitle, Surface, Field, Collection, SectionTitle, Item, LiveCount, PrimaryAction, QuietAction, DangerAction, EmptyState, Selection from "./ui.contract"
+
 type Todo = { id: string, title: string, done: bool }
 type TodoList = { items: Todo[], nextId: number, remaining: number }
 type Page = { platform: string }
@@ -51,39 +53,37 @@ component Todos:
       send changed = renameTodo(items, nextId, editingId, editingTitle)
       editingId = ""
   view:
-    main width="100%" height="100%":
-      column width="100%" height="100%" gap=16 padding=20 box-sizing="border-box":
+    main class=Canvas:
+      column class=Screen:
         if page.platform == "macos":
           button "New Todo" press=newTodo disabled=(editingId != "") -exact-menu="file only" aria-keyshortcuts="Meta+N" testId="compose"
-        row gap=12 align-items="center":
-          text "My tasks" role="heading" aria-level=1 font-size=26 font-weight=700 flex=1
-          text `${left} ${left == 1 ? "item" : "items"} left` testId="count" role="status"
+        row class=Toolbar:
+          text "My tasks" role="heading" aria-level=1 class=PageTitle
+          LiveCount(identifier="count", label=`${left} ${left == 1 ? "item" : "items"} left`)
         if editingId == "":
           row gap=8 align-items="center":
-            input id="composer" value=draft input=edit submit=add aria-label="New todo" placeholder="What needs doing?" testId="new-todo" flex=1 min-width=0
-            button "Add" press=add disabled=(busy || draft.trim() == "") buttonStyle="filled" testId="add"
+            input class=Field id="composer" value=draft input=edit submit=add aria-label="New todo" placeholder="What needs doing?" testId="new-todo" flex=1 min-width=0
+            PrimaryAction(identifier="add", label="Add", disabled=(busy || draft.trim() == ""), perform=add)
         else:
           column gap=8:
-            input id="rename" value=editingTitle input=updateTitle submit=save aria-label="Edit todo title" testId="edit-title" placeholder="Title"
+            input class=Field id="rename" value=editingTitle input=updateTitle submit=save aria-label="Edit todo title" testId="edit-title" placeholder="Title"
             row gap=8 justify-content="flex-end":
-              button "Cancel" press=cancelEdit testId="cancel-edit"
-              button "Save" press=save disabled=(busy || editingTitle.trim() == "") buttonStyle="filled" testId="save-edit"
+              QuietAction(identifier="cancel-edit", label="Cancel", disabled=false, perform=cancelEdit)
+              PrimaryAction(identifier="save-edit", label="Save", disabled=(busy || editingTitle.trim() == ""), perform=save)
         if items.length == 0:
-          text "Your list is clear. Add a task to get started." testId="empty"
+          column class=Surface:
+            EmptyState(identifier="empty", message="Your list is clear. Add a task to get started.")
         if items.length > 0:
           row flex=1 min-height=0 gap=16 align-items="stretch":
             for pane in (split ? ["content", "finished"] : ["content"]) key=pane:
-              column flex=1 gap=12 min-width=0 min-height=0 overflow-y="auto" testId=pane:
+              column style=[Surface, Collection] testId=pane:
                 for done in [false, true] key=(done ? "complete" : "todo"):
                   if (!split || done == (pane == "finished")) && (done ? left < items.length : left > 0):
-                    text (done ? "Completed" : "To do") role="heading" aria-level=2 font-size=17 font-weight=600 testId=(done ? "completed" : "active")
+                    text (done ? "Completed" : "To do") role="heading" aria-level=2 class=SectionTitle testId=(done ? "completed" : "active")
                     for t in items key=t.id:
                       if t.done == done:
-                        row gap=10 align-items="center" testId=`todo-${t.id}` min-height=44:
-                          if page.platform == "ios":
-                            button (t.done ? "✓" : "○") min-width=44 min-height=44 aria-pressed=t.done disabled=(busy || editingId != "") press=toggle(t.id, !t.done) aria-label=t.title testId=`toggle-${t.id}`
-                          else:
-                            input type="checkbox" checked=t.done disabled=(busy || editingId != "") change=toggle(t.id) aria-label=t.title testId=`toggle-${t.id}`
-                          button appearance="none" disabled=(busy || editingId != "") press=openEditor(t.id, t.title) aria-label=`Edit ${t.title}` flex=1 min-width=0 min-height=44 text-align="left" testId=`edit-${t.id}`:
+                        row class=Item testId=`todo-${t.id}`:
+                          Selection(identifier=`toggle-${t.id}`, label=t.title, selected=t.done, disabled=(busy || editingId != ""), update=toggle(t.id))
+                          button appearance="none" disabled=(busy || editingId != "") press=openEditor(t.id, t.title) aria-label=`Edit ${t.title}` flex=1 min-width=0 min-height=44 text-align="start" testId=`edit-${t.id}`:
                             text t.title text-decoration=(t.done ? "line-through" : "none") testId=`title-${t.id}`
-                          button "Delete" destructive=true disabled=(busy || editingId != "") press=remove(t.id) aria-label=`Delete ${t.title}` testId=`remove-${t.id}`
+                          DangerAction(identifier=`remove-${t.id}`, label="Delete", name=`Delete ${t.title}`, disabled=(busy || editingId != ""), perform=remove(t.id))

@@ -17,7 +17,7 @@ if [[ "${1:-}" = export ]]; then
     "$W"/{exact3.mjs,exact3-runtime.mjs,ios-draft} vx/tools/release/exact3-payload.mjs \
     apps/todos-native/exact3/{app.contract,app.ts} \
     apps/notes-native/exact3/{app.contract,preview.macos.contract} \
-    packages/vx/products/{todos,notes}/src/index.ts packages/vx/native/exact3/index.contract
+    packages/vx/products/{todos,notes}/src/index.ts packages/vx/native/exact3/{index,controls}.contract
   revision=$(git get-tar-commit-id < "$out/frontend.tar")
   cp "$W/private-native-go-ios.sh" "$out/"
   git -C "${EXACT_HINGE_ROOT:-../exact}" show 539a36b928b688ac3ec1ad776ac3521ba900d3c0:scripts/duo/hinge_helper.m > "$out/hinge_helper.m"

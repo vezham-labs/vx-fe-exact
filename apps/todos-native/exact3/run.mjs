@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
+import { stageNativeUI } from '../../../vx/tools/native/exact3-stage.mjs'
 import { cli, env, invoke } from '../../../vx/tools/native/exact3.mjs'
 import { probeMac } from './probe-mac.mjs'
 
@@ -54,6 +55,7 @@ if (target.startsWith('connected-')) {
   for (const file of ['app.contract', 'app.json', 'app.test.contract']) {
     copyFileSync(join(source, file), join(dir, file))
   }
+  stageNativeUI(dir, target)
   const adapter = readFileSync(join(source, 'app.ts'), 'utf8')
   assert.equal(adapter.split('@vx/todos').length, 2)
   writeFileSync(

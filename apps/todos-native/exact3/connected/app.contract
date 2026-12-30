@@ -1,12 +1,12 @@
+use Canvas, Screen, Toolbar, PageTitle, Field, Item, LiveCount, PrimaryAction, QuietAction, DangerAction, EmptyState, Selection, AccountRow, Notice, Problem from "./ui.contract"
+
 type Task = { id: string, title: string, done: bool, version: number, operation: string, locked: bool }
 type Review = { id: string, operation: string, version: number, local: string, shared: string }
 type Snapshot = { choose: bool, epoch: string, account: string, lifetime: number, items: Task[], remaining: number, queued: number, cursor: number, reviews: Review[] }
 type Change = { saved: bool, message: string }
 
-type Page = { platform: string }
 
 component ConnectedTodos:
-  resource page = exactPage() as shape Page
   state draft = ""
   state message = "Sync to share local changes."
   state adding = false
@@ -73,15 +73,15 @@ component ConnectedTodos:
   action reload:
     refresh data
   view:
-    main width="100%" height="100%":
-      column width="100%" height="100%" box-sizing="border-box" padding=20 gap=14:
+    main class=Canvas:
+      column class=Screen:
         if failed(data) || failed(changed):
-          text "Local storage unavailable. Check the database and reopen." role="alert" testId="error"
-          button "Reload" press=reload testId="reload"
+          Problem(identifier="error", message="Local storage unavailable. Check the database and reopen.")
+          QuietAction(identifier="reload", label="Reload", disabled=false, perform=reload)
         if !failed(data) && !pending(data) && !hiding && data.choose:
           text "Choose a workspace" role="heading" aria-level=1 font-size=24 font-weight=700 testId="choose"
           text "Local test accounts · Use sample tasks only."
-          text message role="status" testId="message"
+          Notice(identifier="message", message=message)
           button "Alice · North" press=choose("alice", "north") disabled=busy testId="alice-north" min-height=44
           button "Alice · South" press=choose("alice", "south") disabled=busy testId="alice-south" min-height=44
           button "Bob · North" press=choose("bob", "north") disabled=busy testId="bob-north" min-height=44
@@ -89,17 +89,15 @@ component ConnectedTodos:
             text "Signed out" testId="signed-out"
         if !failed(data) && !pending(data) && !hiding && !data.choose:
           if data.account != "":
-            row align-items="center" gap=8:
-              text data.account testId="account" flex=1
-              button "Sign out" press=signOut disabled=pending(account) testId="sign-out"
-          row align-items="center" gap=12:
-            text "Shared tasks" role="heading" aria-level=1 font-size=24 font-weight=700 flex=1
-            button "Sync" press=sync disabled=busy testId="sync"
+            AccountRow(name=data.account, label="Sign out", disabled=pending(account), leave=signOut)
+          row class=Toolbar:
+            text "Shared tasks" role="heading" aria-level=1 class=PageTitle
+            QuietAction(identifier="sync", label="Sync", disabled=busy, perform=sync)
           row gap=8 align-items="center":
-            input value=draft input=edit submit=add placeholder="What needs doing?" aria-label="New todo" disabled=busy flex=1 min-width=0 testId="new-todo"
-            button "Add" press=add disabled=(busy || draft.trim() == "") buttonStyle="filled" testId="add"
-          text `${data.remaining} left · ${data.queued} queued · revision ${data.cursor}` testId="count" role="status"
-          text (busy ? "Working…" : message) testId="message"
+            input class=Field value=draft input=edit submit=add placeholder="What needs doing?" aria-label="New todo" disabled=busy flex=1 min-width=0 testId="new-todo"
+            PrimaryAction(identifier="add", label="Add", disabled=(busy || draft.trim() == ""), perform=add)
+          LiveCount(identifier="count", label=`${data.remaining} left · ${data.queued} queued · revision ${data.cursor}`)
+          Notice(identifier="message", message=(busy ? "Working…" : message))
           if data.reviews.length > 0:
             column gap=12 max-height=170 min-height=0 overflow-y="auto" testId="reviews":
               for review in data.reviews key=review.id:
@@ -111,14 +109,11 @@ component ConnectedTodos:
           if data.items.length > 0:
             list flex=1 min-height=0 virtualized=true estimated-item-height=54 testId="tasks":
               for task in data.items key=task.id:
-                row gap=10 align-items="center" min-height=42 margin-bottom=12 delete=change(task.id, task.version, task.operation, true, task.done) disabled=(task.locked || busy):
-                  if page.platform == "ios":
-                    button (task.done ? "✓" : "○") min-width=44 min-height=44 aria-pressed=task.done disabled=(task.locked || busy) press=change(task.id, task.version, task.operation, false, !task.done) aria-label=task.title testId=`toggle-${task.id}`
-                  else:
-                    input type="checkbox" checked=task.done disabled=(task.locked || busy) change=change(task.id, task.version, task.operation, false) aria-label=task.title testId=`toggle-${task.id}`
+                row class=Item margin-bottom=6 delete=change(task.id, task.version, task.operation, true, task.done) disabled=(task.locked || busy):
+                  Selection(identifier=`toggle-${task.id}`, label=task.title, selected=task.done, disabled=(task.locked || busy), update=change(task.id, task.version, task.operation, false))
                   text task.title flex=1 min-width=0 text-decoration=(task.done ? "line-through" : "none") testId=`title-${task.id}`
-                  button "Delete" press=change(task.id, task.version, task.operation, true, task.done) disabled=(task.locked || busy) destructive=true testId=`remove-${task.id}`
+                  DangerAction(identifier=`remove-${task.id}`, label="Delete", name=`Delete ${task.title}`, disabled=(task.locked || busy), perform=change(task.id, task.version, task.operation, true, task.done))
           if data.items.length == 0 && data.reviews.length == 0:
-            text "Your list is clear." testId="empty"
+            EmptyState(identifier="empty", message="Your list is clear.")
           if !busy:
             text "Local workspace" testId="ready"

@@ -18,7 +18,7 @@ import { paired } from './transport.mjs'
 export const largeLogic = (files, count = 950) => {
   const examples = Array.from(
     { length: count },
-    (_, i) => 'Team desk for account ' + i
+    (_, i) => 'Team desk for owner ' + i
   )
   examples.push('Team Desk')
   const from = "const title = 'Team ' + action.title.trim()"

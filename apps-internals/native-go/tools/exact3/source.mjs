@@ -50,7 +50,11 @@ export const sources = (project, catalog) => {
   const app = 'apps/' + project + '-native/exact3/'
   const contract = source(app + 'app.contract')
   const core = source('packages/vx/products/' + project + '/src/index.ts')
-  const config = { 'app.json': JSON.stringify(shell) }
+  const config = {
+    'app.json': JSON.stringify(shell),
+    'ui.contract': source('packages/vx/native/exact3/index.contract'),
+    'controls.contract': source('packages/vx/native/exact3/controls.contract')
+  }
   if (project === 'todos')
     return {
       ...config,
@@ -66,7 +70,6 @@ export const sources = (project, catalog) => {
       'utf8'
     ),
     'notes.ts': core,
-    'ui.contract': source('packages/vx/native/exact3/index.contract'),
     'preview.contract': source(app + 'preview.macos.contract')
   }
 }

@@ -1,0 +1,33 @@
+style WebControl:
+  box-sizing="border-box" font-size="1rem" border-radius=12 min-height=44
+  border-style="solid" border-width=1 border-color="transparent"
+  padding=10
+
+style Editor = WebControl with:
+  background-color="light-dark(#f6f7fa, #17191e)" color="light-dark(#191c24, #f4f5f7)"
+  border-color="light-dark(#858b99, #80889c)"
+
+style Touch = WebControl with:
+  appearance="none"
+  :focus-visible:
+    outline="3px solid light-dark(#4056c9, #b6c2ff)"
+  min-width=44 font-weight=600 cursor="pointer"
+  color="light-dark(#323d55, #e0e5f2)" background-color="light-dark(#edf0f6, #373d4c)"
+  :hover:
+    background-color="light-dark(#dbe2f2, #414a61)"
+  :active:
+    opacity=0.8
+  :disabled:
+    opacity=0.55
+  :checked:
+    background-color="light-dark(#dfe6ff, #39477d)" color="light-dark(#263f98, #e3e9ff)" opacity=1
+
+style Emphasis = Touch with:
+  color="light-dark(#ffffff, #152052)" background-color="light-dark(#354db0, #b6c2ff)"
+  :hover:
+    background-color="light-dark(#253a93, #c8d2ff)"
+
+style Danger = Touch with:
+  color="light-dark(#a11b35, #ffb2be)" background-color="light-dark(#ffedf0, #4a2430)"
+  :hover:
+    background-color="light-dark(#ffdee4, #622333)"

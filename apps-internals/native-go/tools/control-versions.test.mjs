@@ -17,7 +17,7 @@ import { controlFiles, stageControls } from './previews.mjs'
 const library = resolve(import.meta.dirname, '../../../packages/vx/native')
 const path = join(library, 'package.json')
 const control = createRequire(path)
-test('the default controls match the Exact 3 Notes UI', () => {
+test('the default controls include the Exact 3 native and browser styles', () => {
   assert.equal(
     control.resolve('@vx/native'),
     join(library, 'exact3/index.contract')
@@ -27,7 +27,12 @@ test('the default controls match the Exact 3 Notes UI', () => {
     join(library, 'index.contract')
   )
   const pkg = JSON.parse(readFileSync(path, 'utf8'))
-  assert.deepEqual(pkg.files, ['exact3/index.contract', 'index.contract'])
+  assert.deepEqual(pkg.files, [
+    'exact3/index.contract',
+    'exact3/controls.contract',
+    'exact3/controls.web.contract',
+    'index.contract'
+  ])
   for (const target of ['mac', 'web'])
     assert.match(
       pkg.scripts['test-' + target],

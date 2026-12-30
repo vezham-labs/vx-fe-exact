@@ -160,7 +160,7 @@ test('the large preview exercises the final lookup without changing the product'
     'todo-core.ts': "const title = 'Team ' + action.title.trim()"
   }
   const code = largeLogic(files)['todo-core.ts']
-  assert.match(code, /Team desk for account 949\|Team Desk"/)
+  assert.match(code, /Team desk for owner 949\|Team Desk"/)
   assert.match(code, /choices\[950\]/)
   assert(!files['todo-core.ts'].includes('choices'))
   assert.throws(() => largeLogic({ 'todo-core.ts': code }))

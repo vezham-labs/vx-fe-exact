@@ -119,7 +119,7 @@ const checkBuild = (report, product, commit, slot, savedLab) => {
   const sources =
     product === 'todos'
       ? ['connected.ts', 'workspace.ts']
-      : ['notes.ts', 'preview.contract', 'ui.contract']
+      : ['notes.ts', 'preview.contract']
   const account = product === 'todos' && !savedLab
   if (account) {
     assert(build.account, 'Missing standalone Android sign-in evidence')
@@ -134,6 +134,8 @@ const checkBuild = (report, product, commit, slot, savedLab) => {
     'app.contract',
     'app.json',
     'app.ts',
+    'ui.contract',
+    'controls.contract',
     ...sources,
     dir + 'module.contract',
     ...(account
