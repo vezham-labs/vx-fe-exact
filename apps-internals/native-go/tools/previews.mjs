@@ -67,7 +67,9 @@ const controlRoot = resolve(home, '../../packages/vx/native')
 export const controlFiles = source => {
   const path = join(source, 'app.contract')
   assert.equal(realpathSync(path), path, 'Linked Contract file')
-  return /^use [^\n]+ from "@vx\/native"$/m.test(readFileSync(path, 'utf8'))
+  return /^use [^\n]+ from "@vx\/native(?:\/exact2)?"$/m.test(
+    readFileSync(path, 'utf8')
+  )
     ? ['package.json', 'index.contract'].map(name => join(controlRoot, name))
     : []
 }
@@ -84,12 +86,25 @@ export const stageControls = source => {
   const manifest = json(join(controlRoot, 'package.json'))
   assert.equal(manifest.name, '@vx/native')
   assert.equal(manifest.private, true)
-  assert.deepEqual(manifest.files, ['index.contract'])
-  assert.equal(manifest.exports['.'], './index.contract')
+  assert.equal(manifest.exports['./exact2'], './index.contract')
+  assert(manifest.files.includes('index.contract'))
   const installed = join(source, 'node_modules/@vx/native')
   mkdirSync(installed, { recursive: true })
-  for (const name of ['package.json', ...manifest.files])
-    copyFileSync(join(controlRoot, name), join(installed, name))
+  // vx-bot/NOTE: Old previews can use the pre-migration import. Never load Exact 3 syntax into the rollback host.
+  writeFileSync(
+    join(installed, 'package.json'),
+    JSON.stringify({
+      name: manifest.name,
+      version: manifest.version,
+      private: true,
+      exports: { '.': './index.contract', './exact2': './index.contract' }
+    }),
+    { flag: 'wx' }
+  )
+  copyFileSync(
+    join(controlRoot, 'index.contract'),
+    join(installed, 'index.contract')
+  )
 }
 
 // vx-bot/NOTE: Bake the original product sources under the host identity. Never edit a generated receipt.

@@ -27,6 +27,7 @@
     "test-exact3-mac": "node ../../vx/tools/native/exact3-product.mjs macos",
     "test-exact3-web": "node ../../vx/tools/native/exact3-product.mjs web",
     "test-ios": "node ../../vx/tools/native/exact3-product.mjs ios",
+    "test-live-mac": "node ../../apps-internals/native-go/tools/exact3/verify-reminders.mjs",
     "test-mac": "node ../../vx/tools/native/exact3-product.mjs macos",
     "test-web": "node ../../vx/tools/native/exact3-product.mjs web"
   },
@@ -133,6 +134,9 @@
         "cache": false
       },
       "test-ios": {
+        "cache": false
+      },
+      "test-live-mac": {
         "cache": false
       },
       "test-mac": {

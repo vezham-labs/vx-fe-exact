@@ -1,4 +1,4 @@
-use FormRow, LiveCount, EmptyState, PrimaryAction from "@vx/native"
+use FormRow, LiveCount, EmptyState, PrimaryAction from "@vx/native/exact2"
 
 component Catalog
   state draft = ""
