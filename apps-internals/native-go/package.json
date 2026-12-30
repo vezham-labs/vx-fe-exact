@@ -69,7 +69,8 @@
     "implicitDependencies": [
       "notes-native",
       "reminders-native",
-      "todos-native"
+      "todos-native",
+      "crm-native"
     ],
     "targets": {
       "build-android-ci": {

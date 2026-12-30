@@ -1,0 +1,9 @@
+{
+  "steps": [
+    "press:add",
+    "wait-for:value-1:5000",
+    "press:add",
+    "wait-for:value-2:5000"
+  ],
+  "texts": ["Vezham CRM", "Count: 2"]
+}

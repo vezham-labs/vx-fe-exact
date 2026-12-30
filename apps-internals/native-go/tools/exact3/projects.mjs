@@ -113,6 +113,12 @@ const source = (workspace, key, project) => {
     'app.contract': file(join(dir, 'app.contract')),
     'app.ts': code
   }
+  const pkg = json(join(dir, '../package.json'))
+  if (pkg.dependencies?.['@vx/native'] === 'workspace:*') {
+    const ui = join(workspace, 'packages/vx/native/exact3')
+    files['ui.contract'] = file(join(ui, 'index.contract'))
+    files['controls.contract'] = file(join(ui, 'controls.contract'))
+  }
   if (original === code) return files
   // vx-bot/NOTE: Only regular TypeScript inputs from this project's rules
   // package are allowed beside the two application files.

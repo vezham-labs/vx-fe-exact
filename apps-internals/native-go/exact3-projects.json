@@ -3,5 +3,10 @@
     "key": "reminders",
     "category": "app",
     "directory": ""
+  },
+  {
+    "key": "crm",
+    "category": "app",
+    "directory": ""
   }
 ]

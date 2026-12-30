@@ -1,0 +1,6 @@
+.product-counter {
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+  padding: 1.5rem;
+}

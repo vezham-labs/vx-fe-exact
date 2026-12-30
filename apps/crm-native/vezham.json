@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "name": "crm",
+  "shared": "@vx/crm",
+  "runtime": "exact3",
+  "applicationId": "app.vezham.crm",
+  "androidApplicationId": "app.vezham.crm",
+  "preview": "isolated",
+  "capabilities": []
+}

@@ -660,6 +660,23 @@ importers:
 
   apps-internals/native-go: {}
 
+  apps/crm:
+    dependencies:
+      '@vx/crm':
+        specifier: workspace:*
+        version: link:../../packages/vx/products/crm
+
+  apps/crm-e2e: {}
+
+  apps/crm-native:
+    dependencies:
+      '@vx/crm':
+        specifier: workspace:*
+        version: link:../../packages/vx/products/crm
+      '@vx/native':
+        specifier: workspace:*
+        version: link:../../packages/vx/native
+
   apps/notes:
     dependencies:
       '@vx/notes':
@@ -707,6 +724,8 @@ importers:
         version: link:../../packages/vx/native
 
   packages/vx/native: {}
+
+  packages/vx/products/crm: {}
 
   packages/vx/products/notes: {}
 

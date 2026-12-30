@@ -152,6 +152,10 @@ const mac = dir => {
 const dir = mkdtempSync(join(tmpdir(), 'vx-product-'))
 try {
   stage(dir)
+  if (pkg.dependencies['@vx/native'] === 'workspace:*') {
+    const { stageNativeUI } = await import('./exact3-stage.mjs')
+    stageNativeUI(dir, target)
+  }
   if (target === 'android') prepareAndroidTools(dir)
   const { result } = invoke(dir, 'check', 'check', target, '--strict')
   assert.equal(result.ok, true)

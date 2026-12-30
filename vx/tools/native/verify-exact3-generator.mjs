@@ -297,6 +297,20 @@ try {
   assert.equal(read(entry), 'export const original = 7')
   const files = sources('check-ins', catalog)
   assert.equal(files['rules/index.ts'], read(pkg + '/src/index.ts'))
+  assert(!Object.hasOwn(files, 'ui.contract'))
+  const pkgFile = app + '/package.json'
+  const original = read(pkgFile)
+  const registered = json(pkgFile)
+  registered.dependencies['@vx/native'] = 'workspace:*'
+  write(pkgFile, JSON.stringify(registered))
+  const ui = 'packages/vx/native/exact3/'
+  write(ui + 'index.contract', 'component Example:')
+  write(ui + 'controls.contract', 'style Control:')
+  const withUI = sources('check-ins', catalog)
+  assert.equal(withUI['ui.contract'], read(ui + 'index.contract'))
+  assert.equal(withUI['controls.contract'], read(ui + 'controls.contract'))
+  assert(!Object.hasOwn(withUI, 'controls.web.contract'))
+  write(pkgFile, original)
   assert(!Object.hasOwn(sources('calendar', catalog), 'rules/index.ts'))
   assert.equal(
     JSON.parse(files['app.json']).app.id,

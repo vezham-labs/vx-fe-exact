@@ -1,0 +1,25 @@
+{
+  "name": "Vezham CRM",
+  "app": {
+    "id": "app.vezham.crm",
+    "name": "Vezham CRM"
+  },
+  "host": {
+    "web": {},
+    "macos": {
+      "minimumOS": "14.0",
+      "window": {
+        "width": 900,
+        "height": 700
+      }
+    },
+    "ios": {
+      "minimumOS": "17.0",
+      "deviceFamily": ["iphone", "ipad"]
+    },
+    "android": {
+      "applicationId": "app.vezham.crm",
+      "minSdkVersion": 31
+    }
+  }
+}

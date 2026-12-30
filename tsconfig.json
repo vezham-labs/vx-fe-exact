@@ -31,6 +31,15 @@
     },
     {
       "path": "./packages/vx/web-shell"
+    },
+    {
+      "path": "./apps/crm"
+    },
+    {
+      "path": "./apps/crm-e2e"
+    },
+    {
+      "path": "./packages/vx/products/crm"
     }
   ],
   "compilerOptions": {

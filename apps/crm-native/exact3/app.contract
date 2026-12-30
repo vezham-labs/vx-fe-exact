@@ -1,0 +1,20 @@
+type Counter = { value: number }
+
+component Main:
+  state value = 0
+  mutation changed as shape Counter then applyChange
+  action applyChange:
+    match changed:
+      some(result):
+        value = result.value
+      none:
+        value = value
+  action add:
+    if !pending(changed):
+      send changed = incrementCount(value)
+  view:
+    main width="100%" height="100%":
+      column width="100%" height="100%" padding=24 gap=16 box-sizing="border-box":
+        text "Vezham CRM" role="heading" aria-level=1 font-size=26 font-weight=700
+        text `Count: ${value}` role="status" testId=`value-${value}`
+        button "Add one" buttonStyle="filled" press=add disabled=pending(changed) testId="add" min-height=44

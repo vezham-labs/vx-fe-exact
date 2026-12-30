@@ -1,0 +1,14 @@
+test "increment twice in one session":
+  expect text "value-0" == "Count: 0"
+  tap "add"
+  clock data
+  expect text "value-1" == "Count: 1"
+  tap "add"
+  clock data
+  expect text "value-2" == "Count: 2"
+
+test "another session starts fresh":
+  expect state value == 0
+  tap "add"
+  clock data
+  expect state value == 1
