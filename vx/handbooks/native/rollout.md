@@ -1,6 +1,6 @@
 # Vezham Native rollout
 
-**Current work** · [v0.9.5 stabilization and acceptance criteria](./stabilization.md)
+**v0.9.5** · [Functional review](./stabilization.md) · [Shared controls and checks](./controls.md)
 
 [Architecture](./README.md) · [Exact integration](./exact/README.md) ·
 [Native Go](./native-go.md) · [Central builds](./exact/defaults.md#mobile-builds) ·
@@ -213,33 +213,17 @@ once sync is available. Keep minimum OS testing separate from the Swift sample.
 
 #### Shared components after connected Todos
 
-The following catalog records the Exact 2 baseline. The [Exact 3 export](../../../packages/vx/native/exact3/index.contract) currently contains PrimaryAction, EmptyState and LiveCount. Its tests exercise Notes. The initial design system is the final task of [v0.9.5](./stabilization.md).
+The [private Exact 3 design system](./controls.md) is shared by Todos and Notes.
+The browser gets its own presentation while the product actions and accessible
+names stay in Contract. Test the catalog with `pnpm nx run @vx/native:test-catalog`
+and `pnpm nx run @vx/native:test-catalog-mac`. The `test-web` and `test-mac`
+aliases on the package still exercise the Notes integration.
 
-The private [`@vx/native` package](../../../packages/vx/native/index.contract)
-exports FormRow, PrimaryAction, EmptyState and LiveCount. Import them from
-`"@vx/native"` in Contract. Supply copy and actions from the product.
-Keep the package private until the second product has exercised the API.
-
-With the current Native Go Mac client available, run
-`pnpm nx run @vx/native:test-mac`. The target copies the export into a fresh
-consumer, checks the preview receipt, signs a temporary Mac host and runs the
-[catalog suite](../../../packages/vx/native/catalog/app.test.contract.template).
-On 16 December 2026, 21 steps and 11 assertions passed, including a blank
-submission, an in-progress refresh, a failed refresh with retry, a preserved
-draft and singular and plural counts. The stock switcher also passed 47
-steps and 19 assertions after extracting the common runner. The catalog
-simulates network states. Check real accessibility and appearance separately.
-
-The design system team starts with a form row, primary action, empty state
-and count from the reference screens. Confirm reuse in the pilot before
-publishing a stable component API. Keep the Todo title, count wording and
-reducer in the product. Add a catalog showing light
-and dark mode, large text, loading, errors, disabled controls and keyboard focus.
-Migrate the web OSS aliases independently of native renderer changes.
-
-**Exit when** both clients retain the existing behavior, package exports work in
-a clean consumer, and visual and accessibility checks confirm native controls
-survive composition. Rehearse switching the web aliases back as a pair.
+The [Exact 2 control file](../../../packages/vx/native/index.contract) and
+[legacy catalog](../../../packages/vx/native/catalog/app.test.contract.template)
+remain available for rollback through `@vx/native/exact2` and
+`pnpm nx run @vx/native:exact2-test-mac`. Keep the React package aliases
+independent of the native renderer and review any public API separately.
 
 ### 5. Add a connected Todo variant
 

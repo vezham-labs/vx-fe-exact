@@ -54,8 +54,10 @@ install a mobile client.
 ## Shared controls
 
 `@vx/native` exports [the Exact 3 controls](../../../../packages/vx/native/exact3/index.contract).
-Notes stages this file as `ui.contract` so its relative imports also work
-in the sandbox. Run `pnpm nx run @vx/native:test-web` and
+Todos and Notes stage `ui.contract` with the native fallback and a browser
+style variant for the web host. Run `pnpm nx run @vx/native:test-catalog`
+and [follow the platform checks](../controls.md) for shared changes.
+Run `pnpm nx run @vx/native:test-web` and
 `pnpm nx run @vx/native:test-mac` to exercise those controls inside Notes.
 Use `pnpm nx run reminders-native:test-live-mac` to confirm that a view edit
 changes the plan, a rules edit changes the bytecode and returning from Todos

@@ -41,6 +41,8 @@ apps-internals/native-go/tools/lab/link.mjs
 vx/tools/release/exact3-payload.mjs
 ```
 
+For a fold run, include both the Duo module and its Objective-C driver from the next section in this transfer. Check that both files are readable before booting a simulator.
+
 ## Optional Duo fold check
 
 For the [fold and reconnect checks](./native-go.md#fold-and-reconnect-checks), include `apps-internals/native-go/tools/lab/duo.mjs` in the private transfer. Beside it in the temporary workspace place [the simulator hinge driver](https://github.com/expo/exact/blob/539a36b928b688ac3ec1ad776ac3521ba900d3c0/scripts/duo/hinge_helper.m) as `hinge_helper.m`. Verify SHA-256 `7c060666e0d8436bc9497a491113f346c24d30deed75f2b9614bda81bf99a5ec`. The mini compiles the driver with Xcode for this simulator only. For the hosted path, keep both original binaries. Use the separate private procedure below when the build needs a newer SDK.

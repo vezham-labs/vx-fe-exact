@@ -1,6 +1,6 @@
 # Vezham Native v0.9.5 stabilization
 
-**Active milestone.** Make it possible to add a 51st product without editing the engine, host source or shared build workflows. Keep changes local except for the reviewed simulator host changes on `timeline`. Build the simulator kits on GitHub Actions and run them on the lab mini. The [Exact 3 default](./exact/migration.md) is verified. The [v1.0 release checks](./rollout.md#10-release-and-roll-back-the-first-cohort) remain open.
+**v0.9.5 functional review complete.** The goal was to register another product without editing the engine, host source or shared build workflows. The [Exact 3 default](./exact/migration.md), Reminders registration and the [private controls in Todos and Notes](./controls.md) now have local and lab evidence. The shared control changes remain local. The [v1.0 release checks](./rollout.md#10-release-and-roll-back-the-first-cohort) remain open.
 
 ## Architecture decisions
 
@@ -12,13 +12,13 @@
 
 ## Two-day functional review
 
-The two days are a target. A failed or missing platform check stays open. Keep the native design system last. Defer performance tuning, larger-scale profiling and renderer comparisons to a separate pass. Data integrity, expiry, replay, accessibility checks already in the suites and build verification remain required.
+The review prioritized functional checks. Data integrity, expiry, replay, accessibility checks in the suites and build verification were required. Keep performance tuning, larger-scale profiling and renderer comparisons in a separate pass.
 
 | When  | Work in parallel                                                                                                                                                    | Exit check                                                                                                                                                  |
 | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Day 1 | Register products, verify CLI migration, run React and Exact web, check the shared Mac host and start one build per mobile platform.                                | Generated project runs with shared rules. Registry rejects invalid identities. Both simulator workflows use the same reviewed commit.                       |
 | Day 2 | Verify the signed development restore clients locally, test the Go reference with synthetic identities and run the verified mobile kits on the mini as they arrive. | Evidence identifies the products, target, engine and build. No edit crosses an account or workspace. Record every missing platform or failed recovery step. |
-| Last  | Start the private component catalog only after the functional review.                                                                                               | Recheck affected platforms with two independent consumers before publishing components.                                                                     |
+| Last  | Verify the private component catalog in two independent consumers after the functional review.                                                                      | Keep publication separate from internal acceptance.                                                                                                         |
 
 Run `pnpm nx run native-go:doctor` from the repo root with the linked Vx Native CLI and pinned checkout. It checks the local CLI version and generator availability, product manifests, protocol, host identifier, native readers, GitHub workflow permissions, action pins and the Xcode Cloud engine pin. It prints only allowlisted build and project fields. It does not attest to the installed CLI source, sign an app or contact a tenant. Follow it with `pnpm nx run native-go:inventory` and `pnpm nx run native-go:test-host`. Use `pnpm nx run native-go:test-paired-generator` for an actual generated project on this Mac.
 
@@ -39,7 +39,7 @@ The platform team owns [the runtime pins](../../tools/native/exact3-runtime.mjs)
 3. **Identity and data.** Use typed Go OpenAPI clients, system browser login, platform credential storage and server authorization on every request. Exercise editor, reader, nonmember, scope downgrade, expiry, revocation, sign-out, account and organization changes, entitlements and audit records. Key stored data and queued edits by product, environment, subject and workspace. Stop old workers before switching. Test lost acknowledgements, conflicting edits and interrupted migrations. Require transactional upgrades and rollback with one delivery of every retained operation. Benchmark indexed queries, incremental writes, pagination and bounded caches before replacing whole snapshots.
 4. **CI and diagnostics.** Run affected product tests and shared-host smoke tests. Rotate the wider matrix and compare independent release candidates. Scope CI writes and package credentials to the steps that need them. Pin reviewed actions. Retain symbol maps, crash and performance evidence, redacted diagnostics, feature rollback switches and a compatibility report per release. Include toolchain versions, app IDs, grants, owner, build digest, API version and restore build. Preserve private reports outside Git.
 5. **Verification before UI work.** Exercise React and Exact web separately and verify AppKit locally. On `vezham-lab-mini` via Rex use a matching verified kit for iPhone 17 Pro, iPad, dedicated Duo and Android. Use the [Apple](./exact/native-go-ios.md) and [Android](./exact/native-go-android.md) procedures. Respect shared lab capacity and existing sessions. Record compiler checks, simulation, real tenant access, signing and hardware separately. Repeat affected checks after the final UI task.
-6. **Initial native design system, last.** Keep this work deferred until the other workstreams have passed. Start private in `@vx/native` and publish `@vezham/native` only after two independent consumers validate the API. Use HeroUI Native and Pro for interaction references. Build an internal catalog with reusable actions, forms, selection, dates, search, navigation, lists, tables, overlays, feedback, layout, account and offline states. Exercise light and dark appearance, localization, RTL, text scaling, contrast, keyboard, screen readers, focus, fold continuity and reduced motion. Track screen-specific changes across OS upgrades with a target of at least 90% unchanged screens passing.
+6. **Initial native design system.** [The private catalog](./controls.md) covers actions, inputs, selection, dates, search, navigation, lists, tables, confirmation, feedback, layout, account and offline states. Todos and Notes use the shared package. Retain the two consumer suites when changing a control. Keep publication of `@vezham/native` subject to a separate API review.
 
 ## Verification and budget
 
@@ -128,4 +128,38 @@ Use the Xcode 27 build for adaptive layout acceptance. The earlier hosted SDK 26
 
 The unchanged limit is 49,152 decoded bytes. In local compiler tests, a 1,060-entry variant generated 52,398 bytes on iOS and 50,347 bytes on Android. The packet builder rejected both before delivery. The live test covers a lost reply within a running session. It excludes relaunch, prolonged outages and performance qualification.
 
-Keep the design system last. A real tenant, release distribution, hardware feedback and performance qualification remain separate follow-up checks.
+### Initial design system review on 31 December 2026
+
+The [private control library and catalog](./controls.md) were committed locally in `d9ecb684`, `820f749c` and `f18da010`. This review covers the two pilot apps and the existing simulator hosts. The apps still own their reducers, storage, sign-in, routing and text. The Exact 2 rollback export is unchanged.
+
+| Local check    | Result                                                                                                                                                                                                                                                                                      |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Shared catalog | 17 components. Three scenarios each on four engines, three Chromium scenarios and two AppKit probes passed.                                                                                                                                                                                 |
+| Accessibility  | Keyboard order, focus return, accessible names, selection, date entry, live count, 320 px Arabic layout, 24 px root text, reduced motion and five foreground pairs in both appearances passed. Automated axe scans found no violations in light, dark, compact RTL and confirmation states. |
+| React          | 28 browser cases per product passed. The production React packages and local CSS did not change.                                                                                                                                                                                            |
+| Exact 3 apps   | Todos, connected Todos and Notes passed web and macOS, including rename, account isolation, SQLite rollback, replay and note recovery.                                                                                                                                                      |
+| Shared host    | 95 host tests and the single-window Mac preview passed. The release suite passed 198 cases. Both standalone mobile sources passed strict iOS and Android checks and their Contract scenarios.                                                                                               |
+
+On `vezham-lab-mini` each run observed the initial Notes view and seven updates in one process. It added a task, changed the heading through Contract, changed the result through TypeScript, created a note, reopened fresh Todos, selected Reminders and returned to fresh Notes. Each run verified the refusal cases and recovered the deliberately dropped reply on the first retry.
+
+| Target                | Host                              | Observed                                                 | Largest decoded packet |
+| --------------------- | --------------------------------- | -------------------------------------------------------- | ---------------------- |
+| iPhone 17 Pro         | iOS 26.3, GitHub 52736022185      | 9 passing XCTest results                                 | 48,990 bytes           |
+| iPad Pro 11-inch (M5) | iOS 26.3, GitHub 52736022185      | 9 passing XCTest results                                 | 48,990 bytes           |
+| iPhone Duo            | iOS 27.3, private Xcode 27.3 host | 13 passing XCTest results, including four fold positions | 48,990 bytes           |
+| Android               | API 36.1, GitHub 52736029201      | Accessibility tree, seven updates and shutdown verified  | 46,827 bytes           |
+
+Duo kept Desk through 0°, 130°, 180° and 0°. The window measured 466 × 678 → 951 × 669 → 951 × 669 → 466 × 678 points. With an 84-point right inset, Exact reported 382 → 867 → 867 → 382 points of usable width. The width check compares UIKit with the active display, accounts for safe areas and checks the Exact viewport. The synthetic stress fixture uses shorter labels to retain the final lookup across all 950 entries within the unchanged 49,152-byte limit. The catalog name fix preserved all 15 mobile artifacts compared for Todos, Notes and the stress case.
+
+The lab mini retains the 31 passing XCTest result bundles and four Duo display captures under `~/Library/Application Support/Vezham-Native-Controls-f18da010-XCTest`. The three temporary Apple simulators and the pairing material were removed. The Android worker closed its read-only emulator.
+
+The [host build records](#simulator-builds-and-observations) identify the installed simulator kits. The current source arrived over the paired link. Keep the local reports private and compare their SHA-256 digests before reuse.
+
+| Report         | SHA-256                                                            |
+| -------------- | ------------------------------------------------------------------ |
+| `iphone.json`  | `1daaa8b586501725f8ced714a6565e8eed65cdbd6bd27a990e00ade4c9a5c2cc` |
+| `ipad.json`    | `3f9a73e9bf3e8f0086e26d1ef4489baefd050953dd1a3a6953e33e79575631ad` |
+| `duo.json`     | `670cc40a0db83370851e9c55dbb969f1f1229d794f1739f67e37ef0eb845f6cd` |
+| `android.json` | `94cbe5e3f4b4bf243fdd67af76bb575f03a9553b001d9074eeda9a0dbd01aba4` |
+
+VoiceOver and TalkBack listening tests, physical device coverage, the OS upgrade comparison, a real tenant, release distribution and performance qualification remain separate release checks.
