@@ -53,6 +53,22 @@ Use a kit built from the [registration change](https://github.com/vezham-labs/vx
 
 Before starting either end, set `export VX_LAB_REGISTERED=reminders` on **both** Macs. For another registered offline product, set its registry key and `VX_LAB_TITLE` to its first visible heading on both Macs. The operator chooses the key at launch. The developer Mac revalidates the manifest and stages only the product sources. Each session has a fixed list. The lab client cannot request an arbitrary project or directory.
 
+On the developer Mac, check the selected sources before reserving a simulator.
+
+```sh
+VX_LAB_REGISTERED=reminders pnpm nx run-many -p native-go -t test-exact3-ios test-exact3-android --parallel=2 --skipNxCache
+```
+
+Both checks compile the five source variants and pass all seven updates through authenticated loopback pairing. Android checks the plan and bytecode sizes, providers and capabilities. The Swift decoder accepts 14 payloads and rejects 119 invalid ones. These checks do not boot a simulator or verify UI.
+
+For a cross-platform lab run, keep the extracted `ios/` and `android/` kits in one private directory. Verify each downloaded ZIP against the GitHub artifact digest first. Set `VX_LAB_KITS` to the absolute directory, `VX_LAB_COMMIT` to the full reviewed commit and `VX_IOS_RECEIPT_SHA256` and `VX_ANDROID_RECEIPT_SHA256` to the independent receipt digests printed by the respective build jobs. Use the workflow logs as the source of both expected digests.
+
+```sh
+pnpm nx run native-go:check-lab-kits
+```
+
+This uncached check verifies each archive or APK against its receipt and requires two different run IDs for one reviewed revision. It prints the build identities. The mini still checks the installed app and produces the UI evidence.
+
 The standard sequence exercises live Contract and shared TypeScript edits in Todos. The extended sequence inserts the registered project at generation 6, immediately after returning to empty Todos. For Reminders require both `Reminders` and `0 left`. For another project require its expected heading. Generation 7 must return to empty Notes. A pass requires all eight observations in one process and session, both commands exiting successfully and confirmed shutdown. It demonstrates switching. Use product-specific tests for editing, persistence and account flows.
 
 Unset both variables to run the original seven-observation test. An older host cannot prove registration. Use a separate idle simulator when its installed app differs from the kit. Keep the old installation intact.

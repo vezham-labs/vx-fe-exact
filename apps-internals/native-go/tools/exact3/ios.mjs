@@ -6,6 +6,8 @@ import { join, resolve } from 'node:path'
 
 import { checkControls } from '../../../../vx/tools/native/exact3-stage.mjs'
 import { env, invoke } from '../../../../vx/tools/native/exact3.mjs'
+import { mobileStep } from './android-link.mjs'
+import { registered } from './android-probe.mjs'
 import { iosEdits } from './ios-overlay.mjs'
 import { checkWire } from './ios-wire.mjs'
 import { compileMobile, overlayTools } from './mobile.mjs'
@@ -33,7 +35,9 @@ try {
   console.log('PASS resident app minimum applied before signing')
   overlayTools(base)
   const assets = {}
-  for (const [name, files] of Object.entries(pilotSources('ios'))) {
+  const sources = pilotSources('ios')
+  if (registered) sources.registered = mobileStep('ios', 'registered').files
+  for (const [name, files] of Object.entries(sources)) {
     const { dir, plan, ibc, sites } = compileMobile(base, name, 'ios', files)
     const { result } = invoke(dir, 'check', 'check', 'ios', '--strict')
     assert.equal(result.ok, true)
@@ -65,7 +69,7 @@ try {
     '../../../../apps/todos-native/exact3'
   )
   checkControls(source, join(base, 'todos'), 'ios', invoke)
-  checkWire(base)
+  await checkWire(base)
   console.log('PASS iOS source and engine only', JSON.stringify(assets))
 } finally {
   rmSync(base, { recursive: true, force: true })

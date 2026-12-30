@@ -10,7 +10,9 @@ and Xcode. It needs no Rust toolchain, dependency install or device signing key.
 1. On the developer Mac, use the [pinned tools](./migration.md) and run
    `pnpm nx run native-go:test-exact3-ios --skipNxCache`. Check all four source
    variants, the Todos toggle Contract and the Swift reader. The Swift test
-   accepts 12 real preview payloads and refuses 102 incompatible requests.
+   accepts 12 preview payloads and refuses 102 incompatible requests by default.
+   For a [registered product](./native-go.md#verify-another-project-on-mobile)
+   it also checks the selected project, for 14 accepted and 119 refused.
 2. Dispatch [the simulator workflow](../../../../.github/workflows/exact3-native-go-ios.yml)
    from a reviewed `timeline` commit. Supply its full SHA as `commit`.
    If the default runner cannot be assigned, wait for the job to finish.

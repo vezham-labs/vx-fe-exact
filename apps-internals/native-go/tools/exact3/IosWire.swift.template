@@ -7,13 +7,17 @@ struct Probe: Decodable {
   }
   let secret: Data
   let session: String
+  let registered: String
   let rows: [Row]
 }
 let test = try JSONDecoder().decode(Probe.self, from: FileHandle.standardInput.readDataToEndOfFile())
 let key = SymmetricKey(data: test.secret)
-let entries = (0..<50).map { "project-" + String($0) }
+var entries = (0..<50).map { "project-" + String($0) }
+if !test.registered.isEmpty && !entries.contains(test.registered) {
+  entries.append(test.registered)
+}
 let catalog = VxRequest.catalog((["todos", "notes"] + entries).joined(separator: ","))!
-precondition(catalog.count == 52)
+precondition(catalog.count == entries.count + 2)
 for bad in ["", "todos,todos", "../todos", "notes,", "test-native", "inventory", "Bad"] {
   precondition(VxRequest.catalog(bad) == nil)
 }
@@ -23,5 +27,6 @@ for row in test.rows {
   precondition(ok == row.ok)
   if ok { changes += 1 } else { rejected += 1 }
 }
-precondition(changes == 12 && rejected == 102)
+let steps = test.registered.isEmpty ? 6 : 7
+precondition(changes == 2 * steps && rejected == 17 * steps)
 print("PASS Swift verification with \(changes) actual payloads and \(rejected) refusals")

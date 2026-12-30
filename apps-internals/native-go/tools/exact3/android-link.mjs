@@ -29,6 +29,25 @@ export const mobileStep = (target, edit) => {
   }
 }
 
+// vx-bot/NOTE: The local compiler check and the mini use the same admission,
+// authenticated loopback transfer and packet limits. Only the mini observes UI.
+export const pairedPacket = (data, status, client, edit) =>
+  paired(
+    data.project,
+    data,
+    async generation => packetFor(generation, status, client.target),
+    client,
+    edit === 'registered'
+      ? {
+          allowsMobile: key => {
+            assert(key === registered)
+            macCatalog().read(key)
+            return true
+          }
+        }
+      : undefined
+  )
+
 // vx-bot/NOTE: Only this fixed test sequence crosses the pinned lab link.
 // The paired worker stays on loopback. The mini cannot select files, commands or compiler arguments.
 export const liveSequence = (
@@ -82,21 +101,7 @@ export const liveSequence = (
       assert.equal(builds.todos.ibc, data.ibc)
     }
     if (edit === 'logic') assert.notEqual(builds.contract.ibc, data.ibc)
-    const packet = await paired(
-      data.project,
-      data,
-      async generation => packetFor(generation, status, client.target),
-      client,
-      edit === 'registered'
-        ? {
-            allowsMobile: key => {
-              assert(key === registered)
-              macCatalog().read(key)
-              return true
-            }
-          }
-        : undefined
-    )
+    const packet = await pairedPacket(data, status, client, edit)
     builds[edit] = hashes
     rows.push(input.row)
     digests.push(packet.digest)

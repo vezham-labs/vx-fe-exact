@@ -7,6 +7,7 @@
     "build-mac": "node ../../vx/tools/native/exact3-primary.mjs native-go build",
     "check-android": "node tools/exact3/android.mjs",
     "check-ios": "node tools/exact3/ios.mjs",
+    "check-lab-kits": "node tools/exact3/kit-check.mjs",
     "check-native": "node ../../vx/tools/native/exact3-primary.mjs native-go check",
     "dev": "node tools/exact3/dev.mjs",
     "dev-exact3-mac": "node tools/exact3/dev.mjs",
@@ -84,6 +85,9 @@
         "cache": false
       },
       "check-ios": {
+        "cache": false
+      },
+      "check-lab-kits": {
         "cache": false
       },
       "check-native": {

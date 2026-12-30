@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { createHash } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import {
   cpSync,
   mkdirSync,
@@ -197,6 +197,29 @@ try {
     })
   } else {
     const data = pilots(dir)
+    if (!args.length && env.VX_LAB_REGISTERED) {
+      const { mobileStep, pairedPacket } = await import('./android-link.mjs')
+      const { updates } = await import('./android-probe.mjs')
+      const { androidClient } = await import('../pairing.mjs')
+      const { project, files } = mobileStep('android', 'registered')
+      data.registered = compile(dir, 'registered', project, files)
+      const status = { state: 'ready', generation: 0, session: randomUUID() }
+      for (const edit of updates) {
+        const { packet } = await pairedPacket(
+          data[edit],
+          status,
+          androidClient,
+          edit
+        )
+        assert.equal(packet.generation, ++status.generation)
+      }
+      console.log(
+        'PASS Android loopback packets',
+        updates.length,
+        'including',
+        project
+      )
+    }
     if (args.length === 1 && args[0] === '--hosted') hosted(dir)
     else {
       const copy = join(dir, 'hybrid')

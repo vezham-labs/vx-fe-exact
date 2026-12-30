@@ -4,12 +4,14 @@ import { randomBytes, randomUUID } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { exact, packetFor, updates } from './android-probe.mjs'
+import { iosClient } from '../pairing.mjs'
+import { pairedPacket } from './android-link.mjs'
+import { exact, registered, updates } from './android-probe.mjs'
 import { iosTarget, requestFor } from './ios-probe.mjs'
 
 // vx-bot/NOTE: Compile the same Swift decoder on the Mac. The harness receives
 // the fresh test key and bounded fixture bytes only through standard input.
-export const checkWire = base => {
+export const checkWire = async base => {
   const key = randomBytes(32),
     session = randomUUID()
   const source = readFileSync(
@@ -36,18 +38,24 @@ export const checkWire = base => {
   for (const name of updates) {
     const bytes = file =>
       readFileSync(join(base, name + '-assets', file), 'base64')
-    const { packet, digest } = packetFor(
+    const { packet, digest } = await pairedPacket(
       {
         version: 3,
         engine: exact,
         target: iosTarget,
-        project: name === 'notes' ? 'notes' : 'todos',
+        project:
+          name === 'registered'
+            ? registered
+            : name === 'notes'
+              ? 'notes'
+              : 'todos',
         plan: bytes('app.plan'),
         ibc: bytes('app.ibc'),
         sites: bytes('app.sites')
       },
       status,
-      iosTarget
+      iosClient,
+      name
     )
     const add = (ok, patch = {}, auth = key, sum) => {
       const request = requestFor(
@@ -60,7 +68,9 @@ export const checkWire = base => {
     }
     add(true)
     add(true, { project: 'project-49' })
-    add(false, { project: 'project-50' })
+    add(false, {
+      project: registered === 'project-50' ? 'project-51' : 'project-50'
+    })
     add(false, {}, randomBytes(32))
     add(false, {}, key, '0'.repeat(64))
     for (const change of [
@@ -98,12 +108,19 @@ export const checkWire = base => {
   }
   const result = execFileSync('/usr/bin/xcrun', ['swift', file], {
     encoding: 'utf8',
-    input: JSON.stringify({ secret: key.toString('base64'), session, rows }),
+    input: JSON.stringify({
+      secret: key.toString('base64'),
+      session,
+      registered,
+      rows
+    }),
     timeout: 90000
   }).trim()
   assert.equal(
     result,
-    'PASS Swift verification with 12 actual payloads and 102 refusals'
+    registered
+      ? 'PASS Swift verification with 14 actual payloads and 119 refusals'
+      : 'PASS Swift verification with 12 actual payloads and 102 refusals'
   )
   console.log(result)
 }

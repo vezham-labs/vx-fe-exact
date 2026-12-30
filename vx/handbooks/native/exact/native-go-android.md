@@ -16,6 +16,8 @@ and verification results.
 1. From the workspace, run `pnpm nx run native-go:test-exact3-android --skipNxCache`.
    This checks the four source variants and applies the overlay in a temporary
    copy of the upstream Android sources. It leaves the checkout unchanged.
+   With a [registered product](./native-go.md#verify-another-project-on-mobile),
+   require seven loopback packets and the expected product key in the output.
 2. Dispatch [the Android workflow](../../../../.github/workflows/exact3-native-go.yml)
    manually at a reviewed `timeline` SHA. Use the full commit as the `commit` input.
    The hosted runner applies the overlay only to its disposable checkout and uses
