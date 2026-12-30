@@ -190,3 +190,21 @@ test('registry checks 50 IDs and refuses privilege changes and identity collisio
     assert.throws(() => catalog.read('orders'), /Unsupported/)
   }
 })
+
+test('registration stages only declared native controls from the pending Nx manifest', t => {
+  const { root, put } = setup(t)
+  const dependency = {
+    ...pkg,
+    dependencies: { ...pkg.dependencies, '@vx/native': 'workspace:*' }
+  }
+  assert.throws(() => registerMac(root, [], row, dependency), /ENOENT/)
+  put('packages/vx/native/exact3/index.contract', 'component Example:')
+  put('packages/vx/native/exact3/controls.contract', 'style Control:')
+  const next = registerMac(root, [], row, dependency)
+  put(indexPath, next.rows)
+  put(app + '/package.json', next.pkg)
+  const files = macCatalog(root).read(row.key)
+  assert.equal(files['ui.contract'], 'component Example:')
+  assert.equal(files['controls.contract'], 'style Control:')
+  assert(!Object.hasOwn(files, 'controls.web.contract'))
+})

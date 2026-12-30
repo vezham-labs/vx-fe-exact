@@ -113,8 +113,7 @@ const source = (workspace, key, project) => {
     'app.contract': file(join(dir, 'app.contract')),
     'app.ts': code
   }
-  const pkg = json(join(dir, '../package.json'))
-  if (pkg.dependencies?.['@vx/native'] === 'workspace:*') {
+  if (project.pkg.dependencies?.['@vx/native'] === 'workspace:*') {
     const ui = join(workspace, 'packages/vx/native/exact3')
     files['ui.contract'] = file(join(ui, 'index.contract'))
     files['controls.contract'] = file(join(ui, 'controls.contract'))
@@ -161,7 +160,7 @@ export const registerMac = (workspace, rows, row, pkg) => {
     )
   )
   const next = config(pkg, row.key, project)
-  source(workspace, row.key, project)
+  source(workspace, row.key, { ...project, pkg: next })
   return { rows: updated, pkg: next }
 }
 
@@ -177,7 +176,7 @@ export const macCatalog = (workspace = root) => {
       pkg,
       'Run @vx-cli/native:register'
     )
-    return project
+    return { ...project, pkg }
   }
   return Object.freeze({
     keys,
