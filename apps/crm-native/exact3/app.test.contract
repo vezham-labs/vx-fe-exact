@@ -1,14 +1,68 @@
-test "increment twice in one session":
-  expect text "value-0" == "Count: 0"
-  tap "add"
+test "directory pages and searches ten thousand contacts":
+  expect text "count" == "10000 contacts"
+  expect tree has "open-1"
+  tap "next"
   clock data
-  expect text "value-1" == "Count: 1"
-  tap "add"
+  expect tree has "open-9"
+  tap "previous"
   clock data
-  expect text "value-2" == "Count: 2"
+  tap "sort"
+  clock data
+  expect tree has "open-10000"
+  tap "filter"
+  clock data
+  expect text "count" == "3334 contacts"
+  type "search" "Canopy"
+  clock data
+  expect text "count" == "667 contacts"
+  type "search" "xyz"
+  clock data
+  expect tree has "empty"
 
-test "another session starts fresh":
-  expect state value == 0
-  tap "add"
+test "a file snapshot survives offline conflict resolution":
+  tap "open-1"
   clock data
-  expect state value == 1
+  expect text "name" == "Mira Rao"
+  expect text "link" == "#/north/1"
+  type "draft" "Send quote"
+  tap "save"
+  clock data
+  expect text "note" == "Send quote"
+  tap "attach"
+  clock data
+  tap "conflict"
+  clock data
+  expect text "remote" == "Follow up on Friday"
+  tap "theirs"
+  clock data
+  expect text "note" == "Follow up on Friday"
+  expect text "attachment" == "Send quote"
+  expect tree missing "sync"
+  expect tree has "history"
+
+test "workspace and locale changes preserve the editor's note":
+  tap "open-1"
+  clock data
+  type "draft" "My draft"
+  tap "save"
+  clock data
+  tap "conflict"
+  clock data
+  tap "mine"
+  clock data
+  tap "workspace"
+  clock data
+  expect text "role" == "Viewer"
+  tap "open-1"
+  clock data
+  expect tree missing "draft"
+  expect tree missing "note"
+  tap "workspace"
+  clock data
+  tap "locale"
+  clock data
+  expect text "count" == "10000 contactos"
+  tap "open-1"
+  clock data
+  expect text "note" == "My draft"
+  expect tree missing "sync"

@@ -1,9 +1,23 @@
 {
   "steps": [
-    "press:add",
-    "wait-for:value-1:5000",
-    "press:add",
-    "wait-for:value-2:5000"
+    "wait-for:open-1:5000",
+    "press:open-1",
+    "wait-for:draft:5000",
+    "type:draft:Send quote",
+    "press:save",
+    "wait-for:conflict:5000",
+    "press:attach",
+    "wait-for:attachment:5000",
+    "press:conflict",
+    "wait-for:theirs:5000",
+    "press:theirs",
+    "wait-for:draft:5000"
   ],
-  "texts": ["Vezham CRM", "Count: 2"]
+  "texts": [
+    "Vezham CRM",
+    "Mira Rao",
+    "Follow up on Friday",
+    "Send quote",
+    "brief.txt"
+  ]
 }

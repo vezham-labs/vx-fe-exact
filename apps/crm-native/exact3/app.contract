@@ -1,20 +1,141 @@
-type Counter = { value: number }
+use Canvas, Screen, Toolbar, PageTitle, Surface, Collection, SectionTitle, Supporting, LiveCount, PrimaryAction, QuietAction, EmptyState, SearchField, TextField, FilterAction, ListEntry, Problem, Notice from "./ui.contract"
 
-component Main:
-  state value = 0
-  mutation changed as shape Counter then applyChange
+type Row = { id: number, name: string, company: string, lead: bool, link: string }
+type Page = { rows: Row[], count: number, more: bool }
+type Detail = { name: string, company: string, link: string, note: string, pending: bool, writable: bool, remote: string, attachment: string, activity: string, history: string[] }
+type Result = { snapshot: string, saved: bool }
+type Viewport = { width: number, accessibilityTextSize: bool }
+
+component Directory:
+  state snapshot = ""
+  state space = "north"
+  state query = ""
+  state leads = false
+  state descending = false
+  state start = 0
+  state selected = 0
+  state draft = ""
+  state es = false
+  state failed = false
+  resource viewport = exactViewport() as shape Viewport
+  resource page = contacts(space, query, leads, descending, start) as shape Page
+  resource item = detail(snapshot, space, selected, es) as shape Detail
+  mutation changed as shape Result then applyChange
+  derive busy = pending(changed)
+  derive wide = viewport.width >= 800 && !viewport.accessibilityTextSize
   action applyChange:
     match changed:
       some(result):
-        value = result.value
+        failed = !result.saved
+        snapshot = result.snapshot
+        if result.saved:
+          draft = ""
       none:
-        value = value
-  action add:
-    if !pending(changed):
-      send changed = incrementCount(value)
+        failed = true
+  action select(id: number):
+    if !busy:
+      selected = id
+      draft = ""
+      failed = false
+  action switchSpace:
+    if !busy:
+      space = space == "north" ? "south" : "north"
+      query = ""
+      leads = false
+      descending = false
+      start = 0
+      select(0)
+  action language:
+    es = !es
+  action search(value: string):
+    query = value
+    start = 0
+  action filterLeads:
+    leads = !leads
+    start = 0
+  action sortRows:
+    descending = !descending
+    start = 0
+  action previous:
+    start = start - 8
+  action nextPage:
+    start = start + 8
+  action edit(value: string):
+    draft = value
+  action save(kind: string):
+    if !busy && item.writable:
+      send changed = revise(snapshot, space, selected, kind, draft)
   view:
-    main width="100%" height="100%":
-      column width="100%" height="100%" padding=24 gap=16 box-sizing="border-box":
-        text "Vezham CRM" role="heading" aria-level=1 font-size=26 font-weight=700
-        text `Count: ${value}` role="status" testId=`value-${value}`
-        button "Add one" buttonStyle="filled" press=add disabled=pending(changed) testId="add" min-height=44
+    main class=Canvas:
+      column class=Screen:
+        row class=Toolbar:
+          text "Vezham CRM" class=PageTitle role="heading" aria-level=1
+          QuietAction(identifier="locale", label=(es ? "EN" : "ES"), disabled=false, perform=language)
+        row class=Toolbar:
+          QuietAction(identifier="workspace", label=(space == "north" ? "North" : "South"), disabled=busy, perform=switchSpace)
+          text (space == "north" ? "Editor" : (es ? "Lectura" : "Viewer")) class=Supporting testId="role"
+          LiveCount(label=(page.count == 1 ? (es ? "1 contacto" : "1 contact") : `${page.count} ${es ? "contactos" : "contacts"}`), identifier="count")
+        row flex=1 min-height=0 gap=16:
+          if wide || selected == 0:
+            column class=Collection:
+              SearchField(identifier="search", label=(es ? "Nombre o empresa" : "Name or company"), value=query, update=search)
+              row class=Toolbar:
+                FilterAction(identifier="filter", label=(es ? "Prospectos" : "Leads"), selected=leads, choose=filterLeads)
+                QuietAction(identifier="sort", label=(descending ? "ID ↓" : "ID ↑"), disabled=false, perform=sortRows)
+              row class=Toolbar:
+                QuietAction(identifier="previous", label=(es ? "Anterior" : "Previous"), disabled=(start == 0), perform=previous)
+                QuietAction(identifier="next", label=(es ? "Siguiente" : "Next"), disabled=(!page.more), perform=nextPage)
+              column class=Surface:
+                if page.count == 0:
+                  EmptyState(message=(es ? "Sin resultados" : "No matching contacts"), identifier="empty")
+                else:
+                  if wide:
+                    table testId="contacts":
+                      thead:
+                        tr:
+                          th scope="col":
+                            text (es ? "Contacto" : "Contact")
+                          th scope="col":
+                            text (es ? "Empresa" : "Company")
+                      tbody:
+                        for r in page.rows key=r.id:
+                          tr:
+                            td:
+                              QuietAction(identifier=`open-${r.id}`, label=r.name, disabled=busy, perform=select(r.id))
+                            td:
+                              text r.company
+                  else:
+                    for r in page.rows key=r.id:
+                      ListEntry(identifier=`open-${r.id}`, title=r.name, detail=r.company, open=select(r.id))
+          if selected > 0:
+            column class=Collection testId="detail":
+              row class=Toolbar:
+                QuietAction(identifier="back", label=(es ? "Volver" : "Back"), disabled=busy, perform=select(0))
+                text item.name class=SectionTitle testId="name"
+              column class=Surface:
+                text item.company testId="company"
+                text item.link class=Supporting testId="link"
+                if item.note != "":
+                  text item.note testId="note"
+                if item.remote != "":
+                  Problem(identifier="remote", message=item.remote)
+                  row class=Toolbar:
+                    QuietAction(identifier="mine", label=(es ? "Local" : "Keep mine"), disabled=busy, perform=save("mine"))
+                    QuietAction(identifier="theirs", label=(es ? "Remoto" : "Use remote"), disabled=busy, perform=save("theirs"))
+                else:
+                  if item.writable:
+                    TextField(identifier="draft", label=(es ? "Nota" : "New note"), value=draft, disabled=busy, update=edit)
+                    row class=Toolbar:
+                      PrimaryAction(identifier="save", label=(es ? "Guardar" : "Save offline"), disabled=(busy || draft.trim() == ""), perform=save("edit"))
+                      QuietAction(identifier="attach", label=(es ? "Adjuntar" : "Attach .txt"), disabled=(busy || item.note == "" || item.attachment == item.note), perform=save("attach"))
+                    if item.pending:
+                      row class=Toolbar:
+                        QuietAction(identifier="sync", label=(es ? "Sincronizar" : "Sync"), disabled=busy, perform=save("sync"))
+                        QuietAction(identifier="conflict", label=(es ? "Conflicto" : "Test conflict"), disabled=busy, perform=save("conflict"))
+                if failed:
+                  Problem(identifier="invalid", message=(es ? "Revise la nota" : "Enter a different note of up to 240 characters"))
+                if item.attachment != "":
+                  text "brief.txt" class=SectionTitle
+                  text item.attachment testId="attachment"
+                if item.activity != "":
+                  Notice(identifier="history", message=item.activity)

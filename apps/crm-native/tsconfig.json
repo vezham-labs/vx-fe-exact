@@ -11,5 +11,10 @@
       "@vx/crm": ["../../packages/vx/products/crm/src/index.ts"]
     }
   },
-  "files": ["exact3/app.ts"]
+  "files": ["exact3/app.ts"],
+  "references": [
+    {
+      "path": "../../packages/vx/products/crm"
+    }
+  ]
 }
