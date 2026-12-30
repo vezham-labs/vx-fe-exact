@@ -5,6 +5,8 @@ import { test } from 'node:test'
 import { largeLogic } from './exact3/android-link.mjs'
 import { exact, packetFor, target, updates } from './exact3/android-probe.mjs'
 import {
+  checkDuoImage,
+  duoDisplay,
   exerciseTransitions,
   verifyDuoWidth,
   verifyTransitions
@@ -185,6 +187,29 @@ test('preview packet and individual asset limits remain independent', () => {
   assert.throws(() => packetFor({ ...data, plan: asset('EXPL', 32769) }, prev))
 })
 
+test('Duo selects each panel from the window and rejects the wrong capture', () => {
+  const outer = { width: 466, height: 678 }
+  const inner = { width: 951, height: 669 }
+  assert.equal(duoDisplay(outer), '1')
+  assert.equal(duoDisplay(inner), '3')
+  assert.throws(() => duoDisplay({ width: 222, height: 125 }))
+  const header = Buffer.from(
+    '89504e470d0a1a0a0000000d494844520000000000000000',
+    'hex'
+  )
+  header.writeUInt32BE(1398, 16)
+  header.writeUInt32BE(2034, 20)
+  checkDuoImage(outer, header)
+  assert.throws(() => checkDuoImage(inner, header))
+  header.writeUInt32BE(2007, 16)
+  header.writeUInt32BE(2853, 20)
+  checkDuoImage(inner, header)
+  header.writeUInt32BE(2853, 16)
+  header.writeUInt32BE(2007, 20)
+  checkDuoImage(inner, header)
+  assert.throws(() => checkDuoImage(inner, Buffer.alloc(24)))
+})
+
 test('Duo full width requires visible, expanding content and restoration on close', () => {
   const poses = [0, 130, 180, 0].map(angle => ({
     ...sample(),
@@ -192,6 +217,8 @@ test('Duo full width requires visible, expanding content and restoration on clos
     measured: angle,
     width: angle === 0 ? 466 : 951,
     height: angle === 0 ? 678 : 669,
+    display: angle === 0 ? '1' : '3',
+    capture: 'b'.repeat(64),
     geometry: {
       width: angle === 0 ? 466 : 951,
       height: angle === 0 ? 678 : 669,
@@ -209,6 +236,8 @@ test('Duo full width requires visible, expanding content and restoration on clos
   for (const change of [
     { width: 222, height: 125 },
     { width: 466 },
+    { display: '1' },
+    { capture: undefined },
     { geometry: { ...poses[1].geometry, safeRight: 0 } },
     { geometry: { ...poses[1].geometry, viewport: 382 } },
     { geometry: { ...poses[1].geometry, contentLeft: 10 } },

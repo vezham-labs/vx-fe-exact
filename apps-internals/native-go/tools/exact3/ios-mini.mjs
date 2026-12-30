@@ -24,7 +24,9 @@ import { connection } from '../lab/link.mjs'
 import { bundle, registered, updates } from './android-probe.mjs'
 import { artifactDigest, digest } from './ios-artifact.mjs'
 import {
+  checkDuoImage,
   checkProfile,
+  duoDisplay,
   exerciseIos,
   observation,
   requestFor,
@@ -322,7 +324,10 @@ try {
       sample.geometry = geometry
       if (step >= 4 && step <= 7) {
         const path = join(root, 'pose-' + (step - 4) + '.png')
-        sim('io', pin, 'screenshot', path)
+        sample.display = duoDisplay(sample)
+        sim('io', pin, 'screenshot', '--display=' + sample.display, path)
+        const png = readFileSync(path)
+        checkDuoImage(sample, png)
         sample.capture = digest(path)
       }
     }

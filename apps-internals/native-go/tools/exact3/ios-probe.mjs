@@ -138,6 +138,24 @@ export const observation = (stdout, method) => {
   }
 }
 
+// vx-bot/NOTE: Xcode 27.3 lists both Duo panels even when only one is
+// visible. Match the measured XCTest window to the panel, then verify
+// the PNG pixels. simctl may encode the inner panel in portrait order.
+export const duoDisplay = ({ width, height }) => {
+  if (width === 466 && height === 678) return '1'
+  if (width === 951 && height === 669) return '3'
+  throw new Error('Unknown iOS 27.3 Duo display size')
+}
+
+export const checkDuoImage = (sample, png) => {
+  assert.equal(png.subarray(0, 8).toString('hex'), '89504e470d0a1a0a')
+  assert.equal(png.toString('ascii', 12, 16), 'IHDR')
+  const pixels = [png.readUInt32BE(16), png.readUInt32BE(20)]
+  const expected = [sample.width * 3, sample.height * 3]
+  const bySize = (a, b) => a - b
+  assert.deepEqual(pixels.sort(bySize), expected.sort(bySize))
+}
+
 const angles = [0, 130, 180, 0]
 export const verifyTransitions = poses => {
   assert.deepEqual(
@@ -161,7 +179,10 @@ export const verifyTransitions = poses => {
 // compatibility host could preserve the labels inside a shrunken window.
 export const verifyDuoWidth = poses => {
   verifyTransitions(poses)
-  for (const { requested, width, height, composer, geometry } of poses) {
+  for (const pose of poses) {
+    const { requested, width, height, composer, geometry } = pose
+    assert.match(pose.capture, fingerprint)
+    assert.equal(pose.display, duoDisplay(pose))
     const expected = requested === 0 ? 466 : 951
     assert(
       Math.abs(width - expected) <= 2,
