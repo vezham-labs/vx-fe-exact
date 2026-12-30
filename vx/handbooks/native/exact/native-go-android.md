@@ -65,6 +65,8 @@ node apps-internals/native-go/tools/exact3/android-mini.mjs
 
 ## What counts as a pass
 
+For the [registered project test](./native-go.md#verify-another-project-on-mobile), set the project on both Macs before starting the bridge. The emulator observer binds the approved names once, during initial startup. Require the registered project at generation 6 and fresh Notes at generation 7. The following table describes the default run.
+
 The developer process compiles the next change only after checking the previous
 observation. The local worker pairs on loopback. A separate mutual TLS link
 carries the fixed test sequence to the mini. The mini verifies the installed APK

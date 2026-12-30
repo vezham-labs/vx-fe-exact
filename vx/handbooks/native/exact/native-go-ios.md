@@ -10,7 +10,7 @@ and Xcode. It needs no Rust toolchain, dependency install or device signing key.
 1. On the developer Mac, use the [pinned tools](./migration.md) and run
    `pnpm nx run native-go:test-exact3-ios --skipNxCache`. Check all four source
    variants, the Todos toggle Contract and the Swift reader. The Swift test
-   accepts six real preview payloads and refuses 96 incompatible requests.
+   accepts 12 real preview payloads and refuses 102 incompatible requests.
 2. Dispatch [the simulator workflow](../../../../.github/workflows/exact3-native-go-ios.yml)
    from a reviewed `timeline` commit. Supply its full SHA as `commit`.
    If the default runner cannot be assigned, wait for the job to finish.
@@ -73,8 +73,7 @@ The worker shuts down only the simulator it booted.
 
 ## Accept a run
 
-Require successful exits on both Macs, a shutdown confirmation and seven
-observations on one process and executable. Verify the initial empty Notes,
+For the [registered project test](./native-go.md#verify-another-project-on-mobile), set the project on both Macs before starting the bridge and require eight observations. For the default test require seven. Both require successful exits on both Macs, a shutdown confirmation and all observations on one process and executable. Verify the initial empty Notes,
 a task added in Todos, the Contract heading change, the shared TypeScript
 change, note creation and fresh Todos and Notes sessions on return. XCTest
 must also see the original task after a wrong key and eight invalid requests.

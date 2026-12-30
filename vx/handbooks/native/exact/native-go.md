@@ -37,8 +37,8 @@ For runs without a terminal, choose the initial project with `VX_NATIVE_PROJECT`
 
 For a registered project, the watcher reads the app's Contract and TypeScript
 files. It follows the matching private product package when the app imports
-its rules. The process accepts only the initial project list. Both mobile hosts
-still accept just Todos and Notes.
+its rules. The process accepts only the initial project list. New simulator hosts can also open one explicitly selected registered project
+during [the shared lab test](#verify-another-project-on-mobile).
 
 The [source adapter](../../../../apps-internals/native-go/tools/exact3/source.mjs)
 stages the offline Todos Contract and TypeScript provider. For Notes it keeps the
@@ -46,6 +46,16 @@ shared reducer, UI and Mac formatting, and carries the notebook in Contract stat
 The preview has no SQLite module, account, network grant or access to the standalone
 apps' data. Use [connected Todos](./connected-todos.md) and [standalone Notes](./notes.md)
 for migration, persistence, offline and sync checks.
+
+## Verify another project on mobile
+
+Use a kit built from the [registration change](https://github.com/vezham-labs/vx-fe-exact/commit/7efd64edce4cd5445def2ebadb90ca2dd3c7529b) or a compatible later commit. Use the same reviewed lab scripts on both Macs. Follow the [iOS instructions](./native-go-ios.md) or [Android instructions](./native-go-android.md) for certificates, verified receipts, command and simulator selection.
+
+Before starting either end, set `export VX_LAB_REGISTERED=reminders` on **both** Macs. For another registered offline product, set its registry key and `VX_LAB_TITLE` to its first visible heading on both Macs. The operator chooses the key at launch. The developer Mac revalidates the manifest and stages only the product sources. Each session has a fixed list. The lab client cannot request an arbitrary project or directory.
+
+The standard sequence exercises live Contract and shared TypeScript edits in Todos. The extended sequence inserts the registered project at generation 6, immediately after returning to empty Todos. For Reminders require both `Reminders` and `0 left`. For another project require its expected heading. Generation 7 must return to empty Notes. A pass requires all eight observations in one process and session, both commands exiting successfully and confirmed shutdown. It demonstrates switching. Use product-specific tests for editing, persistence and account flows.
+
+Unset both variables to run the original seven-observation test. An older host cannot prove registration. Use a separate idle simulator when its installed app differs from the kit. Keep the old installation intact.
 
 ## What the test verifies
 
@@ -88,7 +98,7 @@ uses fixed replies to verify completion, reopening, remaining counts and the
 edit and save locks. Android, web and macOS keep their checkbox.
 
 This target checks source compatibility, the Contract engine and the Swift
-reader with six compiled payloads and 96 invalid requests. The
+reader with 12 compiled payloads and 102 invalid requests. The
 [iPhone, iPad and Duo runs](./native-go-ios.md#live-preview-results-on-29-december-2026)
 each passed six live updates at `3cb34ce2`. The first iPad attempt timed out. Standalone results cover separate
 binaries. Keep mobile distribution on hold.

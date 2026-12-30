@@ -1,6 +1,6 @@
 # Vezham Native v0.9.5 stabilization
 
-**Active milestone.** Make it possible to add a 51st product without editing the engine, host source or shared build workflows. Keep changes local during this phase. The [Exact 3 default](./exact/migration.md) is verified. The [v1.0 release checks](./rollout.md#10-release-and-roll-back-the-first-cohort) remain open.
+**Active milestone.** Make it possible to add a 51st product without editing the engine, host source or shared build workflows. Keep changes local except for the reviewed simulator host changes on `timeline`. Build the simulator kits on GitHub Actions and run them on the lab mini. The [Exact 3 default](./exact/migration.md) is verified. The [v1.0 release checks](./rollout.md#10-release-and-roll-back-the-first-cohort) remain open.
 
 ## Architecture decisions
 
@@ -9,6 +9,28 @@
 - Native apps use Contract with the pinned Exact 3 adapter. Use UIKit for iPhone, iPad and Duo, AppKit for Mac and SwiftUI for specialized integrations. Let system controls provide platform materials, including Liquid Glass. Start Android with stock Exact and targeted Kotlin modules. Compare a Compose form and searchable list on matching builds before any renderer change. Require accessibility, input, performance and upgrade evidence.
 - Keep `@vx/*` private and `@vezham/*` for published libraries. Extract shared runtime, testing, auth, permissions, API, storage, sync, telemetry and design tokens incrementally. Keep domain decisions in the product. The platform team owns compatibility, generators, host, shared controls and build services.
 - Keep Exact 2 frozen behind explicit rollback commands. Preserve old databases and archives. Retain the last compatible Exact 3 app, API, schema and renderer together. Prefer upstream improvements and a small tested adapter over a permanent fork.
+
+## Two-day functional review
+
+The two days are a target. A failed or missing platform check stays open. Keep the native design system last. Defer performance tuning, larger-scale profiling and renderer comparisons to a separate pass. Data integrity, expiry, replay, accessibility checks already in the suites and build verification remain required.
+
+| When  | Work in parallel                                                                                                                                                    | Exit check                                                                                                                                                  |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Day 1 | Register products, verify CLI migration, run React and Exact web, check the shared Mac host and start one build per mobile platform.                                | Generated project runs with shared rules. Registry rejects invalid identities. Both simulator workflows use the same reviewed commit.                       |
+| Day 2 | Verify the signed development restore clients locally, test the Go reference with synthetic identities and run the verified mobile kits on the mini as they arrive. | Evidence identifies the products, target, engine and build. No edit crosses an account or workspace. Record every missing platform or failed recovery step. |
+| Last  | Start the private component catalog only after the functional review.                                                                                               | Recheck affected platforms with two independent consumers before publishing components.                                                                     |
+
+Run `pnpm nx run native-go:doctor` from the repo root with the linked Vx Native CLI and pinned checkout. It checks the local CLI version and generator availability, product manifests, protocol, host identifier, native readers, GitHub workflow permissions, action pins and the Xcode Cloud engine pin. It prints only allowlisted build and project fields. It does not attest to the installed CLI source, sign an app or contact a tenant. Follow it with `pnpm nx run native-go:inventory` and `pnpm nx run native-go:test-host`. Use `pnpm nx run native-go:test-paired-generator` for an actual generated project on this Mac.
+
+### Engine update ownership
+
+The platform team owns [the runtime pins](../../tools/native/exact3-runtime.mjs). Keep the portable verifier independent of Node packages so the mini can check a kit without installing workspace dependencies. Change the engine, workflow checkouts, portable verifiers, Xcode Cloud script and native readers together. Compare the same registered sources and rollback data before promoting the change.
+
+| Upstream integration                                       | Local adapter                                         | Required check                                               | Remove when upstream provides                                              |
+| ---------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------- |
+| Mac control server, session view and selection             | `overlay.mjs`, `Preview.swift` and `vx-preview.rs`    | `native-go:test-mac` and `reminders-native:test-live-mac`    | Authenticated in-process project replacement with state isolation          |
+| Apple app, applier, Ibex carrier and prebuilt app metadata | `ios-overlay.mjs`, `IosPreview.swift` and `vx-ios.rs` | `native-go:test-exact3-ios` and three simulator profiles     | Verified simulator switching with matching site data and deployment target |
+| Android activity, delivery and Ibex startup                | `android-overlay.mjs` and `VxPreview.kt`              | `native-go:test-exact3-android` and emulator shutdown report | Equivalent emulator-only admission and lifecycle control                   |
 
 ## Order of work
 
@@ -23,7 +45,7 @@
 
 Use GitHub Actions for Linux, Go, web and Android, and Xcode Cloud for Apple comparisons. Reserve the mini for simulation. The [two-product comparison](./exact/mac-release.md#compare-mac-and-ios-together-on-apple-silicon) took 59m 39s of combined action time. At that rate 25 pairs would approach the included 25 monthly compute hours. Check actual team usage before scheduling. Keep distribution artifacts private.
 
-Proposed targets for qualification on representative hardware follow. Record cold and warm runs separately. Automation round trips and emulator samples are diagnostics.
+The following performance targets apply to later qualification on representative hardware. Record cold and warm runs separately. Automation round trips and emulator samples are diagnostics.
 
 | Measure                                      | Candidate budget                    |
 | -------------------------------------------- | ----------------------------------- |

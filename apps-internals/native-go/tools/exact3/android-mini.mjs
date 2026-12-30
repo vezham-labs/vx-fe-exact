@@ -124,5 +124,7 @@ await finishAndroid({
   devices: () => run('adb', 'devices')
 })
 console.log(
-  'PASS All six changes verified in one Android process and dedicated AVD closed'
+  'PASS',
+  finalRow.status.generation,
+  'changes verified in one Android process and dedicated AVD closed'
 )
