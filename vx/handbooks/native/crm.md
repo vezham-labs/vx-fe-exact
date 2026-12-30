@@ -21,6 +21,8 @@ The browser target builds the React app before starting a private Vite preview o
 
 Use the [paired lab procedure](./exact/native-go.md) with `VX_LAB_REGISTERED=crm` and `VX_LAB_TITLE='Vezham CRM'` on both sides. Run the dedicated simulators separately. Keep the exported private keys, kit receipts, live invitations and test bundles outside the repository.
 
+For device-level interaction checks, [prepare the test payload and verify the results](#repeat-the-interaction-checks) using the two CRM Nx targets.
+
 ## What to try
 
 1. In **North**, try a company search for `Canopy`. With **Leads** selected, 667 contacts match. Clear the filter and search. Sort by descending ID and open contact 10000. Try the previous and next buttons.
@@ -51,6 +53,68 @@ React keeps edits for the browser tab in session storage. Native Go keeps them o
 | macOS                       | The standalone AppKit probe passed 12 steps, including saving, attaching and resolving a conflicting edit. After moving pagination, Native Go opened contacts 9 and 1, resolved the conflict, showed the viewer workspace without the editor’s note and retained the attachment after switching back and changing language. |
 | Mobile lab                  | The iPhone 17 Pro and iPad Pro 11-inch (M5) on iOS 26.3, Duo on 27.3 and the Android emulator each accepted seven live revisions in one process. The sixth showed **Vezham CRM** and the seventh returned to Notes. All four recovered a dropped update.                                                                    |
 
-The iPhone and iPad used the kit from [run 52736022185](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52736022185). Android used [run 52736029201](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52736029201). The Duo used the lab’s Xcode 27 kit from `5b9b6e05`. These are host revisions. The lab loaded CRM from the local workspace. Its checks covered registration, rendering the heading and switching projects. Run the Contract scenarios separately for directory behavior.
+The iPhone and iPad used the kit from [run 52736022185](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52736022185). Android used [run 52736029201](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52736029201). The Duo used the lab’s Xcode 27 kit from `5b9b6e05`. These are host revisions. The lab loaded CRM from the local workspace. Its checks covered registration, rendering the heading and switching projects. Run the Contract scenarios for directory rules and the interaction checks for actual taps and typing.
 
-The Duo host changed width from 466 to 951 points and back across 0°, 130°, 180° and 0° while showing Todos. CRM still needs its own fold interaction checks. No physical device, production account or real CRM service participated.
+The Duo host changed width from 466 to 951 points and back across 0°, 130°, 180° and 0° while showing Todos. The separate [CRM interaction run](#crm-interaction-checks) below measured these transitions while editing a contact. No physical device, production account or real CRM service participated.
+
+## CRM interaction checks
+
+On 31 December 2026, the mini ran the [Apple XCTest observer](../../../apps/crm-native/lab/Observe.swift) and the [Android accessibility driver](../../../apps/crm-native/lab/android.mjs) against the locally compiled CRM Contract and TypeScript. Each device completed four phases and returned to Notes in the same Native Go process. The app used the 10,000-contact synthetic directory. The UI check is separate from the earlier live reload and reconnect run.
+
+| Target                          | Layout                            | Result    |
+| ------------------------------- | --------------------------------- | --------- |
+| iPhone 17 Pro, iOS 26.3         | 402 × 874 pt, compact             | 4/4       |
+| iPad Pro 11-inch (M5), iOS 26.3 | 834 × 1210 pt, split detail       | 4/4 twice |
+| iPhone Duo, iOS 27.3            | Compact → split → split → compact | 4/4       |
+| Android API 36.1                | 1080 × 2400 px, compact           | 4/4       |
+
+| Phase     | CRM check on each target                                                                                                                                  | Duo hinge | Duo window   | Usable width |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | ------------ | ------------ |
+| Directory | Open contact 9, go back, sort and open 10000. Filter 3,334 leads to 667 Canopy matches. Switch workspaces, open North contact 1 and type **Send quote**.  | 0°        | 466 × 678 pt | 382 pt       |
+| Conflict  | Keep the draft visible while unfolding, save offline, attach `brief.txt` and compare the local and competing notes.                                       | 130°      | 951 × 669 pt | 867 pt       |
+| Resolved  | Choose **Use remote**, check the new note and keep the original text in the attachment.                                                                   | 180°      | 951 × 669 pt | 867 pt       |
+| Returned  | Refold, check the South viewer cannot see North’s note or write, return to North, switch Spanish and English, then choose **Keep mine** for another edit. | 0°        | 466 × 678 pt | 382 pt       |
+
+Duo used the full active panel at each measured stop. The 84-point right safe area accounts for the difference between window and usable width. Each screenshot came from the active display. Refolding restored the original geometry. This run covers one continuous editing session at these four stops in the simulator’s default orientation.
+
+The first iPad attempt stayed on page one after **Next**. Both the unchanged repeat and a separate fresh iPad completed all phases. Android’s first attempt also saw page one. The Android driver now checks that the first page is present and the button bounds are stable, taps once and waits for the expected row before proceeding. The original missed inputs have no confirmed root cause. No change to CRM business rules or rendering was required.
+
+The verifier checked four reports and 16 screenshots against the two preview files and the three host receipts. The mini retains the original 17 XCTest bundles, including the first failed iPad test, in its private CRM results directory. Server authorization, durable offline sync, system language changes, OS links, native attachment sharing and physical devices remain outside this check.
+
+## Repeat the interaction checks
+
+1. On the developer Mac, export `VX_DUO_HELPER` with the path to the [pinned hinge driver](./exact/native-go-ios.md#optional-duo-fold-check). Run from the workspace root with Exact 3 available.
+
+   ```sh
+   export VX_LAB_REGISTERED=crm VX_LAB_TITLE="Vezham CRM"
+   export VX_INTERACTION_DIR="$(mktemp -d)"
+   pnpm nx run crm-native:prepare-interactions
+   ```
+
+   This checks the Contract and stages two compiled previews per platform, the test tools and a dedicated XCTest observer. Privately transfer that directory, preserving its layout, and compare the archive checksum on both Macs. Keep the original for verification. Use the [iOS simulator kits](./exact/native-go-ios.md) and the [Android kit](./exact/native-go-android.md) separately. Compare each `build.json` SHA-256 with the previously trusted receipt before use.
+
+2. On the mini, work from the transferred directory. Use a dedicated, shut-down simulator for each Apple target. Wait for other lab sessions to finish. Build the test observer once with the selected Xcode.
+
+   ```sh
+   export VX_LAB_REGISTERED=crm VX_LAB_TITLE="Vezham CRM"
+   export VX_LAB_ADDRESS=127.0.0.1
+   TOOLS=apps-internals/native-go/tools/exact3
+   xcodebuild build-for-testing -scheme Observe \
+     -project vx/tools/native/ios-draft/Observe.xcodeproj \
+     -destination 'generic/platform=iOS Simulator' -configuration Release \
+     -derivedDataPath "$PWD/crm-derived" ARCHS=arm64 ONLY_ACTIVE_ARCH=YES
+   ```
+
+   The shared runner validates a private address. Loopback is sufficient because `--interactions` reads local packets and never opens the live bridge. Run the existing seven-update test separately for pairing and recovery.
+
+3. Keep the common exports above. In a separate subshell per target, set `VX_KIT_DIR` to its verified kit. For Apple set `VX_LAB_FAMILY` to `iphone`, `ipad` or `duo`, `EXACT_SIM` to the dedicated simulator UDID and `VX_IOS_RECEIPT_SHA256` to that kit’s receipt. For Duo also use the [private Xcode 27 build](./exact/native-go-ios.md#private-xcode-27-comparison-on-the-mini) with its `VX_PRIVATE_IOS_COMMIT`, `VX_PRIVATE_IOS_INPUT`, `VX_LAB_FOLDS=1` and `VX_LAB_FULL_WIDTH=1`. Run `node "$TOOLS/ios-mini.mjs" --interactions`.
+
+   For Android, put `adb` and `emulator` on PATH, set `VX_ANDROID_RECEIPT_SHA256` and run `node "$TOOLS/android-mini.mjs" --interactions`. The runner uses a read-only instance of `Medium_Phone_API_36.1` on port 5584. Verify shutdown after each target. If a phase fails, inspect its log and preserve that attempt separately.
+
+4. For each successful run, copy `interactions.json` and the four PNGs from the reported work directory to one private folder on the developer Mac. Use `<family>.json` and `<family>-<phase>.png`, with phases `directory`, `conflict`, `resolved` and `returned`. Keep the original XCTest bundles on the mini. Set `VX_INTERACTION_REPORTS` to the folder and export `VX_IOS_RECEIPT_SHA256` for the shared iPhone/iPad kit, `VX_DUO_RECEIPT_SHA256` for Duo and `VX_ANDROID_RECEIPT_SHA256` for Android.
+
+   ```sh
+   pnpm nx run crm-native:verify-interactions
+   ```
+
+   The verifier checks the four reports against the original inputs, receipts, image hashes and dimensions. It also checks the Duo geometry and the final Notes generation and process. Review the captures for clipping. Keep test reports, images, builds and pairing files out of Git.
