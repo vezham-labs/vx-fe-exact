@@ -99,9 +99,14 @@ On 30 December 2026 we used Rex to transfer the two kits to `vezham-lab-mini` an
 | iPhone 17 Pro         | iOS 26.3 | Passed 8/8 | `5d24a9ce6e7eeed1cca253f1511abbd5471eb5536b566b2ea909c560c054225b` |
 | iPad Pro 11-inch (M5) | iOS 26.3 | Passed 8/8 | `c0774dd57c23d53ca5a3297d86e66cd48eccb08730b37e3357c9467a2573194c` |
 | iPhone Duo            | iOS 27.3 | Passed 8/8 | `93696579d4c5bb0f1155dcf2c0d9dacc3c5e93ab55ceb13e42f2696de18fd512` |
+| Android Medium Phone  | API 36   | Passed 8/8 | `f3f7f0f73d1e79484729f880fbb2bbb1a0fcd91138a1c5357629bad86aef081d` |
 
 The test opens empty Notes and adds `Desk` in Todos. A live Contract edit changes the heading to `Review tasks`. A shared TypeScript edit changes the new task to `Team Desk`. After adding `Note One` in Notes, the test reopens empty Todos, checks `Reminders` and `0 left`, then returns to empty Notes. Each successful run keeps one process and session across seven updates and rejects eight invalid requests, including replay. On Apple platforms, XCTest also confirms the original task survives a request with the wrong key and the eight invalid requests.
 
-The Apple workers and developer Nx targets exited successfully. The mini confirmed all three shutdowns. XCTest observed app windows of 402 × 874 points on iPhone, 834 × 1210 on iPad and 381 × 678 on Duo. The Duo run covered one window size. Fold transitions require a separate test. The Android run remains open.
+The Apple workers and developer Nx targets exited successfully. The mini confirmed all three shutdowns. XCTest observed app windows of 402 × 874 points on iPhone, 834 × 1210 on iPad and 381 × 678 on Duo. The Duo run covered one window size. Fold transitions require a separate test. The mini retained the build receipt and all 27 XCTest result bundles privately. `xcresulttool` independently confirmed nine passes per target, including the extra preservation test, with zero failures or skips.
+
+The first Android attempt stopped after four missing accessibility reads during text entry. It produced no pass report. A fresh read-only `Medium_Phone_API_36.1` instance completed the entire sequence with the same APK and test scripts. Both workers exited successfully. The final Android report contains `shutdown: true` after the emulator exited and its serial disappeared from ADB. The cause of the initial missing tree remains unconfirmed.
+
+**Live preview passed on all four targets.** The 32 observations cover Todos, Notes and the registered Reminders project. The three temporary Apple simulators were removed after shutdown. The original simulators remained in place. Keep the JSON reports and receipts outside Git. This check covers authenticated lab pairing and preview switching. QR onboarding, standalone persistence and physical devices have separate checks.
 
 Keep the design system last. A real tenant, release distribution, hardware feedback and performance qualification remain separate follow-up checks.
