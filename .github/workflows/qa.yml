@@ -29,9 +29,7 @@ concurrency:
   # timeout-minutes: 10
 
 permissions:
-  checks: write # check runs
-  contents: write # commits, tags, pushes
-  pull-requests: write # PR comments
+  contents: read
 
 env:
   REPO: ${{ github.repository }}
@@ -40,7 +38,6 @@ env:
   NX_NO_CLOUD: true
   VX_NAME: '@vx/fe-kit'
   VX_SKIP: '@vx/fe-kit'
-  HEROUI_AUTH_TOKEN: ${{ secrets.HEROUI_AUTH_TOKEN }}
 
 jobs:
   build:
@@ -52,13 +49,14 @@ jobs:
         run: echo "SHORT_SHA=${GITHUB_SHA:0:7}" >> "$GITHUB_ENV"
 
       - name: 🟠 · 🧰 Checkout • ${{ env.REPO }}@${{ env.SHORT_SHA }}
-        uses: vezham/vx-deployer/.github/actions/common/setup-checkout@timeline
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          GIT_REPO: ${{ env.REPO }}
-          GIT_BRANCH: ${{ github.sha }}
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
 
-      - name: 🟠 · 🧩 Setup Node & pnpm
-        uses: vezham/vx-deployer/.github/actions/common/setup-install@timeline
+      - name: Install the locked workspace
+        uses: ./.github/actions/qa-install
         with:
           HEROUI_AUTH_TOKEN: ${{ secrets.HEROUI_AUTH_TOKEN }}
 
@@ -70,7 +68,7 @@ jobs:
 
       - name: 🟠 · ⛭ NX • Post Ops
         if: always()
-        uses: vezham/vx-deployer/.github/actions/nx/post-ops@timeline
+        uses: vezham/vx-deployer/.github/actions/nx/post-ops@f3df1fb6aac22281d64b2da9f533f4a9c0153b13
 
   types:
     runs-on: ubuntu-latest
@@ -81,13 +79,14 @@ jobs:
         run: echo "SHORT_SHA=${GITHUB_SHA:0:7}" >> "$GITHUB_ENV"
 
       - name: 🟠 · 🧰 Checkout • ${{ env.REPO }}@${{ env.SHORT_SHA }}
-        uses: vezham/vx-deployer/.github/actions/common/setup-checkout@timeline
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          GIT_REPO: ${{ env.REPO }}
-          GIT_BRANCH: ${{ github.sha }}
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
 
-      - name: 🟠 · 🧩 Setup Node & pnpm
-        uses: vezham/vx-deployer/.github/actions/common/setup-install@timeline
+      - name: Install the locked workspace
+        uses: ./.github/actions/qa-install
         with:
           HEROUI_AUTH_TOKEN: ${{ secrets.HEROUI_AUTH_TOKEN }}
 
@@ -98,7 +97,7 @@ jobs:
 
       - name: 🟠 · ⛭ NX • Post Ops
         if: always()
-        uses: vezham/vx-deployer/.github/actions/nx/post-ops@timeline
+        uses: vezham/vx-deployer/.github/actions/nx/post-ops@f3df1fb6aac22281d64b2da9f533f4a9c0153b13
 
   lint:
     runs-on: ubuntu-latest
@@ -109,13 +108,14 @@ jobs:
         run: echo "SHORT_SHA=${GITHUB_SHA:0:7}" >> "$GITHUB_ENV"
 
       - name: 🟠 · 🧰 Checkout • ${{ env.REPO }}@${{ env.SHORT_SHA }}
-        uses: vezham/vx-deployer/.github/actions/common/setup-checkout@timeline
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          GIT_REPO: ${{ env.REPO }}
-          GIT_BRANCH: ${{ github.sha }}
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
 
-      - name: 🟠 · 🧩 Setup Node & pnpm
-        uses: vezham/vx-deployer/.github/actions/common/setup-install@timeline
+      - name: Install the locked workspace
+        uses: ./.github/actions/qa-install
         with:
           HEROUI_AUTH_TOKEN: ${{ secrets.HEROUI_AUTH_TOKEN }}
 
@@ -126,7 +126,7 @@ jobs:
 
       - name: 🟠 · ⛭ NX • Post Ops
         if: always()
-        uses: vezham/vx-deployer/.github/actions/nx/post-ops@timeline
+        uses: vezham/vx-deployer/.github/actions/nx/post-ops@f3df1fb6aac22281d64b2da9f533f4a9c0153b13
 
   format:
     runs-on: ubuntu-latest
@@ -137,13 +137,14 @@ jobs:
         run: echo "SHORT_SHA=${GITHUB_SHA:0:7}" >> "$GITHUB_ENV"
 
       - name: 🟠 · 🧰 Checkout • ${{ env.REPO }}@${{ env.SHORT_SHA }}
-        uses: vezham/vx-deployer/.github/actions/common/setup-checkout@timeline
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          GIT_REPO: ${{ env.REPO }}
-          GIT_BRANCH: ${{ github.sha }}
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
 
-      - name: 🟠 · 🧩 Setup Node & pnpm
-        uses: vezham/vx-deployer/.github/actions/common/setup-install@timeline
+      - name: Install the locked workspace
+        uses: ./.github/actions/qa-install
         with:
           HEROUI_AUTH_TOKEN: ${{ secrets.HEROUI_AUTH_TOKEN }}
 
@@ -154,7 +155,7 @@ jobs:
 
       - name: 🟠 · ⛭ NX • Post Ops
         if: always()
-        uses: vezham/vx-deployer/.github/actions/nx/post-ops@timeline
+        uses: vezham/vx-deployer/.github/actions/nx/post-ops@f3df1fb6aac22281d64b2da9f533f4a9c0153b13
 
   tests:
     runs-on: ubuntu-latest
@@ -165,31 +166,32 @@ jobs:
         run: echo "SHORT_SHA=${GITHUB_SHA:0:7}" >> "$GITHUB_ENV"
 
       - name: 🟠 · 🧰 Checkout • ${{ env.REPO }}@${{ env.SHORT_SHA }}
-        uses: vezham/vx-deployer/.github/actions/common/setup-checkout@timeline
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          GIT_REPO: ${{ env.REPO }}
-          GIT_BRANCH: ${{ github.sha }}
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
 
-      - name: 🟠 · 🧩 Setup Node & pnpm
-        uses: vezham/vx-deployer/.github/actions/common/setup-install@timeline
+      - name: Install the locked workspace
+        uses: ./.github/actions/qa-install
         with:
           HEROUI_AUTH_TOKEN: ${{ secrets.HEROUI_AUTH_TOKEN }}
 
       - name: Check the reviewed Todos workspace API and generated client
         shell: bash
-        env:
-          HEROUI_AUTH_TOKEN: ''
         run: pnpm nx run @vx/todos:test-workspace-contract
 
       - name: 🔵 · 🧪 Test • Vitest and release checks
         shell: bash
         run: |
+          pnpm nx run native-go:test-host --skipNxCache
+          VX_LAB_REGISTERED=reminders node --test apps-internals/native-go/tools/exact3-{android,ios}.test.mjs
           pnpm nx run @vx:test:release
           pnpm nx run-many -t test --passWithNoTests --exclude=${{ env.VX_SKIP }}
 
       - name: 🟠 · ⛭ NX • Post Ops
         if: always()
-        uses: vezham/vx-deployer/.github/actions/nx/post-ops@timeline
+        uses: vezham/vx-deployer/.github/actions/nx/post-ops@f3df1fb6aac22281d64b2da9f533f4a9c0153b13
 
   e2e:
     runs-on: ubuntu-latest
@@ -201,13 +203,14 @@ jobs:
         run: echo "SHORT_SHA=${GITHUB_SHA:0:7}" >> "$GITHUB_ENV"
 
       - name: 🟠 · 🧰 Checkout • ${{ env.REPO }}@${{ env.SHORT_SHA }}
-        uses: vezham/vx-deployer/.github/actions/common/setup-checkout@timeline
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          GIT_REPO: ${{ env.REPO }}
-          GIT_BRANCH: ${{ github.sha }}
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
 
-      - name: 🟠 · 🧩 Setup Node & pnpm
-        uses: vezham/vx-deployer/.github/actions/common/setup-install@timeline
+      - name: Install the locked workspace
+        uses: ./.github/actions/qa-install
         with:
           HEROUI_AUTH_TOKEN: ${{ secrets.HEROUI_AUTH_TOKEN }}
 
@@ -240,9 +243,11 @@ jobs:
 
       - name: 🟠 · ⛭ NX • Post Ops
         if: always()
-        uses: vezham/vx-deployer/.github/actions/nx/post-ops@timeline
+        uses: vezham/vx-deployer/.github/actions/nx/post-ops@f3df1fb6aac22281d64b2da9f533f4a9c0153b13
 
   audit:
+    outputs:
+      report: ${{ steps.report.outputs.artifact-id }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     concurrency:
@@ -255,13 +260,14 @@ jobs:
         run: echo "SHORT_SHA=${GITHUB_SHA:0:7}" >> "$GITHUB_ENV"
 
       - name: 🟠 · 🧰 Checkout • ${{ env.REPO }}@${{ env.SHORT_SHA }}
-        uses: vezham/vx-deployer/.github/actions/common/setup-checkout@timeline
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          GIT_REPO: ${{ env.REPO }}
-          GIT_BRANCH: ${{ github.sha }}
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
 
-      - name: 🟠 · 🧩 Setup Node & pnpm
-        uses: vezham/vx-deployer/.github/actions/common/setup-install@timeline
+      - name: Install the locked workspace
+        uses: ./.github/actions/qa-install
         with:
           HEROUI_AUTH_TOKEN: ${{ secrets.HEROUI_AUTH_TOKEN }}
 
@@ -274,22 +280,47 @@ jobs:
 
       - name: 🟠 · ⛭ NX • Post Ops
         if: always()
-        uses: vezham/vx-deployer/.github/actions/nx/post-ops@timeline
+        uses: vezham/vx-deployer/.github/actions/nx/post-ops@f3df1fb6aac22281d64b2da9f533f4a9c0153b13
 
-      - name: 🟠 · 🧾 Audit Summary
+      - name: Retain the audit summary for reporting
         if: always()
-        uses: vezham/vx-deployer/.github/actions/common/summary-audit@timeline
+        id: report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: vx-ci-artifact-audit-summary-${{ github.run_attempt }}
+          path: test-output/audit/summary.json
+          if-no-files-found: warn
+          retention-days: 30
+
+  audit-summary:
+    needs: audit
+    if: always() && needs.audit.outputs.report != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Read the audit summary from this run
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          artifact-ids: ${{ needs.audit.outputs.report }}
+          path: test-output/audit
+          merge-multiple: true
+      - name: 🟠 · 🧾 Audit Summary
+        uses: vezham/vx-deployer/.github/actions/common/summary-audit@f3df1fb6aac22281d64b2da9f533f4a9c0153b13
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
 
   summary:
+    permissions:
+      checks: write
+      contents: write
     if: always()
     needs: [audit, build, types, lint, format, tests, e2e]
     runs-on: ubuntu-latest
 
     steps:
       - name: 🟠 · 🧾 QA Summary
-        uses: vezham/vx-deployer/.github/actions/common/summary-qa@timeline
+        uses: vezham/vx-deployer/.github/actions/common/summary-qa@f3df1fb6aac22281d64b2da9f533f4a9c0153b13
         with:
           actor: ${{ env.ACTOR }}
           token: ${{ secrets.GITHUB_TOKEN }}
