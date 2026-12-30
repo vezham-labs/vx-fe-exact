@@ -39,6 +39,14 @@ public settings and generated privacy manifests. The
 settings for iOS 17 and both device families. The preflight produces
 no device binary.
 
+## Choose a build provider
+
+Use [the combined Apple silicon workflow](./mac-release.md#compare-mac-and-ios-together-on-apple-silicon)
+to check the Mac and iOS products together in the existing Vezham Xcode
+project. Verify both Apple action logs with the combined Nx target.
+For a standalone iOS comparison, follow the GitHub steps below. Each
+provider must supply its own pair of builds from the same revision.
+
 ## Run the comparison on GitHub
 
 Select [Compare unsigned Todos and Notes iOS rehearsals](../../../../.github/workflows/exact3-ios-rehearsal.yml)

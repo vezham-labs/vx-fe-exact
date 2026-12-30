@@ -24,12 +24,13 @@ import {
 } from './exact3-mac-inputs.mjs'
 import { apps, digest, hash, iosNames, manifest } from './exact3-payload.mjs'
 import { createBuildRoot, stageInputs, withBuildMask } from './exact3-work.mjs'
-import { checkIosReport } from './ios-evidence.mjs'
+import { checkIosProducts, checkIosReport } from './ios-evidence.mjs'
 import {
   rehearsalSettings,
   verifyIosArchive,
   verifyWorkerPlans
 } from './ios-rehearsal.mjs'
+import { cloudContext, includeIos } from './xcode-cloud.mjs'
 
 const icon = product =>
   join(workspace, 'apps', product + '-native', 'assets', product + '.png')
@@ -100,6 +101,18 @@ const hosted = () => {
   assert(env.RUNNER_NAME && env.GITHUB_OUTPUT && env.RUNNER_TEMP)
   const run = runInfo(env, env.VX_SLOT, commit)
   return { run, commit, runner: hash(env.RUNNER_NAME), buildId: randomUUID() }
+}
+
+const apple = () => {
+  assert(includeIos(env))
+  assert.equal(process.arch, 'arm64')
+  assert.equal(env.ZERO_AR_DATE, '1')
+  const action = cloudContext(env)
+  assert.equal(action.commit, revision(workspace))
+  assert.equal(workspace, realpathSync(env.CI_PRIMARY_REPOSITORY_PATH))
+  const base = join(workspace, 'vx/tools/native/xcode-cloud/.pilot')
+  assert.equal(exact, realpathSync(join(base, 'exact3')))
+  return { action, commit: action.commit, base, compilations: {} }
 }
 
 const compile = (product, root) => {
@@ -184,6 +197,7 @@ const sample = (product, root, inputs, job) => {
     hostArch: process.arch,
     deviceSdk: command('xcrun', '--sdk', 'iphoneos', '--show-sdk-build-version')
   }
+  if (job.action) job.compilations[product] = randomUUID()
   const receipt = withBuildMask(() => compile(product, root))
   const record = inspect(product, root, receipt, inputs, toolchain)
   assert.equal(revision(workspace), job.commit)
@@ -193,12 +207,18 @@ const sample = (product, root, inputs, job) => {
 
 // vx-bot/NOTE: Publish one receipt only after BOTH isolated products have passed inspection.
 const save = (job, products) => {
-  const report = {
-    ...job,
-    kind: 'unsigned-ios-pilots',
-    distributable: false,
-    products
+  const data = { kind: 'unsigned-ios-pilots', distributable: false, products }
+  if (job.action) {
+    checkIosProducts(products)
+    const { action, compilations } = job
+    writeFileSync(
+      join(job.base, 'ios.json'),
+      serializeReport({ action, compilations, ...data }),
+      { flag: 'wx', mode: 0o600 }
+    )
+    return
   }
+  const report = { ...job, ...data }
   checkIosReport(report, job.commit, job.run.slot, env)
   const body = serializeReport(report)
   const name = 'ios-' + job.run.slot + '.json'
@@ -208,10 +228,14 @@ const save = (job, products) => {
 }
 
 const mode = process.argv[2]
-assert(process.argv.length === 3 && ['preflight', 'archive'].includes(mode))
+assert(
+  process.argv.length === 3 &&
+    ['preflight', 'archive', 'xcode-cloud'].includes(mode)
+)
 assert.equal(process.platform, 'darwin')
 const compiler = revision(exact)
-const job = mode === 'archive' ? hosted() : undefined
+const job =
+  mode === 'xcode-cloud' ? apple() : mode === 'archive' ? hosted() : undefined
 const products = {}
 for (const product of Object.keys(iosNames)) {
   const root = createBuildRoot(product)

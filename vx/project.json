@@ -255,8 +255,17 @@
       }
     },
     "verify:xcode-cloud": {
-      "command": "node vx/tools/release/xcode-cloud.mjs",
-      "cache": false
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "node vx/tools/release/xcode-cloud.mjs",
+        "forwardAllArgs": false
+      },
+      "configurations": {
+        "apple": {
+          "command": "node vx/tools/release/xcode-cloud.mjs verify-apple"
+        }
+      }
     },
     "verify:hosted-builds": {
       "executor": "nx:run-commands",

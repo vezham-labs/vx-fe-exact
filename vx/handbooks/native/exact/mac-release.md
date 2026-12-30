@@ -136,6 +136,52 @@ the retained `cdaa956d` Connected Todos application into separate output
 directories. Each copy matched all five original file digests and modes.
 The local check reused one executable.
 
+### Compare Mac and iOS together on Apple silicon
+
+Use this opt-in workflow to compare both platforms on a single revision
+of `vx-fe-exact`. It uses the same ConnectedTodos project and two shared
+macOS schemes as the [Mac check](#compare-with-xcode-cloud). The
+[Xcode Cloud GitHub connection](https://developer.apple.com/documentation/xcode/connecting-xcode-cloud-to-github)
+is scoped to the repository. The workflow selects a single Xcode project
+inside it. The repository connection can read the rest of that repository.
+
+1. Check included hours and create a separate manual workflow on the existing
+   build-only product. Choose the reviewed branch, pin Xcode and macOS, and
+   use the two macOS **Build** actions `ExactMacFirst` and `ExactMacSecond`.
+   Leave signing, distribution, automatic starts and post-actions off.
+2. Set `VX_REVIEWED_COMMIT` to the full revision and `VX_XCODE_INCLUDE_IOS`
+   to `1` in the [workflow environment](https://developer.apple.com/documentation/xcode/environment-variable-reference).
+   Leave the second variable unset for Mac-only builds.
+3. Start both actions in one build. Each [pre-build script](../../../tools/native/xcode-cloud/ci_scripts/ci_pre_xcodebuild.sh)
+   checks for an Apple silicon Mac and the iPhoneOS SDK, prepares Exact
+   once and builds both Mac apps. The optional step runs the same
+   [unsigned iPhone and iPad archive checks](./ios-archive.md) for both
+   products in private directories. It uses Exact’s worker in rehearsal mode.
+   Xcode packages the Mac Todos app. Only checksums and build metadata from
+   the device archives go into the action log.
+4. Confirm both successful actions and the revision in Apple’s authenticated
+   build result. Retain each original `ci_post_xcodebuild.log` and set the six
+   review variables from the [Mac check](#compare-with-xcode-cloud) using
+   the new build, workflow, product, revision and logs. Run
+
+```sh
+pnpm nx run @vx:verify:xcode-cloud:apple --skipNxCache
+```
+
+Require both `digests` for macOS and `iosDigests` for iOS. Each must contain
+Todos and Notes. The verifier checks eight distinct compilation IDs,
+one reviewed commit, both scheme identities and the same pinned tools
+across the two actions. It compares each app to its counterpart on the
+same platform. Keep the inputs, UUIDs, permissions and bytes of every app
+file in the comparison. Missing iOS reports, mixed Apple builds and
+GitHub runner records cannot satisfy this check.
+
+**Local validation on 30 December 2026.** The previous Mac-only logs
+reproduced both original digests and failed the combined check for
+missing iOS evidence. The two original GitHub iOS reports still matched.
+The combined workflow has local tests with sample records. A combined
+Apple-hosted result still requires the original two action logs.
+
 ### Apple silicon trial on 30 December 2026
 
 At setup App Store Connect showed all 25 included hours available.
@@ -203,7 +249,7 @@ to select affected products and run clean pairs on release candidates or
 shared runtime changes. At this trial's action times, 25 hours would cover
 about 57 two-app comparisons before retries, other builds and billing
 rounding. Check usage before expanding the schedule. Keep GitHub Actions
-for web, Android and the verified unsigned iOS comparison. This trial
+for web and Android. The verified GitHub iOS comparison remains available. This trial
 covers unsigned Mac builds only. Signing, recovery, physical-device and
 production account checks require their own evidence.
 

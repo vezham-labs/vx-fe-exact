@@ -70,9 +70,14 @@ const checkProduct = (product, record) => {
 export const checkIosReport = (report, commit, slot, env) => {
   checkJob(report, commit, slot, env)
   assert.equal(report.kind, 'unsigned-ios-pilots')
-  assert.deepEqual(Object.keys(report.products).sort(), products.toSorted())
+  checkIosProducts(report.products)
+}
+
+// vx-bot/NOTE: The provider authenticates each action separately. Both use the same archive rules.
+export const checkIosProducts = records => {
+  assert.deepEqual(Object.keys(records).sort(), products.toSorted())
   for (const product of products) {
-    const record = report.products[product]
+    const record = records[product]
     assert.deepEqual(Object.keys(record).sort(), [
       'approval',
       'build',
@@ -81,7 +86,7 @@ export const checkIosReport = (report, commit, slot, env) => {
     ])
     checkProduct(product, record)
   }
-  const { todos, notes } = report.products
+  const { todos, notes } = records
   assert.deepEqual(
     todos.build.toolchain,
     notes.build.toolchain,
@@ -130,13 +135,16 @@ const match = (product, first, second) => {
 
 export const compareIos = (commit, pair, env) => {
   compareJobs(commit, pair, env, checkIosReport)
-  return Object.fromEntries(
+  return matchIosProducts(pair[0].products, pair[1].products)
+}
+
+export const matchIosProducts = (first, second) =>
+  Object.fromEntries(
     products.map(product => [
       product,
-      match(product, pair[0].products[product], pair[1].products[product])
+      match(product, first[product], second[product])
     ])
   )
-}
 
 export const compareSavedTodos = (commit, pair) => {
   compareJobs(commit, pair, undefined, checkSavedTodos)

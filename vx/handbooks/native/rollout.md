@@ -774,6 +774,11 @@ iPhone and iPad. Verify the reports with `VX_RELEASE_PLATFORM=ios` and
 require both product digests. Keep simulator observations, signed-app
 access and rollback as separate requirements.
 
+The [combined Xcode Cloud check](./exact/mac-release.md#compare-mac-and-ios-together-on-apple-silicon)
+can collect both Apple platforms in the same two actions. Count it only
+when both original action logs pass the combined Nx target. Keep earlier
+Mac-only and GitHub iOS results tied to their separate commits.
+
 At `d49f2264` the [two-app comparison](./exact/ios-archive.md#verified-todos-and-notes-comparison-on-30-december-2026)
 passed on two independent Intel Macs. Both standalone apps matched on
 all ten files, file modes, executable UUID and toolchain. The verifier

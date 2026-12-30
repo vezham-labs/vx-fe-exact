@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { compare, serializeReport } from './exact3-evidence.mjs'
 import { apps, hash, manifest } from './exact3-payload.mjs'
+import { checkIosProducts, matchIosProducts } from './ios-evidence.mjs'
 
 const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
 const pin = 'c4ad19469dad4a860ec2389223e894a86c683187'
@@ -11,7 +12,17 @@ const schemes = ['ExactMacFirst', 'ExactMacSecond']
 const products = ['todos', 'notes']
 
 // vx-bot/NOTE: Keep Apple action receipts separate from GitHub runner identities.
-export const cloudAction = env => {
+export const includeIos = env => {
+  assert(
+    [undefined, '1'].includes(env.VX_XCODE_INCLUDE_IOS),
+    'Set VX_XCODE_INCLUDE_IOS=1 or leave it unset'
+  )
+  return env.VX_XCODE_INCLUDE_IOS === '1'
+}
+
+export const cloudContext = env => {
+  includeIos(env)
+  assert.notEqual(env.GITHUB_ACTIONS, 'true')
   assert.equal(env.CI_XCODE_CLOUD, 'TRUE')
   assert.equal(env.CI_START_CONDITION, 'manual')
   assert.equal(env.CI_PRODUCT_PLATFORM, 'macOS')
@@ -27,7 +38,6 @@ export const cloudAction = env => {
   if (env.CI_BUNDLE_ID !== undefined)
     assert.equal(env.CI_BUNDLE_ID, apps.todos.id)
   assert.equal(env.CI_XCODEBUILD_ACTION, 'build')
-  assert.equal(env.CI_XCODEBUILD_EXIT_CODE, '0')
   assert(schemes.includes(env.CI_XCODE_SCHEME))
   assert.match(env.CI_BUILD_ID, uuid)
   assert.match(env.CI_WORKFLOW_ID, uuid)
@@ -40,6 +50,47 @@ export const cloudAction = env => {
     build: env.CI_BUILD_ID,
     scheme: env.CI_XCODE_SCHEME,
     commit: env.CI_COMMIT
+  }
+}
+
+export const cloudAction = env => {
+  assert.equal(env.CI_XCODEBUILD_EXIT_CODE, '0')
+  return cloudContext(env)
+}
+
+// vx-bot/NOTE: The iOS worker runs before Xcode packages the Mac app. Bind its files to this exact action and compiler.
+const checkDevice = (entry, ids) => {
+  const { ios, action, reports } = entry
+  assert(ios, 'Missing iOS report for ' + action.scheme)
+  assert.deepEqual(Object.keys(ios).sort(), [
+    'action',
+    'compilations',
+    'distributable',
+    'kind',
+    'products'
+  ])
+  assert.deepEqual(ios.action, action)
+  assert.equal(ios.kind, 'unsigned-ios-pilots')
+  assert.equal(ios.distributable, false)
+  assert.deepEqual(Object.keys(ios.compilations).sort(), ['notes', 'todos'])
+  checkIosProducts(ios.products)
+  for (const product of products) {
+    const id = ios.compilations[product]
+    assert.match(
+      id,
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
+    )
+    assert(!ids.has(id), 'Repeated compilation ID')
+    ids.add(id)
+    const { hostArch, deviceSdk, ...shared } =
+      ios.products[product].build.toolchain
+    assert.equal(hostArch, 'arm64')
+    assert(deviceSdk)
+    assert.deepEqual(
+      shared,
+      reports[product].toolchain,
+      'The Mac and iOS builds need the same toolchain'
+    )
   }
 }
 
@@ -93,6 +144,7 @@ export const checkCloud = (env, pair) => {
   assert.match(build, uuid)
   assert.match(workflow, uuid)
   assert.equal(pair.length, 2)
+  const devices = includeIos(env)
   const ids = new Set()
   for (const [i, entry] of pair.entries()) {
     assert.deepEqual(entry.action, {
@@ -118,8 +170,18 @@ export const checkCloud = (env, pair) => {
       assert.deepEqual(report.toolchain, entry.reports.todos.toolchain)
       ids.add(report.buildId)
     }
+    if (devices) checkDevice(entry, ids)
+    else
+      assert(
+        !Object.hasOwn(entry, 'ios'),
+        'Use the combined Apple verification target for these logs'
+      )
   }
-  assert.equal(ids.size, 4, 'Expected four separate compilations')
+  assert.equal(
+    ids.size,
+    devices ? 8 : 4,
+    'Expected distinct compilations for every product and platform'
+  )
   const digests = {}
   for (const name of products)
     digests[name] = compare(
@@ -128,7 +190,20 @@ export const checkCloud = (env, pair) => {
       pair[0].reports[name],
       pair[1].reports[name]
     )
-  return { provider: 'xcode-cloud', product, workflow, build, commit, digests }
+  const result = {
+    provider: 'xcode-cloud',
+    product,
+    workflow,
+    build,
+    commit,
+    digests
+  }
+  if (devices)
+    result.iosDigests = matchIosProducts(
+      pair[0].ios.products,
+      pair[1].ios.products
+    )
+  return result
 }
 
 export const emit = env => {
@@ -137,11 +212,15 @@ export const emit = env => {
     env.CI_PRIMARY_REPOSITORY_PATH,
     'vx/tools/native/xcode-cloud/.pilot'
   )
-  const reports = {}
-  for (const product of products) {
+  const read = product => {
     const raw = readFileSync(join(base, product + '.json'), 'utf8')
     const item = JSON.parse(raw)
     assert.equal(raw, serializeReport(item))
+    return item
+  }
+  const reports = {}
+  for (const product of products) {
+    const item = read(product)
     assert.equal(item.commit, action.commit)
     assert.equal(item.product, product)
     reports[product] = item
@@ -155,12 +234,31 @@ export const emit = env => {
     reports.todos.payload,
     'Xcode changed the Exact application'
   )
-  return lines({ action, reports })
+  const entry = { action, reports }
+  assert.equal(
+    existsSync(join(base, 'ios.json')),
+    includeIos(env),
+    'iOS selection changed between pre-build and post-build'
+  )
+  if (includeIos(env)) {
+    entry.ios = read('ios')
+    checkDevice(
+      entry,
+      new Set(products.map(product => reports[product].buildId))
+    )
+  }
+  return lines(entry)
 }
 
 if (import.meta.main) {
-  const env = process.env
-  if (process.argv[2] === 'emit') {
+  const env = { ...process.env }
+  const mode = process.argv[2]
+  assert(
+    process.argv.length <= 3 &&
+      [undefined, 'emit', 'verify-apple'].includes(mode)
+  )
+  if (mode === 'verify-apple') env.VX_XCODE_INCLUDE_IOS ??= '1'
+  if (mode === 'emit') {
     for (const line of emit(env)) console.log(line)
   } else {
     const logs = [env.VX_XCODE_FIRST_LOG, env.VX_XCODE_SECOND_LOG]

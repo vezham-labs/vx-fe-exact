@@ -1,5 +1,5 @@
 #!/bin/bash
-# One clean macOS Build action per shared scheme. Never prepare an archive or deployment.
+# One macOS Build action per scheme. Optional unsigned iOS rehearsals stay on the worker.
 set -euo pipefail
 # Bash 3.2 can continue after a failed compound test even with errexit.
 reject() { echo "Xcode Cloud check failed: $1" >&2; exit 1; }
@@ -12,7 +12,12 @@ reject() { echo "Xcode Cloud check failed: $1" >&2; exit 1; }
 [[ -z "${CI_BUNDLE_ID+x}" || "${CI_BUNDLE_ID:-}" == app.vezham.todos.exact3.connected ]] || reject "CI_BUNDLE_ID"
 [[ "$CI_XCODE_SCHEME" == ExactMacFirst || "$CI_XCODE_SCHEME" == ExactMacSecond ]] || reject "CI_XCODE_SCHEME"
 [[ "$CI_COMMIT" =~ ^[a-f0-9]{40}$ && "$CI_COMMIT" == "$VX_REVIEWED_COMMIT" ]] || reject "CI_COMMIT"
+[[ -z "${VX_XCODE_INCLUDE_IOS+x}" || "${VX_XCODE_INCLUDE_IOS:-}" == 1 ]] || reject "VX_XCODE_INCLUDE_IOS"
+[[ "${GITHUB_ACTIONS:-}" != true ]] || reject "provider"
 [[ "$(uname -sm)" == "Darwin arm64" ]] || reject "Apple silicon host"
+if [[ "${VX_XCODE_INCLUDE_IOS:-}" == 1 ]]; then
+  xcrun --sdk iphoneos --show-sdk-build-version
+fi
 cd "$CI_PRIMARY_REPOSITORY_PATH"
 [[ "$(git rev-parse HEAD)" == "$CI_COMMIT" && -z "$(git status --porcelain)" ]] || reject "clean reviewed checkout"
 root="$PWD"
@@ -46,8 +51,15 @@ git -C "$EXACT3" checkout -q --detach "$revision"
 (
   cd "$EXACT3"
   RUNNER_TEMP="$work" bash "$root/vx/tools/native/prepare-exact3-mac.sh"
+  if [[ "${VX_XCODE_INCLUDE_IOS:-}" == 1 ]]; then
+    rustup target add --toolchain "$RUSTUP_TOOLCHAIN" aarch64-apple-ios
+    cargo fetch --locked --target aarch64-apple-ios
+  fi
 )
 cd "$root"
 for product in todos notes; do
   VX_MAC_REPORT="$work/$product.json" node vx/tools/release/exact3-mac.mjs "$product" >"$work/$product.log"
 done
+if [[ "${VX_XCODE_INCLUDE_IOS:-}" == 1 ]]; then
+  ZERO_AR_DATE=1 node vx/tools/release/ios-archive.mjs xcode-cloud
+fi
