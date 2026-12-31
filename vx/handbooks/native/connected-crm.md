@@ -177,6 +177,14 @@ At `a8aa27fc` the [connected Chromium suite](../../../apps/crm-e2e/connected.mjs
 
 These checks cover the web client. They use disposable identities. A deployed tenant and signed platform sign-in remain separate release checks.
 
+## Browser accessibility
+
+The [connected test](../../../apps/crm-e2e/connected.mjs) scans eight browser states with axe-core while the local issuer and Go service are running. The compact light layout uses 390 CSS pixels. The wide dark layout uses 1160. Each covers the editor and a conflicting note. The compact layout also covers a recovered draft, read-only access, revoked access and sign-out. The scan requires a single main landmark, one visible top-level heading and no page-level horizontal overflow.
+
+The [directory test](../../../apps/crm-e2e/src/directory.test.ts) opens a contact on a narrow screen, widens the view and returns to the compact layout. The contact is the page heading when the directory is hidden and a second-level heading beside the directory. The same React update changes both elements. The separate [web accessibility suite](./web-release.md#check-the-production-pages-for-accessibility) checks light and dark directory layouts, English and Spanish conflicts and the offline page.
+
+With Go `04cbfb0` and the local issuer, all eight connected scans passed on 31 December 2026. There were no automated violations, incomplete rules or horizontal page overflow. All eight account and sync scenarios passed. All 28 directory cases passed with retries disabled. The mobile simulator evidence above predates the latest sync changes.
+
 ## Before a production release
 
 - Use an approved tenant, HTTPS service and platform sign-in callbacks. Exercise renewal, expiry and revocation from the installed clients with secure credential storage.

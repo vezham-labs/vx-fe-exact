@@ -236,7 +236,7 @@ jobs:
         if: steps.projects.outputs.enabled == 'true'
         run: pnpm nx run-many -t e2e --parallel=1 --output-style=stream
 
-      - name: Check install assets and accessibility in production Todos and Notes
+      - name: Check pilot install assets and run accessibility tests for Todos, Notes and CRM
         env:
           NODE_ENV: production
           V_IS_DEBUG: 'false'

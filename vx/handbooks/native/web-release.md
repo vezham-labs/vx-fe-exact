@@ -19,15 +19,36 @@ Playwright suites.
 NODE_ENV=production V_IS_DEBUG=false RAYON_NUM_THREADS=1 pnpm nx run @vx:check:web-accessibility --skipNxCache
 ```
 
-The check serves the built public directories on loopback and blocks
-external requests. Each of eight fresh browser contexts checks four
-states with axe-core at 320 or 1366 CSS pixels, with light or dark
-mode requested. Todos covers an empty list, an open task, a completed
-task and the static offline page. Notes covers an empty library, an
-editor, a saved note and its offline page. The check also requires one
-main landmark, a viewport that permits zoom and no page-level horizontal
-overflow. Each result includes the normalized asset digest. Review any
-`incomplete` rules separately.
+The Nx target serves three production builds on loopback, blocks external
+requests and checks 56 states with axe-core. Each product gets four fresh
+Chromium contexts covering 320 and 1366 CSS pixels in light and dark mode.
+Each context includes the product's static offline page.
+
+| Product | Other states in each context                                             |
+| ------- | ------------------------------------------------------------------------ |
+| Todos   | Empty list, open task, completed task                                    |
+| Notes   | Empty library, editor, saved note                                        |
+| CRM     | Directory, empty search, contact detail, conflict in English and Spanish |
+
+The check requires one main landmark, a viewport that permits zoom and no
+page-level horizontal overflow. The CRM checks also open a contact with
+Enter, match its link name to the visible text and check the heading level
+and available width inside the app. When a search has no matches, the
+empty message and reset button replace the table and its column headings.
+Each result includes the normalized asset digest. Review any `incomplete`
+rules separately.
+
+[Hosted report verification](./hosted-builds.md#interpret-the-result) runs
+the scanner without `--include-crm`. Only Todos and Notes have paired
+hosted build reports, so the verifier still requires exactly 32 matching
+states. Run the [connected CRM checks](./connected-crm.md#browser-accessibility)
+separately for authenticated workflows.
+
+On 31 December 2026, the local Nx run passed all 56 states. Chromium
+158.0.8127.18 and axe-core 4.14.0 reported no violations, incomplete
+rules or page overflow. A separate run of the two-product scanner matched
+all 32 state and asset digest pairs from the same builds. Both runs were
+local. The hosted report comparison still requires a reviewed revision.
 
 Keep the [metadata patch](../../../patches/vezham-config-27.0.0.patch)
 until `@vezham/config` generates both TanStack and offline pages without

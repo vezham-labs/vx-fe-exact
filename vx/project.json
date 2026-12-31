@@ -455,8 +455,10 @@
       "cache": false
     },
     "check:web-accessibility": {
-      "command": "node vx/tools/release/web-accessibility.mjs",
-      "dependsOn": [{ "projects": ["notes", "todos"], "target": "build" }],
+      "command": "node vx/tools/release/web-accessibility.mjs --include-crm",
+      "dependsOn": [
+        { "projects": ["crm", "notes", "todos"], "target": "build" }
+      ],
       "parallelism": false,
       "cache": false
     },

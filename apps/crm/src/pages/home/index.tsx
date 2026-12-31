@@ -267,7 +267,7 @@ const Home = () => {
             </button>
           </div>
           <div className="crm-table">
-            <table>
+            <table hidden={!page.count}>
               <thead>
                 <tr>
                   <th scope="col">{label('Name', 'Nombre')}</th>
