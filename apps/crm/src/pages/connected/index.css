@@ -1,0 +1,63 @@
+.crm-connected article {
+  max-width: 42rem;
+  margin: 3rem auto;
+  padding: 0 1.25rem 3rem;
+}
+
+.crm-connected h1 {
+  font-size: 1.85rem;
+  letter-spacing: -0.055rem;
+  font-weight: 650;
+}
+
+.crm-connected h2 {
+  font-size: 1.15rem;
+  font-weight: 650;
+}
+
+.crm-connected .crm-row {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.crm-connected h3,
+.crm-connected label {
+  display: block;
+  font-weight: 600;
+  margin: 1rem 0 0.4rem;
+}
+
+.crm-connected .crm-context {
+  text-transform: capitalize;
+  color: var(--muted);
+}
+
+.crm-connected section {
+  margin-top: 1.5rem;
+  background: var(--surface);
+  border: 0.0625rem solid var(--rule);
+  border-radius: 1rem;
+  padding: 1.4rem;
+}
+
+.crm-connected textarea {
+  display: block;
+  width: 100%;
+  min-height: 7rem;
+  border: 0.0625rem solid var(--rule);
+  border-radius: 0.65rem;
+  padding: 0.8rem;
+  margin: 0 0 1rem;
+  font-size: 1rem;
+}
+
+.crm-connected .crm-copy {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 0.65rem 0 1rem;
+}
+
+.crm-connected [role='status'] {
+  color: var(--muted);
+  margin-top: 1.25rem;
+}

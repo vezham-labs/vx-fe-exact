@@ -357,6 +357,9 @@ const Home = () => {
                 {entry.company} · #{selected}
               </p>
             </div>
+            <a href={'/connected' + entry.link}>
+              {label('Open shared note', 'Abrir nota compartida')}
+            </a>
             {temporary && (
               <p role="alert">
                 {label(

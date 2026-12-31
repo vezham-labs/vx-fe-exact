@@ -1,5 +1,23 @@
 {
   "name": "crm-e2e",
   "version": "27.0.0",
-  "private": true
+  "private": true,
+  "scripts": {
+    "test-connected": "node connected.mjs"
+  },
+  "nx": {
+    "targets": {
+      "test-connected": {
+        "cache": false,
+        "dependsOn": [
+          {
+            "projects": [
+              "crm"
+            ],
+            "target": "build"
+          }
+        ]
+      }
+    }
+  }
 }

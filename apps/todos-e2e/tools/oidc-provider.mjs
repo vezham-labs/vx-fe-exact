@@ -250,7 +250,8 @@ export const oidcFixture = async ({
   origin,
   api,
   logout,
-  native
+  native,
+  mutation = req => req.url.endsWith('/mutations')
 }) => {
   const secret = random(),
     client = 'todos-browser'
@@ -304,11 +305,7 @@ export const oidcFixture = async ({
         }
         const login = response.headers['exact-login']
         if (login && login.length > 20) secrets.add(login)
-        if (
-          drop &&
-          req.url.endsWith('/mutations') &&
-          response.statusCode === 200
-        ) {
+        if (drop && mutation(req) && response.statusCode === 200) {
           drop = false
           lost = true
           response.resume()
@@ -323,7 +320,7 @@ export const oidcFixture = async ({
       }
     )
     upstream.on('error', () => res.writeHead(502).end())
-    if (req.url.endsWith('/mutations')) {
+    if (mutation(req)) {
       let body = ''
       req.on('data', chunk => {
         body += chunk

@@ -46,8 +46,13 @@ export const startAPI = async (folder, port, policy, web = false) => {
           'http://127.0.0.1:' +
             port +
             '/api/v1/workspaces/north/crm/contacts/1',
-          { redirect: 'error', signal: AbortSignal.timeout(1000) }
+          {
+            headers: { connection: 'close' },
+            redirect: 'error',
+            signal: AbortSignal.timeout(1000)
+          }
         )
+        await res.arrayBuffer()
         assert.equal(res.status, web ? 403 : 401)
         return stop
       } catch (e) {
@@ -117,10 +122,13 @@ export const startLab = async (folder, port = 0) => {
         'http://127.0.0.1:' + port + '/api/v1/workspaces/north/crm/contacts/1',
         {
           headers: {
+            // vx-bot/NOTE: XCTest can block this process beyond the Go idle timeout between calls.
+            connection: 'close',
             authorization: 'Bearer ' + tokens[account],
             'Content-Type': 'application/json'
           },
           redirect: 'error',
+          signal: AbortSignal.timeout(10000),
           method: edit ? 'POST' : 'GET',
           body: edit ? JSON.stringify(edit) : undefined
         }
