@@ -126,10 +126,22 @@ const save = async (page, note) => {
   await click(page, 'Save offline')
   await see(page, 'Saved on this device.')
 }
+const editRequest = raw => {
+  const edit = JSON.parse(raw)
+  assert.deepEqual(Object.keys(edit).sort(), ['base', 'note', 'operation'])
+  assert(Number.isSafeInteger(edit.base) && edit.base >= 0)
+  assert.equal(typeof edit.note, 'string')
+  assert.match(edit.operation, /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/)
+  return edit
+}
 const exercise = async native => {
+  // vx-bot/NOTE: The shared issuer can prepare only one subject at a time.
   const a = await login('subject-01', 390)
-  const b = await login('subject-02', 1160)
+  await see(a, 'alice')
+  assert.equal(fixture.check(), 1)
   await review(a, 'compact editor')
+  const b = await login('subject-02', 1160)
+  await see(b, 'bob')
   await review(b, 'wide editor')
   assert.equal(fixture.check(), 2)
   console.log('PASS two OIDC accounts and contact navigation')
@@ -164,11 +176,10 @@ const exercise = async native => {
   await click(a, 'Sync')
   await see(a, 'Revision 2')
   assert(fixture.lost)
-  const writes = fixture.writes
-    .slice(sent)
-    .map(raw => JSON.parse(raw).operation)
+  const writes = fixture.writes.slice(sent)
   assert.equal(writes.length, 2)
-  assert(writes[0] && writes[0] === writes[1])
+  assert.deepEqual(editRequest(writes[0]), editRequest(writes[1]))
+  assert.equal(writes[0], writes[1])
   console.log(
     'PASS offline queue, restart, conflict, narrow viewport and lost response replay'
   )
@@ -350,7 +361,7 @@ const exercise = async native => {
   await absent(b.getByText('First follow-up'))
   const decisions = fixture.writes.slice(before)
   assert.equal(decisions.length, 3)
-  assert.equal(JSON.parse(decisions[0]).note, 'First follow-up')
+  assert.equal(editRequest(decisions[0]).note, 'First follow-up')
   assert.equal(decisions[0], decisions[2])
   await b.reload()
   await see(b, 'Revision 5')
