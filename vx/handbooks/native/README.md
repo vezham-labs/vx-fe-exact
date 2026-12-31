@@ -1,6 +1,6 @@
 # Vezham Native
 
-**[v0.9.8 CRM pilot](./crm.md)** · [v0.9.5 functional review](./stabilization.md) · [Shared controls and checks](./controls.md)
+**[v0.9.9 connected CRM](./connected-crm.md)** · [v0.9.8 CRM pilot](./crm.md) · [v0.9.5 functional review](./stabilization.md) · [Shared controls and checks](./controls.md)
 
 Use [Todos](../../../apps/todos/README.md) as the reference for 50+ SaaS products
 in `vx-fe-exact`. Each product pairs a React website with a Vezham Native app

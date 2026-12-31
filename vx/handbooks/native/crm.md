@@ -1,5 +1,7 @@
 # CRM component pilot · v0.9.8
 
+For real Go synchronization, use the [connected CRM workflow in v0.9.9](./connected-crm.md). The component exercises below keep their synthetic data and local conflict controls.
+
 Use CRM to try the shared controls in a larger directory before adopting them in another product. All contact names, companies, roles and competing revisions are synthetic. Use test notes only.
 
 ## Run it

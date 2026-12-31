@@ -1,6 +1,6 @@
 # Vezham Native rollout
 
-**[v0.9.8 CRM pilot](./crm.md)** · [v0.9.5 functional review](./stabilization.md) · [Shared controls and checks](./controls.md)
+**[v0.9.9 connected CRM](./connected-crm.md)** · [v0.9.8 CRM pilot](./crm.md) · [v0.9.5 functional review](./stabilization.md) · [Shared controls and checks](./controls.md)
 
 [Architecture](./README.md) · [Exact integration](./exact/README.md) ·
 [Native Go](./native-go.md) · [Central builds](./exact/defaults.md#mobile-builds) ·
@@ -102,6 +102,7 @@ maps the web, Go and Swift implementations to this workspace.
 | v0.7      | Pilot a second SaaS workflow                    | [Generated Reminders pilot](./reminders.md) passed live edits on Mac, iPhone, iPad, Duo and Android. [Mac sharing and offline recovery passed](./reminders.md#connected-mac-pilot). [Connected mobile checks passed](./connected-mobile.md#verification-on-17-december-2026). Release checks remain.     |
 | v0.8      | Generate paired products and close QA gaps      | [Vezham Notes](./notes.md) shares product rules across React and Contract. Both audit scores must stay at or above 90. [Live Notes](./notes.md#live-notes-on-26-december-2026) passed on all four targets. [Standalone Notes recovery](./exact/mobile-lab.md#hosted-recovery-totals) passed on all four. |
 | v0.9      | Prove identity and workspace isolation          | [Local identities](#9-verify-signed-in-workspaces) passed on web, macOS and four mobile targets. Test the real sign-in flow and typed API with an authorized test tenant.                                                                                                                                |
+| v0.9.9    | Integrate shared CRM notes and harden sync      | [Local issuer, Go API and standalone client evidence](./connected-crm.md). Production identity, signed releases and rollout approval stay separate.                                                                                                                                                      |
 | v1.0      | Start cohort rollout                            | [Local measurements and rollbacks](#10-release-and-roll-back-the-first-cohort) cover Todos and Notes on web and macOS. Compare clean builds and obtain approval before expanding.                                                                                                                        |
 
 Run the Compose comparison when the Android baseline and representative

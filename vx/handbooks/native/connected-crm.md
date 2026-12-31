@@ -1,0 +1,119 @@
+# Connected CRM · v0.9.9
+
+[Native architecture](./README.md) · [Rollout](./rollout.md) · [Component pilot](./crm.md)
+
+## What changed
+
+The first connected workflow is a shared note on a contact. It exercises a common SaaS problem. Two people can work on the same record, lose connectivity and return with different permissions. All contacts and accounts in this exercise are synthetic. The directory, attachments and existing Native Go interactions remain local demonstrations.
+
+On the web, select a contact and choose **Open shared note**. The application needs a same-origin service for `/auth/` and `/api/v1/`. The connected test starts its own local issuer, service and browser. The normal preview server alone cannot sign anyone in. Apple and Android use a separate [Exact 3 lab app](../../../apps/crm-native/exact3/connected/app.contract) with identifier `app.vezham.crm.exact3.lab`. Native Go keeps its existing restriction on networked previews.
+
+| Responsibility      | Implementation                                                                                                                                                                                                 |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Identity and access | The Go service in `27-vx-be/apps/todo-api` intersects workspace membership with an explicit `crm_workspaces` grant. Native bearer tokens also need `crm.read` and, for changes, `crm.write`.                   |
+| Shared data         | One SQLite database per workspace. Each contact has a versioned note. Receipts bind an account and operation to the original request.                                                                          |
+| Client behavior     | [`@vx/crm/connected`](../../../packages/vx/products/crm/src/connected.ts) validates the scope and the response, queues a single decision per contact and checks that a newer local edit cannot be overwritten. |
+| Browser             | [React with local CSS](../../../apps/crm/src/pages/connected/index.tsx) and IndexedDB. The session uses a same-origin cookie. Recheck the current role on focus, reconnect and every 30 seconds while online.  |
+| Apple and Android   | [Contract and shared TypeScript](../../../apps/crm-native/exact3/connected/app.ts) use `@vx/native` controls. The host retains the short-lived test grant, talks to loopback and writes the queue atomically.  |
+
+### Save, review and retry
+
+1. Open an authorized session before exposing a cached edit. An editor can save one change offline after the initial load. Cold start requires a fresh membership check.
+2. **Save offline** persists the draft. **Sync** sends the reviewed version and an operation UUID. The server accepts trimmed notes of 1–240 UTF-16 units for fixture contacts 1–10,000.
+3. On a lost response, retry the same operation. A repeated request returns the original receipt. A changed request under that ID is rejected. A stale version returns the shared revision for review.
+4. **Keep mine** queues a new decision against that shared revision. **Use remote** discards the local version. Downgrading a user hides queued edits. Revoking membership blocks access. Restoring the same editor lets them recover their queue.
+
+Use this pattern for the next product only after defining the record identity, access policy, conflict rules and retention requirements for that product.
+
+## Local checks
+
+Use the workspace's pinned Node, pnpm and [Exact 3 checkout](./exact/migration.md), plus Go 1.25 with CGO. Run from the frontend root with the two repositories next to each other. All accounts, databases and test grants are disposable.
+
+```sh
+export VX_CRM_OUTPUT="$(mktemp -d)"
+export TODO_API_BIN="$VX_CRM_OUTPUT/todo-api"
+(
+  cd ../27-vx-be/apps/todo-api &&
+  go test -race -count=1 ./... &&
+  go vet ./... &&
+  go build -o "$TODO_API_BIN" .
+)
+pnpm nx run-many -p @vx/crm crm -t test typecheck --parallel=1
+NODE_ENV=production V_IS_DEBUG=false pnpm nx run crm-e2e:test-connected
+NODE_ENV=production V_IS_DEBUG=false pnpm nx run crm-e2e:e2e --retries=0 --workers=2
+pnpm nx run crm-native:test-connected-mac
+```
+
+The [browser test](../../../apps/crm-e2e/connected.mjs) exercises the actual authorization redirect, server session, offline save, restart, competing write, lost reply, both review choices, reader downgrade and sign-out in another tab. A [public-client protocol test](../../../apps/crm-e2e/native-session.mjs) obtains a token from the same local issuer using PKCE, reads revision 2, writes revision 3 and revokes its token. The second browser account still reads revision 3. The native UI tests use short-lived loopback grants supplied by the [lab harness](../../../apps/crm-native/lab/go.mjs). The protocol test does not exercise a system browser or a platform credential store.
+
+## Replay on the lab mini
+
+### Prepare on the developer Mac
+
+Build the Go binary on Apple silicon. Set `VX_DUO_HELPER` to the [pinned simulator hinge driver](./exact/native-go-ios.md#optional-duo-fold-check) for Duo. With the variables above, run the following commands.
+
+```sh
+pnpm nx run crm-native:build-connected-ios
+pnpm nx run crm-native:stage-connected-android
+```
+
+Set `VX_CRM_IOS_APP` to the path printed after `PASS ios app` and `VX_CRM_ANDROID_STAGE` to the directory printed after `Stage` by the Android command. Either platform can be omitted. Run `pnpm nx run crm-native:prepare-connected-lab`. It checks the simulator architecture and bundle, verifies the Android stage against the current sources and lists the archive path and SHA-256. Rebuild whenever inputs change.
+
+Transfer the archive privately through the lab connection. Compare its digest with the one from the developer Mac before extraction. On the mini, use a new owner-only folder, extract the archive and work from that folder. Use the same arm64 Go binary on every target. No Apple team credentials are required.
+
+### Apple simulators
+
+```sh
+umask 077
+export TODO_API_BIN="$PWD/todo-api"
+ditto -x -k ios.zip .
+xcodebuild build-for-testing -scheme Observe -project Observe.xcodeproj \
+  -destination 'generic/platform=iOS Simulator' -configuration Release \
+  -derivedDataPath "$PWD/crm-derived" ARCHS=arm64 ONLY_ACTIVE_ARCH=YES
+node connected-ios.mjs iphone &&
+node connected-ios.mjs ipad &&
+node connected-ios.mjs duo
+```
+
+The [Apple runner](../../../apps/crm-native/lab/connected-ios.mjs) creates and removes its own simulator per run. It checks each XCTest result, the window width, the Duo angle when applicable and a separate Go read by a second user. Inspect the per-device folder for the test logs, XCTest bundles and `passed.json`. A failure stops the sequence.
+
+### Android emulator
+
+The mini keeps a private tool directory under `~/.local/share/vezham/toolchains/exact3-c4ad19469dad`. The activation script selects Rust and Cargo 1.100.1, the arm64 Android target, the Exact checkout at `c4ad19469dad4a860ec2389223e894a86c683187` and its TypeScript tools for the current shell. The CLI reports its own version, `0.1.0`. Use the checkout revision to identify the Exact 3 implementation. Preserve the versioned tool directory when clearing a run. There is no global shell change.
+
+```sh
+source "$HOME/.local/share/vezham/toolchains/exact3-c4ad19469dad/activate.sh"
+export TODO_API_BIN="$PWD/todo-api"
+export LAB="$PWD"
+(
+  cd "$EXACT3" &&
+  sh android/hybrid/build.sh "$LAB/project" --out "$LAB/crm.apk" \
+    --profile host-dev --core --allow-cleartext --steps
+)
+node apps/crm-native/lab/connected-android.mjs
+```
+
+Use this build only with the lab loopback service. The [Android runner](../../../apps/crm-native/lab/connected-android.mjs) checks the APK, starts a read-only instance of `Medium_Phone_API_36.1` on port 5584 and verifies the installed artifact. Its two ADB reverse mappings connect the emulator to a temporary grant service and the Go process on the mini. Wait for the Apple simulators to stop before starting Android.
+
+## Evidence from 31 December 2026
+
+These results cover local integration with the Go API at `bfcccf6`. The directory regression suite and the connected note test are separate.
+
+| Check                          | Result                                                                                                                                                               |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Go                             | Race-enabled service tests and vet passed. Coverage includes concurrent edits, idempotency, restart, scope checks and isolation.                                     |
+| Shared TypeScript and web      | 12 product tests, 3 React tests, type checks and 28 browser regression cases passed. The additional connected Chromium and native protocol checks passed against Go. |
+| macOS                          | 11 AppKit launches passed, including restart, both conflict decisions, workspace switch, downgrade, revoke, restore and revision 3 readback.                         |
+| iPhone 17 Pro · iOS 26.3       | 4/4 XCTest phases passed at 402 pt.                                                                                                                                  |
+| iPad Pro 11-inch M5 · iOS 26.3 | 4/4 passed at 834 pt.                                                                                                                                                |
+| iPhone Duo · iOS 27.3          | 4/4 passed at 0°, 130°, 180° and 0°. Window widths were 466, 951, 951 and 466 pt.                                                                                    |
+| Android                        | Strict Contract check passed. Standalone verification is in progress.                                                                                                |
+
+On each Apple simulator the editor saved a draft, relaunched after another user changed the record, reviewed the conflict, chose **Keep mine** and synced revision 2. The other account confirmed the saved value through Go. Relaunching with reader access removed editing controls. The first iPhone attempt encountered a reset on an idle test connection after the draft step. The harness now opens a fresh connection for the next API call. The complete rerun passed.
+
+## Before a production release
+
+- Use an approved tenant, HTTPS service and platform sign-in callbacks. Exercise renewal, expiry and revocation from the installed clients with secure credential storage.
+- Replace the synthetic contact directory and attachment simulation with product-owned data and authorization. Decide draft retention, deletion and recovery on shared devices.
+- Validate schema upgrades and rollback against representative copies. Review accessibility, localization, observability and load with the product owner.
+- Build release artifacts through the reviewed provider workflows. Keep test grants, the Android cleartext exception, lab binaries and database files out of release bundles. Hardware validation and distribution remain separate decisions.
