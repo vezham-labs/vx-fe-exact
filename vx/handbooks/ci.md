@@ -8,13 +8,29 @@
 
 ## Node runtime
 
-QA and npm release jobs select Node from root `package.json` through the shared
-setup actions' `node-version-file` setting. `engines.node: "24.x"` keeps CI on
+The [QA installer](../../.github/actions/qa-install/action.yml) and npm release
+jobs select Node from root `package.json` through `node-version-file`. `engines.node: "24.x"` keeps CI on
 Node 24 while allowing patch and minor updates. pnpm uses the manifest's
 `packageManager` version. Update the root manifest to change either baseline;
 workflow-level `NODE_VERSION` overrides are reserved for explicit exceptions.
-The shared QA setup uses Node 24 for older repositories without a manifest Node
-declaration. This compatibility fallback does not override a declared version.
+Keep the root Node declaration in place for the QA installer.
+
+## Exact 3 checks in QA
+
+The [test job](../../.github/workflows/qa.yml) runs these targets separately
+from the ordinary Nx `test` target. They use Node 24 and the installed
+frontend dependencies. Run them without a backend checkout or simulator.
+
+```sh
+pnpm nx run todos-native:test-exact3-migration --skipNxCache &&
+pnpm nx run notes-native:test-exact3-measure --skipNxCache
+```
+
+The Todos tests exercise SQLite migration and recovery, account-scoped
+receipts and measurement validation. The Notes tests validate the data
+and timing checks for large notebooks. The [Native Go workflow test](../../apps-internals/native-go/tools/exact3-qa.test.mjs)
+requires both commands in QA. For the full browser and Mac workloads,
+use the [release measurements](./native/rollout.md#full-list-recovery-on-31-december-2026).
 
 ## Release summary
 

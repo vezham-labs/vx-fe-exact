@@ -983,9 +983,9 @@ prerendered shell. It checks the compiled JavaScript identity against
 each project's `core.id` in `vx.app.yaml` and prints raw and normalized
 SHA-256 manifest digests.
 
-Use `node vx/tools/release/pilot-sample.mjs web` after building both pilot
-products. It also pins the expected pilot IDs to `vezham-notes` and
-`vezham-todos`. Keep `V_APP_ID` out of the Playwright project's `.env`. A nested preview inherits it and would package the test
+Use `node vx/tools/release/pilot-sample.mjs web` after building all
+three pilots. It pins the expected IDs to `vezham-crm`, `vezham-notes`
+and `vezham-todos`. Keep `V_APP_ID` out of the Playwright project's `.env`. A nested preview inherits it and would package the test
 project ID. The validator rejects a missing, mismatched or mixed ID. If the
 bundler changes the format of this field, inspect its new representation
 before updating the check.
@@ -1018,28 +1018,33 @@ matched both web products on separate GitHub runners. The normalized
 Todos files matched the local build used for the editor measurements
 and recovery checks.
 
-For a quick comparison of two sets of assets in one checkout, start at
-the frontend root with pinned tools and dependencies. Keep both copies
-outside the project tree. This command does not generate build reports.
+For a quick comparison, run the following from the clean frontend root
+with pinned tools and dependencies. Keep the two sets of assets and
+`sample.json` files outside the project tree. These samples come from
+one checkout. Use [the release procedure](./web-release.md#rehearse-on-one-mac)
+for separate clean installs and build reports.
 
 ```sh
 set -eu
+umask 077
 evidence=$(mktemp -d)
-pnpm nx run-many -t typecheck -p notes,todos
+pnpm nx run-many -t typecheck -p crm,notes,todos --skipNxCache --parallel=1
 export NODE_ENV=production V_IS_DEBUG=false RAYON_NUM_THREADS=1
 for run in first second
 do
-  pnpm nx run-many -t build -p notes,todos --skipNxCache --parallel=1
+  pnpm nx run-many -t build -p crm,notes,todos --skipNxCache --parallel=1
   mkdir "$evidence/$run"
-  for app in notes todos
+  node vx/tools/release/pilot-sample.mjs web > "$evidence/$run/sample.json"
+  for app in crm notes todos
   do
     cp -R "apps/$app/.output/public" "$evidence/$run/$app"
   done
 done
-for app in notes todos
+for app in crm notes todos
 do
   node vx/tools/release/web-payload.mjs "$evidence/first/$app" "$evidence/second/$app"
 done
+echo "Pilot samples saved under $evidence"
 ```
 
 Only the millisecond update time in prerendered TanStack route matches

@@ -62,13 +62,13 @@ and native controls separately before rollout.
 
 ## Check local install images
 
-The install checks cover Todos and Notes. Both select `branding.assetHost: self` in `vx.app.yaml`.
+The install checks cover CRM, Notes and Todos. Each selects `branding.assetHost: self` in `vx.app.yaml`.
 Use one origin per product. The install manifest, Apple touch icon, pinned
 tab, favicons and desktop tiles reference each app's own public files.
 App versions remain in image URLs. Other products keep the CDN default.
-The two pilots omit optional store screenshots and Apple startup images
-until the team supplies approved files. Review the provisional notebook
-and checkmark artwork before distribution.
+The pilots omit optional store screenshots and Apple startup images
+until the team supplies approved files. Review the provisional
+artwork for all three products before distribution.
 
 Run the [production browser check](../../../vx/tools/release/web-install.mjs)
 with Chromium installed for Playwright.
@@ -82,8 +82,28 @@ though all eight sampled CDN icon URLs returned HTML with HTTP 404. The new
 check blocks external requests, decodes 15 different images per app and
 checks MIME types and pixel sizes, including the 192 and 512 pixel icons.
 It opens each manifest start URL and requires the correct control to be
-usable. Both production builds passed locally. Verify the deployed host
-and actual installation on Windows and Linux separately.
+usable. CRM must open the contact directory with an editable search box.
+The offline home checks below cover Notes and Todos. For authenticated
+CRM drafts use the [connected test](./connected-crm.md#local-checks).
+Verify the deployed host and actual installation on Windows and Linux
+separately.
+
+### Three install manifests on 31 December 2026
+
+At `ee695fb5`, the CRM pinned tab SVG declares a 64 × 64 size and keeps
+the original drawing and viewBox. Chromium decoded 15 local install
+images per product and opened all three start URLs. Chromium confirmed that the CRM
+search box was editable. Notes and Todos also passed offline restart and editing.
+
+Two uncached production builds from one checkout matched across 190 files
+after normalizing route timestamps. Only CRM's normalized digest changed
+from the [earlier comparison](#three-product-web-comparison). The new
+CRM digest is `2a147f74b7e9649f1d8b8575c8ad13fc0c1e403b3d464925681b272611de5ef0`.
+The combined digest is
+`fc6ee45f225ecfbf6d4a96e97f306849e28685d2ba565209c393473dbbad0e74`.
+All 56 browser states matched the new assets. Chromium and axe reported
+no automated violations, incomplete rules or horizontal page overflow.
+Repeat the comparison on independent hosted workers before promotion.
 
 ## Reopen the home screen offline
 
