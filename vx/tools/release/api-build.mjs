@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { isAbsolute, join } from 'node:path'
 
@@ -106,12 +106,14 @@ export const buildService = (repo, revision, output) => {
       '.'
     )
     assert.equal(git('-C', copy, 'status', '--porcelain'), '')
+    const crmSpec = join(cwd, 'crm.openapi.v1.json')
     return {
       ...verifyBuild(
         JSON.parse(go('version', '-m', '-json', output)),
         revision
       ),
       schema: sha256(readFileSync(join(cwd, 'openapi.v1.json'))),
+      crmSchema: existsSync(crmSpec) ? sha256(readFileSync(crmSpec)) : null,
       executable: sha256(readFileSync(output))
     }
   } finally {

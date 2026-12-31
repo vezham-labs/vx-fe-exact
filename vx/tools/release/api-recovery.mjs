@@ -66,8 +66,21 @@ for (const app of [old, first, second])
     schema,
     'Review the Todos contract before testing this pair'
   )
+const crmSchema = sha256(
+  readFileSync(
+    new URL(
+      '../../../packages/vx/products/crm/src/generated/crm.openapi.v1.json',
+      import.meta.url
+    )
+  )
+)
+assert.equal(
+  first.proof.crmSchema,
+  crmSchema,
+  'Candidate must include the reviewed CRM contract'
+)
 console.log(
-  'PASS both clean candidate builds match the reviewed API and each other'
+  'PASS both clean candidate builds match the reviewed Todos and CRM APIs and each other'
 )
 
 const folder = mkdtempSync(join(tmpdir(), 'vx-api-rollback-'))
@@ -197,8 +210,9 @@ try {
     const saved = await saveNote(
       host,
       await openNote(host),
-      'Preserve this note'
+      '\u0085Preserve this note\u0085'
     )
+    assert.equal(saved.state.pending.note, 'Preserve this note')
     pending = saved.raw
     // vx-bot/NOTE: Commit on the server but leave the original operation pending locally.
     const committed = ok(
