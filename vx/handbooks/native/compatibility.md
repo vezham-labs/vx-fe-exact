@@ -94,7 +94,12 @@ The Check Ins sample uses `app.vezham.check-ins` on Apple and
 
 See the [31 December pilot checks](./rollout.md#local-pilot-checks-on-31-december-2026)
 for the newer web and Mac builds at `fbbe3428` with Go `bfcccf6`.
-Use the earlier entries above when checking hosted artifacts and installed kits.
+[Recovery with Go `04cbfb0`](./exact/mac-release.md#recovery-with-go-04cbfb0)
+used the same two archives and the frontend harness at `2d87412b`.
+Use the archive from `fbbe3428` with the original `bfcccf6` service
+fingerprint when testing newer services. The `cdaa956d` inputs predate
+the shared controls. Use the earlier entries above when checking hosted
+artifacts and installed kits.
 
 ## Connected Todos account compatibility
 

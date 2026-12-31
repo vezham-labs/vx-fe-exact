@@ -863,20 +863,48 @@ All 67 release tests passed locally.
 
 ### Test the archived client against a newer Go service
 
-From the current frontend checkout, use the same tools, `target`,
-`archive` and `TODO_RESTORE_MAC` as above. Set `CANDIDATE_GO` to the
-absolute path of a trusted local Go executable that accepts `expires_at_ms`.
-The original server is used only to verify the archive's input hash.
-The new server handles all recovery requests with disposable test data.
+Match the archive to the current staged app inputs. The shared controls
+added `ui.contract` and `controls.contract`. The earlier `cdaa956d` receipt
+above predates those files and fails validation in this checkout. Keep
+that example with its historical revision.
+
+The following example uses [the 31 December builds](#repeated-local-builds-on-31-december-2026)
+at `fbbe3428` and the [verified Go builds](../service-recovery.md#local-evidence-on-31-december-2026).
+Run it in a clean checkout with the pinned tools, `TODO_RESTORE_MAC` and
+`NOTES_MAC_APP` set to the original restore clients. These private paths
+are specific to the development Mac. For a different archive use its
+original program, receipt hash and restore clients. The previous Go
+binary identifies the archive. Only the candidate handles requests.
 
 ```sh
-TODO_PREVIOUS_API_BIN="$target/exact3/tools/todo-api" \
-TODO_API_BIN="${CANDIDATE_GO:?Set the absolute path of the candidate server}" \
-VX_MAC_ARCHIVE="$archive" \
-VX_MAC_ARCHIVE_SHA256="47a36591e0452fe6ff3abb6db4c1d1491e75d4d113d4f31bf4decc380ef83546" \
-VX_MAC_REPORT="$(mktemp -d)/compatibility.json" \
+set -eu
+rev=fbbe3428c0c0b0819ad08b382ce7b969d2e13c41
+candidate=222bf8e9f9e3d7c7892f212c341e5234b3e0492a
+export VX_TODOS_MAC_ARCHIVE="$PWD/apps/todos-native/target/exact3/reports/$rev/retained"
+export VX_NOTES_MAC_ARCHIVE="$PWD/apps/notes-native/target/exact3/reports/$rev/retained"
+export VX_TODOS_MAC_ARCHIVE_SHA256=cfc5a5696c7b143bb3bfe30447b69415b95b0006256f5e97e83b4b20db212bec
+export VX_NOTES_MAC_ARCHIVE_SHA256=4d5912685d9e9d31933511dad4133f57cf08ddd8b6e14f061c97e99e429e248c
+export TODO_PREVIOUS_API_BIN="$PWD/dist/release/$rev/workspace-review/api/candidate"
+export TODO_API_BIN="$PWD/dist/release/$candidate/crm-review/api/candidate"
+printf '%s  %s\n' \
+  5090735bc2ed7a04552e8b7bd92a191e726ed5693f60e1a3b96e705b9269b6c2 "$TODO_PREVIOUS_API_BIN" \
+  6605f23a4d2cfcd266b155d629db091c3e7b66dff52f6486d4cb4fa7c8b9f28a "$TODO_API_BIN" | shasum -a 256 -c -
+reports=$(mktemp -d)
+export VX_MAC_API_REPORT="$reports/compatibility.json"
+VX_MAC_ARCHIVE="$VX_TODOS_MAC_ARCHIVE" \
+VX_MAC_ARCHIVE_SHA256="$VX_TODOS_MAC_ARCHIVE_SHA256" \
+VX_MAC_REPORT="$VX_MAC_API_REPORT" \
 pnpm nx run todos-native:test-exact3-current-api --skipNxCache
+VX_MAC_ARCHIVE="$VX_NOTES_MAC_ARCHIVE" \
+VX_MAC_ARCHIVE_SHA256="$VX_NOTES_MAC_ARCHIVE_SHA256" \
+VX_MAC_REPORT="$reports/notes.json" \
+pnpm nx run notes-native:replay-exact3-release-rollback --skipNxCache
+shasum -a 256 "$VX_MAC_API_REPORT" "$reports/notes.json"
 ```
+
+Retain both reports privately. Record their digests separately before
+[measuring startup](./measure-mac-start.md#measure-an-archived-app-with-a-newer-go-service).
+Notes uses its local notebook and never connects to the Todos service.
 
 On 29 December 2026 the original Todos and Notes replays reproduced both
 [report hashes](#fresh-builds-and-archive-replays-on-29-december-2026).
@@ -1125,3 +1153,29 @@ at `bfcccf6`. The separate 24-launch startup sample found median first-edit
 probes of 241.3 ms for Todos and 285.8 ms for Notes. These are historical
 client results. The current Contract inputs and workspace lockfile have
 changed since that build.
+
+### Recovery with Go `04cbfb0`
+
+On 31 December 2026 the harness at `2d87412b` replayed both retained
+`fbbe3428` apps. Todos had originally used Go `bfcccf6`. With the
+[verified service](../service-recovery.md#local-evidence-on-31-december-2026)
+at `04cbfb0`, all 166 steps passed across 30 AppKit launches. Both users
+recovered their own pending edits across the SQLite rollback. An
+unconfirmed operation retried under the original account appeared once
+in the browser. Access denial, expiry and workspace switches kept the
+other account's edits private.
+
+Notes passed 73 steps across 12 launches. It preserved the original SQLite
+source during legacy restore, kept the next edit and passed the trash and
+restore checks. The original unsigned payloads retained both build digests
+listed above. These 42 launches reused the archived builds.
+
+| Report              | SHA-256                                                            |
+| ------------------- | ------------------------------------------------------------------ |
+| Todos compatibility | `8838c00210bf19f89f4ddc59f3f66765b828b0fe3ee3caf98726c3efbeee8454` |
+| Notes replay        | `3d8c7067462152a706c0334f5bb89239631bdf230ea9ce287070bab28908c9f0` |
+
+The [repeatable commands](#test-the-archived-client-against-a-newer-go-service)
+require the matching archive, service and original restore clients.
+Independent builds, signed installation and real-tenant sign-in need
+separate evidence.

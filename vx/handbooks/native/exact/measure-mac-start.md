@@ -163,35 +163,42 @@ Independent Mac builds and physical input timing remain separate checks.
 
 ## Measure an archived app with a newer Go service
 
-The original startup target requires the archived Go binary. For a newer
-service, first [rehearse the full recovery sequence](./mac-release.md#test-the-archived-client-against-a-newer-go-service).
-Keep that report and its independently recorded SHA-256. The following
-example uses the `cdaa956d` archives from the [local rollback](./mac-release.md#fresh-builds-and-archive-replays-on-29-december-2026).
-Run from a clean checkout and keep the original restore clients in
-`TODO_RESTORE_MAC` and `NOTES_MAC_APP`. Set `EXACT3` and `RUSTUP_TOOLCHAIN`
-as for the replay. Set `CANDIDATE_GO` to the tested executable.
+The standard optimized startup target uses the archived Go binary. To
+time a newer service, run [the full recovery sequence](./mac-release.md#test-the-archived-client-against-a-newer-go-service)
+first. Keep that shell open with its two archive paths and hashes, the
+restore apps, the original and candidate Go executables and the new
+`VX_MAC_API_REPORT`. Use the separately recorded digest for that run.
 
 ```sh
 set -eu
-rev=cdaa956df3282d269ae7cfe7d4aac98f2f7bc970
-export VX_TODOS_MAC_ARCHIVE="$PWD/apps/todos-native/target/exact3/reports/$rev/retained"
-export VX_NOTES_MAC_ARCHIVE="$PWD/apps/notes-native/target/exact3/reports/$rev/retained"
-export VX_TODOS_MAC_ARCHIVE_SHA256=47a36591e0452fe6ff3abb6db4c1d1491e75d4d113d4f31bf4decc380ef83546
-export VX_NOTES_MAC_ARCHIVE_SHA256=1352f3b073537acb1884aa8a9dff0a72811a322335eba852647d5b1db73fdce8
-export TODO_PREVIOUS_API_BIN="$PWD/apps/todos-native/target/exact3/tools/todo-api"
-export TODO_API_BIN="${CANDIDATE_GO:?Set the path of the verified Go executable}"
-export VX_MAC_API_REPORT="$PWD/dist/release/467efd15d9f51768b93d2b6024b48b3485aa8f54/workspace-review/todos-current.json"
-export VX_MAC_API_REPORT_SHA256=1ba7fcf1b14cc66591ab7d291c89795068d926a8f6a4bd4b58a63dfd8e9f00c1
-VX_MAC_START_REPORT="$(mktemp -d)/startup.json" \
+export VX_MAC_API_REPORT_SHA256="${REVIEWED_SHA256:?Set the trusted compatibility report digest}"
+VX_MAC_START_REPORT="$reports/startup.json" \
   pnpm nx run @vx:measure:mac-start-current-api --skipNxCache
 ```
 
-For a different recovery run, use its original report path and trusted
-digest. The [verifier](../../../tools/release/exact3-archive.mjs) matches
-the archive, build ID, original server, candidate server and every recovery
-step. It repeats the checks after timing. The measurement retains the
-Go hash in `source.api` and records the compatibility report hash and
-verification revision under `source.todos.compatibility`.
+The [verifier](../../../tools/release/exact3-archive.mjs) matches the
+archive, build ID, original service, candidate service and every recovery
+step before and after the measurement. The report records the Go hash in
+`source.api` and the compatibility report digest and verification revision
+under `source.todos.compatibility`. The older `cdaa956d` examples require
+their historical Contract files.
+
+### Local results with Go `04cbfb0`
+
+On 31 December 2026, frontend `2d87412b` replayed the two `fbbe3428`
+archives and launched 24 temporary copies. The median of four launches
+per checkpoint includes startup and the probe commands. The memory
+column gives the median peak resident memory for the 20-edit series.
+
+| App   |  Control | First edit | 20 edits | Series peak RSS |
+| ----- | -------: | ---------: | -------: | --------------: |
+| Todos | 211.5 ms |   250.3 ms | 312.9 ms |        64.0 MiB |
+| Notes | 215.0 ms |   279.2 ms | 335.4 ms |        95.8 MiB |
+
+The original unsigned bundles stayed unchanged. The local startup report
+SHA-256 was `5ffeb76d68361974ac12db630c3074e71d8300ddc4bcab381732d43b95529032`.
+These results describe one development Mac. End-to-end input latency
+and production budgets still require review on representative hardware.
 
 ### Local results with Go `1e56b85`
 

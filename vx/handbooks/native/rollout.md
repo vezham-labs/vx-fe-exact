@@ -627,6 +627,46 @@ The private report index is
 Independent CI builds, new mobile verification for the CRM retry fix,
 an approved sign-in tenant and product-owner budgets remain open.
 
+### Local checks with Go `04cbfb0`
+
+On 31 December 2026 the clean checkout at `2d87412b` used the verified
+[Go candidate](./service-recovery.md#local-evidence-on-31-december-2026)
+and the two [retained Mac apps](./exact/mac-release.md#recovery-with-go-04cbfb0)
+from `fbbe3428`. The 42 recovery launches passed 239 steps. The Mac runs
+used temporary copies of those apps. The current React builds matched
+both earlier normalized web digests. All 56 production page scans passed
+with zero violations, incomplete rules or horizontal overflow.
+
+The Exact 3 browser tests passed 15 Todos and five Notes checks, including
+interrupted SQLite migration, account isolation, rollback, re-upgrade and
+preserving competing notebook drafts. The measurements below use the
+same Go executable for Todos. Notes keeps a local notebook.
+
+| App   | Mac first verified edit | React editor ready | Exact 3 web editor ready |
+| ----- | ----------------------: | -----------------: | -----------------------: |
+| Todos |                250.3 ms |         1,464.1 ms |                 909.8 ms |
+| Notes |                279.2 ms |         1,350.6 ms |                 846.8 ms |
+
+The [24 Mac launches](./exact/measure-mac-start.md#local-results-with-go-04cbfb0)
+and [16 browser launches](./exact/measure-web-start.md#measure-the-first-web-visit)
+give four observations per client and checkpoint. Each browser editor
+also accepted 20 edits. The Mac times include the first edit. The web
+times end when the editor becomes usable.
+
+Three [1,000-task runs](./exact/measure-web-list.md) each recovered a
+dropped acknowledgement and verified exactly one receipt per edit.
+Median initial sync took 903 ms and catch-up took 2,100 ms. Median typing
+p95 was 29.3 ms and scrolling p95 was 33.5 ms. The median of the largest
+Chrome memory samples was 1,091 MiB across the process tree, which can
+count shared pages more than once.
+
+The private report index is
+`dist/release/2d87412beea098f47a9db5ffbd4995eb497e1bdb/current-service/summary.json`.
+Its SHA-256 is `3934ee9abf01d2af9d3031f7c107f1b33f77df7d796b9ba56e402696e8a06ced`.
+This single-Mac run leaves independent builds, the updated CRM mobile
+tests, a real tenant, signed rollback and owner-approved performance
+budgets open. Keep the first cohort on hold.
+
 ### Exact 3 performance evidence
 
 At `918fe437`, [16 fresh browser sessions](./exact/measure-web-start.md#first-visits-after-the-workspace-access-change)
