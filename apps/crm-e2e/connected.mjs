@@ -18,6 +18,8 @@ import { freePort, startAPI } from '../crm-native/lab/go.mjs'
 import { oidcFixture } from '../todos-e2e/tools/oidc-provider.mjs'
 import { crmClient } from './native-session.mjs'
 
+const rollback = process.argv[2] === '--service-rollback'
+assert.deepEqual(process.argv.slice(2), rollback ? ['--service-rollback'] : [])
 const folder = mkdtempSync(join(tmpdir(), 'vx-crm-oidc-'))
 const root = resolve(import.meta.dirname, '../crm/.output/public')
 const bind = async server => {
@@ -124,23 +126,7 @@ const save = async (page, note) => {
   await click(page, 'Save offline')
   await see(page, 'Saved on this device.')
 }
-try {
-  origin = (await bind(web)).replace('127.0.0.1', 'localhost')
-  const port = await freePort()
-  const native = crmClient(origin)
-  fixture = await oidcFixture({
-    logout: true,
-    native: native.grant,
-    folder,
-    mutation: req =>
-      req.method === 'POST' && req.url.endsWith('/crm/contacts/1'),
-    bind,
-    origin,
-    api: 'http://127.0.0.1:' + port
-  })
-  policy()
-  stop = await startAPI(folder, port, fixture.file, true)
-  browser = await chromium.launch()
+const exercise = async native => {
   const a = await login('subject-01', 390)
   const b = await login('subject-02', 1160)
   await review(a, 'compact editor')
@@ -372,6 +358,39 @@ try {
   console.log(
     'PASS a lost receipt preserves the newer edit across restart and replay'
   )
+}
+try {
+  origin = (await bind(web)).replace('127.0.0.1', 'localhost')
+  const port = await freePort()
+  const native = crmClient(origin)
+  fixture = await oidcFixture({
+    logout: true,
+    native: native.grant,
+    folder,
+    mutation: req =>
+      req.method === 'POST' && req.url.endsWith('/crm/contacts/1'),
+    bind,
+    origin,
+    api: 'http://127.0.0.1:' + port
+  })
+  browser = await chromium.launch()
+  if (rollback) {
+    const { verifyServiceRollback } = await import('./service-rollback.mjs')
+    await verifyServiceRollback({
+      folder,
+      port,
+      fixture,
+      policy,
+      login,
+      save,
+      click,
+      see
+    })
+  } else {
+    policy()
+    stop = await startAPI(folder, port, fixture.file, true)
+    await exercise(native)
+  }
 } finally {
   await browser?.close()
   await stop?.()

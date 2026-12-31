@@ -3,11 +3,23 @@
   "version": "27.0.0",
   "private": true,
   "scripts": {
-    "test-connected": "node connected.mjs"
+    "test-connected": "node connected.mjs",
+    "test-service-rollback": "node connected.mjs --service-rollback"
   },
   "nx": {
     "targets": {
       "test-connected": {
+        "cache": false,
+        "dependsOn": [
+          {
+            "projects": [
+              "crm"
+            ],
+            "target": "build"
+          }
+        ]
+      },
+      "test-service-rollback": {
         "cache": false,
         "dependsOn": [
           {
