@@ -191,6 +191,63 @@ test('registry checks 50 IDs and refuses privilege changes and identity collisio
   }
 })
 
+test('registration keeps host, built-in, lab and rollback identities separate before writing', t => {
+  const { root, put, add } = setup(t)
+  const definition = productDefinition(join(root, app), 'orders')
+  const index = readFileSync(join(root, indexPath), 'utf8')
+  const workspace = join(import.meta.dirname, '../../..')
+  const identities = [
+    'apps-internals/native-go/app.json',
+    'apps/todos-native/app.json',
+    'apps/todos-native/connected/app.json',
+    'apps/todos-native/exact3/app.json',
+    'apps/todos-native/exact3/connected/app.json',
+    'apps/notes-native/app.json',
+    'apps/notes-native/exact3/app.json',
+    'apps/reminders-native/app.json',
+    'apps/reminders-native/connected/app.json',
+    'apps/crm-native/exact3/connected/app.json'
+  ].map(path => JSON.parse(readFileSync(join(workspace, path), 'utf8')).app.id)
+  for (const applicationId of [...identities, 'APP.VEZHAM.NATIVE.GO.EXACT3']) {
+    put(app + '/exact3/app.json', {
+      ...manifest,
+      app: { ...manifest.app, id: applicationId },
+      host: {
+        ...manifest.host,
+        android: { ...manifest.host.android, applicationId }
+      }
+    })
+    put(app + '/vezham.json', {
+      ...definition,
+      applicationId,
+      androidApplicationId: applicationId
+    })
+    assert.throws(add, /Duplicate or reserved/)
+    assert.throws(
+      () =>
+        validateRegistry([
+          { ...definition, androidApplicationId: applicationId }
+        ]),
+      /Duplicate or reserved/
+    )
+  }
+  assert.equal(readFileSync(join(root, indexPath), 'utf8'), index)
+})
+
+test('the approved adapter IDs cannot move to a different standalone app', () => {
+  for (const key of ['todos', 'notes']) {
+    const definition = productDefinition(macCatalog().path(key), key)
+    validateRegistry([definition])
+    for (const field of ['applicationId', 'androidApplicationId']) {
+      assert.throws(
+        () =>
+          validateRegistry([{ ...definition, [field]: 'app.vezham.another' }]),
+        /Unexpected adapter ID/
+      )
+    }
+  }
+})
+
 test('registration stages only declared native controls from the pending Nx manifest', t => {
   const { root, put } = setup(t)
   const dependency = {

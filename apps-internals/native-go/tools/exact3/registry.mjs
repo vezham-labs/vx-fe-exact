@@ -7,8 +7,14 @@ import { isProduct } from '../catalog.mjs'
 // vx-bot/NOTE: Standalone capabilities never flow into a preview. Only reviewed adapters
 // can replace a connected product with an isolated in-memory implementation.
 const adapters = new Map([
-  ['todos', ['storage', 'network', 'identity']],
-  ['notes', ['storage']]
+  [
+    'todos',
+    {
+      id: 'app.vezham.todos.exact3.connected',
+      capabilities: ['storage', 'network', 'identity']
+    }
+  ],
+  ['notes', { id: 'app.vezham.notes.exact3', capabilities: ['storage'] }]
 ])
 export const builtins = Object.freeze([...adapters.keys()])
 
@@ -73,24 +79,44 @@ export const productDefinition = (root, name) => {
       applicationId,
       androidApplicationId,
       preview: adapter ? 'adapter' : 'isolated',
-      capabilities: adapters.get(name) ?? []
+      capabilities: adapters.get(name)?.capabilities ?? []
     },
     'Unsupported capabilities, identity or manifest for ' + name
   )
   return definition
 }
 
+// vx-bot/NOTE: Registration receives only generated rows, even when the built-in
+// adapters are installed. Keep lab and rollback identities separate on shared devices.
+const reserved = [
+  'app.vezham.native.go.exact3',
+  'app.vezham.todos.exact3',
+  'app.vezham.crm.exact3.lab',
+  'app.vezham.native.go',
+  'app.vezham.todos',
+  'app.vezham.todos.lab',
+  'app.vezham.notes',
+  'app.vezham.reminders',
+  'app.vezham.reminders.lab',
+  ...Array.from(adapters.values(), adapter => adapter.id)
+]
+
 export const validateRegistry = rows => {
   const names = new Set()
-  const apple = new Set(['app.vezham.native.go.exact3', 'app.vezham.native.go'])
-  const android = new Set(apple)
+  const apple = new Set(reserved)
+  const android = new Set(reserved)
   for (const row of rows) {
     assert(!names.has(row.name), 'Duplicate product name')
     names.add(row.name)
+    const adapter = adapters.get(row.name)
     for (const [known, value] of [
       [apple, row.applicationId],
       [android, row.androidApplicationId]
     ]) {
+      if (adapter) {
+        assert.equal(value, adapter.id, 'Unexpected adapter ID for ' + row.name)
+        continue
+      }
       const id = value.toLowerCase()
       assert(!known.has(id), 'Duplicate or reserved application ID: ' + id)
       known.add(id)
