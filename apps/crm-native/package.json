@@ -16,6 +16,7 @@
     "mac": "node ../../vx/tools/native/exact3-product.mjs macos run",
     "prepare-interactions": "node lab/prepare.mjs --interactions",
     "preview": "node ../../apps-internals/native-go/tools/exact3/dev.mjs",
+    "stage-connected-android": "node exact3/connected/build.mjs android check",
     "test-android": "node ../../vx/tools/native/exact3-product.mjs android",
     "test-connected-mac": "node exact3/connected/build.mjs macos test",
     "test-exact3-mac": "node ../../vx/tools/native/exact3-product.mjs macos",
@@ -103,6 +104,9 @@
         "cache": false
       },
       "build-connected-ios": {
+        "cache": false
+      },
+      "stage-connected-android": {
         "cache": false
       }
     }
