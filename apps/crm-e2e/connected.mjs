@@ -74,6 +74,19 @@ const see = async (page, text) =>
   expect(page.getByText(text, { exact: true })).toBeVisible({ timeout: 10000 })
 const absent = async locator => expect(locator).toHaveCount(0)
 const click = async (page, name) => button(page, name).click({ timeout: 10000 })
+const recoverOwner = async (page, lifetime) => {
+  await click(page, 'Refresh')
+  await see(page, 'Sign in')
+  fixture.next('subject-01', lifetime)
+  await click(page, 'Sign in')
+  await see(page, 'Recovered a queued change.')
+  await see(page, 'Private pending')
+}
+const checkClosed = async page => {
+  await see(page, 'Session unavailable. Check your access and try again.')
+  await absent(page.getByText('Private pending'))
+  await absent(button(page, 'Sync'))
+}
 const login = async (id, width, revision = 0) => {
   const context = await browser.newContext({
     serviceWorkers: 'block',
@@ -103,6 +116,7 @@ try {
   const port = await freePort()
   const native = crmClient(origin)
   fixture = await oidcFixture({
+    logout: true,
     native: native.grant,
     folder,
     mutation: req =>
@@ -118,7 +132,13 @@ try {
   const b = await login('subject-02', 1160)
   assert.equal(fixture.check(), 2)
   console.log('PASS two OIDC accounts and contact navigation')
+  const isContactRead = request =>
+    request.url() === origin + '/api/v1/workspaces/north/crm/contacts/1' &&
+    request.method() === 'GET'
   await a.context().setOffline(true)
+  const unreachable = a.waitForEvent('requestfailed', isContactRead)
+  await a.evaluate(() => window.dispatchEvent(new Event('focus')))
+  await unreachable
   await save(a, 'Send quote')
   await a.context().setOffline(false)
   await a.reload()
@@ -164,7 +184,22 @@ try {
   await absent(a.getByText('Private pending'))
   await absent(button(a, 'Sync'))
   policy('')
-  await a.evaluate(() => window.dispatchEvent(new Event('focus')))
+  // vx-bot/NOTE: The OS connectivity hint can be stale while the API is reachable.
+  const denied = a.waitForResponse(response =>
+    isContactRead(response.request())
+  )
+  await a.evaluate(() => {
+    Object.defineProperty(navigator, 'onLine', {
+      value: false,
+      configurable: true
+    })
+    try {
+      window.dispatchEvent(new Event('focus'))
+    } finally {
+      delete navigator.onLine
+    }
+  })
+  assert.equal((await denied).status(), 403)
   await see(a, 'Session unavailable. Check your access and try again.')
   await absent(a.getByText('Send quote'))
   policy()
@@ -173,17 +208,59 @@ try {
   const tab = await a.context().newPage()
   await tab.goto(origin + '/connected#/north/1')
   await see(tab, 'Private pending')
+  // vx-bot/NOTE: Leave the second tab idle. Its own API checks cannot reach Go.
+  await tab.route('**/api/**', r => r.abort())
+  const signedOutAt = fixture.writes.length
   await click(a, 'Sign out')
   await see(a, 'Sign in')
-  await click(tab, 'Sync')
-  await see(tab, 'Access or stored data changed. Refresh before continuing.')
   await absent(tab.getByText('Private pending'))
+  await absent(tab.getByText('Send quote'))
+  await absent(button(tab, 'Sync'))
+  await absent(tab.getByText('alice'))
+  await see(tab, 'Your session changed in another tab. Refresh to continue.')
+  assert.equal(fixture.writes.length, signedOutAt)
   await click(b, 'Refresh')
   await see(b, 'Revision 2')
   assert.equal(fixture.check(), 2)
   console.log(
     'PASS use remote, storage, read-only, revoke, restore and sign-out across tabs'
   )
+  // vx-bot/NOTE: The same browser can sign in as a different editor before the owner returns.
+  fixture.next('subject-02')
+  await click(a, 'Sign in')
+  await see(a, 'bob')
+  await see(a, 'Revision 2')
+  await absent(a.getByText('Private pending'))
+  await absent(button(a, 'Sync'))
+  await click(a, 'Sign out')
+  await see(a, 'Sign in')
+  fixture.next('subject-01')
+  await click(a, 'Sign in')
+  await see(a, 'alice')
+  await see(a, 'Recovered a queued change.')
+  await see(a, 'Private pending')
+  assert.equal(fixture.writes.length, signedOutAt)
+  await a.goto(origin + '/connected#/south/1')
+  await see(a, 'south · Contact #1')
+  await see(a, 'Read only')
+  await see(a, 'Revision 0')
+  await absent(a.getByText('Private pending'))
+  await absent(a.getByText('Send quote'))
+  await a.goto(origin + '/connected#/north/1')
+  await see(a, 'Private pending')
+  await a.context().clearCookies()
+  await click(a, 'Sync')
+  await see(a, 'Access or stored data changed. Refresh before continuing.')
+  await absent(a.getByText('Private pending'))
+  await tab.close()
+  console.log(
+    'PASS same-browser account and workspace isolation, owner recovery and cookie expiry'
+  )
+  await recoverOwner(a, 'short')
+  await a.context().setOffline(true)
+  await checkClosed(a)
+  await a.context().setOffline(false)
+  console.log('PASS the editor closes at the issuer deadline while offline')
   await native.exercise(fixture.issuer)
   await click(b, 'Refresh')
   await see(b, 'Revision 3')
@@ -197,6 +274,24 @@ try {
   )
   console.log(
     'PASS local native PKCE, browser readback and independent native revocation'
+  )
+
+  await recoverOwner(a)
+  const endSession = fixture.notification({ sid: fixture.session() })
+  assert.equal(await endSession(), 200)
+  await a.evaluate(() => window.dispatchEvent(new Event('focus')))
+  await checkClosed(a)
+  await click(b, 'Refresh')
+  await see(b, 'Revision 3')
+  await see(b, 'Call on Friday')
+  await recoverOwner(a)
+  assert.equal(await endSession(), 200)
+  await click(a, 'Refresh')
+  await see(a, 'Private pending')
+  await click(a, 'Sign out')
+  await see(a, 'Sign in')
+  console.log(
+    'PASS provider logout, other editor access and safe replay after reauthentication'
   )
 
   // vx-bot/NOTE: The original receipt identifies an accepted edit, even if a colleague has already replaced it.

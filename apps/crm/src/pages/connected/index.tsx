@@ -55,10 +55,19 @@ const Connected = () => {
       setMessage('Session unavailable. Check your access and try again.')
       setBusy(false)
     }
+    const changed = () => {
+      hide()
+      setMessage('Your session changed in another tab. Refresh to continue.')
+    }
     const visit = async () => {
       const item = selection()
       setTarget(item)
-      const user = await browserSession(stop.signal, item.space, item.id)
+      const user = await browserSession(
+        stop.signal,
+        item.space,
+        item.id,
+        changed
+      )
       if (stop.signal.aborted) return
       setAccount(user)
       if (!user.signed) {
@@ -75,8 +84,18 @@ const Connected = () => {
       )
       setBusy(false)
       verify = () => {
-        if (navigator.onLine && !stop.signal.aborted)
-          user.verify(opened.role).catch(hide)
+        if (stop.signal.aborted) return
+        // vx-bot/NOTE: Only the service can confirm access. A failed network
+        // probe leaves the original offline deadline in force.
+        user.verify(opened.role).catch((error: unknown) => {
+          if (
+            user.host.active() &&
+            (error instanceof TypeError ||
+              (error instanceof DOMException && error.name === 'TimeoutError'))
+          )
+            return
+          hide()
+        })
       }
       poll = window.setInterval(verify, 30000)
       window.addEventListener('online', verify)
@@ -117,7 +136,7 @@ const Connected = () => {
     try {
       await account.change()
     } catch {
-      refresh()
+      if (!account.signal.aborted) refresh()
     }
   }
   const update = async (action: 'save' | 'sync' | 'mine' | 'remote') => {

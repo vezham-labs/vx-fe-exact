@@ -42,8 +42,15 @@ const access = (
 export const browserSession = async (
   signal: AbortSignal,
   workspace: string,
-  contact: number
+  contact: number,
+  onSessionChange: () => void
 ) => {
+  // vx-bot/NOTE: Subscribe before the first read so a logout also cancels a pending open.
+  const changes = new BroadcastChannel('vx.crm.account')
+  changes.onmessage = event => {
+    if (event.data === 'changed' && !signal.aborted) onSessionChange()
+  }
+  signal.addEventListener('abort', () => changes.close(), { once: true })
   const start = Date.now()
   const request = async (
     path: string,
@@ -113,6 +120,8 @@ export const browserSession = async (
         'vx.crm.return',
         JSON.stringify({ workspace, contact })
       )
+    signal.throwIfAborted()
+    changes.postMessage('changed')
     window.location.assign(signed ? '/connected' : '/auth/authorize')
   }
   const scope = { workspace, contact, account: subject }
@@ -143,5 +152,5 @@ export const browserSession = async (
     if (!res.ok || res.headers.get('Vx-Workspace-Role') !== role || !active())
       throw Error('access')
   }
-  return { signed, expires, change, host, verify }
+  return { signed, signal, expires, change, host, verify }
 }
