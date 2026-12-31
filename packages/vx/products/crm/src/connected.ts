@@ -194,13 +194,23 @@ export const syncNote = async (h: NoteHost, s: Session) => {
   if (!edit || s.state.remote) throw Error('review')
   if ((await h.read()) !== s.raw) throw Error('stale')
   const { value, conflict } = await receive(h, edit)
+  if (conflict) return persist(h, s.raw, { ...s.state, remote: value }, s.role)
+
+  // vx-bot/NOTE: A replay returns the original receipt. A colleague may already
+  // have saved a newer note. Keep the operation until we can verify the head.
+  const current = await receive(h)
+  if (current.role !== 'editor') throw Error('access')
+  if (
+    current.value.version < value.version ||
+    (current.value.version === value.version &&
+      current.value.note !== value.note)
+  )
+    throw Error('stale')
   return persist(
     h,
     s.raw,
-    conflict
-      ? { ...s.state, remote: value }
-      : { ...s.state, accepted: value, pending: null },
-    s.role
+    { ...s.state, accepted: current.value, pending: null },
+    current.role
   )
 }
 export const resolveNote = async (h: NoteHost, s: Session, mine: boolean) => {

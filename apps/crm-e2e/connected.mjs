@@ -73,7 +73,7 @@ const button = (page, name) => page.getByRole('button', { name, exact: true })
 const see = async (page, text) =>
   expect(page.getByText(text, { exact: true })).toBeVisible({ timeout: 10000 })
 const click = async (page, name) => button(page, name).click({ timeout: 10000 })
-const login = async (id, width) => {
+const login = async (id, width, revision = 0) => {
   const context = await browser.newContext({
     serviceWorkers: 'block',
     viewport: { width, height: 820 }
@@ -89,7 +89,7 @@ const login = async (id, width) => {
   await page.goto(origin + '/#/north/1')
   await page.getByRole('link', { name: 'Open shared note' }).click()
   await click(page, 'Sign in')
-  await see(page, 'Revision 0')
+  await see(page, 'Revision ' + revision)
   return page
 }
 const save = async (page, note) => {
@@ -196,6 +196,36 @@ try {
   )
   console.log(
     'PASS local native PKCE, browser readback and independent native revocation'
+  )
+
+  // vx-bot/NOTE: The original receipt identifies an accepted edit, even if a colleague has already replaced it.
+  const colleague = await login('subject-01', 390, 3)
+  const before = fixture.writes.length
+  await save(b, 'First follow-up')
+  fixture.drop()
+  await click(b, 'Sync')
+  await see(b, 'No confirmation. Retry the queued change.')
+  await click(colleague, 'Refresh')
+  await see(colleague, 'Revision 4')
+  await see(colleague, 'First follow-up')
+  await save(colleague, 'Confirmed meeting')
+  await click(colleague, 'Sync')
+  await see(colleague, 'Revision 5')
+  await b.reload()
+  await see(b, 'Recovered a queued change.')
+  await click(b, 'Sync')
+  await see(b, 'Up to date')
+  await see(b, 'Revision 5')
+  await see(b, 'Confirmed meeting')
+  await expect(b.getByText('First follow-up')).toHaveCount(0)
+  const decisions = fixture.writes.slice(before)
+  assert.equal(decisions.length, 3)
+  assert.equal(decisions[0], decisions[2])
+  await b.reload()
+  await see(b, 'Revision 5')
+  await see(b, 'Confirmed meeting')
+  console.log(
+    'PASS a lost receipt preserves the newer edit across restart and replay'
   )
 } finally {
   await browser?.close()

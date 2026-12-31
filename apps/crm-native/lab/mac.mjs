@@ -109,9 +109,25 @@ try {
   )
   await visit('commit', [...sync, wait('draft')], ['Keep this', 'Revision 3'])
   await visit('restore', [wait('draft')], ['Keep this', 'Revision 3'])
+  // vx-bot/NOTE: Let the server accept Alice's durable edit while the client
+  // is stopped. Her queue still contains the ID when Bob writes revision 5.
+  await visit('pending-replay', save('First follow-up'), ['First follow-up'])
+  const stored = join(profile, 'alice.north.1.json')
+  const { pending } = JSON.parse(readFileSync(stored, 'utf8'))
+  assert.equal(pending.base, 3)
+  assert.equal((await lab.note('alice', pending)).version, 4)
+  await other(4, 'Confirmed meeting')
+  await visit(
+    'delayed-receipt',
+    [...sync, wait('draft')],
+    ['Confirmed meeting', 'Revision 5'],
+    ['First follow-up']
+  )
+  await visit('latest', [wait('draft')], ['Confirmed meeting', 'Revision 5'])
+  assert.equal(JSON.parse(readFileSync(stored, 'utf8')).pending, null)
   const final = await lab.note('bob')
-  assert.equal(final.note, 'Keep this')
-  assert.equal(final.version, 3)
+  assert.equal(final.note, 'Confirmed meeting')
+  assert.equal(final.version, 5)
   console.log(
     'PASS AppKit and Go',
     launches,

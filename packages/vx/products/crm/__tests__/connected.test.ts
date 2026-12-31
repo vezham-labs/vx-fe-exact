@@ -87,6 +87,39 @@ describe('CRM note synchronization', () => {
     expect(clean.state.accepted).toEqual({ note: 'Send quote', version: 1 })
     expect(writes[1]).toBe(writes[0])
   })
+  it('reads the current version after a receipt for an older successful edit', async () => {
+    const { host, queued, reply } = fixture()
+    const edit = await queued()
+    const accepted = { ...edit.state.pending, version: 1 }
+    const latest = { note: 'Meeting confirmed', version: 2 }
+    const requests: string[] = []
+    host.request = async body => {
+      requests.push(body)
+      return reply(body ? accepted : latest)
+    }
+    const current = await syncNote(host, edit)
+    expect(requests).toEqual([JSON.stringify(edit.state.pending), ''])
+    expect(current.state.pending).toBeNull()
+    expect(current.state.accepted).toEqual(latest)
+    expect((await openNote(host)).state.accepted).toEqual(latest)
+  })
+  it('retains the operation if readback is unavailable, inconsistent or no longer authorized', async () => {
+    const { host, queued, reply } = fixture()
+    const edit = await queued()
+    const accepted = { ...edit.state.pending, version: 1 }
+    for (const response of [
+      reply({}, 503),
+      reply({}, 403),
+      reply(),
+      reply({ note: 'Different', version: 1 }),
+      reply({ note: 'Shared', version: 2, role: 'reader' }),
+      reply({ note: 'Other', version: 2, account: 'bob' })
+    ]) {
+      host.request = async body => (body ? reply(accepted) : response)
+      await expect(syncNote(host, edit)).rejects.toThrow()
+      expect(await host.read()).toBe(edit.raw)
+    }
+  })
   it('rechecks the reviewed revision with a new operation for Keep mine', async () => {
     const { remote, host, reply } = fixture()
     const conflict = await remote()
