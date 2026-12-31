@@ -1,6 +1,6 @@
 # Vezham Native rollout
 
-**[v0.9.9 connected CRM](./connected-crm.md)** · [v0.9.8 CRM pilot](./crm.md) · [v0.9.5 functional review](./stabilization.md) · [Shared controls and checks](./controls.md)
+**[v1.0 build review](./v1-builds.md)** · [v0.9.9 connected CRM](./connected-crm.md) · [v0.9.8 CRM pilot](./crm.md) · [v0.9.5 functional review](./stabilization.md) · [Shared controls and checks](./controls.md)
 
 [Architecture](./README.md) · [Exact integration](./exact/README.md) ·
 [Native Go](./native-go.md) · [Central builds](./exact/defaults.md#mobile-builds) ·
