@@ -4,7 +4,8 @@
   "private": true,
   "scripts": {
     "test-connected": "node connected.mjs",
-    "test-service-rollback": "node connected.mjs --service-rollback"
+    "test-service-rollback": "node connected.mjs --service-rollback",
+    "test-service-rollback-mac": "node ../crm-native/exact3/connected/build.mjs macos rollback"
   },
   "nx": {
     "targets": {
@@ -29,6 +30,10 @@
             "target": "build"
           }
         ]
+      },
+      "test-service-rollback-mac": {
+        "cache": false,
+        "parallelism": false
       }
     }
   }

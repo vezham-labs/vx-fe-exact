@@ -85,9 +85,13 @@ execFileSync('codesign', ['--verify', '--strict', '--deep', app])
 checkStagedInputs(dir, inputs)
 if (target === 'ios') recordIOS(app, inputs)
 console.log('PASS', target, 'app', app)
-if (target === 'macos' && process.argv[3] === 'test') {
+if (target === 'macos' && ['test', 'rollback'].includes(process.argv[3])) {
+  const runner =
+    process.argv[3] === 'rollback'
+      ? '../../../crm-e2e/mac-service-rollback.mjs'
+      : '../../lab/mac.mjs'
   try {
-    execFileSync(process.execPath, [resolve(root, '../../lab/mac.mjs'), app], {
+    execFileSync(process.execPath, [resolve(root, runner), app], {
       stdio: 'inherit'
     })
   } finally {
