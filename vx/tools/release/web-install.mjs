@@ -4,10 +4,15 @@ import { once } from 'node:events'
 import { resolve } from 'node:path'
 
 import { loadSite, serveNotes } from '../../../apps/notes-e2e/tools/site.mjs'
+import { webProducts } from './pilot-sample.mjs'
 import { checkOffline } from './web-offline.mjs'
 
 const root = resolve(import.meta.dirname, '../../..')
-const products = { notes: 'Vezham Notes', todos: 'Vezham Todos' }
+const products = {
+  notes: 'Vezham Notes',
+  todos: 'Vezham Todos',
+  crm: 'Vezham CRM'
+}
 
 // vx-bot/NOTE: A valid manifest can still point to an error page. Decode
 // every advertised image from the built product with external requests blocked.
@@ -97,8 +102,13 @@ const review = async (browser, origin, product) => {
       await expect(
         page.getByRole('textbox', { name: 'New todo' })
       ).toBeEditable()
-    else
+    else if (product === 'notes')
       await expect(page.getByRole('button', { name: 'New note' })).toBeEnabled()
+    else {
+      assert.equal(product, 'crm')
+      await expect(page.getByRole('searchbox')).toBeEditable()
+      await expect(page.getByRole('table')).toBeVisible()
+    }
     const cdp = await context.newCDPSession(page)
     assert.deepEqual((await cdp.send('Page.getAppManifest')).errors, [])
     assert.deepEqual(
@@ -119,7 +129,7 @@ const review = async (browser, origin, product) => {
 
 const browser = await chromium.launch()
 try {
-  for (const product of Object.keys(products)) {
+  for (const product of webProducts) {
     const build = loadSite(resolve(root, 'apps', product, '.output/public'))
     // vx-bot/NOTE: Exercise direct static files as well as clean URL redirects.
     const { site } = serveNotes(build, { cleanUrls: product === 'notes' })
@@ -128,7 +138,9 @@ try {
       await once(site, 'listening')
       const origin = 'http://127.0.0.1:' + site.address().port
       const start = await review(browser, origin, product)
-      await checkOffline(browser, origin, product, build.assets, site, start)
+      // vx-bot/NOTE: Only these clients ship a worker for the offline home page.
+      if (product === 'todos' || product === 'notes')
+        await checkOffline(browser, origin, product, build.assets, site, start)
     } finally {
       if (site.listening) site.close()
       site.closeAllConnections()

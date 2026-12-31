@@ -450,7 +450,9 @@
     },
     "check:web-install": {
       "command": "node vx/tools/release/web-install.mjs",
-      "dependsOn": [{ "projects": ["notes", "todos"], "target": "build" }],
+      "dependsOn": [
+        { "projects": ["crm", "notes", "todos"], "target": "build" }
+      ],
       "parallelism": false,
       "cache": false
     },

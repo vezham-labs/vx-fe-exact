@@ -7,7 +7,7 @@ import { join, resolve } from 'node:path'
 import { test } from 'node:test'
 import { parse } from 'yaml'
 
-import { measurePlan, proofDigest } from './pilot-sample.mjs'
+import { measurePlan, proofDigest, webProducts } from './pilot-sample.mjs'
 
 const scratch = t => {
   const dir = mkdtempSync(join(tmpdir(), 'vx-sample-test-'))
@@ -160,4 +160,19 @@ test('manual comparison needs two successes with the same nonempty digest', t =>
   assert.deepEqual(worker.permissions, { contents: 'read' })
   assert.match(worker.jobs.sample.if, /github.sha == inputs.commit/)
   assert.match(worker.jobs.sample.if, /refs\/heads\/timeline/)
+})
+
+test('install and accessibility checks build every web pilot before opening Chromium', () => {
+  const { targets } = JSON.parse(
+    readFileSync(new URL('../../project.json', import.meta.url), 'utf8')
+  )
+  for (const name of ['check:web-install', 'check:web-accessibility']) {
+    const target = targets[name]
+    assert.equal(target.cache, false)
+    const builds = target.dependsOn.filter(dep => dep.target === 'build')
+    assert.deepEqual(
+      builds.flatMap(dep => dep.projects).sort(),
+      webProducts.toSorted()
+    )
+  }
 })
