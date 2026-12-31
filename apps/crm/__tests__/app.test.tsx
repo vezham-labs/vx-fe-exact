@@ -16,7 +16,7 @@ const renderApp = async (path = '/') => {
 
   await router.load()
 
-  return render(<RouterProvider router={router} />)
+  return render(<RouterProvider router={router} />, { container: document })
 }
 
 describe('App', () => {
@@ -28,10 +28,12 @@ describe('App', () => {
     )
   })
 
-  it('should render successfully', async () => {
-    const { baseElement } = await renderApp()
-
-    await waitFor(() => expect(baseElement).toBeTruthy())
+  it('opens the contact directory in the default workspace', async () => {
+    const page = await renderApp()
+    expect(await page.findByRole('heading', { name: 'Contacts' })).toBeVisible()
+    expect(page.getByRole('combobox', { name: 'Workspace' })).toHaveValue(
+      'north'
+    )
   })
 
   it('should mount app shell container', async () => {
