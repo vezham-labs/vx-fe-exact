@@ -56,6 +56,9 @@ const restore = () => {
 
 const Home = () => {
   const [ready, setReady] = useState(false)
+  const [compact, setCompact] = useState(false)
+  const ContactHeading = compact ? 'h1' : 'h2'
+  const SectionHeading = compact ? 'h2' : 'h3'
   const [es, setEs] = useState(false)
   const [space, setSpace] = useState('north')
   const [selected, setSelected] = useState(0)
@@ -69,6 +72,14 @@ const Home = () => {
   const [problem, setProblem] = useState(false)
   const [temporary, setTemporary] = useState(initial === null)
 
+  useEffect(() => {
+    // vx-bot/NOTE: On narrow screens the contact replaces the directory heading.
+    const layout = window.matchMedia?.('(width <= 53.125rem)')
+    const resize = () => setCompact(layout?.matches ?? false)
+    resize()
+    layout?.addEventListener('change', resize)
+    return () => layout?.removeEventListener('change', resize)
+  }, [])
   useEffect(() => {
     const navigate = () => {
       const target = route(window.location.hash)
@@ -188,6 +199,7 @@ const Home = () => {
       <div className="crm-body">
         <section
           className="crm-list"
+          hidden={compact && selected > 0}
           aria-label={label('Directory', 'Directorio')}>
           <div className="crm-title">
             <div>
@@ -274,7 +286,6 @@ const Home = () => {
                     <td>
                       <a
                         href={row.link}
-                        aria-label={row.name}
                         aria-current={selected === row.id ? 'true' : undefined}>
                         <Avatar name={row.name} id={row.id} />
                         <span>
@@ -352,7 +363,7 @@ const Home = () => {
             </Button>
             <div className="crm-person">
               <Avatar name={entry.name} id={selected} />
-              <h2>{entry.name}</h2>
+              <ContactHeading>{entry.name}</ContactHeading>
               <p>
                 {entry.company} · #{selected}
               </p>
@@ -370,20 +381,22 @@ const Home = () => {
             )}
             {entry.note && (
               <section>
-                <h3>
+                <SectionHeading>
                   {entry.pending
                     ? label('Pending sync', 'Sin sincronizar')
                     : label('Note', 'Nota')}
-                </h3>
+                </SectionHeading>
                 <p>{entry.note}</p>
               </section>
             )}
             {entry.remote ? (
               <section className="crm-conflict">
-                <h3>{label('Conflicting edit', 'Conflicto')}</h3>
+                <SectionHeading>
+                  {label('Conflicting edit', 'Conflicto')}
+                </SectionHeading>
                 <p>{entry.remote}</p>
                 <div className="crm-row">
-                  <Button onPress={() => apply('mine')}>
+                  <Button className="crm-primary" onPress={() => apply('mine')}>
                     {label('Keep mine', 'Local')}
                   </Button>
                   <Button variant="secondary" onPress={() => apply('theirs')}>
@@ -413,7 +426,7 @@ const Home = () => {
                 )}
                 <div className="crm-row">
                   <Button
-                    className="crm-save"
+                    className="crm-primary"
                     isDisabled={!draft.trim()}
                     onPress={() => apply('edit')}>
                     {label('Save offline', 'Guardar sin conexión')}
@@ -463,7 +476,9 @@ const Home = () => {
             )}
             {entry.history.length > 0 && (
               <section>
-                <h3>{label('Activity', 'Actividad')}</h3>
+                <SectionHeading>
+                  {label('Activity', 'Actividad')}
+                </SectionHeading>
                 <ol>
                   {entry.history.map((event, i) => (
                     <li key={entry.history.length - i}>{events[event]}</li>

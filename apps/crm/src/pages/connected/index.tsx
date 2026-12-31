@@ -184,7 +184,7 @@ const Connected = () => {
   const current = person(target.space, target.id)
   const state = session?.state
   return (
-    <main className="crm crm-connected">
+    <div className="crm crm-connected">
       <header className="crm-top">
         <a className="crm-brand" href={'/#/' + target.space + '/' + target.id}>
           Vezham CRM
@@ -230,19 +230,24 @@ const Connected = () => {
                     <p className="crm-copy">{state.remote.note}</p>
                     <div className="crm-row">
                       <Button
+                        className="crm-primary"
                         isDisabled={busy}
                         onPress={() => void update('mine')}>
                         Keep mine
                       </Button>
                       <Button
                         isDisabled={busy}
+                        variant="secondary"
                         onPress={() => void update('remote')}>
                         Use remote
                       </Button>
                     </div>
                   </>
                 ) : (
-                  <Button isDisabled={busy} onPress={() => void update('sync')}>
+                  <Button
+                    className="crm-primary"
+                    isDisabled={busy}
+                    onPress={() => void update('sync')}>
                     Sync
                   </Button>
                 )}
@@ -258,6 +263,7 @@ const Connected = () => {
                   onChange={event => setDraft(event.target.value)}
                 />
                 <Button
+                  className="crm-primary"
                   isDisabled={busy || !draft.trim()}
                   onPress={() => void update('save')}>
                   Save offline
@@ -276,7 +282,7 @@ const Connected = () => {
           )}
         </section>
       </article>
-    </main>
+    </div>
   )
 }
 export default Connected

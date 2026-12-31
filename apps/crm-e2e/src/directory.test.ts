@@ -10,7 +10,7 @@ test('filters a 10,000 contact directory and recovers a local conflict', async (
   const search = page.getByRole('searchbox')
   await search.fill('Canopy')
   await expect(page.getByText('667 contacts', { exact: true })).toBeVisible()
-  await page.getByRole('link', { name: 'Mira Rao', exact: true }).click()
+  await page.getByRole('link', { name: /^Mira Rao(?: Canopy)?$/ }).click()
   await expect(page).toHaveURL(/#\/north\/1$/)
   const panel = page.getByRole('complementary')
   await panel.getByRole('textbox').fill('Send quote')
@@ -30,7 +30,7 @@ test('filters a 10,000 contact directory and recovers a local conflict', async (
   for await (const chunk of stream) text += chunk.toString()
   expect(text).toBe('Send quote')
   await page.getByLabel('Workspace').selectOption('south')
-  await page.getByRole('link', { name: 'Sam Lee', exact: true }).click()
+  await page.getByRole('link', { name: /^Sam Lee(?: Solace)?$/ }).click()
   await expect(panel.getByRole('textbox')).toHaveCount(0)
   await expect(panel.getByText('Follow up on Friday')).toHaveCount(0)
 })
@@ -42,7 +42,19 @@ test('compact detail, localization and invalid links', async ({ page }) => {
   await page.getByRole('searchbox').fill('10000')
   await expect(page.getByRole('status')).toHaveText('1 contact')
   await page.getByRole('link', { name: /10000/ }).click()
-  await expect(page.getByRole('complementary')).toBeVisible()
+  const contact = page.getByRole('complementary')
+  await expect(contact.getByRole('heading', { level: 1 })).toContainText(
+    '10000'
+  )
+  await page.setViewportSize({ width: 1366, height: 812 })
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Contacts')
+  await expect(contact.getByRole('heading', { level: 2 })).toContainText(
+    '10000'
+  )
+  await page.setViewportSize({ width: 375, height: 812 })
+  await expect(contact.getByRole('heading', { level: 1 })).toContainText(
+    '10000'
+  )
   await page.getByRole('button', { name: 'ES', exact: true }).click()
   await expect(page.getByText('Guardar sin conexión')).toBeVisible()
   await page.getByRole('button', { name: /Volver/ }).click()

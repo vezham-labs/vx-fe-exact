@@ -1,4 +1,5 @@
 import { chromium, expect } from '@playwright/test'
+import axe from 'axe-core'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import {
@@ -12,6 +13,7 @@ import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { extname, join, resolve } from 'node:path'
 
+import { inspect } from '../../vx/tools/release/inspect-page.mjs'
 import { freePort, startAPI } from '../crm-native/lab/go.mjs'
 import { oidcFixture } from '../todos-e2e/tools/oidc-provider.mjs'
 import { crmClient } from './native-session.mjs'
@@ -87,9 +89,20 @@ const checkClosed = async page => {
   await absent(page.getByText('Private pending'))
   await absent(button(page, 'Sync'))
 }
+const review = async (page, state) => {
+  assert.equal(new URL(page.url()).origin, origin)
+  if (!(await page.evaluate(() => Boolean(window.axe))))
+    await page.addScriptTag({ content: axe.source })
+  await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
+  const result = await inspect(page, state)
+  assert.equal(result.overflow, 0, state)
+  assert.deepEqual(result.violations, [])
+  console.log('Accessibility', JSON.stringify(result))
+}
 const login = async (id, width, revision = 0) => {
   const context = await browser.newContext({
     serviceWorkers: 'block',
+    colorScheme: width === 390 ? 'light' : 'dark',
     viewport: { width, height: 820 }
   })
   const page = await context.newPage()
@@ -130,6 +143,8 @@ try {
   browser = await chromium.launch()
   const a = await login('subject-01', 390)
   const b = await login('subject-02', 1160)
+  await review(a, 'compact editor')
+  await review(b, 'wide editor')
   assert.equal(fixture.check(), 2)
   console.log('PASS two OIDC accounts and contact navigation')
   const isContactRead = request =>
@@ -144,6 +159,7 @@ try {
   await a.reload()
   await see(a, 'Recovered a queued change.')
   await see(a, 'Send quote')
+  await review(a, 'recovered change')
   await save(b, 'Staff edit')
   await click(b, 'Sync')
   await see(b, 'Revision 1')
@@ -153,6 +169,7 @@ try {
   assert(
     await a.evaluate(() => document.documentElement.scrollWidth <= innerWidth)
   )
+  await review(a, 'compact conflict')
   await click(a, 'Keep mine')
   const sent = fixture.writes.length
   fixture.drop()
@@ -172,6 +189,7 @@ try {
   await save(b, 'Second edit')
   await click(b, 'Sync')
   await see(b, 'Send quote')
+  await review(b, 'wide conflict')
   await click(b, 'Use remote')
   await see(b, 'Revision 2')
   await save(a, 'Private pending')
@@ -183,6 +201,7 @@ try {
   await see(a, 'Read only')
   await absent(a.getByText('Private pending'))
   await absent(button(a, 'Sync'))
+  await review(a, 'reader')
   policy('')
   // vx-bot/NOTE: The OS connectivity hint can be stale while the API is reachable.
   const denied = a.waitForResponse(response =>
@@ -202,6 +221,7 @@ try {
   assert.equal((await denied).status(), 403)
   await see(a, 'Session unavailable. Check your access and try again.')
   await absent(a.getByText('Send quote'))
+  await review(a, 'revoked')
   policy()
   await click(a, 'Refresh')
   await see(a, 'Private pending')
@@ -213,6 +233,7 @@ try {
   const signedOutAt = fixture.writes.length
   await click(a, 'Sign out')
   await see(a, 'Sign in')
+  await review(a, 'signed out')
   await absent(tab.getByText('Private pending'))
   await absent(tab.getByText('Send quote'))
   await absent(button(tab, 'Sync'))
