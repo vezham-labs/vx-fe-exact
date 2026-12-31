@@ -47,10 +47,10 @@ Do not grant a new app network, identity or storage access by modifying JSON alo
 
 ## Run platform jobs
 
-Push QA validates the registry, the generated plan and the release records when the [QA workflow](../../../.github/workflows/qa.yml) runs. Use the manual [Exact 3 product checks](../../../.github/workflows/exact3-products.yml) workflow for an unsigned compiler or engine job at a reviewed `timeline` commit.
+Push QA validates the registry, the generated plan and the release records when the [QA workflow](../../../.github/workflows/qa.yml) runs. Use the manual [Exact 3 product checks](../../../.github/workflows/exact3-products.yml) workflow for web and Android at a reviewed `timeline` commit. Follow the [build provider policy](./stable.md#build-providers) for macOS and iOS. Use Xcode Cloud for Apple builds. Keep a missing Apple workflow pending.
 
-- Choose one product slug, or explicitly enter `*` to check every registered product on one platform. Use a single product for ordinary edits. Whole-portfolio runs consume one job per app, including Apple runner time when selected.
-- Choose `web`, `macos`, `ios` or `android`. The worker revalidates the exact matrix row against the checked-out registry and invokes the corresponding Nx target. Two jobs can run concurrently. Registration allows up to 128 products including the two built-in adapters.
+- Choose one product slug, or explicitly enter `*` to check every registered product on one platform. Use a single product for ordinary edits. Whole-portfolio runs consume one job per app.
+- Choose `web` or `android` on GitHub. The local planner also supports `macos` and `ios`. The worker revalidates the exact matrix row against the checked-out registry and invokes the corresponding Nx target. Two jobs can run concurrently. Registration allows up to 128 products including the two built-in adapters.
 - Inspect `product-check.json` in the successful job artifact. It binds the product, commit, target, adapter and release metadata. The workflow retains it for 14 days. It contains no app binary. Use the [independent build and restore gates](./stable.md#work-through-stable) for release evidence.
 
 To inspect the same plan locally without starting a hosted job, run the following from a clean checkout.

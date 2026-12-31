@@ -4,6 +4,16 @@
 
 Use the [recovery check](../../tools/release/api-recovery.mjs) before changing the service behind installed clients. This local exercise uses disposable accounts, loopback HTTP and one SQLite directory across four process starts. The test creates a temporary policy and an offline queue. It never reads the running service's database or grants.
 
+## Retrieve both service versions
+
+The [RC.6 record](./rc6-baseline.json) pins the [previous service](https://github.com/vezham-labs/27-vx-be/commit/1e56b85d403a5f10437a96b32b913e7638c58782) and the [candidate](https://github.com/vezham-labs/27-vx-be/commit/04cbfb05757d260c892ac1ef60b1bca890477483). Both are in the history of `codex/feat-todos-workspaces`. From the frontend root, run the following once if the sibling checkout is missing. Keep the full history. Always build the pinned commits, even if the branch advances.
+
+```sh
+git clone --single-branch --branch codex/feat-todos-workspaces --no-tags https://github.com/vezham-labs/27-vx-be.git ../27-vx-be
+```
+
+For an existing full checkout with the same origin, run `git -C ../27-vx-be fetch origin refs/heads/codex/feat-todos-workspaces` instead.
+
 ## Run from the frontend checkout
 
 Use Node 24, pnpm 12.14.0, Git, Go 1.25.14, a working C compiler and an already populated Go module cache. Both reviewed commits must be present in the local `27-vx-be` clone. The target builds offline with CGO enabled. Use a fresh private output path whose parent exists.
@@ -14,8 +24,9 @@ export VX_API_REPO="$(cd ../27-vx-be && pwd -P)"
 export VX_API_PREVIOUS=1e56b85d403a5f10437a96b32b913e7638c58782
 export VX_API_CURRENT=04cbfb05757d260c892ac1ef60b1bca890477483
 export VX_API_OUTPUT="$(mktemp -d)/workspace-review"
-pnpm nx run @vx:verify:api-recovery --skipNxCache
-shasum -a 256 "$VX_API_OUTPUT"/{previous,candidate,repeat,passed.json}
+git -C "$VX_API_REPO" merge-base --is-ancestor "$VX_API_PREVIOUS" "$VX_API_CURRENT" &&
+  pnpm nx run @vx:verify:api-recovery --skipNxCache &&
+  shasum -a 256 "$VX_API_OUTPUT"/{previous,candidate,repeat,passed.json}
 ```
 
 The [builder](../../tools/release/api-build.mjs) uses detached local clones, separate Go build caches and `go mod verify`. It checks embedded revision, dirty flag, dependency checksums, toolchain, platform, CGO and path trimming. Both candidate executables must be byte-identical. All three builds must match the reviewed Todos contract. Both candidate builds must also match the [CRM contract](./connected-crm.md#shared-crm-contract). The previous service predates CRM, so its report records `crmSchema` as `null`.

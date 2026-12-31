@@ -2,6 +2,8 @@
 
 Use one frontend commit for QA, the unsigned comparisons and the final recovery run. A comparison verifies the build. It cannot approve a product, a restore version or a release channel. Keep the older [pilot evidence](./v1-builds.md) attached to its original commits.
 
+See the [framework review](./rc6-review.md) and [frozen revisions and checksums](./rc6-baseline.json) before choosing the first internal products.
+
 ## Verified candidate
 
 **[`bdc15397`](https://github.com/vezham-labs/vx-fe-exact/commit/bdc1539747afa0fcdaba42c619c811a5503cf5ad) passed the approved internal RC.6 checks.** The infrastructure and framework interfaces are frozen for the first internal product group. This result covers the source revision above. Documentation changes have their own QA run.
@@ -47,7 +49,7 @@ Both Chromium and AppKit repeated the downgrade, re-upgrade and lost-reply check
 - Keep Exact 3 at `c4ad19469dad4a860ec2389223e894a86c683187`, host protocol 3, the schema 2 [registry](./registry.md) and the existing adapter and release formats. The [compatibility matrix](./compatibility.md) records configured deployment targets separately from tested versions.
 - The [Vx Native CLI source](https://github.com/vezham-labs/vx-fe-cli/tree/ccb36da030eb92e65756affad62df98fa144d8b4/packages/cli/native) is pinned at 27.2.0. Use [the clean setup](./exact/generator.md#generate-a-pair). Its [GitHub QA](https://github.com/vezham-labs/vx-fe-cli/actions/runs/53007974650) passed. One frozen install with no CLI checkout retrieved and verified the plugin twice. Keep the CLI Git pin together with its version.
 - [Shared services](./services.md) own the browser session and IndexedDB transaction boundaries. Products own domain data, replay semantics and the generated API clients. Native providers keep their existing scoped storage and transport. Do not change a permission, identifier or replay format without a migration and negative test.
-- Defer performance tuning, comparative timings and device benchmarks until the framework review closes. A launch failure, stuck task, data leak or lost edit blocks qualification immediately.
+- Defer performance tuning, comparative timings and device benchmarks until the maintainer reopens that work. A launch failure, stuck task, data leak or lost edit blocks qualification immediately.
 
 ## Local review
 

@@ -1,6 +1,6 @@
 # Vezham Native 1.0 release plan
 
-**[RC.6 passed the internal framework checks](./rc6.md#verified-candidate) on `bdc15397`.** The next decision is which products to admit to the internal rollout. See the [candidate checklist](./rc6.md) and [shared services](./services.md). The framework is for internal development. Release approval belongs to the platform owner and the first product owners. [The earlier comparison](./v1-builds.md) is evidence for the revisions it names. A later commit needs its own evidence.
+**[RC.6 passed the internal framework checks](./rc6.md#verified-candidate) on `bdc15397`.** The [framework lock and product review](./rc6-review.md) recommends reviewing Todos, Notes and CRM first. All products remain on hold. See the [candidate checklist](./rc6.md) and [shared services](./services.md). The framework is for internal development. Release approval belongs to the platform owner and the first product owners. [The earlier comparison](./v1-builds.md) is evidence for the revisions it names. A later commit needs its own evidence.
 
 ## Branch and recovery policy
 
@@ -71,7 +71,7 @@ The [shared registry and platform jobs](./registry.md) define the product and bu
 
 The framework and infrastructure come first. Keep the registry, preview isolation, capability policy, SDK pin, job contract and recovery format stable. Coordinate changes with affected products and provide a migration test. Use one frozen revision for each comparison. Rerun the checks when an implementation input changes.
 
-Defer performance tuning and comparative benchmarks until the framework and infrastructure are locked. Keep existing smoke tests, crash checks, accessibility, data isolation and recovery on the critical path. A data-loss risk, a hang or a failure to start blocks the candidate. Record launch, memory, editing, scrolling and offline catch-up baselines on comparable hosts in the performance follow-up.
+Defer performance tuning and comparative benchmarks until the maintainer reopens performance work. Keep existing smoke tests, crash checks, accessibility, data isolation and recovery on the critical path. A data-loss risk, a hang or a failure to start blocks the candidate. Record launch, memory, editing, scrolling and offline catch-up baselines on comparable hosts in the performance follow-up.
 
 ## Work through stable
 

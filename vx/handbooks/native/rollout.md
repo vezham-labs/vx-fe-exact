@@ -2,6 +2,8 @@
 
 Follow [RC.1 through internal 1.0](./stable.md) for current decisions, [release evidence](./v1-builds.md) for the previous candidate and [compatibility](./compatibility.md) for runtime pins. The measurement and recovery notes below are dated evidence. Recheck changed code before promoting a new revision.
 
+The [RC.6 framework lock](./rc6-review.md) covers internal engineering only. Performance work remains deferred. The measurements and budgets below apply to later rollout decisions.
+
 ## Exact 3 migration
 
 Use the [current commands](./exact/defaults.md), [engine setup](./exact/migration.md) and [generator](./exact/generator.md). Retired build and simulator procedures are available only in the historical reference.

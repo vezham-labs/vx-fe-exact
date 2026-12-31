@@ -1,0 +1,55 @@
+{
+  "scope": "Vezham Native RC.6 internal framework review",
+  "performance": "deferred",
+  "admittedProducts": [],
+  "frontend": {
+    "repository": "vezham-labs/vx-fe-exact",
+    "commit": "bdc1539747afa0fcdaba42c619c811a5503cf5ad",
+    "tree": "a004c1d02e2709fe42dee1a95a4e43534173b59c"
+  },
+  "cli": {
+    "repository": "vezham-labs/vx-fe-cli",
+    "commit": "ccb36da030eb92e65756affad62df98fa144d8b4",
+    "version": "27.2.0"
+  },
+  "runtime": {
+    "repository": "expo/exact",
+    "commit": "c4ad19469dad4a860ec2389223e894a86c683187",
+    "hostProtocol": 3,
+    "hostId": "app.vezham.native.go.exact3",
+    "sdk": 3,
+    "registrySchema": 2
+  },
+  "service": {
+    "repository": "vezham-labs/27-vx-be",
+    "branch": "codex/feat-todos-workspaces",
+    "previous": "1e56b85d403a5f10437a96b32b913e7638c58782",
+    "candidate": "04cbfb05757d260c892ac1ef60b1bca890477483",
+    "toolchain": "go1.25.14",
+    "platform": "darwin/arm64",
+    "todosSchemaSha256": "2cb425e567427296e9c3d94a05b6a308b34e714c121b1157dceffab762839b89",
+    "crmSchemaSha256": "7d67620cefdd6f99384067ffdc8bbde2e5e07c25e44f03cd62b52d133c2cab13"
+  },
+  "manifestSha256": {
+    "apps/crm-native/vezham.json": "661b2ea8a3b68bb3d9f8efd05036971f32340498173994bdf08f478dd4345ebe",
+    "apps/notes-native/vezham.json": "d3dece4c4ce8a3753cf7d21b053cc72b206646d377196cd7dbc879ae0b723c38",
+    "apps/reminders-native/vezham.json": "c954ebcc2a98015a52b37a394833c8af0d0d8fa2c6da8a8583264846e0bbfac8",
+    "apps/todos-native/vezham.json": "37169a6aab8d3a9ec0d268575b3f19e3014c7cc5027c09b77db73691b6787a89"
+  },
+  "evidence": {
+    "githubRunAttempt": {
+      "frontendQa": "53011680971.1",
+      "cliQa": "53007974650.1",
+      "web": "53011711516.1",
+      "android": "53011703870.1"
+    },
+    "xcodeCloud": {
+      "project": "ConnectedTodos",
+      "acceptedBuild": 11,
+      "rejectedBuild": 10
+    },
+    "comparisonSha256": "de209b7eaf81f4d21049edde54df76a95378fa2aedf260ee89b4b72cc9cb26ca",
+    "recoverySha256": "c19d1c77a79ea41e1bb19231dd3636d459c7c305afbc35f7b493afc2653af385",
+    "privateArchiveSha256": "a90442632e9c4fb77a211eefcffd598ebda88cdec81d32616f90c84a585000fc"
+  }
+}
