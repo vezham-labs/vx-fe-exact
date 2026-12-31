@@ -9,8 +9,13 @@
       "default": "./src/index.js"
     },
     "./package.json": "./package.json",
-    "./client": "./src/client.ts"
+    "./client": "./src/client.ts",
+    "./session": "./src/session.ts",
+    "./records": "./src/records.ts"
   },
   "main": "./src/index.js",
-  "types": "./src/build.d.ts"
+  "types": "./src/build.d.ts",
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  }
 }

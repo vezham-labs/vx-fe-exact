@@ -5,6 +5,7 @@ import {
   emptySnapshot,
   readTodoSnapshot
 } from '@vx/todos/connected'
+import { transaction } from '@vx/web-shell/records'
 
 import { openDatabase } from './database'
 
@@ -30,38 +31,21 @@ export const openTodoStore = async (
       throw error
     }
   }
-  const transact = (transform?: (previous: TodoSnapshot) => TodoSnapshot) =>
-    new Promise<TodoSnapshot>((resolve, reject) => {
-      const tx = db.transaction(
-        'snapshots',
-        transform ? 'readwrite' : 'readonly'
-      )
-      const table = tx.objectStore('snapshots')
-      // vx-bot/NOTE: A missing key starts an empty workspace. A present null or undefined value must stop sync.
-      const request = table.openCursor(key)
-      let next: TodoSnapshot
-      let written = false
-      tx.onabort = () => reject(tx.error ?? new Error('Local save failed'))
-      tx.oncomplete = () => {
-        if (written && !closed) channel.postMessage('changed')
-        resolve(next)
-      }
-      request.onsuccess = () => {
-        try {
-          const current = request.result
-            ? checked(request.result.value)
-            : emptySnapshot(scope)
-          next = transform ? transform(current) : current
-          if (next !== current) {
-            table.put(checked(next), key)
-            written = true
-          }
-        } catch (error) {
-          tx.abort()
-          reject(error)
-        }
-      }
-    })
+  const transact = async (
+    transform?: (previous: TodoSnapshot) => TodoSnapshot
+  ) => {
+    const { value, written } = await transaction(
+      db,
+      'snapshots',
+      key,
+      () => emptySnapshot(scope),
+      checked,
+      transform,
+      () => !closed
+    )
+    if (written && !closed) channel.postMessage('changed')
+    return value
+  }
   const store: TodoStore = {
     read: () => transact(),
     update: async fn => {

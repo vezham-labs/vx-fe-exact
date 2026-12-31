@@ -665,6 +665,9 @@ importers:
       '@vx/crm':
         specifier: workspace:*
         version: link:../../packages/vx/products/crm
+      '@vx/web-shell':
+        specifier: workspace:*
+        version: link:../../packages/vx/web-shell
 
   apps/crm-e2e: {}
 
