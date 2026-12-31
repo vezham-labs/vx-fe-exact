@@ -72,7 +72,8 @@ xcodebuild build-for-testing -scheme Observe -project Observe.xcodeproj \
   -derivedDataPath "$PWD/crm-derived" ARCHS=arm64 ONLY_ACTIVE_ARCH=YES
 node connected-ios.mjs iphone &&
 node connected-ios.mjs ipad &&
-node connected-ios.mjs duo
+node connected-ios.mjs duo &&
+node verify-connected.mjs iphone ipad duo
 ```
 
 The [Apple runner](../../../apps/crm-native/lab/connected-ios.mjs) creates and removes its own simulator per run. It checks each XCTest result, the window width, the Duo angle when applicable and a separate Go read by a second user. Inspect the per-device folder for the test logs, XCTest bundles and `passed.json`. A failure stops the sequence.
@@ -90,10 +91,15 @@ export LAB="$PWD"
   sh android/hybrid/build.sh "$LAB/project" --out "$LAB/crm.apk" \
     --profile host-dev --core --allow-cleartext --steps
 )
-node apps/crm-native/lab/connected-android.mjs
+node apps/crm-native/lab/connected-android.mjs &&
+node verify-connected.mjs android
 ```
 
 Use this build only with the lab loopback service. The [Android runner](../../../apps/crm-native/lab/connected-android.mjs) checks the APK, starts a read-only instance of `Medium_Phone_API_36.1` on port 5584 and verifies the installed artifact. Its two ADB reverse mappings connect the emulator to a temporary grant service and the Go process on the mini. Wait for the Apple simulators to stop before starting Android.
+
+### Verify all four reports
+
+Run `node verify-connected.mjs` in the extracted folder once all four targets pass. The [verifier](../../../apps/crm-native/lab/verify-connected.mjs) compares every report with the Go binary, checks the app or APK digest and requires revision 2. It also reopens the twelve XCTest bundles, confirms the relaunch and conflict process IDs and checks Duo fold measurements. Use a fresh extraction for another complete run so the verifier can distinguish the successful reports.
 
 ## Evidence from 31 December 2026
 

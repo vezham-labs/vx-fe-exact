@@ -46,6 +46,7 @@ const app = JSON.parse(readFileSync(join(source, 'app.json'), 'utf8'))
 assert.equal(app.app.id, 'app.vezham.crm.exact3.lab')
 assert.equal(cli('lipo', '-archs', api), 'arm64')
 copy(api, 'todo-api')
+copy(join(import.meta.dirname, 'verify-connected.mjs'), 'verify-connected.mjs')
 const lab = 'apps/crm-native/lab/'
 const tools = 'apps-internals/native-go/tools/lab/'
 if (ios) {
