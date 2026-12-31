@@ -1,6 +1,6 @@
 # Vezham Native pilot compatibility
 
-**Internal development only, reviewed 30 December 2026.** This is the set
+**Internal development only, reviewed 31 December 2026.** This is the set
 of inputs used or configured for the pilot. Release approval is still open.
 A shared package version does not establish compatibility with a different
 Exact revision, host binary or preview protocol.
@@ -139,6 +139,10 @@ Minimum OS values are configuration. The linked lab reports below identify
 the actual devices, runtimes and commits tested.
 
 ## Product checks and recovery
+
+Use the [Exact 3 standalone reports](./exact/mobile-lab.md#hosted-recovery-totals) for Todos and Notes. For CRM, see the [four simulator results](./connected-crm.md#evidence-from-31-december-2026) and the separate [web and macOS retry check](./connected-crm.md#lost-acknowledgement-with-another-editor). The [Go rollback](./service-recovery.md) covers the two local service versions and their different policy formats.
+
+The following table records the earlier Exact 2 clients and their corresponding web checks. Its pending items apply to those builds.
 
 | Product   | Identity and storage                                                                                                         | Latest evidence for this check                                                                                                                                                                                                                                                                                                                                                                                                                 | Restore target                                                                                                                                                                                                                                                                                                                                 |
 | --------- | ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -20,7 +20,7 @@ On the web, select a contact and choose **Open shared note**. The application ne
 
 1. Open an authorized session before exposing a cached edit. An editor can save one change offline after the initial load. Cold start requires a fresh membership check.
 2. **Save offline** persists the draft. **Sync** sends the reviewed version and an operation UUID. The server accepts trimmed notes of 1–240 UTF-16 units for fixture contacts 1–10,000.
-3. On a lost response, retry the same operation. A repeated request returns the original receipt. A changed request under that ID is rejected. A stale version returns the shared revision for review.
+3. On a lost response, retry the same operation. A repeated request returns the original receipt. Read the latest authorized version before clearing the pending edit. A colleague may have saved another version since the receipt was issued. A changed request under that ID is rejected. A stale version returns the shared revision for review.
 4. **Keep mine** queues a new decision against that shared revision. **Use remote** discards the local version. Downgrading a user hides queued edits. Revoking membership blocks access. Restoring the same editor lets them recover their queue.
 
 Use this pattern for the next product only after defining the record identity, access policy, conflict rules and retention requirements for that product.
@@ -106,7 +106,7 @@ Run `node verify-connected.mjs` in the extracted folder once all four targets pa
 
 ## Evidence from 31 December 2026
 
-These results cover local integration with the Go API at `bfcccf6`. The directory regression suite and the connected note test are separate.
+These results used a local Go build made while the CRM changes later committed in `bfcccf6` were pending. Its embedded revision is `1e56b85` with `vcs.modified=true`. Use the binary digest below to identify the four mobile runs. The [clean service comparison](./service-recovery.md) used a different binary. The directory regression suite and the connected note test are separate.
 
 | Check                          | Result                                                                                                                                                                 |
 | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -139,6 +139,12 @@ To recheck the retained evidence on the mini, use a subshell. The private copy i
   node verify-connected.mjs
 )
 ```
+
+## Lost acknowledgement with another editor
+
+At frontend `fbbe3428`, a second editor could change the note after the first write succeeded but before the first editor received a reply. The earlier client showed the original receipt at revision 4 as current even though revision 5 had already been saved. After accepting a receipt, the shared client now reads the latest authorized revision before clearing the queue. If the read fails it keeps the original operation for another retry.
+
+With the [clean Go build](./service-recovery.md) at `bfcccf6`, the browser restored the pending edit after restart, retried the original operation and displayed revision 5. The macOS test passed 14 launches, including delayed acknowledgement and reopening the current note. The 14 shared tests, three React tests and both type checks passed. The mobile results above predate this fix.
 
 ## Before a production release
 
