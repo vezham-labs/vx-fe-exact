@@ -64,7 +64,9 @@ jobs:
         # id: build
         # continue-on-error: false
         shell: bash
-        run: pnpm nx run @vx:@vx-ci/build
+        run: |
+          pnpm nx run @vx:@vx-ci/build
+          git diff --exit-code -- apps/{todos,notes,crm}/src/routeTree.gen.ts
 
       - name: 🟠 · ⛭ NX • Post Ops
         if: always()
@@ -94,6 +96,7 @@ jobs:
         shell: bash
         run: |
           pnpm nx run-many -t typecheck
+          git diff --exit-code -- apps/{todos,notes,crm}/src/routeTree.gen.ts
 
       - name: 🟠 · ⛭ NX • Post Ops
         if: always()

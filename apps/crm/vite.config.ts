@@ -11,6 +11,8 @@ export default defineConfig({
   plugins: [
     nitro({ rollupConfig: { external: [/^@sentry\//] } }),
     tanstackStart({
+      // vx-bot/NOTE: React Start supplies its own registration. Only the standalone route CLI needs the configured footer.
+      router: { routeTreeFileFooter: [] },
       spa: {
         enabled: true,
         prerender: {
