@@ -563,7 +563,7 @@ for both clients with disposable data. Keep credentials out of Native Go.
 
 On 31 December 2026 the [Go upgrade and rollback](./service-recovery.md) passed with two identical local builds at `bfcccf6`. The earlier service requires its own grants file. The [CRM replay test](./connected-crm.md#lost-acknowledgement-with-another-editor) at `fbbe3428` covered a lost acknowledgement followed by another editor's update on web and macOS.
 
-A second [CRM verification](./connected-crm.md#contract-and-retry-verification) used Go `04cbfb0`. The recovery check now requires both reviewed schemas. Web and macOS passed with the shared generated types. Repeat the mobile run on this revision before counting those results toward release.
+A second [CRM verification](./connected-crm.md#contract-and-retry-verification) used Go `04cbfb0`. The recovery check now requires both reviewed schemas. Web and macOS passed with the shared generated types. The [CRM mobile rerun](./connected-crm.md#connected-mobile-rerun) passed on the same Go revision using short-lived grants.
 
 For v1.0, build twice from the same reviewed commit and pinned toolchains.
 Compare normalized manifests, dependencies and unsigned payloads. Record
@@ -624,8 +624,8 @@ edit after losing its acknowledgement. Initial sync took 846 ms and catch-up
 took 2,097 ms. Median input p95 was 28.3 ms and scroll p95 was 33.5 ms.
 The private report index is
 `dist/release/fbbe3428c0c0b0819ad08b382ce7b969d2e13c41/workspace-review/summary.json`.
-Independent CI builds, new mobile verification for the CRM retry fix,
-an approved sign-in tenant and product-owner budgets remain open.
+Independent CI builds, an approved sign-in tenant and product-owner
+budgets remain open.
 
 ### Local checks with Go `04cbfb0`
 
@@ -663,13 +663,12 @@ count shared pages more than once.
 The private report index is
 `dist/release/2d87412beea098f47a9db5ffbd4995eb497e1bdb/current-service/summary.json`.
 Its SHA-256 is `3934ee9abf01d2af9d3031f7c107f1b33f77df7d796b9ba56e402696e8a06ced`.
-This single-Mac run leaves independent builds, the updated CRM mobile
-tests, a real tenant, signed rollback and owner-approved performance
-budgets open. Keep the first cohort on hold.
+Independent builds, a real tenant, signed rollback and owner-approved
+performance budgets remain open. Keep the first cohort on hold.
 
 The [CRM follow-up](./connected-crm.md#local-verification-on-31-december-2026)
 covers browser recovery, workspace changes during sign-in, the local
-audit and the refreshed simulator kit. The mobile rerun remains open.
+audit and the refreshed simulator kit.
 
 ### Three web products and signed-in recovery
 
@@ -683,8 +682,12 @@ also passed both downgrades, account isolation, revocation and retry.
 The launcher supplied a local issuer token. Platform sign-in remains open.
 
 Keep the three-product comparison separate from the older two-product
-hosted results. Independent hosted builds and the refreshed mobile
-checks remain open.
+hosted results. Independent builds of this revision remain open.
+
+The [connected CRM mobile rerun](./connected-crm.md#connected-mobile-rerun)
+passed all 16 checks on iPhone, iPad, Duo and Android against Go
+`04cbfb0`. Mobile covered draft recovery, a competing edit, sync and
+reader access. Web and macOS also exercised a lost acknowledgement.
 
 ### Exact 3 performance evidence
 

@@ -148,7 +148,7 @@ the actual devices, runtimes and commits tested.
 
 ## Product checks and recovery
 
-Use the [Exact 3 standalone reports](./exact/mobile-lab.md#hosted-recovery-totals) for Todos and Notes. For CRM, see the [four simulator results](./connected-crm.md#evidence-from-31-december-2026) and the separate [web and macOS retry check](./connected-crm.md#lost-acknowledgement-with-another-editor). The [Go rollback](./service-recovery.md) covers the two local service versions and their different policy formats.
+Use the [Exact 3 standalone reports](./exact/mobile-lab.md#hosted-recovery-totals) for Todos and Notes. For CRM, see the [four connected mobile results](./connected-crm.md#connected-mobile-rerun) and the separate [web and macOS retry check](./connected-crm.md#lost-acknowledgement-with-another-editor). The [Go rollback](./service-recovery.md) covers the two local service versions and their different policy formats.
 
 The Exact 3 catalog on 31 December 2026 contained four registered products. These IDs identify standalone configurations. During previews all four run in the Native Go host. A registration alone does not establish release readiness.
 

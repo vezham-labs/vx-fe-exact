@@ -27,8 +27,9 @@ The [connected simulator checks](./connected-mobile.md) passed
 on iPhone, iPad, Duo and Android against a disposable Go workspace on
 17 December. The newer [workspace checks](./connected-mobile.md#rehearse-the-todos-scenario-on-macos)
 and [rollback tests](./connected-todos.md#recover-a-signed-in-workspace) passed
-locally with test identities. Updated mobile results, production sign-in
-and release verification are pending.
+locally with test identities. The updated Todos mobile run, production
+sign-in and release verification are pending. The [CRM mobile rerun](./connected-crm.md#connected-mobile-rerun)
+passed on all four lab targets with Go `04cbfb0`.
 
 | Guide                                                                       | What to look up                                               |
 | --------------------------------------------------------------------------- | ------------------------------------------------------------- |

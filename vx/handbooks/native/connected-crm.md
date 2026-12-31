@@ -219,7 +219,7 @@ With frontend `ea51f1f9` and Go `04cbfb0`, the production web checks passed 56 s
 
 The uncached [repository audit](../audits.md) reported Fallow average maintainability of 90.4 and React Doctor 91. Both met the required 90. React Doctor flagged the complexity of the connected page and the sequential fold checks. Run the folds in order because they share one simulator. All 204 release tests passed, including the [lab input checks](../../../apps/crm-native/lab/inputs.test.mjs). The Android runner matches the entire ADB serial. An offline entry still reserves the emulator until it disappears.
 
-The private lab archive passed local validation. The developer Mac retains the check summary in `dist/release/ea51f1f951194351627d602fa93e53e83d6e7855/crm-review/summary.json`. The mobile simulator results above predate the latest sync and lab changes. Rerun the connected checks on iPhone, iPad, Duo and Android before treating this revision as verified on mobile. Reuse the [installed toolchain](#android-emulator) on the mini.
+The private lab archive passed local validation. The developer Mac retains the check summary in `dist/release/ea51f1f951194351627d602fa93e53e83d6e7855/crm-review/summary.json`. The [mobile rerun](#connected-mobile-rerun) used the replacement kit below and the [installed toolchain](#android-emulator).
 
 ### Browser rollback against two Go versions
 
@@ -260,8 +260,57 @@ The developer Mac keeps `summary.json` and `crm-lab.tgz` in
 `dist/release/1c38b30588ae98d010534f64a31f20b118b29af4/crm-apple-review/`.
 Compare the archive against SHA-256
 `6f1bf80da54b91b6f74b6c0ebb2eb2ed90038b0a2d4ca5eb0c0348965dceae6a`
-if transferring this copy. Repeat the [mobile checks](#replay-on-the-lab-mini)
-before counting this revision on iPhone, iPad, Duo or Android.
+if transferring this copy. Follow the [lab procedure](#replay-on-the-lab-mini)
+to repeat the run.
+
+## Connected mobile rerun
+
+On 31 December 2026 the standalone CRM app passed 16 checks on
+`vezham-lab-mini` with Go `04cbfb0`. The kit came from frontend
+`1c38b305`. All nine iOS inputs, all nine Android inputs and the lab
+scripts matched the checkout at `2611bc82`. The mini reused its pinned
+Exact 3 and Rust tools. The Android strict check passed before the build.
+The cached Android build took about 17 seconds on this run. Cargo reported
+unused imports and variables. APK verification passed. All 209 release
+tests passed on the developer Mac.
+
+| Target                           | Checks | Window width                                      |
+| -------------------------------- | -----: | ------------------------------------------------- |
+| iPhone 17 Pro, iOS 26.3          |    4/4 | 402 pt                                            |
+| iPad Pro 11-inch M5, iPadOS 26.3 |    4/4 | 834 pt                                            |
+| iPhone Duo, iOS 27.3             |    4/4 | 466 → 951 → 951 → 466 pt at 0°, 130°, 180° and 0° |
+| Android, Medium Phone API 36.1   |    4/4 | Width unmeasured                                  |
+
+Each run saved a draft offline and reopened it after a second editor
+changed the contact. The first editor chose **Keep mine** and synced.
+The second account read the saved note at revision 2. Relaunching with
+reader access removed editing controls.
+
+The combined verifier reopened all 12 XCTest bundles, checked relaunch
+process IDs and matched the reports to the Go and client binaries.
+The Android runner also compared the installed APK with the build and
+waited for the emulator and ADB connection to close.
+
+The mobile tests used short-lived local grants. The [lost reply test](#lost-acknowledgement-with-another-editor)
+ran separately on web and macOS. Platform sign-in, hardware tests and distribution remain open.
+
+The developer Mac keeps the four reports and the combined verification
+log beside `dist/release/1c38b30588ae98d010534f64a31f20b118b29af4/crm-mobile-replay/summary.json`.
+To verify the retained test bundles on the mini, run the following.
+
+```sh
+(
+  cd "$HOME/.local/share/vezham/reports/crm-v099-zt8QOelj" &&
+  node verify-connected.mjs
+)
+```
+
+| Artifact                  | SHA-256                                                            |
+| ------------------------- | ------------------------------------------------------------------ |
+| Go API                    | `6605f23a4d2cfcd266b155d629db091c3e7b66dff52f6486d4cb4fa7c8b9f28a` |
+| Simulator executable      | `f0fb9057545bea7f2b82b680b1e5ae942393e1ee2be1cf92ed3b27d431586c8c` |
+| Android APK               | `567168b93d0058d08d4eb723690f49de0d66718e1ec5180f479ac64a617fc5fe` |
+| Combined verification log | `a90b4f53964013b509ee34c8ccdb944b4151fde2be7a54c1c95c261ed0bf37d5` |
 
 ## Before a production release
 
