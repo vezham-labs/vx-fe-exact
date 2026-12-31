@@ -12,6 +12,12 @@ import {
 import { tmpdir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 
+import {
+  checkStagedInputs,
+  stageCRM,
+  verifyIOS
+} from '../exact3/connected/inputs.mjs'
+
 // vx-bot/NOTE: Ship only the explicit inputs in this list. Lab grants and SQLite files
 // are created after extraction on the simulator machine.
 process.umask(0o077)
@@ -49,7 +55,11 @@ copy(api, 'todo-api')
 copy(join(import.meta.dirname, 'verify-connected.mjs'), 'verify-connected.mjs')
 const lab = 'apps/crm-native/lab/'
 const tools = 'apps-internals/native-go/tools/lab/'
+const expectedInputs = target =>
+  stageCRM(mkdtempSync(join(workspace, target + '-')), target)
 if (ios) {
+  const expected = expectedInputs('ios')
+  verifyIOS(ios, expected)
   assert.equal(basename(ios), 'CRM Notes Lab.app')
   cli('codesign', '--verify', '--strict', '--deep', ios)
   const info = JSON.parse(
@@ -70,6 +80,7 @@ if (ios) {
     ios,
     join(staged, 'ios.zip')
   )
+  verifyIOS(ios, expected)
   for (const file of ['go.mjs', 'connected-ios.mjs'])
     copy(join(root, lab, file), file)
   copy(join(root, lab, 'Connected.swift'), 'Observe.swift')
@@ -94,46 +105,17 @@ if (android) {
   assert.equal(check.verdict, 'pass')
   assert.equal(check.result.errors, 0)
   assert.deepEqual(check.findings, [])
-  assert.deepEqual(
-    JSON.parse(readFileSync(join(android, 'app.json'), 'utf8')),
-    { ...app, host: { android: app.host.android } }
-  )
-  const sources = {
-    'app.contract': join(source, 'app.contract'),
-    'connected.ts': join(root, 'packages/vx/products/crm/src/connected.ts'),
-    'generated/contacts.generated.ts': join(
-      root,
-      'packages/vx/products/crm/src/generated/contacts.generated.ts'
-    ),
-    'controls.contract': join(
-      root,
-      'packages/vx/native/exact3/controls.contract'
-    ),
-    'ui.contract': join(root, 'packages/vx/native/exact3/index.contract'),
-    'modules/crm-store/module.contract': join(
-      source,
-      'modules/crm-store/module.contract'
-    ),
-    'modules/crm-store/android/CrmStore.kt': join(
-      source,
-      'modules/crm-store/android/CrmStore.kt'
-    )
-  }
-  for (const [file, path] of Object.entries(sources))
-    assert.equal(
-      hash(join(android, file)),
-      hash(path),
-      file + ' changed since staging'
-    )
-  assert.equal(
-    readFileSync(join(android, 'app.ts'), 'utf8'),
-    readFileSync(join(source, 'app.ts'), 'utf8').replace(
-      '@vx/crm/connected',
-      './connected'
-    )
-  )
-  for (const file of ['app.json', 'app.ts', ...Object.keys(sources)])
-    copy(join(android, file), 'project/' + file)
+  assert.deepEqual(check.receipt.argv, [
+    'exact',
+    'check',
+    'android',
+    '--strict',
+    '--json'
+  ])
+  const expected = expectedInputs('android')
+  checkStagedInputs(android, expected)
+  for (const { file } of expected) copy(join(android, file), 'project/' + file)
+  checkStagedInputs(join(staged, 'project'), expected)
   for (const file of [
     lab + 'go.mjs',
     lab + 'connected-android.mjs',

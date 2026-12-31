@@ -1,24 +1,22 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import {
-  copyFileSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
   readdirSync,
   realpathSync,
-  rmSync,
-  writeFileSync
+  rmSync
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
-import { stageNativeUI } from '../../../../vx/tools/native/exact3-stage.mjs'
 import {
   env,
   invoke,
   prepareAndroidTools
 } from '../../../../vx/tools/native/exact3.mjs'
+import { checkStagedInputs, recordIOS, stageCRM } from './inputs.mjs'
 
 const target = process.argv[2]
 assert(['macos', 'ios', 'android'].includes(target))
@@ -27,34 +25,15 @@ const temp = realpathSync(process.env.VX_CRM_OUTPUT || tmpdir())
 const dir = mkdtempSync(join(temp, 'crm-' + target + '-'))
 console.log('Stage', dir)
 const config = JSON.parse(readFileSync(join(root, 'app.json'), 'utf8'))
-config.host = { [target]: config.host[target] }
-writeFileSync(join(dir, 'app.json'), JSON.stringify(config))
-stageNativeUI(dir, target)
-const mod = 'modules/crm-store'
 const android = target === 'android'
-mkdirSync(join(dir, mod, android ? 'android' : 'apple'), { recursive: true })
-for (const file of [
-  'app.contract',
-  mod + '/module.contract',
-  mod + (android ? '/android/CrmStore.kt' : '/apple/CrmStore.swift')
-])
-  copyFileSync(join(root, file), join(dir, file))
-const file = readFileSync(join(root, 'app.ts'), 'utf8')
-assert.equal(file.split('@vx/crm/connected').length, 2)
-writeFileSync(
-  join(dir, 'app.ts'),
-  file.replace('@vx/crm/connected', './connected')
-)
-const shared = resolve(root, '../../../../packages/vx/products/crm/src')
-mkdirSync(join(dir, 'generated'))
-for (const name of ['connected.ts', 'generated/contacts.generated.ts'])
-  copyFileSync(join(shared, name), join(dir, name))
+const inputs = stageCRM(dir, target)
 if (android) {
   const tools = mkdtempSync(join(temp, 'crm-compiler-'))
   prepareAndroidTools(tools)
   process.on('exit', () => rmSync(tools, { recursive: true, force: true }))
 }
 const { result } = invoke(dir, 'check', 'check', target, '--strict')
+checkStagedInputs(dir, inputs)
 assert(result.ok && result.errors === 0 && !result.holes.length)
 console.log('PASS', target, 'strict check')
 if (process.argv[3] === 'check' || android) process.exit(0)
@@ -103,6 +82,8 @@ if (target === 'macos') {
   assert(app.startsWith(products + '/'))
 }
 execFileSync('codesign', ['--verify', '--strict', '--deep', app])
+checkStagedInputs(dir, inputs)
+if (target === 'ios') recordIOS(app, inputs)
 console.log('PASS', target, 'app', app)
 if (target === 'macos' && process.argv[3] === 'test') {
   try {
