@@ -81,7 +81,7 @@ The [Apple runner](../../../apps/crm-native/lab/connected-ios.mjs) creates and r
 
 ### Android emulator
 
-The mini keeps a private tool directory under `~/.local/share/vezham/toolchains/exact3-c4ad19469dad`. The activation script selects Rust and Cargo 1.100.1, the arm64 Android target, the Exact checkout at `c4ad19469dad4a860ec2389223e894a86c683187` and its TypeScript tools for the current shell. The CLI reports its own version, `0.1.0`. Use the checkout revision to identify the Exact 3 implementation. Preserve the versioned tool directory when clearing a run. The activation script was tested from a clean shell. It leaves the login profile unchanged.
+The mini keeps a private tool directory under `~/.local/share/vezham/toolchains/exact3-c4ad19469dad`. The activation script selects Rust and Cargo 1.100.1, the arm64 Android target, the Exact checkout at `c4ad19469dad4a860ec2389223e894a86c683187` and its TypeScript tools for the current shell. The CLI reports its own version, `0.1.0`. Use the checkout revision to identify the Exact 3 implementation. Preserve the versioned tool directory when clearing a run. A fresh shell passed `exact check android --strict --json` with zero errors and findings. The mini uses a source snapshot and a prebuilt compiler. Run Nx commands that require Git metadata in the full developer checkout. Sourcing the script leaves the login profile unchanged.
 
 The versioned installation used about 3.8 GiB with the warm build cache. Exact requires Android Build Tools 37.0.0 for final APK verification. The private SDK includes that version and links to the mini’s existing SDK for the emulator, system images, platform tools, platforms, NDK and Build Tools 36.1.0 used by the lab runner. If Android Studio moves its SDK, check these links before downloading another image. Use a separate versioned directory when changing the Exact pin.
 
@@ -117,9 +117,28 @@ These results cover local integration with the Go API at `bfcccf6`. The director
 | iPhone 17 Pro · iOS 26.3       | 4/4 XCTest phases passed at 402 pt.                                                                                                                                    |
 | iPad Pro 11-inch M5 · iOS 26.3 | 4/4 passed at 834 pt.                                                                                                                                                  |
 | iPhone Duo · iOS 27.3          | 4/4 passed at 0°, 130°, 180° and 0°. Window widths were 466, 951, 951 and 466 pt.                                                                                      |
-| Android                        | Strict Contract check passed. Standalone verification is in progress.                                                                                                  |
+| Android                        | 4/4 standalone APK checks passed on Medium Phone API 36.1 arm64. The runner verified the installed APK, revision 2, reader access and emulator shutdown.               |
 
 On each Apple simulator the editor saved a draft, relaunched after another user changed the record, reviewed the conflict, chose **Keep mine** and synced revision 2. The other account confirmed the saved value through Go. Relaunching with reader access removed editing controls. The first iPhone attempt encountered a reset on an idle test connection after the draft step. The harness now opens a fresh connection for the next API call. The complete rerun passed.
+
+The Android run used the same Go binary and the same four phases. Earlier attempts exposed a missing build tool, an unresolved system image path, an Android system window that hid the controls and a delay between emulator exit and ADB disconnect. The SDK links and Build Tools version above resolve the setup issues. The read-only emulator uses two virtual CPUs for the run. The saved AVD retains its one-core setting. The runner checks the button and its context in one accessibility tree, requires the CRM window to have focus before typing or tapping and waits up to 40 seconds for both shutdown signals. It never retries a tap.
+
+The combined verifier matched four reports to the same Go binary and reopened all twelve XCTest bundles. The installed APK matched the output of the Exact 3 build. These SHA-256 values identify this lab run only.
+
+| Artifact             | SHA-256                                                            |
+| -------------------- | ------------------------------------------------------------------ |
+| Go API               | `6ab5bea76f809fec6a5abc3e5865a29bef4a68c39612e11f66d81a87efa3bf09` |
+| Simulator executable | `f7809770a6936808fff27576f44adb828b40aa7f4ca3fd7ffe3530a08d5c089e` |
+| Android APK          | `8ee1687c0eddbdb53d230207aff19cf6734753d839d1d14fae361eb7ab8b3d80` |
+
+To recheck the retained evidence on the mini, use a subshell. The private copy includes the four successful reports, test bundles, executables and verifier. It excludes databases and access grants.
+
+```sh
+(
+  cd "$HOME/.local/share/vezham/reports/crm-v099-1Gn8AJnF" &&
+  node verify-connected.mjs
+)
+```
 
 ## Before a production release
 

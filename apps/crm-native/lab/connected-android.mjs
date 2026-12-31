@@ -64,6 +64,9 @@ const emulator = spawn(
     '-no-window',
     '-no-audio',
     '-no-boot-anim',
+    // vx-bot/NOTE: The shared AVD defaults to one virtual CPU. This override ends on exit.
+    '-cores',
+    '2',
     '-port',
     '5584'
   ],
@@ -92,6 +95,10 @@ const start = async () => {
   }
   assert(started, 'Android boot timed out')
   assert.equal(sh('getprop', 'ro.product.cpu.abi'), 'arm64-v8a')
+  console.log(
+    'Android CPUs online',
+    sh('cat', '/sys/devices/system/cpu/online')
+  )
   assert.equal(sh('pm', 'list', 'packages', bundle), '')
   assert.match(adb('install', apk), /Success/)
   const file = sh('pm', 'path', bundle).match(
@@ -170,12 +177,22 @@ const see = async (...labels) => {
         Array.from(xml.matchAll(/package="([\w.]+)"/g), m => m[1])
       )
       const power = sh('dumpsys', 'power').match(/mWakefulness=(\w+)/)?.[1]
-      console.log('No CRM nodes', labels, [...packages], power, xml.length)
+      const ids = appNodes(xml, 'android')
+        .map(node => node['resource-id'])
+        .filter(Boolean)
+      console.log('No CRM nodes', labels, [...packages], power, ids)
     }
     if (labels.every(label => match(rows, label))) return rows
     if (i === 4) writeFileSync(join(root, 'failed.json'), JSON.stringify(rows))
   }
   throw Error('Missing ' + labels.join(', ') + ' in ' + root)
+}
+const requireFocus = () => {
+  active()
+  const focused = sh('dumpsys', 'window', 'displays')
+    .split('\n')
+    .find(line => line.includes('mCurrentFocus='))
+  assert(focused?.includes(bundle + '/'), 'CRM must have input focus')
 }
 const tap = async (key, ...required) => {
   // vx-bot/NOTE: Validate the context and the button against one tree. Never retry a tap.
@@ -183,11 +200,7 @@ const tap = async (key, ...required) => {
   assert.equal(node.enabled, 'true')
   const [x, y, right, bottom] = node.bounds.match(/\d+/g).map(Number)
   assert(right > x && bottom > y)
-  active()
-  const focused = sh('dumpsys', 'window', 'displays')
-    .split('\n')
-    .find(line => line.includes('mCurrentFocus='))
-  assert(focused?.includes(bundle + '/'), 'CRM must have input focus')
+  requireFocus()
   sh(
     'input',
     'tap',
@@ -207,13 +220,15 @@ try {
       n => n.class === 'android.widget.EditText' && n.focused === 'true'
     )
   )
-  active()
+  requireFocus()
   sh('input', 'text', 'Send%squote')
   await see('Send quote')
   if (
     /mInputShown=true|isInputViewShown=true/.test(sh('dumpsys', 'input_method'))
-  )
+  ) {
+    requireFocus()
     sh('input', 'keyevent', 'KEYCODE_BACK')
+  }
   await tap('Save offline')
   await see('Send quote', 'Sync')
   console.log('PASS Android queued')
