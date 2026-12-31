@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto'
 import {
   appendFileSync,
   cpSync,
+  existsSync,
   readFileSync,
   realpathSync,
   rmSync,
@@ -12,20 +13,22 @@ import {
 import { join } from 'node:path'
 
 import { stageAppleDeployment } from '../../../apps/todos-native/exact3/connected/native-account/stage.mjs'
+import { selected } from '../native-kit/cohort.mjs'
 import {
-  apps,
+  releaseApps as apps,
   digest,
   hash,
   iosNames,
   manifest
 } from '../native-kit/exact3-payload.mjs'
-import { stageNotes } from '../native-kit/exact3-stage.mjs'
+import { stageCrm, stageNotes } from '../native-kit/exact3-stage.mjs'
 import {
   cloudDeviceRoot,
   createBuildRoot,
   deviceEnvironment,
   deviceSections,
   stageInputs,
+  verifyCompactStubs,
   withBuildMask
 } from '../native-kit/exact3-work.mjs'
 import { env, invoke } from '../native-kit/exact3.mjs'
@@ -45,8 +48,10 @@ import {
 } from './ios-rehearsal.mjs'
 import { cloudContext, includeIos } from './xcode-cloud.mjs'
 
-const icon = product =>
-  join(workspace, 'apps', product + '-native', 'assets', product + '.png')
+const icon = (product, root) =>
+  product === 'crm'
+    ? join(root, 'crm.png')
+    : join(workspace, 'apps', product + '-native', 'assets', product + '.png')
 const worker = (root, ...args) =>
   JSON.parse(
     execFileSync(
@@ -60,7 +65,21 @@ const preflight = (product, root) => {
   const source = join(root, 'source')
   if (product === 'todos')
     stageAppleDeployment(source, 'ios', rehearsalSettings)
-  else stageNotes(source, 'ios')
+  else if (product === 'crm') {
+    stageCrm(source, 'ios')
+    execFileSync(
+      'xcrun',
+      [
+        '--sdk',
+        'macosx',
+        'swift',
+        join(import.meta.dirname, 'package-icon.swift'),
+        join(workspace, 'apps/crm/public/icons/icon-1024x1024.png'),
+        icon(product, root)
+      ],
+      { env, stdio: 'inherit' }
+    )
+  } else stageNotes(source, 'ios')
   const inputs = stageInputs(source)
   // vx-bot/NOTE: Keep Exact reports and caches out of the release inventory.
   const probe = join(root, 'probe')
@@ -86,7 +105,7 @@ const preflight = (product, root) => {
   writeFileSync(join(root, 'entitlements.plist'), direct.entitlements, {
     flag: 'wx'
   })
-  const result = worker(root, product, 'preflight', icon(product))
+  const result = worker(root, product, 'preflight', icon(product, root))
   assert.equal(result.id, apps[product].id)
   assert.equal(result.name, iosNames[product])
   assert.match(result.source, /^[0-9a-f]{64}$/)
@@ -94,7 +113,7 @@ const preflight = (product, root) => {
   return {
     source: result.source,
     inputs: hash(JSON.stringify(inputs)),
-    icon: digest(icon(product)),
+    icon: digest(icon(product, root)),
     privacy: digest(privacy),
     plan: direct.plan_digest
   }
@@ -141,7 +160,8 @@ const compile = (product, root, job) => {
           '-s',
           '--format=%ct',
           job.commit
-        )
+        ),
+        product
       )
     : env
   const output = join(root, 'store-input')
@@ -154,7 +174,7 @@ const compile = (product, root, job) => {
         'ios',
         join(root, 'source'),
         '--icon',
-        icon(product),
+        icon(product, root),
         '--privacy',
         join(root, 'PrivacyInfo.xcprivacy'),
         '--version',
@@ -204,7 +224,9 @@ const inspect = (
   verifyIosArchive(
     product,
     meta.info,
-    JSON.parse(readFileSync(join(app, 'ExactModules.json'), 'utf8'))
+    product === 'crm' && !existsSync(join(app, 'ExactModules.json'))
+      ? undefined
+      : JSON.parse(readFileSync(join(app, 'ExactModules.json'), 'utf8'))
   )
   const symbols = hash(JSON.stringify(manifest(join(archive, 'dSYMs'))))
   const build = {
@@ -236,10 +258,12 @@ const sample = (product, root, inputs, job) => {
       executable + '.app',
       executable
     )
+    const binary = readFileSync(path)
     const sections = deviceSections(
-      readFileSync(path),
+      binary,
       command('xcrun', 'otool', '-l', path)
     )
+    if (product === 'notes') verifyCompactStubs(binary, sections)
     for (const section of sections)
       console.log('VX_IOS_SECTION', product, JSON.stringify(section))
   }
@@ -248,11 +272,11 @@ const sample = (product, root, inputs, job) => {
   return record
 }
 
-// vx-bot/NOTE: Publish one receipt only after BOTH isolated products have passed inspection.
+// vx-bot/NOTE: Publish one receipt only after all selected products have passed inspection.
 const save = (job, products) => {
   const data = { kind: 'unsigned-ios-pilots', distributable: false, products }
   if (job.action) {
-    checkIosProducts(products)
+    checkIosProducts(products, selected(env))
     const { action, compilations } = job
     writeFileSync(
       join(job.base, 'ios.json'),
@@ -280,7 +304,7 @@ const compiler = revision(exact)
 const job =
   mode === 'xcode-cloud' ? apple() : mode === 'archive' ? hosted() : undefined
 const products = {}
-for (const product of Object.keys(iosNames)) {
+for (const product of selected(env)) {
   const root = job?.action
     ? cloudDeviceRoot(job.base, product)
     : createBuildRoot(product)

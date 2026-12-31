@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
+import { selected } from '../native-kit/cohort.mjs'
 import { apps, hash, manifest } from '../native-kit/exact3-payload.mjs'
 import { revision as pin } from '../native-kit/exact3-runtime.mjs'
 import { compare, serializeReport } from './exact3-evidence.mjs'
@@ -9,7 +10,6 @@ import { checkIosProducts, matchIosProducts } from './ios-evidence.mjs'
 
 const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
 const schemes = ['ExactMacFirst', 'ExactMacSecond']
-const products = ['todos', 'notes']
 
 // vx-bot/NOTE: Keep Apple action receipts separate from GitHub runner identities.
 export const includeIos = env => {
@@ -59,7 +59,7 @@ export const cloudAction = env => {
 }
 
 // vx-bot/NOTE: The iOS worker runs before Xcode packages the Mac app. Bind its files to this exact action and compiler.
-const checkDevice = (entry, ids) => {
+const checkDevice = (entry, ids, products) => {
   const { ios, action, reports } = entry
   assert(ios, 'Missing iOS report for ' + action.scheme)
   assert.deepEqual(Object.keys(ios).sort(), [
@@ -72,8 +72,8 @@ const checkDevice = (entry, ids) => {
   assert.deepEqual(ios.action, action)
   assert.equal(ios.kind, 'unsigned-ios-pilots')
   assert.equal(ios.distributable, false)
-  assert.deepEqual(Object.keys(ios.compilations).sort(), ['notes', 'todos'])
-  checkIosProducts(ios.products)
+  assert.deepEqual(Object.keys(ios.compilations).sort(), products.toSorted())
+  checkIosProducts(ios.products, products)
   for (const product of products) {
     const id = ios.compilations[product]
     assert.match(
@@ -145,6 +145,7 @@ export const checkCloud = (env, pair) => {
   assert.match(workflow, uuid)
   assert.equal(pair.length, 2)
   const devices = includeIos(env)
+  const products = selected(env)
   const ids = new Set()
   for (const [i, entry] of pair.entries()) {
     assert.deepEqual(entry.action, {
@@ -155,7 +156,7 @@ export const checkCloud = (env, pair) => {
       scheme: schemes[i],
       commit
     })
-    assert.deepEqual(Object.keys(entry.reports).sort(), ['notes', 'todos'])
+    assert.deepEqual(Object.keys(entry.reports).sort(), products.toSorted())
     for (const name of products) {
       const report = entry.reports[name]
       assert(!report.run && !report.rollback && !report.performance)
@@ -170,7 +171,7 @@ export const checkCloud = (env, pair) => {
       assert.deepEqual(report.toolchain, entry.reports.todos.toolchain)
       ids.add(report.buildId)
     }
-    if (devices) checkDevice(entry, ids)
+    if (devices) checkDevice(entry, ids, products)
     else
       assert(
         !Object.hasOwn(entry, 'ios'),
@@ -179,7 +180,7 @@ export const checkCloud = (env, pair) => {
   }
   assert.equal(
     ids.size,
-    devices ? 8 : 4,
+    products.length * pair.length * (devices ? 2 : 1),
     'Expected distinct compilations for every product and platform'
   )
   const digests = {}
@@ -201,13 +202,15 @@ export const checkCloud = (env, pair) => {
   if (devices)
     result.iosDigests = matchIosProducts(
       pair[0].ios.products,
-      pair[1].ios.products
+      pair[1].ios.products,
+      products
     )
   return result
 }
 
 export const emit = env => {
   const action = cloudAction(env)
+  const products = selected(env)
   const base = join(
     env.CI_PRIMARY_REPOSITORY_PATH,
     'vx/tools/native/xcode-cloud/.pilot'
@@ -244,7 +247,8 @@ export const emit = env => {
     entry.ios = read('ios')
     checkDevice(
       entry,
-      new Set(products.map(product => reports[product].buildId))
+      new Set(products.map(product => reports[product].buildId)),
+      products
     )
   }
   return lines(entry)

@@ -13,6 +13,8 @@ on:
         value: ${{ jobs.sample.outputs.todos }}
       notes:
         value: ${{ jobs.sample.outputs.notes }}
+      crm:
+        value: ${{ jobs.sample.outputs.crm }}
 
 permissions:
   contents: read
@@ -25,6 +27,7 @@ jobs:
     outputs:
       todos: ${{ steps.build.outputs.todos }}
       notes: ${{ steps.build.outputs.notes }}
+      crm: ${{ steps.build.outputs.crm }}
     env:
       EXACT3: ${{ github.workspace }}/exact3
       VX_COMMIT: ${{ inputs.commit }}
@@ -56,7 +59,7 @@ jobs:
       - name: Prepare pinned Exact 3 tools
         working-directory: frontend
         run: bash vx/tools/native/prepare-exact3-lab.sh
-      - name: Compile and inspect both pilots with the release profile
+      - name: Compile and inspect the three pilots with the release profile
         id: build
         working-directory: frontend
         shell: bash
@@ -64,6 +67,7 @@ jobs:
           set -euo pipefail
           node vx/tools/native/exact3-mobile.mjs todos android --compare
           node vx/tools/native/exact3-mobile.mjs notes android --compare
+          node vx/tools/native/exact3-mobile.mjs crm android --compare
       - name: Save reports only
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
@@ -71,5 +75,6 @@ jobs:
           path: |
             ${{ runner.temp }}/android-${{ inputs.slot }}-todos.json
             ${{ runner.temp }}/android-${{ inputs.slot }}-notes.json
+            ${{ runner.temp }}/android-${{ inputs.slot }}-crm.json
           if-no-files-found: error
           retention-days: 14

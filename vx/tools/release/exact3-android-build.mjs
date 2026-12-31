@@ -116,7 +116,7 @@ export const compareBuild = ({ root, product, inputs, env, cli, account }) => {
     output,
     'release'
   )
-  const entries = androidEntries(output)
+  const entries = androidEntries(output, product)
   if (product === 'todos') {
     assert.deepEqual(
       accountBinding(metadata),
@@ -126,7 +126,7 @@ export const compareBuild = ({ root, product, inputs, env, cli, account }) => {
     verifyAccountDex(output, entries)
   } else assert.equal(account, undefined)
   exec('zipalign', '-c', '-P', '16', '4', output)
-  verifySqlite(source, output, inputs)
+  if (product !== 'crm') verifySqlite(source, output, inputs)
   verify()
   const build = {
     bundle,

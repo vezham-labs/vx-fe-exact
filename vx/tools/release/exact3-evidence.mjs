@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict'
 import { appendFileSync, readFileSync, statSync } from 'node:fs'
 
-import { apps, hash, proofDigest } from '../native-kit/exact3-payload.mjs'
+import { crmInputs } from '../native-kit/cohort.mjs'
+import {
+  releaseApps as apps,
+  hash,
+  proofDigest
+} from '../native-kit/exact3-payload.mjs'
 import {
   verifyNotesLaunches,
   verifyTodoLaunches
@@ -90,21 +95,28 @@ const verify = (report, product, commit) => {
           'modules/notebook/module.contract',
           'modules/notebook/macos/Notebook.swift'
         ]
-  checkFiles(report.inputs, [
-    'app.contract',
-    'app.json',
-    'app.ts',
-    'ui.contract',
-    'controls.contract',
-    ...moduleFiles
-  ])
+  if (product === 'crm')
+    assert.deepEqual(report.inputs.map(row => row.file).sort(), crmInputs)
+  checkFiles(
+    report.inputs,
+    product === 'crm'
+      ? crmInputs
+      : [
+          'app.contract',
+          'app.json',
+          'app.ts',
+          'ui.contract',
+          'controls.contract',
+          ...moduleFiles
+        ]
+  )
   const executable = 'Contents/MacOS/' + apps[product].executable
   checkFiles(report.payload, [
     'Contents/Info.plist',
     executable,
     'Contents/Resources/plan.bin',
     'Contents/Resources/app.ibc',
-    'Contents/Resources/ExactModules.json'
+    ...(product === 'crm' ? [] : ['Contents/Resources/ExactModules.json'])
   ])
   assert(
     report.payload.find(item => item.file === executable).mode & 0o100,

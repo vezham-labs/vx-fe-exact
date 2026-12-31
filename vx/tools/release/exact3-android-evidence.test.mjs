@@ -7,6 +7,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { parse } from 'yaml'
 
+import { crmInputs } from '../native-kit/cohort.mjs'
 import { kitRevision } from '../native-kit/exact3-kit.mjs'
 import { validateAndroid } from '../native-kit/exact3-lab.mjs'
 import { apps, hash } from '../native-kit/exact3-payload.mjs'
@@ -258,7 +259,7 @@ test('recomputed reports still reject changed code, dependencies, versions and p
     assert.throws(() => compareAndroid(sha, p, env))
   }
 })
-test('the manual Android comparison publishes only the four JSON reports', () => {
+test('the manual Android comparison publishes only the six JSON reports', () => {
   const read = name =>
     parse(
       readFileSync(
@@ -287,11 +288,11 @@ test('the manual Android comparison publishes only the four JSON reports', () =>
   assert.equal(steps.at(-3).run, 'bash vx/tools/native/prepare-exact3-lab.sh')
   assert.match(
     steps.at(-2).run,
-    /todos android --compare\n.*notes android --compare/
+    /todos android --compare\n.*notes android --compare\n.*crm android --compare/
   )
   assert.deepEqual(
     steps.at(-1).with.path.trim().split('\n'),
-    ['todos', 'notes'].map(
+    ['todos', 'notes', 'crm'].map(
       p => '${{ runner.temp }}/android-${{ inputs.slot }}-' + p + '.json'
     )
   )
@@ -420,5 +421,48 @@ with zipfile.ZipFile(sys.argv[1],"w") as z:
     assert.throws(() => check([], '', 'bad'), /bytecode/)
   } finally {
     rmSync(temp, { recursive: true, force: true })
+  }
+})
+
+test('stable Android verification rejects an omitted, privileged or substituted CRM build', () => {
+  const groups = pair()
+  const scope = { ...env, VX_STABLE_COHORT: '1' }
+  assert.throws(() => compareAndroid(sha, groups, scope))
+  for (const [index, g] of groups.entries()) {
+    const row = sample(index ? 'second' : 'first', 'notes')
+    row.product = 'crm'
+    row.apk = hash('crm' + index)
+    row.build.bundle = 'app.vezham.crm'
+    row.build.inputs = crmInputs.map(file)
+    row.build.entries = row.build.entries.filter(
+      e =>
+        !e.file.endsWith('libsqliteJni.so') &&
+        !e.file.endsWith('ExactModules.json')
+    )
+    row.digest = androidDigest(row.build)
+    g.crm = row
+  }
+  assert.equal(compareAndroid(sha, groups, scope).crm, groups[0].crm.digest)
+  assert.throws(() => compareAndroid(sha, groups, env))
+  for (const change of [
+    r => {
+      r.build.bundle = 'app.vezham.crm.exact3.lab'
+    },
+    r => {
+      r.build.account = {}
+    },
+    r => r.build.inputs.push(file('connected.ts')),
+    r =>
+      r.build.entries.push({
+        ...file('lib/arm64-v8a/libsqliteJni.so'),
+        method: 0
+      })
+  ]) {
+    const edited = structuredClone(groups)
+    for (const { crm } of edited) {
+      change(crm)
+      crm.digest = androidDigest(crm.build)
+    }
+    assert.throws(() => compareAndroid(sha, edited, scope))
   }
 })

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 
 import {
-  apps,
+  releaseApps as apps,
   iosNames,
   verifyAppleAccountModules,
   verifyNativeModules
@@ -25,7 +25,18 @@ export const verifyWorkerPlans = (product, device, direct) => {
   assert(Object.hasOwn(iosNames, product))
   if (product === 'todos')
     verifyApplePlan(device, rehearsalSettings, 'ios', false)
-  else verifyNotesDevicePlan(device)
+  else if (product === 'crm') {
+    assert.equal(device.target, 'ios')
+    assert.equal(device.sdk, 'device')
+    assert.equal(device.profile, 'direct')
+    assert.equal(device.release, false)
+    assert.equal(device.build_mode, 'local-xcode')
+    assert.equal(device.host?.target, 'aarch64-apple-ios')
+    assert.equal(device.module_link, false)
+    assert.deepEqual(device.info_plist, {})
+    assert.deepEqual(device.grants, [])
+    assert.match(device.plan_digest, /^[a-f0-9]{64}$/)
+  } else verifyNotesDevicePlan(device)
   assert.equal(device.host.engine, 'core')
   assert.equal(direct.state, 'blocked')
   assert.equal(direct.distributable, false)
@@ -63,9 +74,11 @@ export const verifyIosArchive = (product, info, modules) => {
     verifyAppleAccountModules('ios', modules)
     return
   }
-  assert.equal(info.CFBundleIdentifier, apps.notes.id)
+  assert.equal(info.CFBundleIdentifier, apps[product].id)
   assert(
-    [iosNames.notes, apps.notes.executable].includes(info.CFBundleExecutable)
+    [iosNames[product], apps[product].executable].includes(
+      info.CFBundleExecutable
+    )
   )
   assert.equal(info.DTPlatformName, 'iphoneos')
   assert.deepEqual(info.UIDeviceFamily, [1, 2])
@@ -76,5 +89,5 @@ export const verifyIosArchive = (product, info, modules) => {
   )
   assert.equal(info.NSAppTransportSecurity?.NSExceptionDomains, undefined)
   assert(!Object.keys(info).some(key => key.startsWith('Vx')))
-  verifyNativeModules('notes', 'ios', modules)
+  verifyNativeModules(product, 'ios', modules)
 }

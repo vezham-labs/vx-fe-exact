@@ -1,6 +1,7 @@
 #!/bin/bash
 # One macOS Build action per scheme. Optional unsigned iOS rehearsals stay on the worker.
 set -euo pipefail
+export VX_STABLE_COHORT=1
 # Bash 3.2 can continue after a failed compound test even with errexit.
 reject() { echo "Xcode Cloud check failed: $1" >&2; exit 1; }
 [[ "$CI_XCODE_CLOUD" == TRUE && "$CI_START_CONDITION" == manual ]] || reject "CI_XCODE_CLOUD"
@@ -57,7 +58,7 @@ git -C "$EXACT3" checkout -q --detach "$revision"
   fi
 )
 cd "$root"
-for product in todos notes; do
+for product in todos notes crm; do
   VX_MAC_REPORT="$work/$product.json" node vx/tools/release/exact3-mac.mjs "$product" >"$work/$product.log"
 done
 if [[ "${VX_XCODE_INCLUDE_IOS:-}" == 1 ]]; then

@@ -14,7 +14,7 @@ import { basename, join, resolve } from 'node:path'
 import { androidContributions } from './exact3-android-libs.mjs'
 import { kitSummary } from './exact3-kit.mjs'
 import {
-  apps,
+  releaseApps as apps,
   digest,
   hash,
   manifest,
@@ -132,13 +132,18 @@ export const validateAndroid = (
   if (product === 'todos' && profile === 'host-dev')
     assert.match(application, /android:usesCleartextTraffic="true"/)
   else assert.doesNotMatch(application, /android:usesCleartextTraffic="true"/)
+  if (product === 'crm') {
+    assert.equal(profile, 'release')
+    assert.doesNotMatch(xml, /android\.permission\.INTERNET/)
+    assert(!names.some(name => name.endsWith('/libsqliteJni.so')))
+  }
   assert.equal(new Set(names).size, names.length)
   for (const file of [
     'assets/app.plan',
     'assets/app.ibc',
     'classes.dex',
     'lib/arm64-v8a/libexact_android.so',
-    'lib/arm64-v8a/libsqliteJni.so'
+    ...(product === 'crm' ? [] : ['lib/arm64-v8a/libsqliteJni.so'])
   ])
     assert(names.includes(file), file)
 }
@@ -296,7 +301,9 @@ const inspectAndroid = (exec, product, output, profile) => {
   return verifyNativeModules(
     product,
     'android',
-    JSON.parse(exec('unzip', '-p', output, 'assets/ExactModules.json'))
+    product === 'crm' && !names.includes('assets/ExactModules.json')
+      ? undefined
+      : JSON.parse(exec('unzip', '-p', output, 'assets/ExactModules.json'))
   )
 }
 

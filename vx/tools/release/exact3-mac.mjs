@@ -5,7 +5,7 @@ import { appendFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { isAbsolute, join } from 'node:path'
 
 import {
-  apps,
+  releaseApps as apps,
   digest,
   proofDigest,
   verifyBuild
@@ -100,7 +100,9 @@ const hostedRecovery = process.argv[3] === '--hosted-notes-rollback'
 const localCheck = measure || rollback || useArchive
 const exercise = localCheck || hostedRecovery
 const archive = archiveOptions(env, useArchive ? '--replay' : process.argv[3])
-assert(Object.hasOwn(apps, product), 'Expected todos or notes')
+assert(Object.hasOwn(apps, product), 'Unknown release product')
+if (product === 'crm')
+  assert(!exercise, 'CRM requires a separate recovery check')
 assert(process.argv.length === 3 || (process.argv.length === 4 && exercise))
 const localRunner = async () => {
   assert(env.GITHUB_ACTIONS !== 'true', 'Use the local Mac verification target')

@@ -1,5 +1,6 @@
 #!/bin/bash
 set -euo pipefail
+export VX_STABLE_COHORT=1
 # Bash 3.2 can continue after a failed compound test even with errexit.
 reject() { echo "Xcode Cloud check failed: $1" >&2; exit 1; }
 [[ "$CI_XCODE_CLOUD" == TRUE && "$CI_XCODEBUILD_ACTION" == build && "$CI_XCODEBUILD_EXIT_CODE" == 0 ]] || reject "CI_XCODE_CLOUD"

@@ -27,7 +27,7 @@ def check_project(root, ios, meta):
         check(settings.get(key) == value, f"unexpected worker setting {key}")
 
 
-def preflight(root, icon, grants):
+def preflight(root, icon, grants, isolated):
     source = root / "source"
     identifier, name = release.identity(source, "ios")
     release.version_check("1.0.0", "1")
@@ -38,8 +38,8 @@ def preflight(root, icon, grants):
     check(not ios.get("keychainGroups"), "unexpected shared Keychain group")
     path = root / "entitlements.plist"
     groups = worker.keychain_request(path, "sha256:" + release.sha(path))
-    expected = [release.APP_PREFIX + identifier]
-    check(plistlib.loads(path.read_bytes()) == {release.KEYCHAIN: expected},
+    expected = [] if isolated else [release.APP_PREFIX + identifier]
+    check(plistlib.loads(path.read_bytes()) == ({} if isolated else {release.KEYCHAIN: expected}),
           "unexpected release entitlements")
     meta = {"id": identifier, "name": name, "product": "ios", release.KEYCHAIN: groups}
     release.approve_keychain(ios, meta)
@@ -53,12 +53,12 @@ def preflight(root, icon, grants):
     return {"source": release.source_id(source), "id": identifier, "name": name}
 
 
-def inspect_archive(root, approval, grants):
+def inspect_archive(root, approval, grants, isolated):
     output = root / "store-input"
     source = root / "source"
     meta = release.approve(source, output, approval, "ios", "1.0.0", "1")
     check(meta["product"] == "ios" and meta["rehearsal"] is True, "expected unsigned rehearsal")
-    check(meta[release.KEYCHAIN] == [release.APP_PREFIX + meta["id"]], "unexpected Keychain group")
+    check(meta[release.KEYCHAIN] == ([] if isolated else [release.APP_PREFIX + meta["id"]]), "unexpected Keychain group")
     archive = output / "App.xcarchive"
     native, plan = release.apple_archive(archive, meta, signed=False)
     check((native, plan) == (meta["native"], meta["plan"]), "worker product changed")
@@ -77,10 +77,10 @@ def inspect_archive(root, approval, grants):
 
 if __name__ == "__main__":
     _, directory, product, mode, value = sys.argv
-    check(product in ("todos", "notes"), "unknown rehearsal product")
+    check(product in ("todos", "notes", "crm"), "unknown rehearsal product")
     grants = ["auth.redirect"] if product == "todos" else []
     folder = Path(directory)
     check(mode in ("preflight", "inspect"), "unknown worker check")
-    result = (preflight(folder, Path(value), grants) if mode == "preflight"
-              else inspect_archive(folder, value, grants))
+    result = (preflight(folder, Path(value), grants, product == "crm") if mode == "preflight"
+              else inspect_archive(folder, value, grants, product == "crm"))
     print(json.dumps(result))

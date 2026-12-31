@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { isAbsolute, join } from 'node:path'
 
+import { selected } from '../native-kit/cohort.mjs'
 import { nativeCli, revision } from '../native-kit/exact3-runtime.mjs'
 import { serializeReport } from './exact3-evidence.mjs'
 import { collectReports, saveReports } from './hosted-reports.mjs'
@@ -59,6 +60,8 @@ export const verifyCandidate = (
   assert.match(commit, /^[0-9a-f]{40}$/)
   const qa = reference(env.VX_RC_QA)
   const useCloud = env.VX_RC_APPLE === 'xcode-cloud'
+  if (env.VX_STABLE_COHORT)
+    assert(useCloud, 'Use Xcode Cloud for stable comparisons')
   assert(
     useCloud || env.VX_RC_APPLE === 'github',
     'Select github or xcode-cloud for Apple'
@@ -73,7 +76,14 @@ export const verifyCandidate = (
     const job = reference(env['VX_RC_' + platform.toUpperCase()])
     assert(!refs.has(job.run), 'Duplicate run')
     refs.add(job.run)
-    return { commit, platform, ...job }
+    return {
+      commit,
+      platform,
+      ...job,
+      ...(platform === 'android' && env.VX_STABLE_COHORT
+        ? { stable: env.VX_STABLE_COHORT }
+        : {})
+    }
   })
   checkQa(qa, commit, lookup)
   const receipts = []
@@ -103,7 +113,7 @@ export const verifyCandidate = (
   for (const [name, { digests }] of Object.entries(builds)) {
     assert.deepEqual(
       Object.keys(digests).sort(),
-      name === 'web' ? ['web'] : ['notes', 'todos']
+      name === 'web' ? ['web'] : selected(env).toSorted()
     )
     for (const hash of Object.values(digests))
       assert.match(hash, /^[a-f0-9]{64}$/)

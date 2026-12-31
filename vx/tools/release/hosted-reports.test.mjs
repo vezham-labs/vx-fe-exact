@@ -482,12 +482,25 @@ test('report selection enforces exact names and product order regardless of ZIP 
     () => readReports(zip(entries.slice(1)), ['todos.json', 'notes.json']),
     /Unexpected report files/
   )
-  assert.throws(() =>
-    readReports(zip([...entries, ['third.json', '{}\n', false]]), [
-      'todos.json',
-      'notes.json',
-      'third.json'
-    ])
+  const names = ['todos.json', 'notes.json', 'crm.json']
+  const third = ['crm.json', serializeReport({ name: 'crm.json' }), false]
+  const batch = zip([third, ...entries])
+  assert.deepEqual(
+    readReports(batch, names),
+    names.map(name => ({ name }))
+  )
+  assert.throws(
+    () => readReports(batch, names.slice(0, 2)),
+    /Unexpected report files/
+  )
+  assert.throws(() => readReports(bytes, names), /Unexpected report files/)
+  assert.throws(
+    () =>
+      readReports(
+        zip([...entries, third, ['fourth.json', serializeReport({}), false]]),
+        [...names, 'fourth.json']
+      ),
+    /Invalid report ZIP/
   )
   assert.throws(
     () => readReports(Buffer.alloc(8 * 1024 * 1024 + 1), ['todos.json']),

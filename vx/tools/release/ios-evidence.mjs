@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict'
 
-import { apps, hash, iosNames } from '../native-kit/exact3-payload.mjs'
+import { pilots } from '../native-kit/cohort.mjs'
+import {
+  releaseApps as apps,
+  hash,
+  iosNames
+} from '../native-kit/exact3-payload.mjs'
 import { revision as pin } from '../native-kit/exact3-runtime.mjs'
 import {
   checkBuilds,
@@ -13,7 +18,7 @@ import {
 
 const sha = /^[0-9a-f]{64}$/
 const slots = ['first', 'second']
-const products = Object.keys(iosNames)
+const products = pilots
 
 const verifyPayload = (product, build) => {
   const { payload, executable, inputs } = build
@@ -23,7 +28,7 @@ const verifyPayload = (product, build) => {
     'Info.plist',
     'hello.plan',
     'app.ibc',
-    'ExactModules.json',
+    ...(product === 'crm' ? [] : ['ExactModules.json']),
     'PrivacyInfo.xcprivacy',
     'Assets.car'
   ])
@@ -74,7 +79,7 @@ export const checkIosReport = (report, commit, slot, env) => {
 }
 
 // vx-bot/NOTE: The provider authenticates each action separately. Both use the same archive rules.
-export const checkIosProducts = records => {
+export const checkIosProducts = (records, products = pilots) => {
   assert.deepEqual(Object.keys(records).sort(), products.toSorted())
   for (const product of products) {
     const record = records[product]
@@ -86,15 +91,24 @@ export const checkIosProducts = records => {
     ])
     checkProduct(product, record)
   }
-  const { todos, notes } = records
-  assert.deepEqual(
-    todos.build.toolchain,
-    notes.build.toolchain,
-    'iOS toolchains differ within one job'
-  )
-  assert.notEqual(todos.build.inputs.source, notes.build.inputs.source)
-  assert.notEqual(todos.approval, notes.approval)
-  assert.notEqual(todos.build.uuid, notes.build.uuid)
+  const { todos } = records
+  for (const name of products)
+    assert.deepEqual(
+      records[name].build.toolchain,
+      todos.build.toolchain,
+      'iOS toolchains differ within one job'
+    )
+  for (const key of [
+    r => r.build.inputs.source,
+    r => r.approval,
+    r => r.build.uuid
+  ]) {
+    assert.equal(
+      new Set(products.map(name => key(records[name]))).size,
+      products.length,
+      'Repeated iOS product identity'
+    )
+  }
 }
 
 // vx-bot/NOTE: Historical single-app reports can be replayed offline only.
@@ -138,7 +152,7 @@ export const compareIos = (commit, pair, env) => {
   return matchIosProducts(pair[0].products, pair[1].products)
 }
 
-export const matchIosProducts = (first, second) =>
+export const matchIosProducts = (first, second, products = pilots) =>
   Object.fromEntries(
     products.map(product => [
       product,

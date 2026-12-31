@@ -23,6 +23,7 @@ import {
   deviceEnvironment,
   deviceSections,
   stageInputs,
+  verifyCompactStubs,
   withBuildMask
 } from '../native-kit/exact3-work.mjs'
 import { verifySymbols } from './exact3-symbols.mjs'
@@ -153,6 +154,16 @@ test('iOS Cloud inputs use exclusive product roots and a stable build clock in e
     '-num-threads 1 -Xlinker -reproducible'
   )
   assert.equal(parent.ADDITIONAL_SWIFT_DRIVER_FLAGS, undefined)
+  const notes = deviceEnvironment(
+    parent,
+    join(base, 'ios-notes'),
+    '1700000000',
+    'notes'
+  )
+  assert.equal(
+    notes.ADDITIONAL_SWIFT_DRIVER_FLAGS,
+    child.ADDITIONAL_SWIFT_DRIVER_FLAGS + ' -Xlinker -objc_stubs_small'
+  )
   assert.equal(child.TMPDIR, join(root, 'tmp'))
   assert.equal(parent.TMPDIR, '/old')
   assert.throws(() => deviceEnvironment(parent, root, '1700000000'), /EEXIST/)
@@ -190,7 +201,10 @@ test(
     const base = mkdtempSync(join(realpathSync(tmpdir()), 'vx-device-'))
     t.after(() => rmSync(base, { recursive: true, force: true }))
     const file = join(base, 'main.swift')
-    writeFileSync(file, 'print(42)\n')
+    writeFileSync(
+      file,
+      'import Foundation\nprint(ProcessInfo.processInfo.processName)\n'
+    )
     const sdk = execFileSync(
       'xcrun',
       ['--sdk', 'iphoneos', '--show-sdk-path'],
@@ -201,7 +215,8 @@ test(
       const env = deviceEnvironment(
         { ...process.env, SDKROOT: sdk, ZERO_AR_DATE: '1' },
         dir,
-        '1700000000'
+        '1700000000',
+        'notes'
       )
       const path = join(dir, 'Fixture')
       const args = [
@@ -221,7 +236,9 @@ test(
       ]
       const run = (...args) =>
         execFileSync('xcrun', args, { encoding: 'utf8', env })
-      assert.match(run(...args, '-driver-print-jobs'), /-reproducible/)
+      const jobs = run(...args, '-driver-print-jobs')
+      assert.match(jobs, /-reproducible/)
+      assert.match(jobs, /-objc_stubs_small/)
       utimesSync(file, 1700000000 + i, 1700000000 + i)
       run(...args)
       const uuid = run('dwarfdump', '--uuid', path).split(' ')[1]
@@ -234,7 +251,11 @@ test(
       run('strip', '-S', '-x', path)
       assert.equal(run('dwarfdump', '--uuid', path).split(' ')[1], uuid)
       const binary = readFileSync(path)
-      deviceSections(binary, run('otool', '-l', path))
+      const layout = deviceSections(binary, run('otool', '-l', path))
+      verifyCompactStubs(binary, layout)
+      assert.throws(() =>
+        verifyCompactStubs(Buffer.alloc(binary.length), layout)
+      )
       return binary
     })
     assert(outputs[0].equals(outputs[1]), 'device executables differ')

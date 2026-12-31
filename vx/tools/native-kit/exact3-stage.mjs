@@ -59,6 +59,44 @@ export const stageNativeUI = (dir, target) => {
   if (target === 'web') copy('controls.web.contract')
 }
 
+// vx-bot/NOTE: Stage only the registered offline CRM. Its connected lab,
+// generated HTTP client and runtime fixtures stay out of the release inputs.
+export const stageCrm = (dir, target) => {
+  assert(['macos', 'ios', 'android', 'web'].includes(target))
+  const row = resolveProduct(workspace, 'crm')
+  assert.equal(row.adapter, 'isolated')
+  assert.equal(row.applicationId, 'app.vezham.crm')
+  assert.equal(row.androidApplicationId, row.applicationId)
+  const { identity, storage, transport, capabilities, grants, runtimeGrants } =
+    buildAdapter(row, target)
+  assert.deepEqual(
+    [identity, storage, transport, capabilities, grants, runtimeGrants],
+    ['none', 'memory', 'none', [], [], []]
+  )
+  const source = join(workspace, row.path, 'exact3')
+  const config = JSON.parse(readFileSync(join(source, 'app.json'), 'utf8'))
+  assert.deepEqual(Object.keys(config).sort(), ['app', 'host', 'name'])
+  assert.equal(config.app.id, row.applicationId)
+  assert.equal(config.app.name, 'Vezham CRM')
+  assert(config.host[target])
+  mkdirSync(join(dir, 'rules'), { recursive: true })
+  stageNativeUI(dir, target)
+  writeFileSync(
+    join(dir, 'app.json'),
+    JSON.stringify({ ...config, host: { [target]: config.host[target] } }),
+    { flag: 'wx' }
+  )
+  copyFileSync(join(source, 'app.contract'), join(dir, 'app.contract'))
+  const ts = readFileSync(join(source, 'app.ts'), 'utf8')
+  const code = ts.replaceAll("from '@vx/crm'", "from './rules/index'")
+  assert.notEqual(code, ts)
+  writeFileSync(join(dir, 'app.ts'), code, { flag: 'wx' })
+  copyFileSync(
+    join(workspace, 'packages/vx/products/crm/src/index.ts'),
+    join(dir, 'rules/index.ts')
+  )
+}
+
 export const stageConnected = (
   dir,
   target = 'macos',

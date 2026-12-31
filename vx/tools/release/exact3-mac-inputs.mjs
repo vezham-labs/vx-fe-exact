@@ -3,11 +3,15 @@ import { execFileSync, spawnSync } from 'node:child_process'
 import { join, resolve } from 'node:path'
 
 import {
-  apps,
+  releaseApps as apps,
   digest,
   verifyLinkerStamp
 } from '../native-kit/exact3-payload.mjs'
-import { stageConnected, stageNotes } from '../native-kit/exact3-stage.mjs'
+import {
+  stageConnected,
+  stageCrm,
+  stageNotes
+} from '../native-kit/exact3-stage.mjs'
 import { copyForRecovery, stageInputs } from '../native-kit/exact3-work.mjs'
 import { env } from '../native-kit/exact3.mjs'
 import { openRollback } from './exact3-archive.mjs'
@@ -87,6 +91,7 @@ export const verifyApp = (product, bundle) => {
 
 export const stage = (product, source) => {
   if (product === 'todos') stageConnected(source)
+  else if (product === 'crm') stageCrm(source, 'macos')
   else stageNotes(source)
   return stageInputs(source)
 }

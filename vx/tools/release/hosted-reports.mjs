@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { isAbsolute, join } from 'node:path'
 
+import { pilots, selected } from '../native-kit/cohort.mjs'
 import { hash } from '../native-kit/exact3-payload.mjs'
 import { compareAndroid } from './exact3-android-evidence.mjs'
 import { compare, serializeReport } from './exact3-evidence.mjs'
@@ -13,7 +14,7 @@ import { compareWeb } from './web-evidence.mjs'
 
 const repo = 'vezham-labs/vx-fe-exact'
 const slots = ['first', 'second']
-const products = ['todos', 'notes']
+
 const workflows = {
   web: 'pilot-compare',
   macos: 'exact3-mac-compare',
@@ -71,7 +72,7 @@ export const verifySampleLog = (log, reports) => {
   assert.equal(pending.size, 0, 'Missing report digest in mobile sample log')
 }
 
-const layout = (platform, slot) => {
+const layout = (platform, slot, products) => {
   if (platform === 'web')
     return [['pilot-web-' + slot, ['pilot-web-' + slot + '.json']]]
   if (platform === 'ios')
@@ -196,7 +197,8 @@ const download = (api, artifacts, name, { run, commit, repositoryId }) => {
   return { archive, bytes }
 }
 
-const verifyPair = (platform, commit, pair, log) => {
+const verifyPair = (platform, commit, pair, log, scope) => {
+  const products = selected(scope)
   const digests = {}
   if (platform === 'web') {
     digests.web = compareWeb(commit, ...pair)
@@ -216,7 +218,7 @@ const verifyPair = (platform, commit, pair, log) => {
       'Expected exactly one iOS comparison for each pilot'
     )
   } else if (platform === 'android') {
-    Object.assign(digests, compareAndroid(commit, pair))
+    Object.assign(digests, compareAndroid(commit, pair, undefined, scope))
     for (const p of products) assert(log.includes(p + ' ' + digests[p]))
   } else {
     for (const p of products) {
@@ -228,7 +230,7 @@ const verifyPair = (platform, commit, pair, log) => {
 }
 
 export const collectReports = (
-  { platform, run, attempt, commit, blockedOut },
+  { platform, run, attempt, commit, blockedOut, stable },
   api = request
 ) => {
   assert(
@@ -290,6 +292,8 @@ export const collectReports = (
     }
   )
   const log = api('jobs/' + comparison.id + '/logs').toString()
+  const scope = { VX_STABLE_COHORT: stable }
+  const products = platform === 'android' ? selected(scope) : pilots
   const batch = json(base + '/artifacts?per_page=100')
   assert.equal(
     batch.total_count,
@@ -301,7 +305,7 @@ export const collectReports = (
   const pair = slots.map(slot => {
     const job = jobs.find(j => j.name === slot + ' / sample')
     const reports = []
-    for (const [prefix, names] of layout(platform, slot)) {
+    for (const [prefix, names] of layout(platform, slot, products)) {
       const name = [prefix, attempt, commit].join('-')
       const { archive, bytes } = download(api, batch.artifacts, name, {
         run,
@@ -348,9 +352,9 @@ export const collectReports = (
     }
     return platform === 'web' || platform === 'ios'
       ? reports[0]
-      : { todos: reports[0], notes: reports[1] }
+      : Object.fromEntries(products.map((name, i) => [name, reports[i]]))
   })
-  const digests = verifyPair(platform, commit, pair, log)
+  const digests = verifyPair(platform, commit, pair, log, scope)
   // vx-bot/NOTE: Checks can arrive even after a successful run has ended.
   assert.deepEqual(
     json(jobsPath),
@@ -500,6 +504,7 @@ if (import.meta.main) {
     run,
     attempt,
     commit,
+    stable: platform === 'android' ? process.env.VX_STABLE_COHORT : undefined,
     blockedOut: out
   })
   const result = mode ? withBrowserChecks(hosted, scan) : hosted

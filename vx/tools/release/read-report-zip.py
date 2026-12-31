@@ -1,4 +1,4 @@
-"""Read one or two small JSON reports from standard input. Never extract archive paths."""
+"""Read up to three small JSON reports from standard input. Never extract archive paths."""
 
 import base64
 import io
@@ -11,7 +11,7 @@ import zipfile
 result = {}
 with zipfile.ZipFile(io.BytesIO(sys.stdin.buffer.read())) as archive:
     entries = archive.infolist()
-    if not 1 <= len(entries) <= 2:
+    if not 1 <= len(entries) <= 3:
         raise ValueError("Unexpected report count")
     for entry in entries:
         name = entry.filename

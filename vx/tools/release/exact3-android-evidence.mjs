@@ -3,13 +3,14 @@ import { execFileSync } from 'node:child_process'
 import { lstatSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
+import { crmInputs, pilots, selected } from '../native-kit/cohort.mjs'
 import { kitRevision } from '../native-kit/exact3-kit.mjs'
-import { apps, hash } from '../native-kit/exact3-payload.mjs'
+import { releaseApps as apps, hash } from '../native-kit/exact3-payload.mjs'
 import { runInfo, serializeReport } from './exact3-evidence.mjs'
 
 const hex = /^[a-f0-9]{64}$/
 const project = 'vezham-labs/vx-fe-exact'
-const products = ['todos', 'notes']
+
 const slots = ['first', 'second']
 // vx-bot/NOTE: The public rehearsal never accepts a live tenant, signing input or secret.
 export const androidRehearsal = Object.freeze({
@@ -64,7 +65,19 @@ const checkFiles = (files, expected, apk) => {
 
 // vx-bot/NOTE: Keep every file and its order, mode and compression method.
 // Disposable signatures, ZIP timestamps and alignment padding belong to the container.
-export const androidEntries = file => {
+const checkEntries = (entries, product) => {
+  if (product === 'crm') {
+    const base = required.filter(
+      name =>
+        !name.endsWith('/libsqliteJni.so') &&
+        name !== 'assets/ExactModules.json'
+    )
+    checkFiles(entries, base, true)
+    assert(!entries.some(row => row.file.endsWith('/libsqliteJni.so')))
+  } else checkFiles(entries, required, true)
+}
+
+export const androidEntries = (file, product) => {
   const rows = JSON.parse(
     execFileSync(
       'python3',
@@ -72,7 +85,7 @@ export const androidEntries = file => {
       { encoding: 'utf8' }
     )
   )
-  checkFiles(rows, required, true)
+  checkEntries(rows, product)
   return rows
 }
 export const androidDigest = value => hash(JSON.stringify(value))
@@ -130,32 +143,38 @@ const checkBuild = (report, product, commit, slot, savedLab) => {
       implementation: build.account.implementation
     })
   } else assert(!Object.hasOwn(build, 'account'))
-  const expectedInputs = [
-    'app.contract',
-    'app.json',
-    'app.ts',
-    'ui.contract',
-    'controls.contract',
-    ...sources,
-    dir + 'module.contract',
-    ...(account
-      ? ['Authorization', 'Database', 'Deployment', 'Host'].map(
-          name => dir + 'android/' + name + '.kt'
-        )
-      : []),
-    dir + 'android/PilotStore.kt',
-    dir + 'android/' + (product === 'todos' ? 'TodoStore' : 'Notebook') + '.kt',
-    dir + 'android/sqlite-bundled-android-2.6.2.aar',
-    dir + 'android/sqlite-android-2.6.2.aar',
-    dir + 'android/annotation-jvm-1.9.1.jar'
-  ]
+  const expectedInputs =
+    product === 'crm'
+      ? crmInputs
+      : [
+          'app.contract',
+          'app.json',
+          'app.ts',
+          'ui.contract',
+          'controls.contract',
+          ...sources,
+          dir + 'module.contract',
+          ...(account
+            ? ['Authorization', 'Database', 'Deployment', 'Host'].map(
+                name => dir + 'android/' + name + '.kt'
+              )
+            : []),
+          dir + 'android/PilotStore.kt',
+          dir +
+            'android/' +
+            (product === 'todos' ? 'TodoStore' : 'Notebook') +
+            '.kt',
+          dir + 'android/sqlite-bundled-android-2.6.2.aar',
+          dir + 'android/sqlite-android-2.6.2.aar',
+          dir + 'android/annotation-jvm-1.9.1.jar'
+        ]
   assert.equal(
     build.inputs.length,
     expectedInputs.length,
     'Unexpected Android source count'
   )
   checkFiles(build.inputs, expectedInputs, false)
-  checkFiles(build.entries, required, true)
+  checkEntries(build.entries, product)
   assert.equal(
     androidDigest(build),
     digest,
@@ -163,7 +182,7 @@ const checkBuild = (report, product, commit, slot, savedLab) => {
   )
 }
 
-const compare = (commit, pair, hosted, savedLab) => {
+const compare = (commit, pair, hosted, savedLab, products = pilots) => {
   assert.match(commit, /^[a-f0-9]{40}$/)
   assert.equal(pair.length, 2)
   const ids = new Set()
@@ -172,7 +191,7 @@ const compare = (commit, pair, hosted, savedLab) => {
   const base = pair[0].todos
   const summaries = {}
   for (const [i, group] of pair.entries()) {
-    assert.deepEqual(Object.keys(group).sort(), ['notes', 'todos'])
+    assert.deepEqual(Object.keys(group).sort(), products.toSorted())
     const slot = slots[i]
     for (const product of products) {
       const report = group[product]
@@ -205,14 +224,22 @@ const compare = (commit, pair, hosted, savedLab) => {
       summaries[product] = report.digest
     }
   }
-  assert.equal(ids.size, 4, 'Expected four individual builds')
+  assert.equal(
+    ids.size,
+    products.length * 2,
+    'Expected distinct individual builds'
+  )
   assert.equal(runners.size, 2, 'Expected two independent runners')
-  assert.equal(packages.size, 4, 'Expected four distinct disposable APKs')
+  assert.equal(
+    packages.size,
+    products.length * 2,
+    'Expected distinct disposable APKs'
+  )
   return summaries
 }
 
-export const compareAndroid = (commit, pair, hosted) =>
-  compare(commit, pair, hosted, false)
+export const compareAndroid = (commit, pair, hosted, scope = hosted ?? {}) =>
+  compare(commit, pair, hosted, false, selected(scope))
 
 // vx-bot/NOTE: Historical loopback builds are for offline review only. Never infer this mode from missing account evidence.
 export const compareSavedLabAndroid = (commit, pair) =>
@@ -223,7 +250,8 @@ if (import.meta.main) {
   const [commit, ...files] = process.argv.slice(savedLab ? 3 : 2)
   const hosted = process.env.GITHUB_ACTIONS === 'true'
   assert(!(hosted && savedLab), 'Hosted checks require the standalone provider')
-  assert.equal(files.length, hosted ? 0 : 4)
+  const products = savedLab ? pilots : selected(process.env)
+  assert.equal(files.length, hosted ? 0 : products.length * 2)
   const groups = slots.map(slot =>
     Object.fromEntries(
       products.map(product => {
@@ -243,7 +271,12 @@ if (import.meta.main) {
   )
   const summary = savedLab
     ? compareSavedLabAndroid(commit, groups)
-    : compareAndroid(commit, groups, hosted ? process.env : undefined)
+    : compareAndroid(
+        commit,
+        groups,
+        hosted ? process.env : undefined,
+        process.env
+      )
   console.log(
     savedLab
       ? 'Matched historical lab Android payloads at'

@@ -10,7 +10,7 @@ import {
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { apps, hash, manifest } from './exact3-payload.mjs'
+import { releaseApps as apps, hash, manifest } from './exact3-payload.mjs'
 
 // vx-bot/NOTE: The Apple linker can change the final UUID when the paths of identical objects differ in length. Use private, unique roots of equal byte length.
 export const createBuildRoot = (product, parent = tmpdir()) => {
@@ -39,7 +39,7 @@ export const cloudDeviceRoot = (base, product) => {
   return root
 }
 
-export const deviceEnvironment = (env, root, epoch) => {
+export const deviceEnvironment = (env, root, epoch, product) => {
   assert.match(epoch, /^[1-9][0-9]*$/)
   assert.equal(env.ZERO_AR_DATE, '1')
   const tmp = join(root, 'tmp')
@@ -52,7 +52,9 @@ export const deviceEnvironment = (env, root, epoch) => {
     SOURCE_DATE_EPOCH: epoch,
     SWIFT_DETERMINISTIC_HASHING: '1',
     // vx-bot/NOTE: Apply only to the child building the unsigned device host. Keep the linker's content-based UUID and dSYM.
-    ADDITIONAL_SWIFT_DRIVER_FLAGS: '-num-threads 1 -Xlinker -reproducible',
+    ADDITIONAL_SWIFT_DRIVER_FLAGS:
+      '-num-threads 1 -Xlinker -reproducible' +
+      (product === 'notes' ? ' -Xlinker -objc_stubs_small' : ''),
     CLANG_MODULE_CACHE_PATH: join(root, 'clang-cache'),
     SWIFT_MODULECACHE_PATH: join(root, 'swift-cache')
   }
@@ -109,4 +111,22 @@ export const deviceSections = (contents, layout) => {
     )
   )
   return sections
+}
+
+// vx-bot/NOTE: Each compact arm64 selector stub ends in a direct B instruction.
+// Check the branch as well as the stride, since some padded tables also divide by 12.
+export const verifyCompactStubs = (binary, sections) => {
+  const stub = sections.find(
+    s => s.segment === '__TEXT' && s.name === '__objc_stubs'
+  )
+  assert(
+    stub && stub.size > 0 && stub.size % 12 === 0,
+    'Expected compact arm64 selector stubs for Notes'
+  )
+  for (let pos = stub.offset; pos < stub.offset + stub.size; pos += 12)
+    assert.equal(
+      binary.readUInt32LE(pos + 8) >>> 26,
+      5,
+      'Missing selector branch'
+    )
 }

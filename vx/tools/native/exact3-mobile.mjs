@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path'
 
 import { buildKit } from '../native-kit/exact3-lab.mjs'
 import {
-  apps,
+  releaseApps as apps,
   hash,
   manifest,
   verifyNativeModules
@@ -26,7 +26,11 @@ assert(
       (mode === '--hosted' ||
         (target === 'android' &&
           ['--compare', '--release-check'].includes(mode))))) &&
-    (product === 'todos' || product === 'notes')
+    (product === 'todos' ||
+      product === 'notes' ||
+      (product === 'crm' &&
+        target === 'android' &&
+        ['--release-check', '--compare'].includes(mode)))
 )
 const todos = product === 'todos'
 const release = mode === '--compare' || mode === '--release-check'
@@ -53,9 +57,14 @@ try {
   assert.equal(check.ok, true)
   assert.equal(check.errors, 0)
   assert.deepEqual(check.holes, [])
-  const { result } = invoke(dir, 'modules', 'module', 'inspect', target)
-  assert.equal(result.target, target)
-  verifyNativeModules(product, target, result.surface)
+  const result =
+    product === 'crm'
+      ? undefined
+      : invoke(dir, 'modules', 'module', 'inspect', target).result
+  if (result) {
+    assert.equal(result.target, target)
+    verifyNativeModules(product, target, result.surface)
+  }
   if (target === 'ios') {
     // vx-bot/NOTE: This fast check parses Swift. The Apple provider target links the bindings and the hosted job builds the app.
     const swift = todos
@@ -84,7 +93,7 @@ try {
     apps[product].operations.length,
     'operations'
   )
-  checkControls(source, dir, target, invoke)
+  if (product !== 'crm') checkControls(source, dir, target, invoke)
   if (rehearsal) {
     const account = todos ? rehearsal.accountBinding(result.surface) : undefined
     const source = join(root, product)

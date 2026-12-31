@@ -16,7 +16,7 @@ export const readReportZip = bytes => {
     env: { PATH: process.env.PATH },
     input: bytes,
     stdio: 'pipe',
-    maxBuffer: 4 * 1024 * 1024,
+    maxBuffer: 5 * 1024 * 1024,
     timeout: 10000
   })
   if (result.error) throw result.error

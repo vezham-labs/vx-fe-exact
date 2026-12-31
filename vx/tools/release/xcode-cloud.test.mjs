@@ -11,6 +11,7 @@ import {
   manifest,
   proofDigest
 } from '../native-kit/exact3-payload.mjs'
+import { stageCrm } from '../native-kit/exact3-stage.mjs'
 import { serializeReport } from './exact3-evidence.mjs'
 import {
   iosPair,
@@ -445,7 +446,8 @@ node(){ echo "\${ZERO_AR_DATE:-0} $*" >> "$TRACE"; if [[ "\${REJECT:-}" && "$1" 
   }
   const mac = [
     '0 vx/tools/release/exact3-mac.mjs todos',
-    '0 vx/tools/release/exact3-mac.mjs notes'
+    '0 vx/tools/release/exact3-mac.mjs notes',
+    '0 vx/tools/release/exact3-mac.mjs crm'
   ]
   assert.deepEqual(run({}), mac)
   assert.deepEqual(run({ VX_XCODE_INCLUDE_IOS: '1' }), [
@@ -458,4 +460,60 @@ node(){ echo "\${ZERO_AR_DATE:-0} $*" >> "$TRACE"; if [[ "\${REJECT:-}" && "$1" 
     () => run({ VX_XCODE_INCLUDE_IOS: '1', REJECT: '1' }),
     e => e.status === 9
   )
+})
+
+test('stable Apple evidence requires the isolated CRM on both platforms and all twelve independent builds', t => {
+  const pair = applePair(t)
+  const scope = { ...appleReview, VX_STABLE_COHORT: '1' }
+  assert.throws(() => checkCloud(scope, pair))
+  for (const entry of pair) {
+    const report = structuredClone(entry.reports.notes)
+    report.product = 'crm'
+    report.buildId = randomUUID()
+    const input = scratch(t)
+    stageCrm(input, 'macos')
+    report.inputs = manifest(input)
+    report.payload = report.payload.filter(
+      r => !r.file.endsWith('ExactModules.json')
+    )
+    for (const row of report.payload)
+      row.file = row.file.replace('VezhamNotes', 'VezhamCRM')
+    report.digest = proofDigest(report)
+    entry.reports.crm = report
+    const device = structuredClone(entry.ios.products.notes)
+    device.build.id = 'app.vezham.crm'
+    device.build.inputs.source = hash('offline CRM')
+    device.approval = hash('crm approval')
+    device.build.uuid = '2FD32B17-AF2B-4E24-9781-2C5EBEEE304F'
+    device.build.executable = 'Vezham CRM'
+    device.build.payload = device.build.payload.filter(
+      r => r.file !== 'ExactModules.json'
+    )
+    for (const row of device.build.payload)
+      row.file = row.file.replace('Vezham Notes', 'Vezham CRM')
+    device.digest = hash(JSON.stringify(device.build))
+    entry.ios.compilations.crm = randomUUID()
+    entry.ios.products.crm = device
+  }
+  const checked = checkCloud(scope, pair)
+  assert.equal(checked.iosDigests.crm, pair[0].ios.products.crm.digest)
+  assert.equal(checked.digests.crm, pair[0].reports.crm.digest)
+  assert.throws(() => checkCloud(appleReview, pair))
+  for (const change of [
+    e => delete e.reports.crm,
+    e => delete e.ios.products.crm,
+    e => {
+      e.ios.compilations.crm = pair[0].reports.todos.buildId
+    },
+    e => {
+      e.ios.products.crm.build.id = 'app.vezham.crm.exact3.lab'
+    },
+    e => {
+      e.reports.crm.inputs.push(e.reports.todos.inputs[0])
+    }
+  ]) {
+    const altered = structuredClone(pair)
+    change(altered[1])
+    assert.throws(() => checkCloud(scope, altered))
+  }
 })

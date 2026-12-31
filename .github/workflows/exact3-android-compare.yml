@@ -46,8 +46,11 @@ jobs:
         with:
           node-version-file: package.json
           package-manager-cache: false
-      - name: Verify all four Android build reports
+      - name: Verify all six Android build reports
         env:
+          VX_STABLE_COHORT: '1'
+          FIRST_CRM: ${{ needs.first.outputs.crm }}
+          SECOND_CRM: ${{ needs.second.outputs.crm }}
           FIRST_TODOS: ${{ needs.first.outputs.todos }}
           FIRST_NOTES: ${{ needs.first.outputs.notes }}
           SECOND_TODOS: ${{ needs.second.outputs.todos }}

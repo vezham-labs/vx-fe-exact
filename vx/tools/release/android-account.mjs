@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process'
 
 import { stageAndroidAccount } from '../../../apps/todos-native/exact3/connected/native-account/stage.mjs'
 import { apps, verifyNativeModules } from '../native-kit/exact3-payload.mjs'
-import { stageNotes } from '../native-kit/exact3-stage.mjs'
+import { stageCrm, stageNotes } from '../native-kit/exact3-stage.mjs'
 import {
   androidAccountSchema,
   androidRehearsal
@@ -11,6 +11,7 @@ import {
 
 export const stageAndroidRelease = (product, dir) => {
   if (product === 'todos') return stageAndroidAccount(dir, androidRehearsal)
+  if (product === 'crm') return stageCrm(dir, 'android')
   assert.equal(product, 'notes')
   stageNotes(dir, 'android')
 }

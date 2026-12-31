@@ -107,3 +107,38 @@ test('an Apple pair must be complete, exclusive and bound to the same commit', (
       })
     )
 })
+
+test('stable qualification requires all three native identities from Android and both Apple platforms', () => {
+  const options = {
+    ...env,
+    VX_STABLE_COHORT: '1',
+    VX_RC_APPLE: 'xcode-cloud',
+    VX_RC_MACOS: undefined,
+    VX_RC_IOS: undefined
+  }
+  const three = { ...native, crm: 'd'.repeat(64) }
+  const providers = {
+    lookup,
+    collect(job) {
+      if (job.platform === 'web') return collect(job)
+      assert.equal(job.stable, '1')
+      return { summary: { ...job, digests: three } }
+    },
+    cloud: () => ({ ...cloud(), digests: three, iosDigests: three })
+  }
+  const result = verifyCandidate(options, providers)
+  for (const name of ['ios', 'macos', 'android'])
+    assert.deepEqual(result.summary.builds[name].digests, three)
+  assert.throws(
+    () => verifyCandidate({ ...env, VX_STABLE_COHORT: '1' }, providers),
+    /Xcode Cloud/
+  )
+  assert.throws(() => verifyCandidate(options, { ...providers, collect }))
+  for (const field of ['digests', 'iosDigests'])
+    assert.throws(() =>
+      verifyCandidate(options, {
+        ...providers,
+        cloud: () => ({ ...providers.cloud(), [field]: native })
+      })
+    )
+})

@@ -5,7 +5,8 @@ import { join } from 'node:path'
 
 export const iosNames = Object.freeze({
   todos: 'Connected Todos',
-  notes: 'Vezham Notes'
+  notes: 'Vezham Notes',
+  crm: 'Vezham CRM'
 })
 
 export const apps = {
@@ -30,6 +31,10 @@ export const apps = {
     operations: ['readBook', 'writeBook']
   }
 }
+export const releaseApps = Object.freeze({
+  ...apps,
+  crm: { id: 'app.vezham.crm', executable: 'VezhamCRM', operations: [] }
+})
 export const hash = value => createHash('sha256').update(value).digest('hex')
 export const digest = file => hash(readFileSync(file))
 export const manifest = dir => {
@@ -68,6 +73,16 @@ export const verifyLinkerStamp = details => {
 }
 
 export const verifyNativeModules = (product, host, metadata) => {
+  if (product === 'crm') {
+    if (metadata !== undefined) {
+      assert.deepEqual(metadata.grants, [])
+      assert.equal(metadata.target, host)
+      assert.equal(metadata.surface.artifact_id, releaseApps.crm.id)
+      assert.deepEqual(metadata.surface.entries, [])
+      assert.deepEqual(metadata.implementations, {})
+    }
+    return metadata
+  }
   assert.deepEqual(metadata.grants, [])
   verifySurface(product, host, metadata)
   return metadata
@@ -108,7 +123,7 @@ const verifySurface = (product, host, metadata) => {
 }
 
 export const verifyBuild = (product, output, report) => {
-  assert(Object.hasOwn(apps, product))
+  assert(Object.hasOwn(releaseApps, product))
   const { result } = report
   assert.equal(report.verb, 'build')
   assert.equal(report.verdict, 'pass')
@@ -123,7 +138,7 @@ export const verifyBuild = (product, output, report) => {
   assert.equal(result.notarized, false)
   assert.equal(result.build_mode, 'local-xcode')
   assert.match(result.plan_digest, /^[a-f0-9]{64}$/)
-  const { executable } = apps[product]
+  const { executable } = releaseApps[product]
   const bundle = join(output, executable + '.app')
   assert.equal(result.bundle, bundle)
   assert.equal(
@@ -154,11 +169,14 @@ export const verifyBuild = (product, output, report) => {
   )
   requireFile('Info.plist')
   requireFile('Resources/app.ibc')
-  const metadata = requireFile('Resources/ExactModules.json')
+  const metadata =
+    product === 'crm'
+      ? files.find(row => row.file === 'Contents/Resources/ExactModules.json')
+      : requireFile('Resources/ExactModules.json')
   verifyNativeModules(
     product,
     'macos',
-    JSON.parse(readFileSync(join(bundle, metadata.file), 'utf8'))
+    metadata && JSON.parse(readFileSync(join(bundle, metadata.file), 'utf8'))
   )
   assert.equal(requireFile('Resources/plan.bin').sha256, result.plan_digest)
   assert(
@@ -176,7 +194,7 @@ export const proofDigest = ({
   inputs,
   payload
 }) => {
-  assert(Object.hasOwn(apps, product))
+  assert(Object.hasOwn(releaseApps, product))
   assert.match(commit, /^[0-9a-f]{40}$/)
   assert(inputs.length && payload.length)
   const tools = Object.entries(toolchain).sort(([a], [b]) => a.localeCompare(b))
