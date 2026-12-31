@@ -3,7 +3,7 @@ import { lstatSync, readFileSync } from 'node:fs'
 import { isAbsolute } from 'node:path'
 
 import { appleInfo } from '../../../apps/todos-native/exact3/connected/native-account/stage.mjs'
-import { apps } from './exact3-payload.mjs'
+import { apps } from '../native-kit/exact3-payload.mjs'
 
 const id = apps.todos.id
 

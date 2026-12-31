@@ -2,15 +2,15 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { stageConnected, stageNotes } from '../native/exact3-stage.mjs'
-import { runInfo } from './exact3-evidence.mjs'
 import {
   apps,
   hash,
   manifest,
   proofDigest,
   verifyBuild
-} from './exact3-payload.mjs'
+} from '../native-kit/exact3-payload.mjs'
+import { stageConnected, stageNotes } from '../native-kit/exact3-stage.mjs'
+import { runInfo } from './exact3-evidence.mjs'
 
 export const scratch = t => {
   const dir = mkdtempSync(join(tmpdir(), 'mac-release-test-'))

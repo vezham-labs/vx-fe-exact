@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
-import { stageNativeUI } from '../../../vx/tools/native/exact3-stage.mjs'
-import { cli, env, invoke } from '../../../vx/tools/native/exact3.mjs'
+import { stageNativeUI } from '../../../vx/tools/native-kit/exact3-stage.mjs'
+import { cli, env, invoke } from '../../../vx/tools/native-kit/exact3.mjs'
 import { probeMac } from './probe-mac.mjs'
 
 const source = import.meta.dirname

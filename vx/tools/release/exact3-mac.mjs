@@ -4,7 +4,18 @@ import { randomUUID } from 'node:crypto'
 import { appendFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { isAbsolute, join } from 'node:path'
 
-import { cli, env } from '../native/exact3.mjs'
+import {
+  apps,
+  digest,
+  proofDigest,
+  verifyBuild
+} from '../native-kit/exact3-payload.mjs'
+import {
+  copyForRecovery,
+  createBuildRoot,
+  withBuildMask
+} from '../native-kit/exact3-work.mjs'
+import { cli, env } from '../native-kit/exact3.mjs'
 import {
   apiCompatibility,
   archiveOptions,
@@ -23,13 +34,7 @@ import {
   versions,
   workspace
 } from './exact3-mac-inputs.mjs'
-import { apps, digest, proofDigest, verifyBuild } from './exact3-payload.mjs'
 import { verifySymbols } from './exact3-symbols.mjs'
-import {
-  copyForRecovery,
-  createBuildRoot,
-  withBuildMask
-} from './exact3-work.mjs'
 
 const sample = (product, folder, commit) => {
   const source = join(folder, 'source')

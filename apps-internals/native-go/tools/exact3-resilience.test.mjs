@@ -7,14 +7,14 @@ import {
   packetFor,
   target,
   updates
-} from '../../../vx/tools/native/testing/android-probe.mjs'
+} from '../../../vx/tools/native-kit/testing/android-probe.mjs'
 import {
   checkDuoImage,
   duoDisplay,
   exerciseTransitions,
   verifyDuoWidth,
   verifyTransitions
-} from '../../../vx/tools/native/testing/ios-probe.mjs'
+} from '../../../vx/tools/native-kit/testing/ios-probe.mjs'
 import { largeLogic } from './exact3/android-link.mjs'
 import { handoff, recoverControl } from './exact3/mobile-recovery.mjs'
 

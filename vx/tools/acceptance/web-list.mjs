@@ -13,10 +13,13 @@ import {
   browserMemory,
   inputDelay,
   scrollFrames
-} from '../native/browser-measure.mjs'
-import { digest } from './exact3-payload.mjs'
-import { taskCount as count, summarizeList } from './web-list-metrics.mjs'
-import { webIdentity, webPayload } from './web-payload.mjs'
+} from '../native-kit/browser-measure.mjs'
+import { digest } from '../native-kit/exact3-payload.mjs'
+import { webIdentity, webPayload } from '../native-kit/web-payload.mjs'
+import {
+  taskCount as count,
+  summarizeList
+} from '../release/web-list-metrics.mjs'
 
 const root = resolve(import.meta.dirname, '../../..')
 const tasks = join(root, 'apps/todos')

@@ -9,8 +9,8 @@ import {
   exact,
   sha,
   target
-} from '../../../vx/tools/native/testing/android-probe.mjs'
-import { iosTarget } from '../../../vx/tools/native/testing/ios-probe.mjs'
+} from '../../../vx/tools/native-kit/testing/android-probe.mjs'
+import { iosTarget } from '../../../vx/tools/native-kit/testing/ios-probe.mjs'
 import { checkKits } from './exact3/kit-check.mjs'
 
 const fixture = t => {

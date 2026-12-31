@@ -6,7 +6,7 @@ import {
   compatibilityId,
   protocol,
   revision
-} from '../../../../vx/tools/native/exact3-runtime.mjs'
+} from '../../../../vx/tools/native-kit/exact3-runtime.mjs'
 import { macCatalog } from './projects.mjs'
 import { builtins, productDefinition, validateRegistry } from './registry.mjs'
 
@@ -43,7 +43,28 @@ const checkLaunch = (node, project, target, command) => {
   )
 }
 
+// vx-bot/NOTE: Nx groups many modules under one project. An acyclic file graph
+// can still send a product back through its own release or lab runner.
+const checkGraph = ({ nodes, dependencies }) => {
+  const complete = new Set()
+  const trail = new Set()
+  const visit = name => {
+    if (complete.has(name)) return
+    if (trail.has(name)) {
+      const cycle = [...trail].slice([...trail].indexOf(name))
+      throw new Error('Nx dependency cycle: ' + [...cycle, name].join(' -> '))
+    }
+    trail.add(name)
+    for (const { target } of dependencies[name] ?? [])
+      if (Object.hasOwn(nodes, target)) visit(target)
+    trail.delete(name)
+    complete.add(name)
+  }
+  for (const name of Object.keys(nodes)) visit(name)
+}
+
 export const inventory = (graph, registrations) => {
+  checkGraph(graph)
   assert.equal(
     graph.nodes[host]?.data.root,
     'apps-internals/native-go',

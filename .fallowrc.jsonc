@@ -53,11 +53,13 @@
     "vx/tools/eslint/tests/*.test.mjs",
     "vx/tools/release/index.ts",
     // vx-bot/NOTE: Nx invokes the browser and provider runners directly. Exact reads the staged app and module sources by path.
-    "vx/tools/release/{web-payload,web-start,mac-start,web-build,web-evidence,exact3-notes-pair,exact3-notes-restore}.mjs",
+    "vx/tools/release/{web-start,mac-start,web-build,web-evidence,exact3-notes-pair,exact3-notes-restore}.mjs",
     "vx/tools/native/host-tests/{jvm,swift,apple-check,android-check,window-check}.mjs",
     "apps/notes-native/exact3/{preview.mjs,mobile-session-ios.mjs,mobile-session-mac.mjs,mobile-session.test.mjs,modules/notebook/web/index.mjs}",
     "apps/todos-native/exact3/connected/modules/todo-store/web/index.mjs",
-    "vx/tools/release/{api-recovery,inspect-apple-account,ios-archive,prepare-apple-account,web-accessibility,web-install,web-list,web-offline}.mjs",
+    "vx/tools/release/{api-recovery,inspect-apple-account,ios-archive,prepare-apple-account,web-accessibility,web-install,web-offline}.mjs",
+    "vx/tools/native-kit/web-payload.mjs",
+    "vx/tools/acceptance/{web-list,api-build.test}.mjs",
     "vx/tools/release/*.test.{ts,mjs}",
     "vx/tools/release/version-actions.cjs"
   ],

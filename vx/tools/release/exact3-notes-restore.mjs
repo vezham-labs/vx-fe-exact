@@ -12,8 +12,8 @@ import {
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { gunzipSync, gzipSync } from 'node:zlib'
 
+import { hash, manifest } from '../native-kit/exact3-payload.mjs'
 import { restoreClient } from './exact3-notes-pair.mjs'
-import { hash, manifest } from './exact3-payload.mjs'
 
 const executable = 'Contents/MacOS/Vezham Notes'
 export const verifyRestore = app => {

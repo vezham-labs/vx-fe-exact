@@ -3,9 +3,9 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { env } from '../../../../vx/tools/native/exact3.mjs'
-import { exact } from '../../../../vx/tools/native/testing/android-probe.mjs'
-import { iosTarget } from '../../../../vx/tools/native/testing/ios-probe.mjs'
+import { env } from '../../../../vx/tools/native-kit/exact3.mjs'
+import { exact } from '../../../../vx/tools/native-kit/testing/android-probe.mjs'
+import { iosTarget } from '../../../../vx/tools/native-kit/testing/ios-probe.mjs'
 import { mobileStep, serveIos } from './android-link.mjs'
 import { compileMobile, overlayTools } from './mobile.mjs'
 

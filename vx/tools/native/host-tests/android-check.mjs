@@ -9,8 +9,8 @@ import {
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
-import { checkControls } from '../exact3-stage.mjs'
-import { invoke, prepareAndroidTools } from '../exact3.mjs'
+import { checkControls } from '../../native-kit/exact3-stage.mjs'
+import { invoke, prepareAndroidTools } from '../../native-kit/exact3.mjs'
 import { exerciseAccount } from './account-flow.mjs'
 import { withIssuer } from './account-issuer.mjs'
 import { exerciseRecovery } from './account-recovery.mjs'

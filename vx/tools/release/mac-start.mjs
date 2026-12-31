@@ -15,13 +15,13 @@ import { notesBinary } from '../../../apps/notes-native/exact3/mac-client.mjs'
 import { startLab } from '../../../apps/todos-native/exact3/connected/lab.mjs'
 import { macBinary } from '../../../apps/todos-native/exact3/connected/mac-test.mjs'
 import { writeDatabase } from '../../../apps/todos-native/exact3/connected/migrate.mjs'
-import { withMacControl } from '../native/exact3-control.mjs'
-import { stageConnected, stageNotes } from '../native/exact3-stage.mjs'
-import { env } from '../native/exact3.mjs'
+import { withMacControl } from '../native-kit/exact3-control.mjs'
+import { apps, digest, hash, manifest } from '../native-kit/exact3-payload.mjs'
+import { withRecoveryCopy } from '../native-kit/exact3-recovery.mjs'
+import { stageConnected, stageNotes } from '../native-kit/exact3-stage.mjs'
+import { env } from '../native-kit/exact3.mjs'
 import { openApiCompatibility } from './exact3-archive.mjs'
 import { retained } from './exact3-mac-inputs.mjs'
-import { apps, digest, hash, manifest } from './exact3-payload.mjs'
-import { withRecoveryCopy } from './exact3-recovery.mjs'
 import {
   checkLayout,
   schedule,

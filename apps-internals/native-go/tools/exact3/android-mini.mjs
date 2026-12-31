@@ -6,15 +6,18 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
 
+import { appNodes } from '../../../../vx/tools/native-kit/android-accessibility.mjs'
 import {
   bundle,
   interactions,
   registered,
   target,
   verifyAndroidKit
-} from '../../../../vx/tools/native/testing/android-probe.mjs'
-import { appNodes } from '../../../../vx/tools/release/android-accessibility.mjs'
-import { checkProcessCapacity, labEndpoint } from '../lab/jobs.mjs'
+} from '../../../../vx/tools/native-kit/testing/android-probe.mjs'
+import {
+  checkProcessCapacity,
+  labEndpoint
+} from '../../../../vx/tools/native-kit/testing/jobs.mjs'
 import { connection } from '../lab/link.mjs'
 import { finishAndroid, observeAndroid } from './android-observe.mjs'
 import { recoverControl } from './mobile-recovery.mjs'

@@ -5,11 +5,11 @@ import { mkdtempSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
 
-import { verifyProbe } from '../../../../vx/tools/native/exact3-script.mjs'
 import {
   digest,
   manifest
-} from '../../../../vx/tools/release/exact3-payload.mjs'
+} from '../../../../vx/tools/native-kit/exact3-payload.mjs'
+import { verifyProbe } from '../../../../vx/tools/native-kit/exact3-script.mjs'
 import { browserMemory, exerciseWeb } from './interactions.mjs'
 import { macBinary } from './mac-test.mjs'
 import { largeList, recover, webClient } from './measure.mjs'

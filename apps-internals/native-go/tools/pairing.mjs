@@ -7,7 +7,7 @@ import {
   compatibilityId,
   protocol,
   revision
-} from '../../../vx/tools/native/exact3-runtime.mjs'
+} from '../../../vx/tools/native-kit/exact3-runtime.mjs'
 
 const random = n => randomBytes(n).toString('hex')
 export const sign = (key, value) =>

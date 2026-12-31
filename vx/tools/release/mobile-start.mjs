@@ -5,7 +5,7 @@ import { join } from 'node:path'
 
 import { readClosedNotebook } from '../../../apps/notes-native/exact3/mobile-session.mjs'
 import { writeDatabase } from '../../../apps/todos-native/exact3/connected/migrate.mjs'
-import { hash } from './exact3-payload.mjs'
+import { hash } from '../native-kit/exact3-payload.mjs'
 
 export const repeats = 5
 export const settleMs = 20_000

@@ -1,16 +1,16 @@
 import assert from 'node:assert/strict'
 
 import {
-  verifyAppleInfo,
-  verifyApplePlan,
-  verifyNotesDevicePlan
-} from './apple-account.mjs'
-import {
   apps,
   iosNames,
   verifyAppleAccountModules,
   verifyNativeModules
-} from './exact3-payload.mjs'
+} from '../native-kit/exact3-payload.mjs'
+import {
+  verifyAppleInfo,
+  verifyApplePlan,
+  verifyNotesDevicePlan
+} from './apple-account.mjs'
 
 // vx-bot/NOTE: The public rehearsal takes no issuer, key or team input.
 export const rehearsalSettings = Object.freeze({

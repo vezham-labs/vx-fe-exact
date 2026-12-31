@@ -2,7 +2,10 @@ import { execFileSync, spawn } from 'node:child_process'
 import { writeFileSync } from 'node:fs'
 import { basename, delimiter, join } from 'node:path'
 
-import { androidLibraries, testJars } from '../exact3-android-libs.mjs'
+import {
+  androidLibraries,
+  testJars
+} from '../../native-kit/exact3-android-libs.mjs'
 
 const here = import.meta.dirname
 const compiler = 'org.jetbrains.kotlin.cli.jvm.K2JVMCompiler'

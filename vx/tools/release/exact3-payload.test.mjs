@@ -10,10 +10,22 @@ import {
   stageAppleAccount
 } from '../../../apps/todos-native/exact3/connected/native-account/stage.mjs'
 import {
+  apps,
+  hash,
+  manifest,
+  proofDigest,
+  verifyBuild,
+  verifyLinkerStamp,
+  verifyNativeModules
+} from '../native-kit/exact3-payload.mjs'
+import { verifyNotesLaunches } from '../native-kit/exact3-probes.mjs'
+import { withRecoveryCopy } from '../native-kit/exact3-recovery.mjs'
+import {
   checkControls,
   stageConnected,
   stageNotes
-} from '../native/exact3-stage.mjs'
+} from '../native-kit/exact3-stage.mjs'
+import { copyForRecovery, stageInputs } from '../native-kit/exact3-work.mjs'
 import {
   apiCompatibility,
   archiveOptions,
@@ -32,18 +44,6 @@ import {
   sampleReport,
   scratch
 } from './exact3-mac-fixtures.mjs'
-import {
-  apps,
-  hash,
-  manifest,
-  proofDigest,
-  verifyBuild,
-  verifyLinkerStamp,
-  verifyNativeModules
-} from './exact3-payload.mjs'
-import { verifyNotesLaunches } from './exact3-probes.mjs'
-import { withRecoveryCopy } from './exact3-recovery.mjs'
-import { copyForRecovery, stageInputs } from './exact3-work.mjs'
 import { listOptions, measureList } from './mac-list.mjs'
 
 const root = resolve(import.meta.dirname, '../../..')
@@ -363,7 +363,7 @@ test('two independent read-only jobs must return matching complete reports', t =
   assert.match(pin, /^[0-9a-f]{40}$/)
   assert(
     readFileSync(
-      join(root, 'vx/tools/native/exact3-runtime.mjs'),
+      join(root, 'vx/tools/native-kit/exact3-runtime.mjs'),
       'utf8'
     ).includes(pin)
   )
@@ -1324,7 +1324,7 @@ test('refuse a substituted Android library without downloading or overwriting it
   writeFileSync(jar, bytes)
   const attempt = spawnSync(
     process.execPath,
-    [join(root, 'vx/tools/native/exact3-android-libs.mjs')],
+    [join(root, 'vx/tools/native-kit/exact3-android-libs.mjs')],
     {
       env: { ...process.env, VX_EXACT3_LIBS: dir, PATH: dir },
       encoding: 'utf8'

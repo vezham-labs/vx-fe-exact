@@ -14,9 +14,9 @@ import { createInterface } from 'node:readline'
 import { pathToFileURL } from 'node:url'
 
 import { startLab } from '../../../../apps/todos-native/exact3/connected/lab.mjs'
-import { apps } from '../../release/exact3-payload.mjs'
-import { stageConnected, stageNotes } from '../exact3-stage.mjs'
-import { env } from '../exact3.mjs'
+import { apps } from '../../native-kit/exact3-payload.mjs'
+import { stageConnected, stageNotes } from '../../native-kit/exact3-stage.mjs'
+import { env } from '../../native-kit/exact3.mjs'
 import { exercise } from './exercise.mjs'
 
 export const stage = (

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
-import { checkWorkspace, webPayload } from './web-payload.mjs'
+import { checkWorkspace, webPayload } from '../native-kit/web-payload.mjs'
 
 const fixture = t => {
   const root = mkdtempSync(join(tmpdir(), 'vx-release-test-'))

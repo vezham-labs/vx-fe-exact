@@ -11,13 +11,13 @@ import {
 } from 'node:fs'
 import { join, resolve } from 'node:path'
 
-import { env } from '../../../../vx/tools/native/exact3.mjs'
-import { exact } from '../../../../vx/tools/native/testing/android-probe.mjs'
+import { env } from '../../../../vx/tools/native-kit/exact3.mjs'
+import { exact } from '../../../../vx/tools/native-kit/testing/android-probe.mjs'
 import {
   artifactDigest,
   artifactTree,
   digest
-} from '../../../../vx/tools/native/testing/ios-artifact.mjs'
+} from '../../../../vx/tools/native-kit/testing/ios-artifact.mjs'
 import {
   iosId,
   observerId,

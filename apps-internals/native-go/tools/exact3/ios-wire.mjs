@@ -8,11 +8,11 @@ import {
   exact,
   registered,
   updates
-} from '../../../../vx/tools/native/testing/android-probe.mjs'
+} from '../../../../vx/tools/native-kit/testing/android-probe.mjs'
 import {
   iosTarget,
   requestFor
-} from '../../../../vx/tools/native/testing/ios-probe.mjs'
+} from '../../../../vx/tools/native-kit/testing/ios-probe.mjs'
 import { iosClient } from '../pairing.mjs'
 import { pairedPacket } from './android-link.mjs'
 

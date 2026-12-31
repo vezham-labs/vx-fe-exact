@@ -13,11 +13,11 @@ import { join } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
 
 import { readClosedNotebook } from '../../../apps/notes-native/exact3/mobile-session.mjs'
+import { appNodes } from '../native-kit/android-accessibility.mjs'
+import { verifyKit } from '../native-kit/exact3-kit.mjs'
+import { hash } from '../native-kit/exact3-payload.mjs'
 import { fixtureTransfer } from '../native/android-fixture/transfer.mjs'
-import { appNodes } from './android-accessibility.mjs'
-import { verifyKit } from './exact3-kit.mjs'
 import { verifyMobileReports } from './exact3-mobile-evidence.mjs'
-import { hash } from './exact3-payload.mjs'
 import {
   repeats,
   settleMs,

@@ -170,7 +170,7 @@ largest of three summed resident memory samples across this Chromium
 instance after login, after loading the list and after editing. It can
 include shared pages more than once and miss short peaks.
 
-For AppKit, scroll p95 measures the [control socket](../../../tools/native/exact3-control.mjs)
+For AppKit, scroll p95 measures the [control socket](../../../tools/native-kit/exact3-control.mjs)
 command round trip. Editor p95 includes posting accumulated text and
 observing that text in the host scene. Memory is the peak process RSS
 from macOS `time -l`. These timings do not measure physical display latency.

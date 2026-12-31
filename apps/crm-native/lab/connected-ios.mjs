@@ -83,7 +83,7 @@ try {
   let fold
   if (family === 'duo') {
     const { hinge } =
-      await import('../../../vx/tools/native/testing/duo/duo.mjs')
+      await import('../../../vx/tools/native-kit/testing/duo/duo.mjs')
     fold = hinge({ cli, sim, hash, scratch: root, udid })
   }
   const test = async (method, angle) => {

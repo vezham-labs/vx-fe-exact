@@ -100,7 +100,7 @@ The mini keeps a private tool directory under `~/.local/share/vezham/toolchains/
 The versioned installation used about 3.8 GiB with the warm build cache. Exact requires Android Build Tools 37.0.0 for final APK verification. The private SDK includes that version and links to the mini’s existing SDK for the emulator, system images, platform tools, platforms, NDK and Build Tools 36.1.0 used by the lab runner. If Android Studio moves its SDK, check these links before downloading another image. Use a separate versioned directory when changing the Exact pin.
 
 To reuse the installation, start in the newly extracted kit on
-`vezham-lab-mini`. Check the [Exact revision](../../tools/native/exact3-runtime.mjs)
+`vezham-lab-mini`. Check the [Exact revision](../../tools/native-kit/exact3-runtime.mjs)
 before selecting the tool directory. Run this check in each new shell.
 Expect Rust and Cargo 1.100.1 and a passing Android report. If anything
 fails, stop before building and check the activated paths.

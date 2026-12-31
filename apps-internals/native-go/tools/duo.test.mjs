@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { hinge } from '../../../vx/tools/native/testing/duo/duo.mjs'
-import { checkProfile } from '../../../vx/tools/native/testing/ios-probe.mjs'
-import { selectAppleDevice } from './lab/apple.mjs'
+import { selectAppleDevice } from '../../../vx/tools/native-kit/testing/apple.mjs'
+import { hinge } from '../../../vx/tools/native-kit/testing/duo/duo.mjs'
+import { checkProfile } from '../../../vx/tools/native-kit/testing/ios-probe.mjs'
 
 test('Duo is selected and reported only for the dedicated simulator profile', () => {
   const device = {

@@ -15,7 +15,7 @@ import { tmpdir } from 'node:os'
 import { extname, isAbsolute, join, resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 
-import { workspaceFixture } from '../../../vx/tools/native/workspace-fixture.mjs'
+import { workspaceFixture } from '../../../vx/tools/native-kit/workspace-fixture.mjs'
 import { checkAccounts } from './account-check.mjs'
 import { accountFixture } from './account-fixture.mjs'
 import { verifyAccountRollback } from './account-rollback.mjs'

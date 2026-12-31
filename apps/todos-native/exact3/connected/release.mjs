@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import { join } from 'node:path'
 
-import { cli, env, invoke } from '../../../../vx/tools/native/exact3.mjs'
-import { digest } from '../../../../vx/tools/release/exact3-payload.mjs'
-import { verifyTodoLaunches } from '../../../../vx/tools/release/exact3-probes.mjs'
-import { withRecoveryCopy } from '../../../../vx/tools/release/exact3-recovery.mjs'
+import { digest } from '../../../../vx/tools/native-kit/exact3-payload.mjs'
+import { verifyTodoLaunches } from '../../../../vx/tools/native-kit/exact3-probes.mjs'
+import { withRecoveryCopy } from '../../../../vx/tools/native-kit/exact3-recovery.mjs'
+import { cli, env, invoke } from '../../../../vx/tools/native-kit/exact3.mjs'
 import { connected } from './run.mjs'
 
 export const recoverTodosRelease = (folder, proof) =>

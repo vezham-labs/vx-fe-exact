@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
-import { hash } from './exact3-payload.mjs'
+import { hash } from '../native-kit/exact3-payload.mjs'
 import { draftTrace, observerDigest } from './ios-draft-lab.mjs'
 import { checkViewport, draftStats } from './ios-draft.mjs'
 

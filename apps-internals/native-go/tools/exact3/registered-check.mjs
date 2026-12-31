@@ -7,7 +7,7 @@ import {
   registered,
   sha,
   updates
-} from '../../../../vx/tools/native/testing/android-probe.mjs'
+} from '../../../../vx/tools/native-kit/testing/android-probe.mjs'
 
 // vx-bot/NOTE: Local simulator testing only. Use the same packet validation
 // and session order as the live bridge. No peer can select a test or a path.

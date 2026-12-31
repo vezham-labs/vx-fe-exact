@@ -4,6 +4,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
+import { hash } from '../native-kit/exact3-payload.mjs'
 import { runInfo, serializeReport } from './exact3-evidence.mjs'
 import {
   fromBuild,
@@ -12,7 +13,6 @@ import {
   sampleReport,
   scratch
 } from './exact3-mac-fixtures.mjs'
-import { hash } from './exact3-payload.mjs'
 import {
   collectReports,
   readReports,

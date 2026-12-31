@@ -5,6 +5,7 @@ umask 077
 export COPYFILE_DISABLE=1
 G=apps-internals/native-go/tools/exact3
 W=vx/tools/native
+K=vx/tools/native-kit
 if [[ "${1:-}" = export ]]; then
   # Export only committed sources. All outputs stay outside the worktree.
   out=${2:?Choose an unused private output directory}
@@ -12,17 +13,17 @@ if [[ "${1:-}" = export ]]; then
   git archive --format=tar -o "$out/frontend.tar" HEAD -- \
     "$G"/{ios-private,ios-build,ios-overlay,ios-mini,ios-sites}.mjs \
     "$G"/{vx-ios.rs,IosPreview.swift,IosChecks.swift.template,notes.ts.template} \
-    "$W"/testing/{ios-artifact,ios-probe,android-probe}.mjs \
+    "$K"/testing/{ios-artifact,ios-probe,android-probe}.mjs \
     "$G"/{mobile,mobile-recovery,registered-check,source}.mjs \
-    apps-internals/native-go/tools/lab/{jobs,link}.mjs "$W"/testing/duo/{duo.mjs,LICENSE} \
-    "$W"/{exact3.mjs,exact3-runtime.mjs,ios-draft} vx/tools/release/exact3-payload.mjs \
+    apps-internals/native-go/tools/lab/link.mjs "$K"/testing/jobs.mjs "$K"/testing/duo/{duo.mjs,LICENSE} \
+    "$W"/ios-draft "$K"/{exact3.mjs,exact3-runtime.mjs,exact3-payload.mjs} \
     apps/todos-native/exact3/{app.contract,app.ts} \
     apps/notes-native/exact3/{app.contract,preview.macos.contract} \
     packages/vx/products/{todos,notes}/src/index.ts packages/vx/native/exact3/{index,controls}.contract
   revision=$(git get-tar-commit-id < "$out/frontend.tar")
   cp "$W/private-native-go-ios.sh" "$out/"
-  git show "$revision:$W/testing/duo/hinge_helper.m" > "$out/hinge_helper.m"
-  git show "$revision:$W/testing/duo/LICENSE" > "$out/hinge-LICENSE"
+  git show "$revision:$K/testing/duo/hinge_helper.m" > "$out/hinge_helper.m"
+  git show "$revision:$K/testing/duo/LICENSE" > "$out/hinge-LICENSE"
   cd "$out"
   echo '7c060666e0d8436bc9497a491113f346c24d30deed75f2b9614bda81bf99a5ec  hinge_helper.m' | shasum -a 256 -c -
   echo "VX_PRIVATE_IOS_COMMIT=$revision"
@@ -99,4 +100,4 @@ mkdir frontend
 tar -xf frontend.tar -C frontend
 umask 022
 node "frontend/$G/ios-private.mjs"
-cp hinge_helper.m frontend/vx/tools/native/testing/duo/
+cp hinge_helper.m frontend/vx/tools/native-kit/testing/duo/

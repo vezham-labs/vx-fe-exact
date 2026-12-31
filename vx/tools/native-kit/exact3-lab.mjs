@@ -11,8 +11,7 @@ import {
 } from 'node:fs'
 import { basename, join, resolve } from 'node:path'
 
-import { androidContributions } from '../native/exact3-android-libs.mjs'
-import { stageConnected, stageNotes } from '../native/exact3-stage.mjs'
+import { androidContributions } from './exact3-android-libs.mjs'
 import { kitSummary } from './exact3-kit.mjs'
 import {
   apps,
@@ -21,6 +20,7 @@ import {
   manifest,
   verifyNativeModules
 } from './exact3-payload.mjs'
+import { stageConnected, stageNotes } from './exact3-stage.mjs'
 import { withBuildMask } from './exact3-work.mjs'
 
 const workspace = resolve(import.meta.dirname, '../../..')

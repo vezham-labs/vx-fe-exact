@@ -2,14 +2,14 @@ import assert from 'node:assert/strict'
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { isAbsolute, join } from 'node:path'
 
+import { digest, hash } from '../native-kit/exact3-payload.mjs'
+import { createBuildRoot } from '../native-kit/exact3-work.mjs'
 import {
   archiveOptions,
   currentApiReference,
   openApiCompatibility
 } from './exact3-archive.mjs'
 import { serializeReport } from './exact3-evidence.mjs'
-import { digest, hash } from './exact3-payload.mjs'
-import { createBuildRoot } from './exact3-work.mjs'
 
 export const listOptions = (env, args) => {
   const [product, mode] = args
@@ -72,7 +72,7 @@ export const measureList = async (inspect, measure) => {
 if (import.meta.main) {
   assert.equal(process.platform, 'darwin')
   assert.equal(process.arch, 'arm64')
-  const { env } = await import('../native/exact3.mjs')
+  const { env } = await import('../native-kit/exact3.mjs')
   const { retained, revision, workspace } =
     await import('./exact3-mac-inputs.mjs')
   const { product, archive, report, reference } = listOptions(

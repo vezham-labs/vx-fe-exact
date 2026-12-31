@@ -13,7 +13,7 @@ import {
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
-import { cli, env } from '../../../../vx/tools/native/exact3.mjs'
+import { cli, env } from '../../../../vx/tools/native-kit/exact3.mjs'
 import { patchAndroid } from './android-overlay.mjs'
 import { compileMobile, overlayTools } from './mobile.mjs'
 import { pilotSources } from './source.mjs'
@@ -200,7 +200,7 @@ try {
     if (!args.length && env.VX_LAB_REGISTERED) {
       const { mobileStep, pairedPacket } = await import('./android-link.mjs')
       const { updates } =
-        await import('../../../../vx/tools/native/testing/android-probe.mjs')
+        await import('../../../../vx/tools/native-kit/testing/android-probe.mjs')
       const { androidClient } = await import('../pairing.mjs')
       const { project, files } = mobileStep('android', 'registered')
       data.registered = compile(dir, 'registered', project, files)

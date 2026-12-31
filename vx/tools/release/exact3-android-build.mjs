@@ -4,12 +4,16 @@ import { randomUUID } from 'node:crypto'
 import { appendFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
+import { kitRevision } from '../native-kit/exact3-kit.mjs'
+import {
+  buildAndroid,
+  labRun,
+  verifySqlite
+} from '../native-kit/exact3-lab.mjs'
+import { digest, hash, manifest } from '../native-kit/exact3-payload.mjs'
 import { accountBinding, verifyAccountDex } from './android-account.mjs'
 import { androidDigest, androidEntries } from './exact3-android-evidence.mjs'
 import { runInfo, serializeReport } from './exact3-evidence.mjs'
-import { kitRevision } from './exact3-kit.mjs'
-import { buildAndroid, labRun, verifySqlite } from './exact3-lab.mjs'
-import { digest, hash, manifest } from './exact3-payload.mjs'
 
 const workspace = resolve(import.meta.dirname, '../../..')
 export const releaseArgs = (source, output) => [
@@ -91,7 +95,7 @@ export const compareBuild = ({ root, product, inputs, env, cli, account }) => {
     ),
     bunLock: digest(join(exact, 'bun.lock')),
     libraries: digest(
-      join(workspace, 'vx/tools/native/exact3-android-libs.json')
+      join(workspace, 'vx/tools/native-kit/exact3-android-libs.json')
     ),
     esbuild: digest(join(tools, 'bin/esbuild')),
     tsc: digest(join(tools, 'lib/tsc')),

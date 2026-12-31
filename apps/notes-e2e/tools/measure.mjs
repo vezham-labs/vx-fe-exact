@@ -2,7 +2,7 @@ import { chromium, expect } from '@playwright/test'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 
-import { inputDelay } from '../../../vx/tools/native/browser-measure.mjs'
+import { inputDelay } from '../../../vx/tools/native-kit/browser-measure.mjs'
 import { seedBook, workshop } from './fixture.mjs'
 import { loadRestore, loadSite, serveNotes, stored } from './site.mjs'
 

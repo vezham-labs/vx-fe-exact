@@ -3,8 +3,8 @@ import { execFileSync } from 'node:child_process'
 import { realpathSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
-import { env } from '../../../../vx/tools/native/exact3.mjs'
-import { exact } from '../../../../vx/tools/native/testing/android-probe.mjs'
+import { env } from '../../../../vx/tools/native-kit/exact3.mjs'
+import { exact } from '../../../../vx/tools/native-kit/testing/android-probe.mjs'
 import { buildSimulator } from './ios-build.mjs'
 
 const workspace = resolve(import.meta.dirname, '../../../..')

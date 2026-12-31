@@ -9,7 +9,7 @@ import {
 import { tmpdir } from 'node:os'
 import { isAbsolute, join } from 'node:path'
 
-import { digest } from '../../../vx/tools/release/exact3-payload.mjs'
+import { digest } from '../../../vx/tools/native-kit/exact3-payload.mjs'
 import { notesClient } from './mac-client.mjs'
 import { rehearseNotes } from './mobile-session.mjs'
 

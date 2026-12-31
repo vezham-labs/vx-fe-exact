@@ -2,7 +2,7 @@ import { expect } from '@playwright/test'
 import assert from 'node:assert/strict'
 import { isAbsolute } from 'node:path'
 
-import { webPayload } from '../../../vx/tools/release/web-payload.mjs'
+import { webPayload } from '../../../vx/tools/native-kit/web-payload.mjs'
 
 const release = name => {
   const root = process.env[name]

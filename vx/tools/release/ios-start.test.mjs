@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
-import { hash } from './exact3-payload.mjs'
+import { hash } from '../native-kit/exact3-payload.mjs'
 import { startupStats } from './ios-start.mjs'
 import { emptySeedDigest, startupSeed } from './mobile-start.mjs'
 

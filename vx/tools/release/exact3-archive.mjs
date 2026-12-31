@@ -8,9 +8,9 @@ import {
 } from 'node:fs'
 import { isAbsolute, join } from 'node:path'
 
+import { apps, hash, manifest } from '../native-kit/exact3-payload.mjs'
+import { copyForRecovery } from '../native-kit/exact3-work.mjs'
 import { serializeReport, verifyLocalRollback } from './exact3-evidence.mjs'
-import { apps, hash, manifest } from './exact3-payload.mjs'
-import { copyForRecovery } from './exact3-work.mjs'
 
 const report = 'rollback.json'
 const app = (dir, product) => join(dir, apps[product].executable + '.app')

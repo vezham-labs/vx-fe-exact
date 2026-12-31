@@ -1,7 +1,7 @@
 # Android storage and sync on Exact 3
 
 The standalone Todos and Notes pilots target Android 12 (API 31) and
-64-bit Arm. Their [shared source staging](../../../tools/native/exact3-stage.mjs)
+64-bit Arm. Their [shared source staging](../../../tools/native-kit/exact3-stage.mjs)
 uses the same Contract and TypeScript as the [Mac pilot](./migration.md).
 The checks below run on a development Mac. They leave APK builds to
 GitHub Actions and Android UI verification to the simulator lab.
@@ -29,7 +29,7 @@ For a full JVM rehearsal, use Node 24, JDK 17, `curl` and `unzip`. Set
 `TODO_API_BIN` to the [local Go test API](./connected-todos.md#reproduce-locally).
 The `jvm` configuration adds the Kotlin compiler, Android API classes
 and desktop SQLite libraries from Maven Central and Google Maven.
-Allow about 140 MiB for these [pinned libraries](../../../tools/native/exact3-android-libs.json).
+Allow about 140 MiB for these [pinned libraries](../../../tools/native-kit/exact3-android-libs.json).
 Both prepare commands are explicit. The tests never install dependencies.
 
 ```sh
@@ -69,7 +69,7 @@ uses a fresh connection.
 | [Notes](../../../../apps/notes-native/exact3/modules/notebook/android/Notebook.kt)                        | `app.vezham.notes.exact3` · `notes.sqlite`           | Keep schema 0 on read. Add the virtual revision on the first successful write. A stale writer must reread the notebook.                                                                                                                                  |
 
 The default Todos lab accepts only the three local account and workspace combinations
-from the [test broker](../../../tools/native/workspace-fixture.mjs).
+from the [test broker](../../../tools/native-kit/workspace-fixture.mjs).
 The Kotlin provider sends requests only to `127.0.0.1:48786` and checks
 the active session before returning a response. Only test data belongs
 here. A production identity provider, HTTPS transport and device credential

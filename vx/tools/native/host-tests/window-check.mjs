@@ -11,8 +11,8 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
 import { stageAppleAccount } from '../../../../apps/todos-native/exact3/connected/native-account/stage.mjs'
-import { checkControls } from '../exact3-stage.mjs'
-import { invoke } from '../exact3.mjs'
+import { checkControls } from '../../native-kit/exact3-stage.mjs'
+import { invoke } from '../../native-kit/exact3.mjs'
 import { exerciseWindow } from './apple-window.mjs'
 
 const source = resolve(

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 
-import { digest, hash, manifest } from '../../release/exact3-payload.mjs'
+import { digest, hash, manifest } from '../exact3-payload.mjs'
 
 // vx-bot/NOTE: Simulator installation can normalize file modes. Compare paths and contents
 // across machines, and check both paths and modes while copying on the builder.

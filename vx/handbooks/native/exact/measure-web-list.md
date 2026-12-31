@@ -18,7 +18,7 @@ V_IS_DEBUG=false NODE_ENV=production RAYON_NUM_THREADS=1 \
   pnpm nx run @vx:measure:web-list --skipNxCache --output-style=stream
 ```
 
-The [runner](../../../tools/release/web-list.mjs) requires a new absolute report
+The [runner](../../../tools/acceptance/web-list.mjs) requires a new absolute report
 path. It records the Git revision, checkout state, web digests and API digest.
 Keep the report private. Repeat with a fresh destination after changing either
 binary. Check the fingerprints before comparing results.

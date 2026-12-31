@@ -5,8 +5,8 @@ import { constants, copyFileSync, mkdirSync, realpathSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { createInterface } from 'node:readline'
 
-import { digest } from '../../../../vx/tools/release/exact3-payload.mjs'
-import { withRecoveryCopy } from '../../../../vx/tools/release/exact3-recovery.mjs'
+import { digest } from '../../../../vx/tools/native-kit/exact3-payload.mjs'
+import { withRecoveryCopy } from '../../../../vx/tools/native-kit/exact3-recovery.mjs'
 import { driver } from './mac-test.mjs'
 import { packLab } from './package-lab.mjs'
 

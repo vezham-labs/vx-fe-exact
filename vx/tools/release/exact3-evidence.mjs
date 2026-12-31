@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict'
 import { appendFileSync, readFileSync, statSync } from 'node:fs'
 
-import { apps, hash, proofDigest } from './exact3-payload.mjs'
-import { verifyNotesLaunches, verifyTodoLaunches } from './exact3-probes.mjs'
+import { apps, hash, proofDigest } from '../native-kit/exact3-payload.mjs'
+import {
+  verifyNotesLaunches,
+  verifyTodoLaunches
+} from '../native-kit/exact3-probes.mjs'
 
 const sha = /^[0-9a-f]{64}$/
 const buildId =

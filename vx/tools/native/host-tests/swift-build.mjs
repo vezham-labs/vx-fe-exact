@@ -12,8 +12,8 @@ import {
 } from 'node:fs'
 import { join } from 'node:path'
 
-import { apps } from '../../release/exact3-payload.mjs'
-import { env } from '../exact3.mjs'
+import { apps } from '../../native-kit/exact3-payload.mjs'
+import { env } from '../../native-kit/exact3.mjs'
 
 const here = import.meta.dirname
 const exact = env.EXACT_ROOT

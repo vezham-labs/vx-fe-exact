@@ -12,6 +12,7 @@ import { test } from 'node:test'
 import { gzipSync } from 'node:zlib'
 import { parse } from 'yaml'
 
+import { hash } from '../native-kit/exact3-payload.mjs'
 import {
   compare,
   runInfo,
@@ -27,7 +28,6 @@ import {
 } from './exact3-mac-fixtures.mjs'
 import { compareRecovery, restoreClient } from './exact3-notes-pair.mjs'
 import { openRestore, verifyRestore } from './exact3-notes-restore.mjs'
-import { hash } from './exact3-payload.mjs'
 
 const root = resolve(import.meta.dirname, '../../..')
 const flow = name =>

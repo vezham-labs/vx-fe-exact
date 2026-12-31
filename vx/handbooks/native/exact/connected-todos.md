@@ -182,7 +182,7 @@ and the web target in [Reproduce locally](#reproduce-locally).
 
 The virtualized task list shares the same keyed rows on both platforms.
 Review conflicts in the separate scroll area above the tasks. Use the
-visible Delete button on either host. The [staging helper](../../../tools/native/exact3-stage.mjs)
+visible Delete button on either host. The [staging helper](../../../tools/native-kit/exact3-stage.mjs)
 also maps the same guarded operation to a Mac row swipe. The browser
 compiler does not accept that attribute. The automated check completes
 and deletes the final task after scrolling through all 1,000 titles and
@@ -479,7 +479,7 @@ fresh Go process with a separate database and access file. The browser
 uses `/reference` for anonymous data. The Mac test selects the same
 behavior with `VX_TODO_REFERENCE=1`. The default Exact 3 screen presents
 Alice in North, Alice in South and Bob in North. These identities belong
-only to the [loopback fixture](../../../../vx/tools/native/workspace-fixture.mjs).
+only to the [loopback fixture](../../../../vx/tools/native-kit/workspace-fixture.mjs).
 
 Check the [workspace contract](../connected-todos.md#verify-the-go-workspace-contract)
 against the backend before running the two host targets. Keep the tool and binary exports from [the setup](#reproduce-locally).
@@ -616,7 +616,7 @@ Both source files remained byte-identical in the test.
 
 ### Repeat on the shared Exact 3 runner
 
-The [workspace runner](../../../tools/native/exact3.mjs) now checks the
+The [workspace runner](../../../tools/native-kit/exact3.mjs) now checks the
 same pinned checkout and JSON reports for both products. On 28 December
 2026 the connected browser passed all eight scenarios and the rebuilt
 Mac app passed 133 scripted steps in 22 launches. The Mac build started

@@ -7,6 +7,9 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { parse } from 'yaml'
 
+import { kitRevision } from '../native-kit/exact3-kit.mjs'
+import { validateAndroid } from '../native-kit/exact3-lab.mjs'
+import { apps, hash } from '../native-kit/exact3-payload.mjs'
 import { accountBinding, verifyAccountDex } from './android-account.mjs'
 import { releaseArgs } from './exact3-android-build.mjs'
 import {
@@ -17,9 +20,6 @@ import {
   compareAndroid,
   compareSavedLabAndroid
 } from './exact3-android-evidence.mjs'
-import { kitRevision } from './exact3-kit.mjs'
-import { validateAndroid } from './exact3-lab.mjs'
-import { apps, hash } from './exact3-payload.mjs'
 
 const sha = '1'.repeat(40)
 const env = {

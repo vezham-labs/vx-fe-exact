@@ -5,7 +5,7 @@ import { writeFileSync } from 'node:fs'
 import { gunzipSync, gzipSync } from 'node:zlib'
 
 import { readClosedNotebook } from '../../../../apps/notes-native/exact3/mobile-session.mjs'
-import { verifyKit } from '../../release/exact3-kit.mjs'
+import { verifyKit } from '../../native-kit/exact3-kit.mjs'
 
 const fingerprint = bytes =>
   createHash('sha256').update(bytes).digest('base64url')

@@ -24,7 +24,7 @@ Run `pnpm nx run native-go:doctor` from the repo root with the linked Vx Native 
 
 ### Engine update ownership
 
-The platform team owns [the runtime pins](../../tools/native/exact3-runtime.mjs). Keep the portable verifier independent of Node packages so the mini can check a kit without installing workspace dependencies. Change the engine, workflow checkouts, portable verifiers, Xcode Cloud script and native readers together. Compare the same registered sources and rollback data before promoting the change.
+The platform team owns [the runtime pins](../../tools/native-kit/exact3-runtime.mjs). Keep the portable verifier independent of Node packages so the mini can check a kit without installing workspace dependencies. Change the engine, workflow checkouts, portable verifiers, Xcode Cloud script and native readers together. Compare the same registered sources and rollback data before promoting the change.
 
 | Upstream integration                                       | Local adapter                                         | Required check                                               | Remove when upstream provides                                              |
 | ---------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------- |

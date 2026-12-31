@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { lstatSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { verifyKit } from './exact3-kit.mjs'
+import { verifyKit } from '../native-kit/exact3-kit.mjs'
 import { verifyMobileReports } from './exact3-mobile-evidence.mjs'
 import { verifyStartupSeed } from './mobile-start.mjs'
 

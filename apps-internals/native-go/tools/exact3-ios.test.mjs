@@ -13,7 +13,7 @@ import {
   registeredLabels,
   sha,
   updates
-} from '../../../vx/tools/native/testing/android-probe.mjs'
+} from '../../../vx/tools/native-kit/testing/android-probe.mjs'
 import {
   checkProfile,
   exerciseIos,
@@ -21,7 +21,7 @@ import {
   observation,
   requestFor,
   verifyIosKit
-} from '../../../vx/tools/native/testing/ios-probe.mjs'
+} from '../../../vx/tools/native-kit/testing/ios-probe.mjs'
 import { liveSequence } from './exact3/android-link.mjs'
 import { stampSimulator } from './exact3/ios-overlay.mjs'
 import { iosSites } from './exact3/ios-sites.mjs'

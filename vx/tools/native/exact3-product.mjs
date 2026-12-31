@@ -14,7 +14,7 @@ import {
 import { tmpdir } from 'node:os'
 import { basename, join, resolve } from 'node:path'
 
-import { invoke, prepareAndroidTools } from './exact3.mjs'
+import { invoke, prepareAndroidTools } from '../native-kit/exact3.mjs'
 
 const workspace = resolve(import.meta.dirname, '../../..')
 const project = process.cwd()
@@ -153,7 +153,7 @@ const dir = mkdtempSync(join(tmpdir(), 'vx-product-'))
 try {
   stage(dir)
   if (pkg.dependencies['@vx/native'] === 'workspace:*') {
-    const { stageNativeUI } = await import('./exact3-stage.mjs')
+    const { stageNativeUI } = await import('../native-kit/exact3-stage.mjs')
     stageNativeUI(dir, target)
   }
   if (target === 'android') prepareAndroidTools(dir)

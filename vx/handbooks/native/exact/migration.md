@@ -60,7 +60,7 @@ and removes its own copy on exit. The checks cover three separate things.
    Any finding or unresolved hole fails the run.
 2. `exact module inspect ios` checks the app ID, default provider, operation
    list and absence of extra grants against the same
-   [catalog](../../../tools/release/exact3-payload.mjs) as the Mac bundle.
+   [catalog](../../../tools/native-kit/exact3-payload.mjs) as the Mac bundle.
    Swift's parser checks syntax against the simulator target.
 3. `exact test controls.test.contract --target ios` runs the app's Contract
    with fixture replies. The runner checks the case names, platform, input,
@@ -86,7 +86,7 @@ pnpm nx run @vx:test:exact3-apple-providers --skipNxCache
 
 | Stage                                                                  | What a pass establishes                                                                                                                                                                                          |
 | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Generate](../../../tools/native/host-tests/bindings.rs)               | The pinned Exact schema compiler and Apple adapter generator read the staged module declarations. Their operation names match the [pilot catalog](../../../tools/release/exact3-payload.mjs).                    |
+| [Generate](../../../tools/native/host-tests/bindings.rs)               | The pinned Exact schema compiler and Apple adapter generator read the staged module declarations. Their operation names match the [pilot catalog](../../../tools/native-kit/exact3-payload.mjs).                 |
 | [Link for Simulator](../../../tools/native/host-tests/swift-build.mjs) | Swift 6 links each provider with its generated calls and the Exact runtime modules. The Mach-O files target arm64 iOS Simulator with a minimum of iOS 17.0.                                                      |
 | [Run on macOS](../../../tools/native/host-tests/ProviderTest.swift)    | The staged TypeScript calls the same Swift code through a local process. Each new session starts a fresh process. The test checks SQLite and the disposable Go fixture through the generated operation adapters. |
 

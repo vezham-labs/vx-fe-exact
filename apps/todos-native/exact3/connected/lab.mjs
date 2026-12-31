@@ -7,7 +7,7 @@ import { extname, join } from 'node:path'
 import { pipeline } from 'node:stream/promises'
 import { setTimeout as wait } from 'node:timers/promises'
 
-import { workspaceFixture } from '../../../../vx/tools/native/workspace-fixture.mjs'
+import { workspaceFixture } from '../../../../vx/tools/native-kit/workspace-fixture.mjs'
 
 const listen = async (server, port = 0) => {
   server.listen(port, '127.0.0.1')

@@ -9,8 +9,8 @@ import {
 } from 'node:fs'
 import { join, resolve } from 'node:path'
 
-import { stageConnected, stageNotes } from './exact3-stage.mjs'
-import { env, invoke } from './exact3.mjs'
+import { stageConnected, stageNotes } from '../native-kit/exact3-stage.mjs'
+import { env, invoke } from '../native-kit/exact3.mjs'
 
 const [key, command] = process.argv.slice(2)
 const home = resolve(import.meta.dirname, '../../..')

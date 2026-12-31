@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { appendFileSync } from 'node:fs'
 
+import { hash } from '../native-kit/exact3-payload.mjs'
+import { verifyNotesLaunches } from '../native-kit/exact3-probes.mjs'
 import { compare, readPair, serializeReport } from './exact3-evidence.mjs'
-import { hash } from './exact3-payload.mjs'
-import { verifyNotesLaunches } from './exact3-probes.mjs'
 
 // vx-bot/NOTE: Pin the full private restore client as well as the executable used for the ba7ef177 recovery.
 export const restoreClient = {

@@ -288,7 +288,7 @@ for the separate native test.
 ## Verify the Go workspace contract
 
 Use the existing Go server in `27-vx-be/apps/todo-api` for the pilot.
-The [local session helper](../../../vx/tools/native/workspace-fixture.mjs)
+The [local session helper](../../../vx/tools/native-kit/workspace-fixture.mjs)
 issues temporary tickets, checks expiry and publishes grants to the
 loopback service. Go checks the token and current workspace permissions
 for every read, write and replay. Removing a grant revokes access.

@@ -17,7 +17,7 @@ pnpm nx run native-go:doctor
 pnpm nx run @vx:test:exact3-generator --skipNxCache
 ```
 
-Repeat `native-go:setup-cli` if a dependency refresh removes the package. Only developers editing the CLI need a separate source checkout. In that case, use `VX_NATIVE_CLI="$PWD/../vx-fe-cli" pnpm nx run native-go:link-cli` in a fresh workspace instead of `setup-cli`. Keep the GitHub commit in `apps-internals/native-go/tools/setup-cli.mjs` and the tested version in `vx/tools/native/exact3-runtime.mjs` together when upgrading. The generator check uses a temporary Nx workspace and verifies dry runs, grouped apps, collision handling and preservation of product rules.
+Repeat `native-go:setup-cli` if a dependency refresh removes the package. Only developers editing the CLI need a separate source checkout. In that case, use `VX_NATIVE_CLI="$PWD/../vx-fe-cli" pnpm nx run native-go:link-cli` in a fresh workspace instead of `setup-cli`. Keep the GitHub commit in `apps-internals/native-go/tools/setup-cli.mjs` and the tested version in `vx/tools/native-kit/exact3-runtime.mjs` together when upgrading. The generator check uses a temporary Nx workspace and verifies dry runs, grouped apps, collision handling and preservation of product rules.
 
 ```sh
 pnpm nx g @vx-cli/native:app check-ins --withWeb --displayName="Team Check Ins" --no-interactive --dry-run

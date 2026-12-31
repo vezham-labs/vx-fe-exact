@@ -16,10 +16,10 @@ import {
   appleInfo,
   stageAppleDeployment
 } from '../../../apps/todos-native/exact3/connected/native-account/stage.mjs'
-import { env, invoke } from '../native/exact3.mjs'
+import { hash, manifest } from '../native-kit/exact3-payload.mjs'
+import { env, invoke } from '../native-kit/exact3.mjs'
 import { readPublicConfig, verifyApplePlan } from './apple-account.mjs'
 import { revision, workspace } from './exact3-mac-inputs.mjs'
-import { hash, manifest } from './exact3-payload.mjs'
 
 const [, , mode] = process.argv
 assert(

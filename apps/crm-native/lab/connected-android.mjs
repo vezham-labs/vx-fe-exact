@@ -13,7 +13,7 @@ import { createServer } from 'node:http'
 import { join, resolve } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
 
-import { appNodes } from '../../../vx/tools/release/android-accessibility.mjs'
+import { appNodes } from '../../../vx/tools/native-kit/android-accessibility.mjs'
 import { freePort, startLab } from './go.mjs'
 import { transportState } from './inputs.mjs'
 

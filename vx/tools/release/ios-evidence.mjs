@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 
-import { revision as pin } from '../native/exact3-runtime.mjs'
+import { apps, hash, iosNames } from '../native-kit/exact3-payload.mjs'
+import { revision as pin } from '../native-kit/exact3-runtime.mjs'
 import {
   checkBuilds,
   checkFiles,
@@ -9,7 +10,6 @@ import {
   runInfo,
   serializeReport
 } from './exact3-evidence.mjs'
-import { apps, hash, iosNames } from './exact3-payload.mjs'
 
 const sha = /^[0-9a-f]{64}$/
 const slots = ['first', 'second']

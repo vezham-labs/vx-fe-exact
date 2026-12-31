@@ -15,13 +15,13 @@ import {
 import { tmpdir } from 'node:os'
 import { dirname, isAbsolute, join, resolve } from 'node:path'
 
-import { packageBundle } from '../../../../vx/tools/native/simulator-tools.mjs'
+import { packageBundle } from '../../../../vx/tools/native-kit/simulator-tools.mjs'
 
 const root = resolve(import.meta.dirname, '../../../..')
 const directory = 'apps/todos-native/exact3/connected/'
 const archiveFiles = [
   'packages/vx/products/todos/src/connected.ts',
-  'vx/tools/native/workspace-fixture.mjs',
+  'vx/tools/native-kit/workspace-fixture.mjs',
   ...['lab', 'migrate', 'recovery', 'mobile-session'].map(
     name => directory + name + '.mjs'
   )

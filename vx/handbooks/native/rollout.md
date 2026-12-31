@@ -385,7 +385,7 @@ Type-check before packaging. The React preset can copy existing Vite
 output into the deployment directory. Keep declarations in `out-tsc/app`
 and Vite assets under `.nitro/vite/public`. QA and the pre-version build
 use `pnpm nx run @vx:@vx-ci/build` to set production mode and run
-`node vx/tools/release/web-payload.mjs` after compilation. This checks each tracked
+`node vx/tools/native-kit/web-payload.mjs` after compilation. This checks each tracked
 app that declares a `.output` build, rejects TypeScript declaration files,
 declaration maps, compiler metadata, development code and links, and requires a nonempty
 prerendered shell. It checks the compiled JavaScript identity against
@@ -451,7 +451,7 @@ do
 done
 for app in crm notes todos
 do
-  node vx/tools/release/web-payload.mjs "$evidence/first/$app" "$evidence/second/$app"
+  node vx/tools/native-kit/web-payload.mjs "$evidence/first/$app" "$evidence/second/$app"
 done
 echo "Pilot samples saved under $evidence"
 ```

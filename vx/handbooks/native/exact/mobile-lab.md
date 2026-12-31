@@ -194,7 +194,7 @@ changes the current run. Use the current SDK build for Duo fold coverage.
 2. Select `todos` and `ios` first. Repeat for `android`, then for
    `notes` on each platform. Each job stages fresh app sources and compares
    the files against the checked inputs. No backend checkout is required.
-3. Inspect the [package checks](../../../tools/release/exact3-lab.mjs).
+3. Inspect the [package checks](../../../tools/native-kit/exact3-lab.mjs).
    The iOS job links the Swift modules from source for iPhone and iPad and
    checks the simulator signature. The Android job uses a disposable debug
    key and checks the APK signature, API level, CPU architecture and SQLite
@@ -218,7 +218,7 @@ Take `VX_KIT_RECEIPT_SHA256` from that same summary. Keep the summary
 separate from the downloaded files. A checksum computed only from the
 local receipt cannot detect replacement of both files.
 
-On `vezham-lab-mini` use Node 24 and a [reviewed copy of the verifier](../../../tools/release/exact3-kit.mjs)
+On `vezham-lab-mini` use Node 24 and a [reviewed copy of the verifier](../../../tools/native-kit/exact3-kit.mjs)
 from the selected source revision. Transfer this one file separately
 through Rex if the lab has no checkout. It requires no pnpm install,
 SDK, simulator or network connection.

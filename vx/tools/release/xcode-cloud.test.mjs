@@ -5,6 +5,12 @@ import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import test from 'node:test'
 
+import {
+  apps,
+  hash,
+  manifest,
+  proofDigest
+} from '../native-kit/exact3-payload.mjs'
 import { serializeReport } from './exact3-evidence.mjs'
 import {
   iosPair,
@@ -12,7 +18,6 @@ import {
   sampleReport,
   scratch
 } from './exact3-mac-fixtures.mjs'
-import { apps, hash, manifest, proofDigest } from './exact3-payload.mjs'
 import {
   checkCloud,
   cloudAction,

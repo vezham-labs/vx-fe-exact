@@ -3,12 +3,12 @@ import { execFileSync } from 'node:child_process'
 import { lstatSync, mkdtempSync, readFileSync, realpathSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
-import { env } from '../../../../vx/tools/native/exact3.mjs'
-import { exact } from '../../../../vx/tools/native/testing/android-probe.mjs'
+import { env } from '../../../../vx/tools/native-kit/exact3.mjs'
+import { exact } from '../../../../vx/tools/native-kit/testing/android-probe.mjs'
 import {
   artifactDigest,
   digest
-} from '../../../../vx/tools/native/testing/ios-artifact.mjs'
+} from '../../../../vx/tools/native-kit/testing/ios-artifact.mjs'
 import { buildSimulator } from './ios-build.mjs'
 
 // vx-bot/NOTE: Use a disposable clone and a pinned source export. Private

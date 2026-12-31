@@ -13,7 +13,7 @@ import {
 } from 'node:fs'
 import { dirname, join, resolve, sep } from 'node:path'
 
-import { nativeCli } from '../../../vx/tools/native/exact3-runtime.mjs'
+import { nativeCli } from '../../../vx/tools/native-kit/exact3-runtime.mjs'
 
 const commit = 'f07af03f3dd0fb975cb250cfdb927d5f786966ae'
 const repository = 'https://github.com/vezham-labs/vx-fe-cli.git'

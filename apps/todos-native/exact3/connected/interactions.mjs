@@ -4,9 +4,9 @@ import {
   inputDelay,
   p95,
   scrollFrames
-} from '../../../../vx/tools/native/browser-measure.mjs'
+} from '../../../../vx/tools/native-kit/browser-measure.mjs'
 
-export { browserMemory } from '../../../../vx/tools/native/browser-measure.mjs'
+export { browserMemory } from '../../../../vx/tools/native-kit/browser-measure.mjs'
 
 export const elapsed = start => Math.round(performance.now() - start)
 export const exerciseWeb = async page => {

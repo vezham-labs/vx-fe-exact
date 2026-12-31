@@ -69,7 +69,7 @@ test('the CRM lab kit resolves all test imports without a developer checkout', t
     }
   }
   for (const name of ['LICENSE', 'hinge_helper.m', 'duo.mjs'])
-    assert(files.has('vx/tools/native/testing/duo/' + name), name)
+    assert(files.has('vx/tools/native-kit/testing/duo/' + name), name)
 })
 
 test('build workflows and project launchers cannot select the retired engine', () => {

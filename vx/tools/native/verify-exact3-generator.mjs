@@ -79,10 +79,10 @@ try {
     'apps-internals/native-go/tools/exact3/projects.mjs',
     'apps-internals/native-go/tools/exact3/registry.mjs',
     'apps-internals/native-go/tools/exact3/dev.mjs',
-    'apps-internals/native-go/tools/lab/jobs.mjs',
+    'vx/tools/native-kit/testing/jobs.mjs',
     'vx/tools/native/exact3-product.mjs',
-    'vx/tools/native/exact3.mjs',
-    'vx/tools/native/exact3-runtime.mjs',
+    'vx/tools/native-kit/exact3.mjs',
+    'vx/tools/native-kit/exact3-runtime.mjs',
     'tsconfig.base.json'
   ]) {
     mkdirSync(dirname(path(file)), { recursive: true })

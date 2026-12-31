@@ -17,7 +17,6 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
-import { verifySymbols } from './exact3-symbols.mjs'
 import {
   cloudDeviceRoot,
   createBuildRoot,
@@ -25,7 +24,8 @@ import {
   deviceSections,
   stageInputs,
   withBuildMask
-} from './exact3-work.mjs'
+} from '../native-kit/exact3-work.mjs'
+import { verifySymbols } from './exact3-symbols.mjs'
 
 test(
   'match real arm64 symbols to the final executable and reject a different build',

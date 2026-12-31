@@ -4,8 +4,8 @@ import { randomUUID } from 'node:crypto'
 import { appendFileSync, lstatSync, readFileSync, writeFileSync } from 'node:fs'
 import { isAbsolute, join, resolve } from 'node:path'
 
+import { digest, hash, manifest } from '../native-kit/exact3-payload.mjs'
 import { runInfo, serializeReport } from './exact3-evidence.mjs'
-import { digest, hash, manifest } from './exact3-payload.mjs'
 import { sample, webProducts, webProofDigest } from './pilot-sample.mjs'
 import { slots, verifyWeb } from './web-evidence.mjs'
 

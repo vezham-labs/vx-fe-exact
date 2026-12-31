@@ -3,9 +3,9 @@ import { execFileSync } from 'node:child_process'
 import { lstatSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
+import { kitRevision } from '../native-kit/exact3-kit.mjs'
+import { apps, hash } from '../native-kit/exact3-payload.mjs'
 import { runInfo, serializeReport } from './exact3-evidence.mjs'
-import { kitRevision } from './exact3-kit.mjs'
-import { apps, hash } from './exact3-payload.mjs'
 
 const hex = /^[a-f0-9]{64}$/
 const project = 'vezham-labs/vx-fe-exact'

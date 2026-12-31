@@ -11,7 +11,7 @@ import { tmpdir } from 'node:os'
 import { isAbsolute, join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 
-import { simulatorKit } from '../../../vx/tools/native/exact3-simulator.mjs'
+import { simulatorKit } from '../../../vx/tools/native-kit/exact3-simulator.mjs'
 import { readClosedNotebook, rehearseNotes } from './mobile-session.mjs'
 
 const warning = 'Cannot open local notes. Check storage and the app version.'

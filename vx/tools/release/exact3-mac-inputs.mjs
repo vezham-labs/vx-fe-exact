@@ -2,11 +2,15 @@ import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { join, resolve } from 'node:path'
 
-import { stageConnected, stageNotes } from '../native/exact3-stage.mjs'
-import { env } from '../native/exact3.mjs'
+import {
+  apps,
+  digest,
+  verifyLinkerStamp
+} from '../native-kit/exact3-payload.mjs'
+import { stageConnected, stageNotes } from '../native-kit/exact3-stage.mjs'
+import { copyForRecovery, stageInputs } from '../native-kit/exact3-work.mjs'
+import { env } from '../native-kit/exact3.mjs'
 import { openRollback } from './exact3-archive.mjs'
-import { apps, digest, verifyLinkerStamp } from './exact3-payload.mjs'
-import { copyForRecovery, stageInputs } from './exact3-work.mjs'
 
 export const workspace = resolve(import.meta.dirname, '../../..')
 export const exact = env.EXACT_ROOT

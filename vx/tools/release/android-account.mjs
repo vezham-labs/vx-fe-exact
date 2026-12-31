@@ -2,12 +2,12 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 
 import { stageAndroidAccount } from '../../../apps/todos-native/exact3/connected/native-account/stage.mjs'
-import { stageNotes } from '../native/exact3-stage.mjs'
+import { apps, verifyNativeModules } from '../native-kit/exact3-payload.mjs'
+import { stageNotes } from '../native-kit/exact3-stage.mjs'
 import {
   androidAccountSchema,
   androidRehearsal
 } from './exact3-android-evidence.mjs'
-import { apps, verifyNativeModules } from './exact3-payload.mjs'
 
 export const stageAndroidRelease = (product, dir) => {
   if (product === 'todos') return stageAndroidAccount(dir, androidRehearsal)

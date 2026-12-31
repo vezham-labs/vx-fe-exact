@@ -13,8 +13,8 @@ import { resolve } from 'node:path'
 import { test } from 'node:test'
 import { parse } from 'yaml'
 
-import { downloadLibrary } from '../native/exact3-android-libs.mjs'
-import { kitRevision } from './exact3-kit.mjs'
+import { downloadLibrary } from '../native-kit/exact3-android-libs.mjs'
+import { kitRevision } from '../native-kit/exact3-kit.mjs'
 import {
   buildAndroid,
   buildArgs,
@@ -23,8 +23,8 @@ import {
   validateAndroid,
   validateApple,
   validatePlan
-} from './exact3-lab.mjs'
-import { apps, hash } from './exact3-payload.mjs'
+} from '../native-kit/exact3-lab.mjs'
+import { apps, hash } from '../native-kit/exact3-payload.mjs'
 
 const root = resolve(import.meta.dirname, '../../..')
 const read = file => readFileSync(resolve(root, file), 'utf8')
@@ -91,7 +91,9 @@ test('manual mobile workflow pins Exact 3 and limits output to one lab kit', () 
   assert.equal(fe.with.ref, '${{ github.sha }}')
   assert.equal(exact.with.repository, 'expo/exact')
   assert.equal(exact.with.ref, kitRevision)
-  assert(read('vx/tools/native/exact3-runtime.mjs').includes(exact.with.ref))
+  assert(
+    read('vx/tools/native-kit/exact3-runtime.mjs').includes(exact.with.ref)
+  )
   const [prepare, build, upload] = job.steps.slice(-3)
   assert.equal(prepare.run, 'bash vx/tools/native/prepare-exact3-lab.sh')
   execFileSync('bash', ['-n', resolve(root, prepare.run.slice(5))])

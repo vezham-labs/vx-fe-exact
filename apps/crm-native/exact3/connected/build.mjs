@@ -10,12 +10,12 @@ import {
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
+import { simulatorArgs } from '../../../../vx/tools/native-kit/exact3-lab.mjs'
 import {
   env,
   invoke,
   prepareAndroidTools
-} from '../../../../vx/tools/native/exact3.mjs'
-import { simulatorArgs } from '../../../../vx/tools/release/exact3-lab.mjs'
+} from '../../../../vx/tools/native-kit/exact3.mjs'
 import {
   checkStagedInputs,
   crmSimulator,

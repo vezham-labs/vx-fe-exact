@@ -16,13 +16,18 @@ import { DatabaseSync } from 'node:sqlite'
 import { test } from 'node:test'
 import { gunzipSync } from 'node:zlib'
 
+import {
+  kitName,
+  kitRevision,
+  kitSummary,
+  verifyKit
+} from '../native-kit/exact3-kit.mjs'
+import { apps, digest, hash, manifest } from '../native-kit/exact3-payload.mjs'
+import { stageConnected, stageNotes } from '../native-kit/exact3-stage.mjs'
 import { certificateDigest } from '../native/android-fixture/signer.mjs'
 import { fixtureTransfer } from '../native/android-fixture/transfer.mjs'
-import { stageConnected, stageNotes } from '../native/exact3-stage.mjs'
 import { androidStats, verifyAndroidStart } from './android-start.mjs'
-import { kitName, kitRevision, kitSummary, verifyKit } from './exact3-kit.mjs'
 import { verifyMobileReports } from './exact3-mobile-evidence.mjs'
-import { apps, digest, hash, manifest } from './exact3-payload.mjs'
 import { startupStats, verifyIOSStart } from './ios-start.mjs'
 import { emptySeedDigest } from './mobile-start.mjs'
 
@@ -103,7 +108,10 @@ for (const product of Object.keys(apps)) {
         assert.deepEqual(env, { VX_KIT_NAME: name, VX_KIT_RECEIPT_SHA256: sha })
         assert.deepEqual(verifyKit(dir, name, sha), proof)
         const tool = join(root, 'check.mjs')
-        copyFileSync(join(import.meta.dirname, 'exact3-kit.mjs'), tool)
+        copyFileSync(
+          join(import.meta.dirname, '../native-kit/exact3-kit.mjs'),
+          tool
+        )
         const message = execFileSync(process.execPath, [tool], {
           cwd: root,
           env: { ...env, VX_KIT_DIR: dir },

@@ -16,6 +16,8 @@ import { setTimeout as wait } from 'node:timers/promises'
 import { readClosedNotebook } from '../../../apps/notes-native/exact3/mobile-session.mjs'
 import { startLab } from '../../../apps/todos-native/exact3/connected/lab.mjs'
 import { mobileOptions } from '../../../apps/todos-native/exact3/connected/mobile-session.mjs'
+import { verifyKit } from '../native-kit/exact3-kit.mjs'
+import { hash } from '../native-kit/exact3-payload.mjs'
 import { fixtureTransfer } from '../native/android-fixture/transfer.mjs'
 import {
   androidRss,
@@ -23,9 +25,7 @@ import {
   coldLaunch,
   visibleStartup
 } from './android-start.mjs'
-import { verifyKit } from './exact3-kit.mjs'
 import { verifyMobileReports } from './exact3-mobile-evidence.mjs'
-import { hash } from './exact3-payload.mjs'
 import { startupSeed, verifyStartupSeed } from './mobile-start.mjs'
 
 const find = (ns, ...keys) =>

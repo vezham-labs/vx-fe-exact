@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { withMacControl } from '../../../../vx/tools/native/exact3-control.mjs'
+import { withMacControl } from '../../../../vx/tools/native-kit/exact3-control.mjs'
 import { prepare } from './build.mjs'
 import { macCatalog } from './projects.mjs'
 import { sources } from './source.mjs'

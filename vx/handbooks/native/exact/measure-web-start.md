@@ -12,7 +12,7 @@ it finds. It cannot prove where already compiled files came from.
 set -eu
 V_IS_DEBUG=false NODE_ENV=production RAYON_NUM_THREADS=1 \
   pnpm nx run-many -t build -p notes,todos,crm --parallel=1 --skipNxCache
-node vx/tools/release/web-payload.mjs
+node vx/tools/native-kit/web-payload.mjs
 pnpm nx run notes-native:test-exact3-web --skipNxCache
 pnpm nx run todos-native:test-exact3-connected-web --skipNxCache
 evidence=$(mktemp -d)
@@ -56,7 +56,7 @@ directory can have a new device number. Exact then refuses to replace
 an occupied directory because it cannot match the receipt.
 
 The local Notes and connected Todos builders and this measurement
-use [the same output selector](../../../../vx/tools/native/exact3-stage.mjs).
+use [the same output selector](../../../../vx/tools/native-kit/exact3-stage.mjs).
 It selects `dist-<device number in hex>` inside each staged web project.
 Run both Nx web tests above after a remount before starting measurements.
 Existing sites and receipts stay in place. If the selected directory

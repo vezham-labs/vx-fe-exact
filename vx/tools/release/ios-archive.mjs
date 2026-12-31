@@ -12,8 +12,23 @@ import {
 import { join } from 'node:path'
 
 import { stageAppleDeployment } from '../../../apps/todos-native/exact3/connected/native-account/stage.mjs'
-import { stageNotes } from '../native/exact3-stage.mjs'
-import { env, invoke } from '../native/exact3.mjs'
+import {
+  apps,
+  digest,
+  hash,
+  iosNames,
+  manifest
+} from '../native-kit/exact3-payload.mjs'
+import { stageNotes } from '../native-kit/exact3-stage.mjs'
+import {
+  cloudDeviceRoot,
+  createBuildRoot,
+  deviceEnvironment,
+  deviceSections,
+  stageInputs,
+  withBuildMask
+} from '../native-kit/exact3-work.mjs'
+import { env, invoke } from '../native-kit/exact3.mjs'
 import { runInfo, serializeReport } from './exact3-evidence.mjs'
 import {
   command,
@@ -22,15 +37,6 @@ import {
   versions,
   workspace
 } from './exact3-mac-inputs.mjs'
-import { apps, digest, hash, iosNames, manifest } from './exact3-payload.mjs'
-import {
-  cloudDeviceRoot,
-  createBuildRoot,
-  deviceEnvironment,
-  deviceSections,
-  stageInputs,
-  withBuildMask
-} from './exact3-work.mjs'
 import { checkIosProducts, checkIosReport } from './ios-evidence.mjs'
 import {
   rehearsalSettings,

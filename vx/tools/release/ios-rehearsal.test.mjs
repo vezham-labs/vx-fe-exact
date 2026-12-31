@@ -5,10 +5,10 @@ import { test } from 'node:test'
 import { parse } from 'yaml'
 
 import { appleInfo } from '../../../apps/todos-native/exact3/connected/native-account/stage.mjs'
+import { apps, hash } from '../native-kit/exact3-payload.mjs'
 import { verifyApplePlan } from './apple-account.mjs'
 import { serializeReport } from './exact3-evidence.mjs'
 import { iosPair, productFiles, repoRun } from './exact3-mac-fixtures.mjs'
-import { apps, hash } from './exact3-payload.mjs'
 import { compareIos, compareSavedTodos } from './ios-evidence.mjs'
 import {
   rehearsalSettings,

@@ -4,11 +4,15 @@ import { lstatSync, readFileSync, realpathSync } from 'node:fs'
 import { isAbsolute, join } from 'node:path'
 
 import {
+  apps,
+  digest,
+  verifyAppleAccountModules
+} from '../native-kit/exact3-payload.mjs'
+import {
   readPublicConfig,
   verifyAppleAccess,
   verifyAppleInfo
 } from './apple-account.mjs'
-import { apps, digest, verifyAppleAccountModules } from './exact3-payload.mjs'
 
 const [, , mode] = process.argv
 assert(

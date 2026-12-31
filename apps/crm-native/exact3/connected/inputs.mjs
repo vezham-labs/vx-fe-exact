@@ -2,12 +2,12 @@ import assert from 'node:assert/strict'
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 
-import { stageNativeUI } from '../../../../vx/tools/native/exact3-stage.mjs'
-import { simulatorOutput } from '../../../../vx/tools/release/exact3-lab.mjs'
+import { simulatorOutput } from '../../../../vx/tools/native-kit/exact3-lab.mjs'
 import {
   digest,
   manifest
-} from '../../../../vx/tools/release/exact3-payload.mjs'
+} from '../../../../vx/tools/native-kit/exact3-payload.mjs'
+import { stageNativeUI } from '../../../../vx/tools/native-kit/exact3-stage.mjs'
 
 export const crmID = 'app.vezham.crm.exact3.lab'
 export const crmName = 'CRM Notes Lab'

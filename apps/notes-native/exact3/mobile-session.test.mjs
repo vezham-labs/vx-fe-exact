@@ -21,17 +21,20 @@ import { DatabaseSync } from 'node:sqlite'
 import { test } from 'node:test'
 
 import {
-  frameEvidence,
-  selectSimulator,
-  simulatorKit
-} from '../../../vx/tools/native/exact3-simulator.mjs'
-import { stageNotes } from '../../../vx/tools/native/exact3-stage.mjs'
-import { kitName, kitRevision } from '../../../vx/tools/release/exact3-kit.mjs'
+  kitName,
+  kitRevision
+} from '../../../vx/tools/native-kit/exact3-kit.mjs'
 import {
   digest,
   hash,
   manifest
-} from '../../../vx/tools/release/exact3-payload.mjs'
+} from '../../../vx/tools/native-kit/exact3-payload.mjs'
+import {
+  frameEvidence,
+  selectSimulator,
+  simulatorKit
+} from '../../../vx/tools/native-kit/exact3-simulator.mjs'
+import { stageNotes } from '../../../vx/tools/native-kit/exact3-stage.mjs'
 import { simulatorNotes } from './mobile-session-ios.mjs'
 import { rehearseNotes } from './mobile-session.mjs'
 

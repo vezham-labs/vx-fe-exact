@@ -12,7 +12,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
-import { nativeCli } from '../../../vx/tools/native/exact3-runtime.mjs'
+import { nativeCli } from '../../../vx/tools/native-kit/exact3-runtime.mjs'
 import { setupCli } from './setup-cli.mjs'
 
 const fixture = t => {

@@ -12,7 +12,7 @@ import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import test from 'node:test'
 
-import { verifyTodoLaunches } from '../../../../vx/tools/release/exact3-probes.mjs'
+import { verifyTodoLaunches } from '../../../../vx/tools/native-kit/exact3-probes.mjs'
 import { confirmRecovery, confirmTail } from './recovery.mjs'
 
 const fixture = t => {

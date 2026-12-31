@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 
-import { p95 } from '../native/browser-measure.mjs'
+import { p95 } from '../native-kit/browser-measure.mjs'
 import { archiveOptions, currentApiReference } from './exact3-archive.mjs'
 
 export const startArchives = (env, args) => {

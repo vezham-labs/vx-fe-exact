@@ -7,8 +7,8 @@ import {
   checkControls,
   localWebSite,
   stageNotes
-} from '../../../vx/tools/native/exact3-stage.mjs'
-import { cli, env, invoke } from '../../../vx/tools/native/exact3.mjs'
+} from '../../../vx/tools/native-kit/exact3-stage.mjs'
+import { cli, env, invoke } from '../../../vx/tools/native-kit/exact3.mjs'
 
 const target = process.argv[2]
 assert(target === 'web' || target === 'macos')

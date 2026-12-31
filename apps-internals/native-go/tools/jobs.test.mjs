@@ -5,7 +5,7 @@ import {
   checkCapacity,
   checkProcessCapacity,
   labEndpoint
-} from './lab/jobs.mjs'
+} from '../../../vx/tools/native-kit/testing/jobs.mjs'
 
 test('lab endpoints stay private and require a valid port', () => {
   assert.equal(labEndpoint('127.0.0.1').port, 48781)

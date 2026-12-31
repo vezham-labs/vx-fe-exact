@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 
-import { workspaceFixture } from './workspace-fixture.mjs'
+import { workspaceFixture } from '../native-kit/workspace-fixture.mjs'
 
 const origin = 'http://127.0.0.1'
 const mutation = async function* () {

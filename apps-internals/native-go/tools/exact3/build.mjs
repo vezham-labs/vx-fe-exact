@@ -14,7 +14,7 @@ import {
 } from 'node:fs'
 import { join, resolve } from 'node:path'
 
-import { env } from '../../../../vx/tools/native/exact3.mjs'
+import { env } from '../../../../vx/tools/native-kit/exact3.mjs'
 import { previewClient } from '../pairing.mjs'
 import { toolEnvironment } from '../worker.mjs'
 import { overlay } from './overlay.mjs'

@@ -103,3 +103,19 @@ test('the explicit Mac preview configuration must launch from the correct projec
   preview.configurations.macos.command = 'node exact2.mjs'
   assert.throws(() => inventory(graph, rows), /must launch Exact 3/)
 })
+
+test('reject a project cycle even when imports use different files and the edge is dynamic', () => {
+  const { graph, rows } = fixture()
+  graph.nodes['@vx/native-kit'] = { data: { root: 'vx/tools/native-kit' } }
+  graph.dependencies['@vx/native-kit'] = [{ target: 'npm:node' }]
+  graph.dependencies['product-0-native'].push({ target: '@vx/native-kit' })
+  assert.doesNotThrow(() => inventory(graph, rows))
+  graph.dependencies['@vx/native-kit'].push({
+    target: 'native-go',
+    type: 'dynamic'
+  })
+  assert.throws(
+    () => inventory(graph, rows),
+    /Nx dependency cycle: .*native-go/
+  )
+})

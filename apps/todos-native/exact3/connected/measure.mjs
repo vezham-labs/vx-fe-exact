@@ -7,11 +7,11 @@ import { release } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 
-import { withMacControl } from '../../../../vx/tools/native/exact3-control.mjs'
+import { withMacControl } from '../../../../vx/tools/native-kit/exact3-control.mjs'
 import {
   digest,
   manifest
-} from '../../../../vx/tools/release/exact3-payload.mjs'
+} from '../../../../vx/tools/native-kit/exact3-payload.mjs'
 import {
   browserMemory,
   elapsed,

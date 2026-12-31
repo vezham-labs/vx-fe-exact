@@ -12,10 +12,10 @@ import { join } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
 
 import { readClosedNotebook } from '../../../apps/notes-native/exact3/mobile-session.mjs'
-import { simulatorKit } from '../native/exact3-simulator.mjs'
-import { verifyKit } from './exact3-kit.mjs'
+import { verifyKit } from '../native-kit/exact3-kit.mjs'
+import { hash } from '../native-kit/exact3-payload.mjs'
+import { simulatorKit } from '../native-kit/exact3-simulator.mjs'
 import { verifyMobileReports } from './exact3-mobile-evidence.mjs'
-import { hash } from './exact3-payload.mjs'
 import {
   repeats,
   settleMs,

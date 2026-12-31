@@ -3,8 +3,8 @@ import { spawnSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { verifyProbe } from '../../../vx/tools/native/exact3-script.mjs'
-import { withRecoveryCopy } from '../../../vx/tools/release/exact3-recovery.mjs'
+import { withRecoveryCopy } from '../../../vx/tools/native-kit/exact3-recovery.mjs'
+import { verifyProbe } from '../../../vx/tools/native-kit/exact3-script.mjs'
 import { database, state } from '../tools/store.mjs'
 import { keys, sampleSeries } from './measure.mjs'
 

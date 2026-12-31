@@ -65,7 +65,7 @@ assert.equal(cli('/usr/bin/lipo', '-archs', api), 'arm64')
 copy(api, 'todo-api')
 copy(join(import.meta.dirname, 'verify-connected.mjs'), 'verify-connected.mjs')
 const lab = 'apps/crm-native/lab/'
-const duo = 'vx/tools/native/testing/duo/'
+const duo = 'vx/tools/native-kit/testing/duo/'
 const expectedInputs = target =>
   stageCRM(mkdtempSync(join(workspace, target + '-')), target)
 if (ios) {
@@ -128,7 +128,7 @@ if (android) {
     lab + 'go.mjs',
     lab + 'connected-android.mjs',
     lab + 'inputs.mjs',
-    'vx/tools/release/android-accessibility.mjs'
+    'vx/tools/native-kit/android-accessibility.mjs'
   ])
     copy(join(root, file), file)
 }

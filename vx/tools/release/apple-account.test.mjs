@@ -9,16 +9,16 @@ import {
   stageAppleDeployment
 } from '../../../apps/todos-native/exact3/connected/native-account/stage.mjs'
 import {
+  manifest,
+  verifyAppleAccountModules,
+  verifyNativeModules
+} from '../native-kit/exact3-payload.mjs'
+import {
   verifyAppleAccess,
   verifyAppleInfo,
   verifyApplePlan
 } from './apple-account.mjs'
 import { productFiles } from './exact3-mac-fixtures.mjs'
-import {
-  manifest,
-  verifyAppleAccountModules,
-  verifyNativeModules
-} from './exact3-payload.mjs'
 
 const settings = {
   issuer: 'https://login.example.invalid',

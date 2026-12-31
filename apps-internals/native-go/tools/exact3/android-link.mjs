@@ -8,12 +8,12 @@ import {
   registered,
   updates,
   verifyRow
-} from '../../../../vx/tools/native/testing/android-probe.mjs'
+} from '../../../../vx/tools/native-kit/testing/android-probe.mjs'
 import {
   verifyAppleObservation,
   verifyDuoWidth
-} from '../../../../vx/tools/native/testing/ios-probe.mjs'
-import { labEndpoint } from '../lab/jobs.mjs'
+} from '../../../../vx/tools/native-kit/testing/ios-probe.mjs'
+import { labEndpoint } from '../../../../vx/tools/native-kit/testing/jobs.mjs'
 import { credentials, readBody } from '../lab/link.mjs'
 import { androidClient, iosClient } from '../pairing.mjs'
 import { handoff } from './mobile-recovery.mjs'

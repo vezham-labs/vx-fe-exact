@@ -20,11 +20,11 @@ import {
   interactions,
   registered,
   updates
-} from '../../../../vx/tools/native/testing/android-probe.mjs'
+} from '../../../../vx/tools/native-kit/testing/android-probe.mjs'
 import {
   artifactDigest,
   digest
-} from '../../../../vx/tools/native/testing/ios-artifact.mjs'
+} from '../../../../vx/tools/native-kit/testing/ios-artifact.mjs'
 import {
   checkDuoImage,
   checkProfile,
@@ -35,12 +35,12 @@ import {
   requestFor,
   verifyDuoWidth,
   verifyIosKit
-} from '../../../../vx/tools/native/testing/ios-probe.mjs'
+} from '../../../../vx/tools/native-kit/testing/ios-probe.mjs'
 import {
   checkCapacity,
   checkProcessCapacity,
   labEndpoint
-} from '../lab/jobs.mjs'
+} from '../../../../vx/tools/native-kit/testing/jobs.mjs'
 import { connection } from '../lab/link.mjs'
 import { recoverControl } from './mobile-recovery.mjs'
 
@@ -346,7 +346,7 @@ try {
   if (env.VX_LAB_FOLDS === '1') {
     assert.equal(family, 'duo')
     const { hinge: makeFold } =
-      await import('../../../../vx/tools/native/testing/duo/duo.mjs')
+      await import('../../../../vx/tools/native-kit/testing/duo/duo.mjs')
     const cli = (tool, ...args) => {
       assert(['xcrun', 'codesign'].includes(tool))
       return execFileSync('/usr/bin/' + tool, args, options).trim()

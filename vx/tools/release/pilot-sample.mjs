@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
-import { webIdentity, webPayload } from './web-payload.mjs'
+import { webIdentity, webPayload } from '../native-kit/web-payload.mjs'
 
 const names = ['todos', 'notes']
 export const webProducts = [...names, 'crm']

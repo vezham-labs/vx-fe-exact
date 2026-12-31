@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync, realpathSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { macSession } from '../../../../vx/tools/native/connected-mac.mjs'
+import { macSession } from '../../../../vx/tools/native-kit/connected-mac.mjs'
 import { recoverInterrupted } from './interrupted.mjs'
 import { migrate, readDatabase, validate } from './migrate.mjs'
 

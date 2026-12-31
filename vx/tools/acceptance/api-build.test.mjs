@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 
 import { recoveryBinaries } from '../../../apps/crm-e2e/recovery.mjs'
-import { sha256, verifyBuild } from './api-build.mjs'
+import { sha256, verifyBuild } from '../release/api-build.mjs'
 
 const revision = 'a'.repeat(40)
 const modulePath = 'vx.local/todo-api'

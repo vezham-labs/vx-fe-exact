@@ -355,7 +355,7 @@ from a copy. The workflow always requires build IDs.
 ## Rehearse locally
 
 Use clean checkouts. Start at the frontend root on Apple silicon.
-The [build helper](../../../tools/release/exact3-work.mjs) creates a unique
+The [build helper](../../../tools/native-kit/exact3-work.mjs) creates a unique
 private staging directory under the resolved temporary directory. It keeps
 the full path at 96 bytes so object file paths have a consistent length
 at link time. Choose a short `TMPDIR` on a volume with room for compilation.
@@ -363,7 +363,7 @@ The helper sets the eight private source copies to mode `0644` and runs
 the compiler and the temporary app copy with umask `022`. The staging
 directory is mode `0700`. The worker restores the caller's mask after
 each operation. It compares the original app without rewriting it. The
-[shared runner](../../../tools/native/exact3.mjs) verifies the Exact revision.
+[shared runner](../../../tools/native-kit/exact3.mjs) verifies the Exact revision.
 Use the pinned Rust toolchain with `rust-src`, Bun, esbuild and TypeScript
 from the [setup](./migration.md#run-the-local-pilot). Set
 `EXACT_TS_TOOLS_DIR` to the directory containing `lib/tsc` and `bin/esbuild`.
@@ -553,7 +553,7 @@ release the generated `appTransportProbeMetrics` returns `nil` because the
 plan uses the Swift module's `URLSession` for requests. The two modes check
 their respective probe shapes. Both require every scripted step, visible
 and hidden text assertions, operation IDs, stored queue and server state.
-The [launch checks](../../../tools/release/exact3-probes.mjs)
+The [launch checks](../../../tools/native-kit/exact3-probes.mjs)
 also require both ordered sequences through restart. The report's
 `rollback` section records the actual labels and step counts and the hashes
 of the Go and cached Mac executables. It contains no task titles or credentials.
@@ -579,7 +579,7 @@ node vx/tools/release/exact3-evidence.mjs notes "$revision" \
   "$reports/rollback.json" "$reports/repeat.json"
 ```
 
-The [shared driver](../../../tools/release/exact3-recovery.mjs) signs
+The [shared driver](../../../tools/native-kit/exact3-recovery.mjs) signs
 only a disposable copy. It verifies the original manifest and the signed
 copy before and after the app runs. The [Notes driver](../../../../apps/notes-native/exact3/release.mjs)
 also checks the cached executable hash and requires all 12 launches in
@@ -591,7 +591,7 @@ rollback evidence.
 For either product, review the build digest and the separate rollback
 result. For the local command, rollback data in either report requires
 two local reports with matching launch records and matching fixture
-hashes. The [probe verifier](../../../tools/release/exact3-probes.mjs)
+hashes. The [probe verifier](../../../tools/native-kit/exact3-probes.mjs)
 checks the ordered labels and step counts for each report. The current
 Todos suite requires the label `integrity` and all 30 launches,
 including `duplicate-operation` and `invalid-proof`. Archived reports
@@ -933,13 +933,13 @@ launches. The local replay report SHA-256 was
 ## Review the evidence
 
 The [sampler](../../../tools/release/exact3-mac.mjs) stages the same
-[inputs](../../../tools/native/exact3-stage.mjs) as the functional tests.
+[inputs](../../../tools/native-kit/exact3-stage.mjs) as the functional tests.
 It requests an offline, unsigned direct release and checks the app ID,
 version and architecture. On Apple silicon the [pinned linker settings](https://github.com/expo/exact/blob/c4ad19469dad4a860ec2389223e894a86c683187/apple/tool/src/build/swift_link/macos_release.rs#L69-L72)
 keep an embedded ad hoc linker signature even with `--unsigned`. The
 sampler requires this stamp and rejects a team signature, a provisioned
 bundle or a separate signature over the app resources. The
-[manifest](../../../tools/release/exact3-payload.mjs) covers every file
+[manifest](../../../tools/native-kit/exact3-payload.mjs) covers every file
 in the app, using its relative path, permissions, length and SHA-256.
 It requires the compiled TypeScript, the correct plan digest, expected
 module operations and no extra grants. It rejects symbolic links.

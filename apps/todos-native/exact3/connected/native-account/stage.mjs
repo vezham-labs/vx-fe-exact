@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { stageConnected } from '../../../../../vx/tools/native/exact3-stage.mjs'
+import { stageConnected } from '../../../../../vx/tools/native-kit/exact3-stage.mjs'
 import { application, schema } from '../migrate.mjs'
 
 const source = import.meta.dirname

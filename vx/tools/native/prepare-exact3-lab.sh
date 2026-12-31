@@ -45,7 +45,7 @@ case "$VX_TARGET" in
       ln -s "$ANDROID_HOME/$entry" "$sdk/$entry"
     done
     export VX_EXACT3_LIBS="$RUNNER_TEMP/lab-deps"
-    node vx/tools/native/exact3-android-libs.mjs --builder
+    node vx/tools/native-kit/exact3-android-libs.mjs --builder
     launcher="$RUNNER_TEMP/lab-kotlinc"
     cat > "$launcher" <<'KOTLIN'
 #!/bin/bash

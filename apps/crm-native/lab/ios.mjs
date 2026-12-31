@@ -3,11 +3,11 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
-import { digest } from '../../../vx/tools/native/testing/ios-artifact.mjs'
+import { digest } from '../../../vx/tools/native-kit/testing/ios-artifact.mjs'
 import {
   checkDuoImage,
   duoDisplay
-} from '../../../vx/tools/native/testing/ios-probe.mjs'
+} from '../../../vx/tools/native-kit/testing/ios-probe.mjs'
 
 const steps = [
   ['testDirectory', 'directory', 0],

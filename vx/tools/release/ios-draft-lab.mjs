@@ -17,9 +17,9 @@ import { promisify } from 'node:util'
 
 import { readClosedNotebook } from '../../../apps/notes-native/exact3/mobile-session.mjs'
 import { startLab } from '../../../apps/todos-native/exact3/connected/lab.mjs'
-import { simulatorKit } from '../native/exact3-simulator.mjs'
-import { verifyKit } from './exact3-kit.mjs'
-import { digest, hash, manifest } from './exact3-payload.mjs'
+import { verifyKit } from '../native-kit/exact3-kit.mjs'
+import { digest, hash, manifest } from '../native-kit/exact3-payload.mjs'
+import { simulatorKit } from '../native-kit/exact3-simulator.mjs'
 import { startupSeed } from './mobile-start.mjs'
 
 const observerId = 'app.vezham.lab.foldobserve.xctrunner'

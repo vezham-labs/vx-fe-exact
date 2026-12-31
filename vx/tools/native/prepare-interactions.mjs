@@ -9,7 +9,7 @@ import {
   overlayTools
 } from '../../../apps-internals/native-go/tools/exact3/mobile.mjs'
 import { stageLab } from '../../../apps/crm-native/lab/stage.mjs'
-import { invoke } from './exact3.mjs'
+import { invoke } from '../native-kit/exact3.mjs'
 import {
   exact,
   packetFor,
@@ -17,8 +17,8 @@ import {
   sha,
   target,
   updates
-} from './testing/android-probe.mjs'
-import { iosTarget } from './testing/ios-probe.mjs'
+} from '../native-kit/testing/android-probe.mjs'
+import { iosTarget } from '../native-kit/testing/ios-probe.mjs'
 
 assert.equal(process.argv[2], '--interactions')
 assert.equal(registered, 'crm')

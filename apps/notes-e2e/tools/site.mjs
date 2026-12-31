@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { extname, isAbsolute, join, resolve } from 'node:path'
 
-import { webPayload } from '../../../vx/tools/release/web-payload.mjs'
+import { webPayload } from '../../../vx/tools/native-kit/web-payload.mjs'
 
 const types = {
   '.html': 'text/html; charset=utf-8',

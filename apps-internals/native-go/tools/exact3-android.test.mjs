@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
+import { appNodes } from '../../../vx/tools/native-kit/android-accessibility.mjs'
 import {
   bundle,
   exact,
@@ -17,8 +18,7 @@ import {
   updates,
   verifyAndroidKit,
   verifyRow
-} from '../../../vx/tools/native/testing/android-probe.mjs'
-import { appNodes } from '../../../vx/tools/release/android-accessibility.mjs'
+} from '../../../vx/tools/native-kit/testing/android-probe.mjs'
 import { liveSequence, mobileStep } from './exact3/android-link.mjs'
 import { finishAndroid, readAppTree } from './exact3/android-observe.mjs'
 import { androidClient, listenExact3 } from './pairing.mjs'

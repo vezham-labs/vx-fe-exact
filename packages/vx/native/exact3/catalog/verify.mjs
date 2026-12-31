@@ -16,8 +16,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import {
   checkControls,
   stageNativeUI
-} from '../../../../../vx/tools/native/exact3-stage.mjs'
-import { cli, env, invoke } from '../../../../../vx/tools/native/exact3.mjs'
+} from '../../../../../vx/tools/native-kit/exact3-stage.mjs'
+import { cli, env, invoke } from '../../../../../vx/tools/native-kit/exact3.mjs'
 
 const source = import.meta.dirname
 const stage = (dir, target) => {

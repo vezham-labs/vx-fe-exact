@@ -34,11 +34,11 @@ and verification results.
 ```text
 apps-internals/native-go/tools/exact3/android-mini.mjs
 apps-internals/native-go/tools/exact3/android-observe.mjs
-vx/tools/native/testing/android-probe.mjs
+vx/tools/native-kit/testing/android-probe.mjs
 apps-internals/native-go/tools/exact3/mobile-recovery.mjs
-apps-internals/native-go/tools/lab/jobs.mjs
+vx/tools/native-kit/testing/jobs.mjs
 apps-internals/native-go/tools/lab/link.mjs
-vx/tools/release/android-accessibility.mjs
+vx/tools/native-kit/android-accessibility.mjs
 ```
 
 ## Run the check

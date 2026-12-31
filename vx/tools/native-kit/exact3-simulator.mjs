@@ -11,10 +11,10 @@ import {
 import { basename, join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 
-import { selectAppleDevice } from '../../../apps-internals/native-go/tools/lab/apple.mjs'
-import { verifyKit } from '../release/exact3-kit.mjs'
-import { hash, manifest } from '../release/exact3-payload.mjs'
+import { verifyKit } from './exact3-kit.mjs'
+import { hash, manifest } from './exact3-payload.mjs'
 import { stageConnected, stageNotes } from './exact3-stage.mjs'
+import { selectAppleDevice } from './testing/apple.mjs'
 
 const run = (program, args, child = {}) =>
   execFileSync(program, args, {

@@ -11,7 +11,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
-import { localWebSite } from '../native/exact3-stage.mjs'
+import { localWebSite } from '../native-kit/exact3-stage.mjs'
 import { clients, schedule, summarize } from './web-start-metrics.mjs'
 
 test('web rebuilds use the current device and preserve other sites', t => {

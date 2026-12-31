@@ -71,7 +71,7 @@ and both Android apps. All 44 recovery launches and both Duo fold
 runs passed. Minimum OS verification remains open.
 See the [Android release comparison](./exact/android-compare.md)
 for the separate release-profile builds. Both pilots share the
-[toolchain check](../../../vx/tools/native/exact3.mjs).
+[toolchain check](../../../vx/tools/native-kit/exact3.mjs).
 
 The [fresh local Mac builds](./exact/mac-release.md#fresh-builds-and-archive-replays-on-29-december-2026)
 at `cdaa956d` used Bun 1.4.5 and Xcode 27.2. Their archive replays matched
@@ -132,9 +132,9 @@ system Keystore and the current mobile pairing remain open. Keep account credent
 
 | Component               | Pilot input                                                 | Compatibility check                                                                                                                                                                                                                          |
 | ----------------------- | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Vezham Native Go        | `app.vezham.native.go.exact3`, preview protocol 3           | Match the kit to the [runtime pins](../../tools/native/exact3-runtime.mjs) and its build report. The earlier preview protocol 2 uses `app.vezham.native.go` and a different host.                                                            |
+| Vezham Native Go        | `app.vezham.native.go.exact3`, preview protocol 3           | Match the kit to the [runtime pins](../../tools/native-kit/exact3-runtime.mjs) and its build report. The earlier preview protocol 2 uses `app.vezham.native.go` and a different host.                                                        |
 | Native SDK and renderer | Exact 3 `c4ad19469dad4a860ec2389223e894a86c683187`          | [Doctor](../../../apps-internals/native-go/tools/exact3/doctor.mjs) checks the local checkout, host constants, workflow pins, registered products and CLI. No wider SDK range is qualified.                                                  |
-| Apple                   | UIKit on iPhone, iPad and Duo, AppKit on Mac                | The [mobile staging code](../../tools/native/exact3-stage.mjs) targets iOS 17.0. The Mac preview requires macOS 14.0. Record the Xcode version, SDK and runtime separately for each test.                                                    |
+| Apple                   | UIKit on iPhone, iPad and Duo, AppKit on Mac                | The [mobile staging code](../../tools/native-kit/exact3-stage.mjs) targets iOS 17.0. The Mac preview requires macOS 14.0. Record the Xcode version, SDK and runtime separately for each test.                                                |
 | Android                 | Stock Exact renderer, arm64, minimum SDK 31                 | The [Exact 3 lab builder](../../tools/native/prepare-exact3-lab.sh) uses JDK 21, Android platform 37.2, Build Tools 37.0.0 and NDK 27.1.12297006. Jetpack Compose remains an evaluation target.                                              |
 | Contract controls       | Private `@vx/native` 27.0.0                                 | [Shared controls](./controls.md) serve Todos, Notes and CRM. Run `pnpm nx run @vx/native:test-catalog` and the AppKit catalog on a Mac.                                                                                                      |
 | Web                     | `@vx/react` and `@vezham/react` 27.0.0                      | The installed `@vezham/react-v3` and `@vezham/styles-v3` aliases use HeroUI 3.2.7. The Pro alias resolves to `@heroui-pro/react` 1.0.0-beta.11. Compare the built web payloads after changes.                                                |

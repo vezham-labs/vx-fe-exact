@@ -14,7 +14,7 @@ import {
   checkControls,
   localWebSite,
   stageConnected
-} from '../../../../vx/tools/native/exact3-stage.mjs'
+} from '../../../../vx/tools/native-kit/exact3-stage.mjs'
 import { startLab } from './lab.mjs'
 import { macTest } from './mac-test.mjs'
 import { webTest } from './web-test.mjs'

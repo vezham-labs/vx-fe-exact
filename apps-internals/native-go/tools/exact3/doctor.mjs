@@ -4,17 +4,17 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { parse } from 'yaml'
 
+import { kitRevision } from '../../../../vx/tools/native-kit/exact3-kit.mjs'
 import {
   compatibilityId,
   nativeCli,
   protocol,
   revision
-} from '../../../../vx/tools/native/exact3-runtime.mjs'
+} from '../../../../vx/tools/native-kit/exact3-runtime.mjs'
 import {
   bundle,
   exact
-} from '../../../../vx/tools/native/testing/android-probe.mjs'
-import { kitRevision } from '../../../../vx/tools/release/exact3-kit.mjs'
+} from '../../../../vx/tools/native-kit/testing/android-probe.mjs'
 import { workspaceInventory } from './inventory.mjs'
 
 const root = resolve(import.meta.dirname, '../../../..')

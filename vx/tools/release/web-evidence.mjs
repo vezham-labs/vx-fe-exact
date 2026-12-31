@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { appendFileSync } from 'node:fs'
 
+import { hash } from '../native-kit/exact3-payload.mjs'
 import { readPair, runInfo, serializeReport } from './exact3-evidence.mjs'
-import { hash } from './exact3-payload.mjs'
 import { webProducts, webProofDigest } from './pilot-sample.mjs'
 
 export const slots = ['first', 'second']

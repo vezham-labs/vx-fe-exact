@@ -4,7 +4,7 @@ import { setTimeout as wait } from 'node:timers/promises'
 import {
   sha,
   updates
-} from '../../../../vx/tools/native/testing/android-probe.mjs'
+} from '../../../../vx/tools/native-kit/testing/android-probe.mjs'
 
 // vx-bot/NOTE: Only retry the same observation after a transport failure.
 // Input, taps, preview application and the terminal shutdown report are never retried.

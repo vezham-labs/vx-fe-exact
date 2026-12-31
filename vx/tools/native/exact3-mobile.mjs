@@ -4,15 +4,19 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
-import { buildKit } from '../release/exact3-lab.mjs'
+import { buildKit } from '../native-kit/exact3-lab.mjs'
 import {
   apps,
   hash,
   manifest,
   verifyNativeModules
-} from '../release/exact3-payload.mjs'
-import { checkControls, stageConnected, stageNotes } from './exact3-stage.mjs'
-import { cli, env, invoke, prepareAndroidTools } from './exact3.mjs'
+} from '../native-kit/exact3-payload.mjs'
+import {
+  checkControls,
+  stageConnected,
+  stageNotes
+} from '../native-kit/exact3-stage.mjs'
+import { cli, env, invoke, prepareAndroidTools } from '../native-kit/exact3.mjs'
 
 const [product, target, mode] = process.argv.slice(2)
 assert(target === 'ios' || target === 'android')

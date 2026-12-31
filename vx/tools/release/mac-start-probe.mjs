@@ -4,7 +4,7 @@ import { once } from 'node:events'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { verifyProbe } from '../native/exact3-script.mjs'
+import { verifyProbe } from '../native-kit/exact3-script.mjs'
 import { schedule } from './mac-start-metrics.mjs'
 
 const phases = ['control', 'firstEdit', 'series']

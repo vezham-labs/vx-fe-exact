@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import { hash } from '../native-kit/exact3-payload.mjs'
 import {
   androidRss,
   androidStats,
   coldLaunch,
   visibleStartup
 } from './android-start.mjs'
-import { hash } from './exact3-payload.mjs'
 
 const bundle = 'app.vezham.notes.exact3'
 const activity = bundle + '/exact.android.ExactActivity'

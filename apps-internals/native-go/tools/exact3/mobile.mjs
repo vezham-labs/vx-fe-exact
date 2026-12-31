@@ -9,7 +9,7 @@ import {
 } from 'node:fs'
 import { join } from 'node:path'
 
-import { cli, env } from '../../../../vx/tools/native/exact3.mjs'
+import { cli, env } from '../../../../vx/tools/native-kit/exact3.mjs'
 import { iosSites } from './ios-sites.mjs'
 import { stage } from './source.mjs'
 

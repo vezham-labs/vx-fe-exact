@@ -8,8 +8,8 @@ import {
   browserMemory,
   inputDelay,
   scrollFrames
-} from '../../../vx/tools/native/browser-measure.mjs'
-import { hash, manifest } from '../../../vx/tools/release/exact3-payload.mjs'
+} from '../../../vx/tools/native-kit/browser-measure.mjs'
+import { hash, manifest } from '../../../vx/tools/native-kit/exact3-payload.mjs'
 import { seedBook } from '../../notes-e2e/tools/fixture.mjs'
 import { serveNotes, stored } from '../../notes-e2e/tools/site.mjs'
 import { keys, sampleSeries } from './measure.mjs'

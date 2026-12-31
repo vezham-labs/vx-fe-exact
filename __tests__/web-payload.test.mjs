@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 
-import { webPayload } from '../vx/tools/release/web-payload.mjs'
+import { webPayload } from '../vx/tools/native-kit/web-payload.mjs'
 
 let root
 const write = (file, value) => writeFileSync(join(root, file), value)
