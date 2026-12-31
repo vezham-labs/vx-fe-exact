@@ -144,6 +144,10 @@ system Keystore and the current mobile pairing remain open. Keep account credent
 Minimum OS values are configuration. The linked lab reports below identify
 the actual devices, runtimes and commits tested.
 
+## RC.6 review scope
+
+[Compare the candidate](./rc6.md) using the pinned engine and CLI above. The local review covers Chromium 158, macOS 27.2 on Apple silicon and the iOS and Android Contract targets. A successful unsigned build verifies packaging and reproducibility for the named platform and revision. Simulator and physical-device acceptance need their own reports. No minimum OS claim follows from these checks.
+
 ## Product checks and recovery
 
 Use the [Exact 3 standalone reports](./exact/mobile-lab.md#hosted-recovery-totals) for Todos and Notes. For CRM, see the [four connected mobile results](./connected-crm.md#connected-mobile-rerun) and the separate [web and macOS retry check](./connected-crm.md#lost-acknowledgement-with-another-editor). The [Go rollback](./service-recovery.md) covers the two local service versions and their different policy formats.

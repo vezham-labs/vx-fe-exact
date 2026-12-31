@@ -1,6 +1,6 @@
 # Vezham Native 1.0 release plan
 
-**RC.2 verification passed locally. RC.3 is next.** The framework is for internal development. Release approval belongs to the platform owner and the first product owners. [The earlier comparison](./v1-builds.md) is evidence for the revisions it names. A later commit needs its own evidence.
+**RC.3 through RC.5 have local evidence. RC.6 is in verification.** See the [candidate checklist](./rc6.md) and [shared services](./services.md). The framework is for internal development. Release approval belongs to the platform owner and the first product owners. [The earlier comparison](./v1-builds.md) is evidence for the revisions it names. A later commit needs its own evidence.
 
 ## Branch and recovery policy
 
@@ -87,7 +87,7 @@ Defer performance tuning and comparative benchmarks until the framework and infr
 
 ## Acceptance product
 
-Use Expenses as the proposed next independent test. Generate it from the released CLI in a clean workspace. Cover currency rounding, localized forms, permissions, filtered lists, offline edits, conflicting updates and workspace switching. Share the TypeScript rules between React and Contract. Verify web, Mac, iPhone, iPad, Duo across four hinge positions and Android. Test Native Go switching and a standalone build and rollback. Record any framework or shared pipeline edit required to add it as an onboarding defect.
+Grouped Expenses exercises onboarding in the generator suite. Use it for the next independent product test. Generate it from the released CLI in a clean workspace. Cover currency rounding, localized forms, permissions, filtered lists, offline edits, conflicting updates and workspace switching. Share the TypeScript rules between React and Contract. Verify web, Mac, iPhone, iPad, Duo across four hinge positions and Android. Test Native Go switching and a standalone build and rollback. Record any framework or shared pipeline edit required to add it as an onboarding defect.
 
 ## Support boundaries
 
