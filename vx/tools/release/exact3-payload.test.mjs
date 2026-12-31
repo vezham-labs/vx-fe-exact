@@ -136,6 +136,8 @@ test('app content, permissions, toolchain, inputs and revision all affect the pr
   }
   const stamp = (changes = {}) =>
     proofDigest({ ...values, payload: check(), ...changes })
+  // vx-bot/NOTE: A private build shell can mask 0755 to 0700 during fixture creation.
+  chmodSync(exe, 0o755)
   const initial = stamp()
   assert.equal(stamp({ toolchain: { rust: 'rustc', sdk: 'SDK' } }), initial)
   for (const change of [
