@@ -1,6 +1,5 @@
 import {
   commit,
-  enter,
   exchange,
   leave,
   lookup,
@@ -18,7 +17,6 @@ import {
   newDraft,
   openDraft,
   readTodoSnapshot,
-  referenceService,
   saveDraft,
   syncTodos,
   todoReviews,
@@ -80,7 +78,8 @@ const service = (user: Profile) => {
     )
     return { status: result.status, json: async () => JSON.parse(result.text) }
   }
-  if (user.epoch === 'demo') return referenceService(request)
+  const demo = demoService(user, request)
+  if (demo) return demo
   const scope = scopeOf(user)
   return workspaceService(
     scope,
@@ -89,30 +88,6 @@ const service = (user: Profile) => {
       send: request
     })
   )
-}
-export const chooseProfile = async (account: string, workspace: string) => {
-  let epoch = ''
-  try {
-    epoch = await enter({ account, workspace })
-    const user = await active(epoch)
-    if (user.accountId !== account || user.workspaceId !== workspace)
-      throw new Error('Profile mismatch')
-    await service(user).changes(scopeOf(user), 0)
-    await active(epoch)
-    return { saved: true, message: 'Sync to get shared tasks.' }
-  } catch {
-    if (epoch) await leave({ epoch })
-    return { saved: false, message: 'Unable to open this workspace.' }
-  }
-}
-export const leaveProfile = async (epoch: string, expired: boolean) => {
-  await leave({ epoch })
-  return {
-    saved: true,
-    message: expired
-      ? 'Session expired. Sign in again.'
-      : 'Choose a local test account.'
-  }
 }
 export const localTasks = async () => {
   const user = await identity()
@@ -133,16 +108,10 @@ export const localTasks = async () => {
   const { items, remaining } = visibleTodos(state, scope)
   const reviews = todoReviews(state, scope)
   const draftFor = draftReader(state, scope)
-  const label =
-    user.accountId === 'bob'
-      ? 'Bob · North'
-      : user.workspaceId === 'south'
-        ? 'Alice · South'
-        : 'Alice · North'
   return {
     choose: false,
     epoch: user.epoch,
-    account: user.epoch === 'demo' ? '' : label,
+    account: accountLabel(user),
     lifetime: user.lifetime,
     remaining,
     queued: state.queue.length,

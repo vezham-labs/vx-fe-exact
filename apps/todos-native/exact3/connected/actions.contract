@@ -1,0 +1,50 @@
+  action switched:
+    draft = ""
+    match account:
+      some(result):
+        message = result.message
+      none:
+        message = "Session closed. Sign in again."
+    refresh data
+    hiding = false
+  task clear when !pending(data) && !failed(data) && data.choose && draft != "":
+    after(1, clearDraft)
+  action clearDraft:
+    draft = ""
+  action edit(value: string):
+    draft = value
+  action finished:
+    match changed:
+      some(reply):
+        if adding && reply.saved:
+          draft = ""
+        message = reply.message
+      none:
+        message = "Unable to save."
+    adding = false
+    refresh data
+  action add:
+    if !busy && draft.trim() != "":
+      adding = true
+      send changed = addTask(data.epoch, draft)
+  action change(id: string, version: number, operation: string, deleted: bool, done: bool):
+    if !busy:
+      adding = false
+      send changed = changeTask(data.epoch, id, version, operation, done, deleted)
+  action discard(id: string, operation: string, version: number):
+    if !busy:
+      adding = false
+      send changed = discardTask(data.epoch, id, operation, version)
+  action sync:
+    if !busy:
+      adding = false
+      send changed = syncTasks(data.epoch)
+  action reload:
+    refresh data
+  view:
+    main class=Canvas:
+      column class=Screen:
+        if failed(data) || failed(changed):
+          Problem(identifier="error", message="Local storage unavailable. Check the database and reopen.")
+          QuietAction(identifier="reload", label="Reload", disabled=false, perform=reload)
+        if !failed(data) && !pending(data) && !hiding && data.choose:

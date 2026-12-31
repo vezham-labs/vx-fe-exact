@@ -3,7 +3,6 @@ import { lstatSync, readFileSync, readdirSync, realpathSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 
-import { location } from '../../../../vx/tools/native-kit/catalog.mjs'
 import {
   indexPath,
   builtins as names,
@@ -11,6 +10,7 @@ import {
   projects,
   validateRegistry
 } from '../../../../vx/tools/native-kit/registry.mjs'
+import { location } from '../catalog.mjs'
 
 const root = resolve(import.meta.dirname, '../../../..')
 

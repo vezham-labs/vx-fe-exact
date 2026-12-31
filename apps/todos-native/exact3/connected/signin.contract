@@ -1,0 +1,31 @@
+use Canvas, Screen, Toolbar, PageTitle, Field, Item, LiveCount, PrimaryAction, QuietAction, DangerAction, EmptyState, Selection, AccountRow, Notice, Problem from "./ui.contract"
+
+type Task = { id: string, title: string, done: bool, version: number, operation: string, locked: bool }
+type Review = { id: string, operation: string, version: number, local: string, shared: string }
+type Snapshot = { choose: bool, epoch: string, account: string, lifetime: number, items: Task[], remaining: number, queued: number, cursor: number, reviews: Review[] }
+type Change = { saved: bool, message: string }
+
+
+component ConnectedTodos:
+  state draft = ""
+  state message = "Sync to share local changes."
+  state adding = false
+  resource data = localTasks() as shape Snapshot
+  mutation changed as shape Change then finished
+  state hiding = false
+  mutation account as shape Change then switched
+  derive busy = pending(data) || pending(changed) || pending(account)
+  task deadline when !pending(data) && !failed(data) && data.lifetime > 0 && !hiding key=data.epoch:
+    after(data.lifetime, expire)
+  action expire:
+    draft = ""
+    hiding = true
+    send account = leaveProfile(data.epoch, true)
+  action signOut:
+    draft = ""
+    hiding = true
+    send account = leaveProfile(data.epoch, false)
+  action choose(owner: string, workspace: string):
+    if !busy:
+      draft = ""
+      send account = chooseProfile(owner, workspace)

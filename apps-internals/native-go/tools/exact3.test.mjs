@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
-import { pilotSources, sessionNotes, sources, stage } from './exact3/source.mjs'
+import { pilotSources, sources, stage } from './exact3/source.mjs'
 
 test('Exact 3 stages two isolated previews with a single grant-free Mac shell', t => {
   const parent = mkdtempSync(join(tmpdir(), 'vx-preview-'))
@@ -39,16 +39,16 @@ test('Exact 3 stages two isolated previews with a single grant-free Mac shell', 
   assert.doesNotMatch(notes['app.contract'], /refreshes library/)
 })
 
-test('Exact 3 refuses unknown projects, path traversal and changed snapshot wiring', t => {
+test('Exact 3 refuses unknown projects, path traversal and persistent resources', t => {
   const parent = mkdtempSync(join(tmpdir(), 'vx-refuse-'))
   t.after(() => rmSync(parent, { recursive: true, force: true }))
   for (const name of ['../todos', 'inventory', 'constructor', 'notes-native']) {
     assert.throws(() => sources(name), /Unknown Exact 3 preview/)
   }
   assert.throws(() => stage(join(parent, 'files'), { '../test.ts': 'invalid' }))
-  assert.throws(
-    () => sessionNotes(sources('notes')['app.contract']),
-    /Unexpected preview source/
+  assert.doesNotMatch(
+    sources('notes')['app.contract'],
+    /local\/notebook|refreshes library/
   )
 })
 

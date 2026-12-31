@@ -1,0 +1,8 @@
+          text "Choose a workspace" role="heading" aria-level=1 font-size=24 font-weight=700 testId="choose"
+          text "Local test accounts · Use sample tasks only."
+          Notice(identifier="message", message=message)
+          button "Alice · North" press=choose("alice", "north") disabled=busy testId="alice-north" min-height=44
+          button "Alice · South" press=choose("alice", "south") disabled=busy testId="alice-south" min-height=44
+          button "Bob · North" press=choose("bob", "north") disabled=busy testId="bob-north" min-height=44
+          if !busy:
+            text "Signed out" testId="signed-out"

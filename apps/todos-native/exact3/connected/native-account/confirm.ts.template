@@ -1,3 +1,6 @@
+const accountLabel = (user: Profile) => user.accountId + ' · ' + user.workspaceId
+const demoService = (_user: Profile, _request: unknown): undefined => undefined
+
 export const confirmProfile = async (epoch: string) => {
   try {
     const user = await active(epoch)

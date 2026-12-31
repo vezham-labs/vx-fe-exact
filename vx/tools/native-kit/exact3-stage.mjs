@@ -14,6 +14,7 @@ import {
   androidLibraries,
   library
 } from './exact3-android-libs.mjs'
+import { buildAdapter, resolveProduct } from './registry.mjs'
 
 const workspace = resolve(import.meta.dirname, '../../..')
 const ios = { ios: { minimumOS: '17.0', deviceFamily: ['iphone', 'ipad'] } }
@@ -32,14 +33,19 @@ const setMobileHost = (target, app) => {
   }
 }
 
-const kotlin = (source, dir, folder, file) => {
+const kotlin = (source, dir, folder, file, account = false) => {
   const path = join('modules', folder, 'android')
   mkdirSync(join(dir, path), { recursive: true })
   copyFileSync(
     join(workspace, 'packages/vx/native/exact3/android/PilotStore.kt'),
     join(dir, path, 'PilotStore.kt')
   )
-  copyFileSync(join(source, path, file), join(dir, path, file))
+  copyFileSync(
+    account
+      ? join(source, 'native-account/android', file)
+      : join(source, path, file),
+    join(dir, path, file)
+  )
   for (const name of androidLibraries)
     writeFileSync(join(dir, path, name), library(name), { flag: 'wx' })
 }
@@ -56,12 +62,25 @@ export const stageNativeUI = (dir, target) => {
 export const stageConnected = (
   dir,
   target = 'macos',
-  { macOnly = false } = {}
+  { macOnly = false, mode = 'check' } = {}
 ) => {
   assert(!macOnly || target === 'macos')
   assert(['web', 'macos', 'ios', 'android'].includes(target))
   const web = target === 'web'
-  const source = join(workspace, 'apps/todos-native/exact3/connected')
+  const row = resolveProduct(workspace, 'todos')
+  const settings = buildAdapter(row, target, mode)
+  assert(
+    settings.identity === 'fixture' || settings.identity === 'oidc',
+    'Use Native Go for isolated previews'
+  )
+  const account = settings.identity === 'oidc'
+  assert(
+    !account || target !== 'macos' || macOnly,
+    'Standalone Mac provider must exclude web'
+  )
+  const source = join(workspace, row.path, 'exact3/connected')
+  const provider = account ? join(source, 'native-account') : source
+  const read = (root, file) => readFileSync(join(root, file), 'utf8')
   const rules = join(workspace, 'packages/vx/products/todos/src/connected.ts')
   mkdirSync(dir, { recursive: true })
   stageNativeUI(dir, target)
@@ -76,7 +95,20 @@ export const stageConnected = (
     writeFileSync(join(dir, 'app.json'), JSON.stringify(app))
   } else copyFileSync(manifest, join(dir, 'app.json'))
   // vx-bot/NOTE: The native hosts accept row swipe actions. The browser retains the same visible Delete button.
-  const view = readFileSync(join(source, 'app.contract'), 'utf8')
+  const view = [
+    read(provider, 'signin.contract'),
+    read(source, 'actions.contract'),
+    read(
+      provider,
+      account && target === 'android'
+        ? 'workspace.android.contract'
+        : 'workspace.contract'
+    ),
+    read(source, 'app.contract'),
+    '            text "' +
+      (account ? 'Workspace ready' : 'Local workspace') +
+      '" testId="ready"\n'
+  ].join('')
   const swipe =
     ' delete=change(task.id, task.version, task.operation, true, task.done) disabled=(task.locked || busy)'
   assert.equal(view.split(swipe).length, 2)
@@ -87,23 +119,44 @@ export const stageConnected = (
     mkdirSync(resolve(file, '..'), { recursive: true })
     copyFileSync(join(source, store, name), file)
   }
-  copy('module.contract')
-  if (target === 'android') kotlin(source, dir, 'todo-store', 'TodoStore.kt')
-  else if (target === 'ios')
+  if (account) {
+    const file = join(dir, store, 'module.contract')
+    mkdirSync(join(dir, store), { recursive: true })
+    const requirements = settings.grants
+      .map(grant => '  requires ' + grant + '\n')
+      .join('')
+    writeFileSync(
+      file,
+      'module:\n' + requirements + read(provider, 'operations.contract')
+    )
+  } else copy('module.contract')
+  if (target === 'android')
+    kotlin(source, dir, 'todo-store', 'TodoStore.kt', account)
+  else if (account) {
+    const folder = join(dir, store, target === 'ios' ? 'apple' : 'macos')
+    mkdirSync(folder, { recursive: true })
+    copyFileSync(
+      join(provider, 'TodoStore.swift'),
+      join(folder, 'TodoStore.swift')
+    )
+  } else if (target === 'ios')
     copy('macos/TodoStore.swift', 'apple/TodoStore.swift')
   else {
     copy('macos/TodoStore.swift')
     if (!macOnly) copy('web/index.mjs')
   }
-  const adapter = readFileSync(join(source, 'app.ts'), 'utf8')
-  assert.equal(adapter.split('@vx/todos/connected').length, 2)
-  assert.equal(adapter.split('@vx/todos/workspace').length, 2)
-  writeFileSync(
-    join(dir, 'app.ts'),
-    adapter
-      .replace('@vx/todos/connected', './connected')
-      .replace('@vx/todos/workspace', './workspace')
+  const identity = read(
+    provider,
+    account ? 'confirm.ts.template' : 'lab.ts.template'
   )
+  // vx-bot/NOTE: Exact resolves relative files only. Relocate the two workspace imports
+  // vx-bot/NOTE: independently of provider selection and preserve the product rules byte for byte.
+  const shared = read(source, 'app.ts')
+    .replace("from '@vx/todos/connected'", "from './connected'")
+    .replace("from '@vx/todos/workspace'", "from './workspace'")
+  assert(!shared.includes('@vx/'))
+  assert.deepEqual(settings.runtimeGrants, ['clock'])
+  writeFileSync(join(dir, 'app.ts'), [shared, identity].join('\n'))
   copyFileSync(rules, join(dir, 'connected.ts'))
   copyFileSync(
     resolve(rules, '../generated/workspace.generated.ts'),
@@ -114,7 +167,10 @@ export const stageConnected = (
 export const stageNotes = (dir, target = 'macos', env = process.env) => {
   assert(['web', 'macos', 'ios', 'android'].includes(target))
   const web = target === 'web'
-  const source = join(workspace, 'apps/notes-native/exact3')
+  const row = resolveProduct(workspace, 'notes')
+  const settings = buildAdapter(row, target)
+  assert.equal(settings.storage, web ? 'browser' : 'sqlite')
+  const source = join(workspace, row.path, 'exact3')
   const stage = (name, data) => {
     const file = join(dir, name)
     mkdirSync(resolve(file, '..'), { recursive: true })
@@ -142,7 +198,7 @@ export const stageNotes = (dir, target = 'macos', env = process.env) => {
   )
   // vx-bot/NOTE: The native hosts accept row swipes. Both hosts render a Move to Trash button.
   const swipe = ' delete=update(n, "trash") disabled=(locked || n.trashed)'
-  const view = read('app.contract')
+  const view = read('storage.contract') + read('app.contract')
   assert.equal(view.split(swipe).length, 2)
   stage('app.contract', web ? view.replace(swipe, '') : view)
   if (target === 'android') {

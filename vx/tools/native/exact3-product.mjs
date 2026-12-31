@@ -15,6 +15,7 @@ import { tmpdir } from 'node:os'
 import { basename, join, resolve } from 'node:path'
 
 import { invoke, prepareAndroidTools } from '../native-kit/exact3.mjs'
+import { productDefinition, validateRegistry } from '../native-kit/registry.mjs'
 
 const workspace = resolve(import.meta.dirname, '../../..')
 const project = process.cwd()
@@ -31,7 +32,9 @@ const pkg = json(join(project, 'package.json'))
 assert(pkg.private === true && pkg.name === basename(project))
 assert.match(pkg.name, /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*-native$/)
 const key = pkg.name.slice(0, -'-native'.length)
-const alias = '@vx/' + key
+const [row] = validateRegistry([productDefinition(project, key)])
+assert.equal(row.preview, 'isolated')
+const alias = row.shared
 const root = join(workspace, 'packages/vx/products', key)
 assert.equal(realpathSync(root), root)
 assert.equal(json(join(root, 'package.json')).name, alias)

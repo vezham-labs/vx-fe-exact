@@ -68,11 +68,12 @@ const compiler = dir => {
       '--extern',
       'exact_module_schema=' + schema,
       ...deps,
-      'bindings.rs',
+      join(dir, 'bindings.rs'),
       '-o',
       tool
     ],
-    { cwd: dir, env, stdio: 'inherit' }
+    // vx-bot/NOTE: Use the same rust-toolchain.toml for Cargo and rustc on a new developer Mac.
+    { cwd: exact, env, stdio: 'inherit' }
   )
   rmSync(target, { recursive: true })
   return tool

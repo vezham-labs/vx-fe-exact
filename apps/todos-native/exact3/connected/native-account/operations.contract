@@ -1,0 +1,7 @@
+  async profile() -> string
+  present enter(workspace: string) -> string
+  async leave(epoch: string) -> bool
+  async lookup(key: string, epoch: string) -> string
+  async commit(key: string, previous: string, next: string, epoch: string) -> bool
+  async stamp(epoch: string) -> string
+  async exchange(path: string, body: string, epoch: string) -> string

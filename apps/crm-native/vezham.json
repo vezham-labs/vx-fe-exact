@@ -18,5 +18,6 @@
     "channel": "internal",
     "approved": null,
     "rollback": null
-  }
+  },
+  "runtimeGrants": []
 }

@@ -1,10 +1,8 @@
 import { readdirSync } from 'node:fs'
 import { join } from 'node:path'
 
-import {
-  androidRehearsal,
-  stageAndroidRelease
-} from '../../release/android-account.mjs'
+import { stageAndroidRelease } from '../../release/android-account.mjs'
+import { androidRehearsal } from '../../release/exact3-android-evidence.mjs'
 import { buildJvm } from './kotlin.mjs'
 import { stage } from './session.mjs'
 

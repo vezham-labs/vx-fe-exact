@@ -30,7 +30,7 @@ const policy = new Map([
 ])
 export const builtins = Object.freeze([...policy.keys()])
 export const indexPath = 'apps-internals/native-go/exact3-projects.json'
-export const manifestFile = path => {
+const manifestFile = path => {
   assert.equal(realpathSync(path), path, 'Refusing linked project files')
   const stat = lstatSync(path)
   assert(stat.isFile() && stat.size <= 65536, 'Invalid project manifest')
@@ -95,6 +95,7 @@ const defaults = {
   adapter: 'isolated',
   sdk: { min: sdk, max: sdk },
   grants: [],
+  runtimeGrants: [],
   release: { channel: 'internal', approved: null, rollback: null }
 }
 export const productDefinition = (root, name) => {
@@ -186,6 +187,7 @@ export const productDefinition = (root, name) => {
       sdk: range,
       adapter: adapter?.adapter ?? 'isolated',
       grants: adapter?.adapter === 'workspace' ? ['auth.redirect'] : [],
+      runtimeGrants: adapter?.adapter === 'workspace' ? ['clock'] : [],
       release: record
     },
     'Unsupported capabilities, identity or manifest for ' + name
@@ -325,6 +327,7 @@ export const buildAdapter = (row, platform, mode = 'check') => {
         ? row.androidApplicationId
         : row.applicationId,
     capabilities,
+    runtimeGrants: preview ? [] : row.runtimeGrants,
     grants
   }
 }
@@ -362,6 +365,20 @@ export const releaseRecord = row => ({
   engine: revision,
   protocol,
   preview: row.preview,
+  applicationId: row.applicationId,
+  androidApplicationId: row.androidApplicationId,
+  adapter: row.adapter,
+  capabilities: row.capabilities,
+  grants: row.grants,
+  runtimeGrants: row.runtimeGrants,
+  deployment:
+    row.adapter === 'workspace'
+      ? Object.fromEntries(
+          platforms
+            .filter(target => target !== 'web')
+            .map(target => [target, buildAdapter(row, target, 'deployment')])
+        )
+      : null,
   platforms: Object.fromEntries(
     platforms.map(target => [target, buildAdapter(row, target)])
   ),

@@ -2,6 +2,12 @@ import assert from 'node:assert/strict'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 
+import {
+  buildAdapter,
+  builtins,
+  resolveProduct
+} from '../../../../vx/tools/native-kit/registry.mjs'
+
 const workspace = resolve(import.meta.dirname, '../../../..')
 const source = path => readFileSync(join(workspace, path), 'utf8')
 const shell = {
@@ -19,35 +25,18 @@ export const edit = (text, from, to, count = 1) => {
   return text.replaceAll(from, to)
 }
 
-export const sessionNotes = contract => {
-  // vx-bot/NOTE: Preview never opens the standalone app's database. Each successful mutation
-  // returns the next snapshot to Contract, which refreshes its dependent query.
-  for (const [from, to, count] of [
-    ['type Result = {', 'type Result = {\n  snapshot: string,'],
-    ['component Notes:', 'component Notes:\n  state notebook = ""'],
-    ['readNotes(query, group)', 'readNotes(notebook, query, group)'],
-    [' refreshes library', '', 2],
-    ['send saved = saveNote(', 'send saved = saveNote(notebook, ', 2],
-    ['send changed = changeNote(', 'send changed = changeNote(notebook, '],
-    [
-      'action afterSave:',
-      'action afterSave:\n    notebook = match saved { case some(r) => r.snapshot, case none => notebook }'
-    ],
-    [
-      'action afterChange:',
-      'action afterChange:\n    notebook = match changed { case some(r) => r.snapshot, case none => notebook }'
-    ]
-  ])
-    contract = edit(contract, from, to, count)
-  return contract
-}
-
 export const sources = (project, catalog) => {
-  if (!['todos', 'notes'].includes(project)) {
+  if (!builtins.includes(project)) {
     assert(catalog?.allows(project), 'Unknown Exact 3 preview')
     return { 'app.json': JSON.stringify(shell), ...catalog.read(project) }
   }
-  const app = 'apps/' + project + '-native/exact3/'
+  const row = resolveProduct(workspace, project)
+  const preview = buildAdapter(row, 'macos', 'preview')
+  assert.equal(preview.applicationId, shell.app.id)
+  assert.deepEqual(preview.capabilities, [])
+  assert.deepEqual(preview.grants, [])
+  assert.deepEqual(preview.runtimeGrants, [])
+  const app = row.path + '/exact3/'
   const contract = source(app + 'app.contract')
   const core = source('packages/vx/products/' + project + '/src/index.ts')
   const config = {
@@ -55,7 +44,7 @@ export const sources = (project, catalog) => {
     'ui.contract': source('packages/vx/native/exact3/index.contract'),
     'controls.contract': source('packages/vx/native/exact3/controls.contract')
   }
-  if (project === 'todos')
+  if (row.adapter === 'workspace')
     return {
       ...config,
       'app.contract': contract,
@@ -64,7 +53,7 @@ export const sources = (project, catalog) => {
     }
   return {
     ...config,
-    'app.contract': sessionNotes(contract),
+    'app.contract': source(app + 'session.contract') + contract,
     'app.ts': readFileSync(
       join(import.meta.dirname, 'notes.ts.template'),
       'utf8'

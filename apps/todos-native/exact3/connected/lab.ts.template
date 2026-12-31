@@ -1,0 +1,34 @@
+import { enter } from 'local/todo-store'
+import { referenceService } from './connected'
+
+const accountLabel = (user: Profile) =>
+  user.epoch === 'demo' ? '' : user.accountId === 'bob'
+    ? 'Bob · North'
+    : user.workspaceId === 'south' ? 'Alice · South' : 'Alice · North'
+const demoService = (user: Profile, request: Parameters<typeof referenceService>[0]) =>
+  user.epoch === 'demo' ? referenceService(request) : undefined
+
+export const chooseProfile = async (account: string, workspace: string) => {
+  let epoch = ''
+  try {
+    epoch = await enter({ account, workspace })
+    const user = await active(epoch)
+    if (user.accountId !== account || user.workspaceId !== workspace)
+      throw new Error('Profile mismatch')
+    await service(user).changes(scopeOf(user), 0)
+    await active(epoch)
+    return { saved: true, message: 'Sync to get shared tasks.' }
+  } catch {
+    if (epoch) await leave({ epoch })
+    return { saved: false, message: 'Unable to open this workspace.' }
+  }
+}
+export const leaveProfile = async (epoch: string, expired: boolean) => {
+  await leave({ epoch })
+  return {
+    saved: true,
+    message: expired
+      ? 'Session expired. Sign in again.'
+      : 'Choose a local test account.'
+  }
+}

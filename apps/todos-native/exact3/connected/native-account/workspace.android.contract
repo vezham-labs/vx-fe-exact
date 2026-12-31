@@ -1,0 +1,17 @@
+          column width="100%" flex=1 min-height=0 align-items="center" overflow-y="auto":
+            column flex=2 min-height=8
+            column width="100%" max-width=368 gap=20 flex-shrink=0:
+              column align-items="center" gap=10:
+                image "symbol:checkmark" width=46 height=46 color="AccentColor" aria-hidden=true
+                text "Sign in to Todos" role="heading" aria-level=1 font-size=26 font-weight=700 testId="choose"
+                text "Use your Vezham account to sync tasks." text-align="center" color="-exact-secondary-label"
+              column gap=8:
+                if !busy:
+                  text "Workspace ID" font-weight=600 testId="signed-out"
+                else:
+                  text "Workspace ID" font-weight=600
+                input value=workspace input=editWorkspace submit=signIn placeholder="e.g. design-team" aria-label="Workspace ID" disabled=busy testId="workspace"
+              button (busy ? "Checking access…" : "Sign in") press=signIn disabled=(busy || workspace.trim() == "") testId="sign-in" buttonStyle="filled" min-height=44
+              if message != "" && !busy:
+                text message text-align="center" role="status" testId="message"
+            column flex=3 min-height=8

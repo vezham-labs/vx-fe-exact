@@ -4,6 +4,7 @@ import { createInterface } from 'node:readline'
 import { setTimeout as delay } from 'node:timers/promises'
 import { ReadStream } from 'node:tty'
 
+import { builtins } from '../../../../vx/tools/native-kit/registry.mjs'
 import { macCatalog } from './projects.mjs'
 import { withPreview } from './session.mjs'
 import { sources } from './source.mjs'
@@ -28,7 +29,7 @@ const commandInput = () => {
 }
 
 const catalog = macCatalog()
-const projects = ['todos', 'notes', ...catalog.keys]
+const projects = [...builtins, ...catalog.keys]
 const help = 'Choose ' + [...projects, 'retry', 'quit'].join(', ') + '.'
 const cwd = process.cwd()
 let project = process.env.VX_NATIVE_PROJECT || 'todos'
