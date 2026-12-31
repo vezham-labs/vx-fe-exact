@@ -30,6 +30,29 @@ sample and keep the full JSON reports outside Git. Mac measurements
 are in `performance`. The [rollback run](./mac-release.md#rehearse-a-notes-release-rollback)
 is a separate check.
 
+### Reuse an existing Mac archive
+
+After selecting the [verified Mac archives](./mac-release.md#test-the-archived-client-against-a-newer-go-service)
+and the matching `NOTES_MAC_APP` restore client, run the following
+commands from the clean frontend root. Use a new private report
+directory. The archive target checks its original inputs and unsigned
+payload before and after running a temporary copy. The web target
+replaces the generated report, so keep previous results separately.
+
+```sh
+umask 077
+reports="$(mktemp -d)"
+VX_MAC_ARCHIVE="$VX_NOTES_MAC_ARCHIVE" \
+VX_MAC_ARCHIVE_SHA256="$VX_NOTES_MAC_ARCHIVE_SHA256" \
+VX_MAC_REPORT="$reports/notes.json" \
+  pnpm nx run notes-native:measure-exact3-archive --skipNxCache &&
+pnpm nx run notes-native:measure-exact3-web --skipNxCache &&
+cp apps/notes-native/target/exact3/web/performance.json "$reports/notes-web.json"
+```
+
+See the [December 31 results](../rollout.md#full-list-recovery-on-31-december-2026)
+for this run with the archived Notes app.
+
 ## Workload and correctness
 
 The [fixture](../../../../apps/notes-e2e/tools/fixture.mjs) also feeds

@@ -775,6 +775,43 @@ privately. Verify `SHA256SUMS` there with `shasum -a 256 -c SHA256SUMS`.
 The SHA-256 of `summary.json` is
 `aa5e1a19fea81b62a5e296b253e0b9f8919d81da406c49e9fe7c844b678f7172`.
 
+#### Full list recovery on 31 December 2026
+
+Harness `9eae2386` ran the [Todos retry test](./exact/measure-todos.md#retry-the-last-task-on-a-full-list)
+and [Notes workload](./exact/measure-notes.md#reuse-an-existing-mac-archive)
+three times each with Chromium and the retained `fbbe3428` Mac apps.
+The original unsigned files matched after the runs. Todos used Go
+`04cbfb0`. Notes kept a separate local notebook.
+
+Each Todos run recovered 101 queued edits and then reached 1,000 tasks
+on both clients. After the last task was marked complete, Go saved the
+change but the Mac received a 503. The browser saw the completed task
+before the Mac retried and deleted it. Both clients finished with 999
+tasks left at revision 1,002. Three requests produced two changes and
+two receipts, including after one more restart and sync. Both Notes
+clients reopened all 1,000 notes with only the intended edit.
+
+| Median across three runs |          Exact 3 web |          Optimized Mac |
+| ------------------------ | -------------------: | ---------------------: |
+| Todos offline replay     | 613 ms for 68 writes | 1,565 ms for 33 writes |
+| Todos nine-page pull     |               147 ms |                 987 ms |
+| Todos input p95          |              28.2 ms |               0.026 ms |
+| Notes input p95          |              28.3 ms |               0.012 ms |
+| Todos memory             |            761.9 MiB |               82.1 MiB |
+| Notes memory             |            771.2 MiB |              107.1 MiB |
+
+Mac replay includes two launches. Web input waits for two animation
+frames. Mac input measures host dispatch. Browser memory sums sampled
+processes and can count shared pages twice. Mac memory is the largest
+process high-water mark in the sample. Compare each metric with the
+same workload on the same platform. Physical input latency, independent
+hosts and owner-approved budgets remain open.
+
+The private reports are in
+`dist/release/9eae2386ae9b8f44afa1ab407eaa3da2f586a7b8/large-pilots/`.
+Run `shasum -a 256 -c SHA256SUMS` there and compare `summary.json`
+against `cd6f113a3c563240bac6d1b62f316d3f5dd167624a2d90e1bdd5e856023c739a`.
+
 ### Notes simulator preparation
 
 On 28 December 2026 the [standalone mobile checks](./exact/mobile-lab.md#hosted-recovery-totals)

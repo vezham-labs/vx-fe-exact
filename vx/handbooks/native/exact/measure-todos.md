@@ -207,7 +207,7 @@ use the same offline queue, receipt and paging checks.
 - Alice queues 68 browser edits and Bob queues 33 Mac edits. Go receives
   exactly one change per operation. Each host reads again at revision 101,
   then fetches nine more pages to reach revision 1,000.
-- Each run uses 11 background Mac processes. The first reports the
+- Each run times 11 background Mac processes. The first reports the
   launch time to Exact's first frame with an empty store. Each subsequent
   launch signs Bob in again. The extra read at cursor zero proves access.
   It does not replace a pull from the saved cursor.
@@ -222,7 +222,9 @@ use the same offline queue, receipt and paging checks.
   at each distance and reach the last tenth of the list. Chromium visits
   all 1,000 titles. A separate Mac launch scrolls to the final task,
   marks it complete and deletes it. SQLite must hold both unsent edits
-  for that ID in order. Go must still show 1,000 mutations.
+  for that ID in order. At this checkpoint Go must still show 1,000
+  mutations. The [final task check](#retry-the-last-task-on-a-full-list)
+  then delivers the pending edits.
 - The Mac reports the p95 for timed actions within a script. That includes
   the sign-in press and the 60 scroll commands or 20 editor replacements.
   It excludes waits. The editor must show the final 20 characters.
@@ -234,6 +236,43 @@ use the same offline queue, receipt and paging checks.
   more than once. These runs use fresh processes with OS caches available.
   Repeat with controlled cold starts and display traces before setting
   limits for the product.
+
+### Retry the last task on a full list
+
+Use the [verified archives and compatibility report](./mac-release.md#recovery-with-go-04cbfb0)
+to repeat the check without compiling a new Mac app. Set the archive
+paths, report hashes, previous and current Go executables and restore
+app as in the [Mac compatibility check](./mac-release.md#test-the-archived-client-against-a-newer-go-service).
+Set `VX_MAC_API_REPORT` to the absolute path of the compatibility report
+and `REVIEWED_SHA256` to its separately recorded digest. Use a new output
+path for each measurement. The comparison requires the previous Go binary
+when checking the archived report. Only the new Go service runs.
+
+```sh
+export VX_MAC_API_REPORT_SHA256="${REVIEWED_SHA256:?Set the trusted compatibility report digest}"
+reports="$(mktemp -d)"
+VX_MAC_ARCHIVE="$VX_TODOS_MAC_ARCHIVE" \
+VX_MAC_ARCHIVE_SHA256="$VX_TODOS_MAC_ARCHIVE_SHA256" \
+VX_MAC_REPORT="$reports/todos.json" \
+  pnpm nx run todos-native:measure-exact3-current-api --skipNxCache
+```
+
+The [recovery check](../../../../apps/todos-native/exact3/connected/recovery.mjs)
+opens Go's SQLite store read-only and compares the client records with
+the stored changes and Bob's receipts.
+
+1. Go accepts Bob's completion for task 1,000. The test service returns
+   503 in place of the reply. Both edits must remain in Bob's Mac queue.
+   Alice syncs in Chromium and sees the completed task at cursor 1,001.
+2. The Mac app restarts, retries the same operation ID and sends the
+   deletion. Both clients must reach cursor 1,002 with empty queues and
+   999 tasks left. The stored deletion retains the task ID and version 3.
+3. The Mac app restarts and syncs again. The test requires three write
+   attempts for the two edits. Go must contain 1,002 changes and 1,002
+   receipts, with no extra writes or changes to unrelated tasks.
+
+These extra launches leave the original timing and peak memory sample
+unchanged. Historical reports predate the new `replay` checks.
 
 ### Optimized results on 28 December 2026
 
