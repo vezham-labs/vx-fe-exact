@@ -14,10 +14,14 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
 import { stageNativeUI } from '../../../../vx/tools/native/exact3-stage.mjs'
-import { env, invoke } from '../../../../vx/tools/native/exact3.mjs'
+import {
+  env,
+  invoke,
+  prepareAndroidTools
+} from '../../../../vx/tools/native/exact3.mjs'
 
 const target = process.argv[2]
-assert(['macos', 'ios'].includes(target))
+assert(['macos', 'ios', 'android'].includes(target))
 const root = import.meta.dirname
 const temp = realpathSync(process.env.VX_CRM_OUTPUT || tmpdir())
 const dir = mkdtempSync(join(temp, 'crm-' + target + '-'))
@@ -27,11 +31,12 @@ config.host = { [target]: config.host[target] }
 writeFileSync(join(dir, 'app.json'), JSON.stringify(config))
 stageNativeUI(dir, target)
 const mod = 'modules/crm-store'
-mkdirSync(join(dir, mod, 'apple'), { recursive: true })
+const android = target === 'android'
+mkdirSync(join(dir, mod, android ? 'android' : 'apple'), { recursive: true })
 for (const file of [
   'app.contract',
   mod + '/module.contract',
-  mod + '/apple/CrmStore.swift'
+  mod + (android ? '/android/CrmStore.kt' : '/apple/CrmStore.swift')
 ])
   copyFileSync(join(root, file), join(dir, file))
 const file = readFileSync(join(root, 'app.ts'), 'utf8')
@@ -44,10 +49,15 @@ copyFileSync(
   resolve(root, '../../../../packages/vx/products/crm/src/connected.ts'),
   join(dir, 'connected.ts')
 )
+if (android) {
+  const tools = mkdtempSync(join(temp, 'crm-compiler-'))
+  prepareAndroidTools(tools)
+  process.on('exit', () => rmSync(tools, { recursive: true, force: true }))
+}
 const { result } = invoke(dir, 'check', 'check', target, '--strict')
 assert(result.ok && result.errors === 0 && !result.holes.length)
 console.log('PASS', target, 'strict check')
-if (process.argv[3] === 'check') process.exit(0)
+if (process.argv[3] === 'check' || android) process.exit(0)
 let app
 if (target === 'macos') {
   invoke(dir, 'build', 'build', 'macos')
