@@ -25,6 +25,16 @@ On the web, select a contact and choose **Open shared note**. The application ne
 
 Use this pattern for the next product only after defining the record identity, access policy, conflict rules and retention requirements for that product.
 
+## Shared CRM contract
+
+The Go service owns `apps/todo-api/crm.openapi.v1.json` in `27-vx-be`. The web and Exact 3 clients share the [reviewed schema](../../../packages/vx/products/crm/src/generated/crm.openapi.v1.json) and [generated TypeScript](../../../packages/vx/products/crm/src/generated/contacts.generated.ts). The host still validates each response at runtime.
+
+- Run `pnpm nx run @vx/crm:test-contract` for frontend QA. It checks the snapshot and generated types without a backend checkout. The [contract tests](../../../packages/vx/products/crm/tools/contract.test.mjs) reject changes to login and workspace requirements, receipts, conflicts and text limits.
+- Run `pnpm nx run @vx/crm:check-contract` to compare both files with the sibling Go checkout. Set `CRM_OPENAPI` to a reviewed schema path for another checkout.
+- After reviewing a service change, run `pnpm nx run @vx/crm:generate-contract`, inspect both files and rerun both checks. The generator uses `openapi-typescript@7.10.1`. For offline runs set `CRM_OPENAPI_BIN` to a local copy of that version.
+
+New saves trim U+0085 at the boundaries of pasted text. An existing queue keeps its original operation ID and request body. The client compares the receipt with the text Go stores. Editing the queued request during a retry would break its link to the original receipt.
+
 ## Local checks
 
 Use the workspace's pinned Node, pnpm and [Exact 3 checkout](./exact/migration.md), plus Go 1.25 with CGO. Run from the frontend root with the two repositories next to each other. All accounts, databases and test grants are disposable.
@@ -58,7 +68,9 @@ pnpm nx run crm-native:build-connected-ios
 pnpm nx run crm-native:stage-connected-android
 ```
 
-Set `VX_CRM_IOS_APP` to the path printed after `PASS ios app` and `VX_CRM_ANDROID_STAGE` to the directory printed after `Stage` by the Android command. Either platform can be omitted. Run `pnpm nx run crm-native:prepare-connected-lab`. It checks the simulator architecture and bundle, verifies the Android stage against the current sources and lists the archive path and SHA-256. Rebuild whenever inputs change.
+Set `VX_CRM_IOS_APP` to the path printed after `PASS ios app` and `VX_CRM_ANDROID_STAGE` to the directory printed after `Stage` by the Android command. Either platform can be omitted. Keep `crm-ios-inputs.json` next to the built simulator app until packaging finishes. Run `pnpm nx run crm-native:prepare-connected-lab`. It checks the iOS input hashes, bundle contents, signature and simulator architecture. It also checks the strict Android result and compares the staged files with current sources before and after copying. The command prints the archive path and SHA-256.
+
+Rebuild a stale app or stage. The [input checks](../../../apps/crm-native/exact3/connected/inputs.mjs) catch accidental changes on the developer Mac. The local receipt provides no independent proof of who built the app.
 
 Transfer the archive privately through the lab connection. Compare its digest with the one from the developer Mac before extraction. On the mini, use a new owner-only folder, extract the archive and work from that folder. Use the same arm64 Go binary on every target. No Apple team credentials are required.
 
@@ -145,6 +157,14 @@ To recheck the retained evidence on the mini, use a subshell. The private copy i
 At frontend `fbbe3428`, a second editor could change the note after the first write succeeded but before the first editor received a reply. The earlier client showed the original receipt at revision 4 as current even though revision 5 had already been saved. After accepting a receipt, the shared client now reads the latest authorized revision before clearing the queue. If the read fails it keeps the original operation for another retry.
 
 With the [clean Go build](./service-recovery.md) at `bfcccf6`, the browser restored the pending edit after restart, retried the original operation and displayed revision 5. The macOS test passed 14 launches, including delayed acknowledgement and reopening the current note. The 14 shared tests, three React tests and both type checks passed. The mobile results above predate this fix.
+
+## Contract and retry verification
+
+The frontend changes through `222bf8e9` were checked locally with Go `04cbfb0`. All 16 shared product tests, three contract test groups and both schema comparisons passed. Chromium passed five connected scenarios with a local issuer, including a retry that sent the same normalized text. AppKit passed 14 launches through revision 5. A separate client check replayed an older queued operation containing U+0085 after the service had already accepted it. The queue cleared and Go retained a single revision.
+
+The directory suite passed all 28 browser cases with retries disabled. Workspace checks passed across 12 projects for types, 19 for lint and eight for unit tests (93 tests). The 202 release tests and 98 Native Go host tests passed locally.
+
+The [recovery rehearsal](./service-recovery.md) passed both schema checks. A previous simulator build without an input receipt was rejected before packaging. The four mobile results above predate the retry and schema changes.
 
 ## Before a production release
 

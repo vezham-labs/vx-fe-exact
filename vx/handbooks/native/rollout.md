@@ -563,6 +563,8 @@ for both clients with disposable data. Keep credentials out of Native Go.
 
 On 31 December 2026 the [Go upgrade and rollback](./service-recovery.md) passed with two identical local builds at `bfcccf6`. The earlier service requires its own grants file. The [CRM replay test](./connected-crm.md#lost-acknowledgement-with-another-editor) at `fbbe3428` covered a lost acknowledgement followed by another editor's update on web and macOS.
 
+A second [CRM verification](./connected-crm.md#contract-and-retry-verification) used Go `04cbfb0`. The recovery check now requires both reviewed schemas. Web and macOS passed with the shared generated types. Repeat the mobile run on this revision before counting those results toward release.
+
 For v1.0, build twice from the same reviewed commit and pinned toolchains.
 Compare normalized manifests, dependencies and unsigned payloads. Record
 cold start, large-list scrolling, editor input latency, peak memory and
