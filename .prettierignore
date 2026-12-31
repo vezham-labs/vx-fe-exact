@@ -163,6 +163,8 @@ tsconfig.tsbuildinfo
 CHANGELOG.md
 
 # Vx metadata generates these pages on each product build
+apps/crm/public/404.html
+apps/crm/public/offline.html
 apps/notes/public/404.html
 apps/notes/public/offline.html
 apps/todos/public/404.html
