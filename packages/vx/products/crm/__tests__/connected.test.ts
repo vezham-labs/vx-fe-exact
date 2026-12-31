@@ -68,6 +68,42 @@ describe('CRM note synchronization', () => {
     ])
       expect(() => notePath({ ...scope, ...change })).toThrow('scope')
   })
+  it('uses the server whitespace rules and UTF-16 limit before writing a queue', async () => {
+    const { host } = fixture()
+    const start = await openNote(host)
+    for (const text of [
+      '\u0085 \n\u0085',
+      '\ud800',
+      'a\udc00',
+      '😀'.repeat(121)
+    ]) {
+      await expect(saveNote(host, start, text)).rejects.toThrow('draft')
+      expect(await host.read()).toBe(start.raw)
+    }
+    const note = '😀'.repeat(120)
+    const edit = await saveNote(host, start, ' \u0085\uFEFF' + note + '\u0085 ')
+    expect(edit.state.pending?.note).toBe(note)
+  })
+  it('retries an older queued edit with its original UUID after server trimming', async () => {
+    const { host, queued, reply } = fixture()
+    const saved = await queued()
+    const legacy = JSON.parse(saved.raw)
+    legacy.pending.note = '\u0085Send quote\u0085'
+    const raw = JSON.stringify(legacy)
+    expect(await host.replace(saved.raw, raw)).toBe(true)
+    const writes: string[] = []
+    const note = { version: 1, note: 'Send quote' }
+    host.request = async body => {
+      if (!body) return reply(note)
+      writes.push(body)
+      return reply({ ...note, operation: legacy.pending.operation })
+    }
+    const reopened = await openNote(host)
+    const result = await syncNote(host, reopened)
+    expect(writes).toEqual([JSON.stringify(legacy.pending)])
+    expect(result.state.pending).toBeNull()
+    expect(result.state.accepted).toEqual(note)
+  })
   it('keeps the original operation through a lost reply and reopening', async () => {
     const { queued, host, reply } = fixture()
     const edit = await queued()

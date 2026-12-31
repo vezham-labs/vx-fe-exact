@@ -23,6 +23,10 @@ export type NoteHost = {
 export type Session = { state: Notebook; role: NoteRole; raw: string }
 const owner = /^[a-z][a-z0-9-]{0,62}$/
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/
+// vx-bot/NOTE: Go trims Unicode White_Space, which includes U+0085.
+// Older queues keep their original operation and body when retried.
+const serverText = (text: string) =>
+  text.replace(/^\p{White_Space}+|\p{White_Space}+$/gu, '')
 const valid = (input: unknown): input is string =>
   typeof input === 'string' &&
   input.length > 0 &&
@@ -107,7 +111,7 @@ const receive = async (h: NoteHost, edit?: Edit) => {
   if (edit && res.status === 200) {
     if (
       row.operation !== edit.operation ||
-      row.note !== edit.note ||
+      row.note !== serverText(edit.note) ||
       row.version !== edit.base + 1
     )
       throw Error('receipt')
@@ -178,7 +182,8 @@ const writable = (h: NoteHost, s: Session) => {
 }
 export const saveNote = async (h: NoteHost, s: Session, input: string) => {
   writable(h, s)
-  const note = input.trim()
+  const note = input.replace(/^[\s\u0085]+|[\s\u0085]+$/gu, '')
+  if (/[\ud800-\udfff]/u.test(note)) throw Error('draft')
   if (s.state.pending || !valid(note) || note === s.state.accepted.note)
     throw Error('draft')
   const pending = {
