@@ -11,22 +11,23 @@ checkout for the verifier. The command does not build, deploy or sign apps.
 
 | Platform  | Workflow                                                                          | Required comparison                        |
 | --------- | --------------------------------------------------------------------------------- | ------------------------------------------ |
-| `web`     | [Pilot reproducibility](../../../.github/workflows/pilot-compare.yml)             | Select `web` for both React products       |
+| `web`     | [Pilot reproducibility](../../../.github/workflows/pilot-compare.yml)             | Select `web` for Todos, Notes and CRM      |
 | `macos`   | [Exact 3 Mac releases](../../../.github/workflows/exact3-mac-compare.yml)         | Select `both` for unsigned Todos and Notes |
 | `ios`     | [Unsigned iOS archives](../../../.github/workflows/exact3-ios-rehearsal.yml)      | Compare Todos and Notes on two Macs        |
 | `android` | [Exact 3 Android payloads](../../../.github/workflows/exact3-android-compare.yml) | Compare both release builds                |
 
 ## Collect and verify
 
-Copy the commit, numeric run ID and attempt from the reviewed workflow.
-Use a fresh output directory for each comparison. This example uses the
-[29 December web run](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52449741762).
+Check out the reviewed commit. Set `VX_RELEASE_RUN` and `VX_RELEASE_ATTEMPT`
+to the numeric run ID and attempt for that commit. Use a fresh output
+directory for each comparison. The web command expects three products.
+For older two-product runs, use the verifier at that run's revision.
 
 ```sh
 export VX_RELEASE_PLATFORM=web
-export VX_RELEASE_COMMIT=cdaa956df3282d269ae7cfe7d4aac98f2f7bc970
-export VX_RELEASE_RUN=52449741762
-export VX_RELEASE_ATTEMPT=1
+export VX_RELEASE_COMMIT="$(git rev-parse HEAD)"
+export VX_RELEASE_RUN="${VX_RELEASE_RUN:?Set the reviewed run ID}"
+export VX_RELEASE_ATTEMPT="${VX_RELEASE_ATTEMPT:?Set the matching attempt}"
 review=$(mktemp -d)
 export VX_RELEASE_REPORTS="$review/$VX_RELEASE_PLATFORM"
 pnpm nx run @vx:verify:hosted-builds --skipNxCache
@@ -84,24 +85,23 @@ verified evidence as historical and use a new comparison for new evidence.
 
 Use a trusted local checkout with Chromium installed. Build the React
 sites first, then leave their public files in place for the verifier.
-This example uses the [29 December Notes update](https://github.com/vezham-labs/vx-fe-exact/actions/runs/52459976016).
-For a later review, supply that comparison's revision, run and attempt.
+Use the same reviewed checkout, run ID and attempt as above.
 
 ```sh
 set -eu
 NODE_ENV=production V_IS_DEBUG=false RAYON_NUM_THREADS=1 \
-  pnpm nx run-many -p todos notes -t build --parallel=1 --skipNxCache
+  pnpm nx run-many -p todos notes crm -t build --parallel=1 --skipNxCache
 review=$(mktemp -d)
 VX_RELEASE_PLATFORM=web \
-VX_RELEASE_COMMIT=99bf1d7181a7adfad97ccee3b88cdb685bb11551 \
-VX_RELEASE_RUN=52459976016 VX_RELEASE_ATTEMPT=1 \
+VX_RELEASE_COMMIT="$(git rev-parse HEAD)" \
+VX_RELEASE_RUN="${VX_RELEASE_RUN:?}" VX_RELEASE_ATTEMPT="${VX_RELEASE_ATTEMPT:?}" \
 VX_RELEASE_REPORTS="$review/web" VX_RELEASE_CHECK_WEB=1 \
   pnpm nx run @vx:verify:hosted-builds --skipNxCache
 cat "$review/web/verification.json"
 ```
 
 The optional flag runs the [local accessibility check](./web-release.md#check-the-production-pages-for-accessibility)
-against both public directories. Each of the 32 states must have the
+against all three public directories. Each of the 56 states must have the
 corresponding normalized product digest from **both** hosted reports.
 Missing or repeated states, unexpected dimensions or themes, violations,
 horizontal overflow or a different site stop the review before any reports

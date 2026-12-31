@@ -1,11 +1,12 @@
 # Compare production web builds
 
+Use the three-product comparison once the reviewed changes reach `timeline`.
 Open [Pilot reproducibility](../../../.github/workflows/pilot-compare.yml) on `timeline` and select **web** with the
 reviewed 40-character commit. The two [web workers](../../../.github/workflows/pilot-sample.yml)
 install from the frozen lockfile. Only that step receives the private
 HeroUI installation token. Each [build](../../../vx/tools/release/web-build.mjs)
-runs uncached type checks and production builds for both apps and
-reserves a separate build ID. It refuses a dirty checkout, existing app
+reserves a separate build ID and runs uncached type checks and production
+builds for Todos, Notes and CRM. It refuses a dirty checkout, existing app
 output, inherited `V_APP_ID`, `V_APP_NAME` or `V_APP_VER` and a different pnpm
 version. A failed compilation produces no usable report.
 
@@ -38,10 +39,11 @@ empty message and reset button replace the table and its column headings.
 Each result includes the normalized asset digest. Review any `incomplete`
 rules separately.
 
-[Hosted report verification](./hosted-builds.md#interpret-the-result) runs
-the scanner without `--include-crm`. Only Todos and Notes have paired
-hosted build reports, so the verifier still requires exactly 32 matching
-states. Run the [connected CRM checks](./connected-crm.md#browser-accessibility)
+[Hosted report verification](./hosted-builds.md#match-browser-checks-to-both-web-builds)
+uses the same scanner. All 56 results must match **both** builds. This includes
+the 24 CRM states across the two widths and both themes. Use the verifier
+from the original revision when reviewing historical two-product reports.
+Run the [connected CRM checks](./connected-crm.md#browser-accessibility)
 separately for authenticated workflows.
 
 On 31 December 2026, the local Nx run passed all 56 states. Chromium
@@ -53,14 +55,14 @@ local. The hosted report comparison still requires a reviewed revision.
 Keep the [metadata patch](../../../patches/vezham-config-27.0.0.patch)
 until `@vezham/config` generates both TanStack and offline pages without
 a zoom cap and supports the local install asset setting below. Regenerate
-both apps after changing that dependency. AppFrame
+all three apps after changing that dependency. AppFrame
 already provides the main landmark. Use sections or ordinary containers
 inside it. Verify screen-reader announcements, real zoom, keyboard focus
 and native controls separately before rollout.
 
 ## Check local install images
 
-The two pilots select `branding.assetHost: self` in `vx.app.yaml`.
+The install checks cover Todos and Notes. Both select `branding.assetHost: self` in `vx.app.yaml`.
 Use one origin per product. The install manifest, Apple touch icon, pinned
 tab, favicons and desktop tiles reference each app's own public files.
 App versions remain in image URLs. Other products keep the CDN default.
@@ -372,3 +374,29 @@ normalization. The latter commit keeps the two generated HTML pages in
 the generator's own format. The [connected CRM tests](./connected-crm.md)
 passed after a rebuild with no tracked changes. CRM is outside the two-pilot
 digest above. Independent hosted builds require their own evidence.
+
+## Three-product web comparison
+
+At `fac21032` on 31 December 2026, two clean local checkouts on one
+Apple silicon Mac used Node 24.20.0 and pnpm 12.14.0. Each used a frozen
+offline install with lifecycle scripts disabled. All 540 prepared HeroUI Pro
+files matched. Both uncached Nx builds passed type checks for all three
+products. The raw file digests differed. After normalizing prerendered
+route timestamps, all 190 files matched.
+
+| Product | Files | Browser states per build | Normalized SHA-256                                                 |
+| ------- | ----: | -----------------------: | ------------------------------------------------------------------ |
+| Todos   |    66 |                       16 | `5cbf6771c29bf76d7a6112ed01c2568ea126c930ab0bb6005cce7dedc63a70d3` |
+| Notes   |    62 |                       16 | `9fbf07527f4b551ca16e42c59b8cf22e9da0cf9d8312cf8157ec01d56678268c` |
+| CRM     |    62 |                       24 | `391e95b494e87a97510a66e48f71a637555a4dab716b04a0082258b58422e358` |
+
+The build digest was `2dfdf344a9e338d862b3fd447234b642ec038d3502f25248dde1e0a7aa8847e2`.
+Chromium 158.0.8127.18 and axe-core 4.14.0 checked each build separately.
+All 112 results matched both normalized manifests. No scan reported an
+automated violation, incomplete rule or horizontal page overflow.
+
+The [first-visit benchmark](./exact/measure-web-start.md) still times Todos
+and Notes, which have matching Exact 3 editors. A two-product sample cannot
+pass the new web comparison. Repeat on separate hosted workers before
+promotion. Use the [service rollback test](./service-recovery.md#recover-a-signed-in-crm-draft)
+to exercise the CRM queue against Go.

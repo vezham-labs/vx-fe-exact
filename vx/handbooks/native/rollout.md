@@ -671,6 +671,17 @@ The [CRM follow-up](./connected-crm.md#local-verification-on-31-december-2026)
 covers browser recovery, workspace changes during sign-in, the local
 audit and the refreshed simulator kit. The mobile rerun remains open.
 
+### Three web products and signed-in recovery
+
+At `fac21032` two [local web builds](./web-release.md#three-product-web-comparison)
+on the same Mac matched across all 190 files after route timestamp
+normalization. The verifier checked 56 browser states for each build.
+At `f16bdd70` the [CRM browser rehearsal](./service-recovery.md#recover-a-signed-in-crm-draft)
+preserved one private draft through two Go downgrades and a lost reply.
+Keep the three-product comparison separate from the older two-product
+hosted results. Independent hosted builds and the refreshed mobile
+checks remain open.
+
 ### Exact 3 performance evidence
 
 At `918fe437`, [16 fresh browser sessions](./exact/measure-web-start.md#first-visits-after-the-workspace-access-change)
@@ -828,7 +839,7 @@ before accepting the hosted Notes rollback.
 
 For Exact 3, use the [unsigned Mac comparison](./exact/mac-release.md).
 It checks the complete executable, resources and permissions for each
-pilot. Keep the existing checks below for the web product and the
+pilot. Keep the existing checks below for the three web products and the
 pinned Exact 2 baseline.
 
 After publishing a reviewed revision, use **Pilot reproducibility** on
@@ -839,10 +850,10 @@ requires both to succeed with the same nonempty digest. A skipped run
 or a mismatched branch fails the comparison. Neither job publishes
 packages, uses Apple signing material or contacts the simulator lab.
 
-| Target                          | Compared inputs and outputs                                                                                                                                                                                        |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Web                             | Frozen pnpm install, repository and installed lockfiles, Node version, app manifests and normalized production assets for Todos and Notes. The private HeroUI install token is limited to the web dependency step. |
-| macOS, iOS Simulator or Android | Pinned Exact revision and dependency locks, runtime target, app identities, manifests and grants. Each runner compiles the standalone `app.plan`, `app.hbc`, `app.js` and `app.module.json` for both apps.         |
+| Target                          | Compared inputs and outputs                                                                                                                                                                                             |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Web                             | Frozen pnpm install, repository and installed lockfiles, Node version, app manifests and normalized production assets for Todos, Notes and CRM. The private HeroUI install token is limited to the web dependency step. |
+| macOS, iOS Simulator or Android | Pinned Exact revision and dependency locks, runtime target, app identities, manifests and grants. Each runner compiles the standalone `app.plan`, `app.hbc`, `app.js` and `app.module.json` for both apps.              |
 
 Use the [hosted build verifier](./hosted-builds.md) to retain and independently
 check the GitHub reports for web, Exact 3 Mac and Exact 3 Android. Use the same

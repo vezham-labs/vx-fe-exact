@@ -203,6 +203,23 @@ The uncached [repository audit](../audits.md) reported Fallow average maintainab
 
 The private lab archive passed local validation. The developer Mac retains the check summary in `dist/release/ea51f1f951194351627d602fa93e53e83d6e7855/crm-review/summary.json`. The mobile simulator results above predate the latest sync and lab changes. Rerun the connected checks on iPhone, iPad, Duo and Android before treating this revision as verified on mobile. Reuse the [installed toolchain](#android-emulator) on the mini.
 
+### Browser rollback against two Go versions
+
+The [signed-in rollback rehearsal](./service-recovery.md#recover-a-signed-in-crm-draft)
+uses the current React client across two service downgrades. At `f16bdd70`
+the three rollback checks passed alongside all nine connected scenarios
+and eight accessibility scans. The original offline edit stayed private
+until its owner signed back in. After a lost response the client retried
+the same operation and Go kept one receipt. This check uses a local issuer.
+
+At `deb22436` the same checks passed after the test began validating each
+issuer exchange and the complete retry body. Fallow scored 90.3 for
+average maintainability and React Doctor scored 91. Both gates remain
+at 90. The private evidence on the developer Mac is in
+`dist/release/deb224366aa24eb2eca31ac3efc752a6d4e303b7/web-crm-recovery/summary.json`.
+The report identifies each tested revision and includes hashes of the
+two web reports, both browser scans and the Go recovery report.
+
 ## Before a production release
 
 - Use an approved tenant, HTTPS service and platform sign-in callbacks. Exercise renewal, expiry and revocation from the installed clients with secure credential storage.

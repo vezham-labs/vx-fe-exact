@@ -31,6 +31,35 @@ The [builder](../../tools/release/api-build.mjs) uses detached local clones, sep
 
 Keep the compatible policy with each service version. For this pair, pause CRM writes before rollback, keep the database and queued edits intact, and restore the previous service with a policy that omits `crm_workspaces`. Restore the current service and its grants together. Verify the stored note and workspace access before resuming CRM writes. Keep a tested backup and review any destructive schema change separately.
 
+## Recover a signed-in CRM draft
+
+Run the [browser rehearsal](../../../apps/crm-e2e/service-rollback.mjs)
+with Chromium installed. Keep `VX_API_OUTPUT` set to the trusted private
+directory from the previous step. The target checks the three executable
+hashes and the candidate CRM schema against the recovery report. Use
+only artifacts you built or independently reviewed.
+
+```sh
+export TODO_API_BIN="${VX_API_OUTPUT:?}/candidate"
+NODE_ENV=production V_IS_DEBUG=false RAYON_NUM_THREADS=1 \
+  pnpm nx run-many -p crm-e2e -t test-connected test-service-rollback --parallel=1 --skipNxCache
+```
+
+The second test keeps one browser profile and one temporary workspace
+database through five service starts. It uses a local OpenID Connect
+issuer and the two real Go revisions. Each restart requires a fresh login.
+
+1. Alice saves an offline note in North. The test reads its operation ID from IndexedDB.
+2. Switch to the older service with its compatible grants. Bob signs in. The missing CRM route returns 404. The page hides the draft and editor.
+3. Restore the candidate. Bob can open the contact but cannot see or submit Alice's draft. Alice signs back in and syncs it. A test proxy replaces the success response with a 503 after Go commits the note.
+4. Switch back to the older service while the receipt is missing. Alice cannot open the editor. The queued request and SQLite receipt survive.
+5. Start the second candidate executable. Alice retries the identical request. After a reload, IndexedDB has no pending edit. SQLite contains one note at revision 1 and one receipt for the original operation.
+
+The rehearsal passed at `f16bdd70` with Go `1e56b85` and `04cbfb0` on
+31 December 2026. The CRM files matched the [three-product web comparison](./web-release.md#three-product-web-comparison).
+This exercise kept the React client fixed. A signed client downgrade,
+a deployed tenant and a production database restore still need verification.
+
 ## Local evidence on 31 December 2026
 
 The first run used Go `bfcccf6` for the candidate. Its results identify the service used in the earlier browser and Mac measurements. That revision predates the CRM schema check.
