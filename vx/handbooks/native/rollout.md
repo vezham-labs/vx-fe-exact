@@ -332,7 +332,7 @@ before accepting the hosted Notes rollback.
 
 Use the [combined Xcode Cloud comparison](./exact/mac-release.md#compare-mac-and-ios-together-on-apple-silicon)
 for unsigned Mac and iOS builds within the included team hours.
-[GitHub Intel](./exact/ios-archive.md) remains the iOS fallback.
+Follow the [Apple build policy](./stable.md#build-providers). Retain [Intel results](./exact/ios-archive.md) with their original revisions.
 Keep simulator observations, signed-app access and rollback separate.
 
 At `d49f2264` the [two-app comparison](./exact/ios-archive.md#verified-todos-and-notes-comparison-on-30-december-2026)

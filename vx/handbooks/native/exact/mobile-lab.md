@@ -1,7 +1,8 @@
 # Standalone Exact 3 simulator builds
 
 The [manual workflow](../../../../.github/workflows/exact3-mobile-lab.yml)
-builds one disposable pilot per run. Keep production data,
+built the historical Apple simulator kits. Use GitHub for Android and follow
+the [build provider policy](../stable.md#build-providers) for new Apple kits. Keep production data,
 access tokens, test profiles and database files out of build inputs.
 
 ## Local checks on 28 December 2026

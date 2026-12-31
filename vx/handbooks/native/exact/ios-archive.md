@@ -45,10 +45,12 @@ Use the [combined Xcode Cloud comparison](./mac-release.md#compare-mac-and-ios-t
 for unsigned Mac and iOS builds while the team has included hours.
 Verify both original logs using `pnpm nx run @vx:verify:xcode-cloud:apple --skipNxCache`.
 Check the [compute budget](./mac-release.md#budget-for-apple-builds).
-Keep GitHub Intel (`use_intel=true`) as the iOS fallback. Both samples
-must use the same provider, revision, run and attempt.
+Keep both samples in a single Apple build on one revision. Follow the
+[build provider policy](../stable.md#build-providers).
 
 ## Run the comparison on GitHub
+
+These commands document earlier runs. Use Xcode Cloud for new Apple builds.
 
 Select [Compare unsigned Todos and Notes iOS rehearsals](../../../../.github/workflows/exact3-ios-rehearsal.yml)
 on `timeline`. Enter the full SHA currently at the tip of the reviewed branch.

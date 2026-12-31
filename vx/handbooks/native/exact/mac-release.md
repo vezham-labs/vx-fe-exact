@@ -128,8 +128,8 @@ pnpm nx run @vx:verify:xcode-cloud --skipNxCache
 
 Keep the comparison open if an action fails, the logs are incomplete, or
 the workflow cannot run both schemes separately. Never combine actions
-from different builds. Use the existing GitHub workflow if Apple capacity
-or setup is unavailable.
+from different builds. If Apple capacity or setup is unavailable, follow the
+[build provider policy](../stable.md#build-providers) and keep the check open.
 
 **Local check on 30 December 2026.** On this Mac both shared schemes packaged
 the retained `cdaa956d` Connected Todos application into separate output
@@ -263,8 +263,7 @@ expire at the end of the billing period.
 The two Mac actions took 13m 02s and 12m 54s. At that rate a full allowance
 would cover about 57 Mac comparisons of both apps before retries, rounding
 and other team usage. Check the team balance before starting a build. If
-the balance is low or unknown, wait or use a GitHub fallback within its
-own budget. Keep paid upgrades out of this workflow.
+the balance is low or unknown, confirm the available allocation first. Keep paid upgrades out of this workflow.
 
 Budget both actions for a [combined comparison](#compare-mac-and-ios-together-on-apple-silicon).
 Check actual team usage in App Store Connect before and after a run.
@@ -272,6 +271,10 @@ Concurrent work and billing increments can change the total. Keep
 GitHub Actions for web and Android and the lab mini for simulator tests.
 
 ### Run the two samples
+
+The GitHub commands here document the previous procedure. Use the
+[combined Xcode Cloud workflow](#compare-mac-and-ios-together-on-apple-silicon)
+for new comparisons.
 
 Once a reviewed revision is on `timeline`, run **Compare Exact 3 Mac releases**
 with the full frontend commit SHA. Choose `both` for a cohort check or

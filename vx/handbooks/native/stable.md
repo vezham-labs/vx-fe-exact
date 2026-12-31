@@ -1,6 +1,6 @@
 # Vezham Native 1.0 release plan
 
-**RC.3 through RC.5 have local evidence. RC.6 is in verification.** See the [candidate checklist](./rc6.md) and [shared services](./services.md). The framework is for internal development. Release approval belongs to the platform owner and the first product owners. [The earlier comparison](./v1-builds.md) is evidence for the revisions it names. A later commit needs its own evidence.
+**[RC.6 passed the internal framework checks](./rc6.md#verified-candidate) on `bdc15397`.** The next decision is which products to admit to the internal rollout. See the [candidate checklist](./rc6.md) and [shared services](./services.md). The framework is for internal development. Release approval belongs to the platform owner and the first product owners. [The earlier comparison](./v1-builds.md) is evidence for the revisions it names. A later commit needs its own evidence.
 
 ## Branch and recovery policy
 
@@ -69,7 +69,7 @@ The [shared registry and platform jobs](./registry.md) define the product and bu
 | Regression       | 68 Native Go tests, seven launcher checks, 209 release tests, 34 migration tests and four product binding tests passed. The CLI rehearsal, Nx sync, scoped lint, formatting and isolated dead-code audit passed.                                                                 |
 | Platform worker  | The local planner produced a CRM web job. The worker revalidated the job, ran `crm-native:check-web` and wrote the receipt at `20eba0b2`. The manual hosted check workflow requires a separate dispatch.                                                                         |
 
-The framework and infrastructure come first. Keep the registry, preview isolation, capability policy, SDK pin, job contract and recovery format stable during RC.3 and RC.4. Coordinate a change to any of these interfaces with consumers and a migration test. Complete CLI packaging alongside shared-service integration once the manifest contract is fixed. Prepare independent build inputs and lab scheduling in parallel. Use one frozen revision for RC.6.
+The framework and infrastructure come first. Keep the registry, preview isolation, capability policy, SDK pin, job contract and recovery format stable. Coordinate changes with affected products and provide a migration test. Use one frozen revision for each comparison. Rerun the checks when an implementation input changes.
 
 Defer performance tuning and comparative benchmarks until the framework and infrastructure are locked. Keep existing smoke tests, crash checks, accessibility, data isolation and recovery on the critical path. A data-loss risk, a hang or a failure to start blocks the candidate. Record launch, memory, editing, scrolling and offline catch-up baselines on comparable hosts in the performance follow-up.
 
@@ -89,10 +89,18 @@ Defer performance tuning and comparative benchmarks until the framework and infr
 
 Grouped Expenses exercises onboarding in the generator suite. Use it for the next independent product test. Generate it from the released CLI in a clean workspace. Cover currency rounding, localized forms, permissions, filtered lists, offline edits, conflicting updates and workspace switching. Share the TypeScript rules between React and Contract. Verify web, Mac, iPhone, iPad, Duo across four hinge positions and Android. Test Native Go switching and a standalone build and rollback. Record any framework or shared pipeline edit required to add it as an onboarding defect.
 
+## Build providers
+
+Use Xcode Cloud for this project's Apple builds until the maintainer changes this decision. Keep GitHub Actions for QA, web and Android. The lab Mac runs the simulator kits. Keep local development and recovery checks on the developer Mac.
+
+The [combined unsigned workflow](./exact/mac-release.md#compare-mac-and-ios-together-on-apple-silicon) covers macOS and iOS device archives for Todos and Notes. It produces comparison reports. It cannot supply a signed app or a Native Go simulator kit. Reuse verified simulator kits within their tested scope. A new Apple simulator kit needs a dedicated Xcode Cloud workflow and a verified download path.
+
+If the required workflow or compute is unavailable, keep that build pending. Record the missing capacity or workflow. Changing providers or upgrading the plan requires a separate decision. Use the GitHub Apple workflow instructions in earlier runbooks only when reviewing historical evidence.
+
 ## Support boundaries
 
 - Keep Native Go internal, with one isolated preview session per project. Keep credentials, production storage, real network grants and signing out of previews. Use a separate standalone build to test those capabilities.
-- GitHub Actions handles web and Android. Use Xcode Cloud for Apple comparisons within the team's allocation. Keep the lab Mac available for simulators and occasional private fallback builds. Check capacity and target ownership before using a shared machine. Verify simulator packages separately from release artifacts.
+- Follow the [build provider policy](#build-providers). Keep the lab Mac available for simulators. Check capacity and target ownership before using a shared machine. Verify simulator packages separately from release artifacts.
 - Apply Nx affected checks for product edits. Run the host switching suite, compatibility tests and affected client smoke tests for shared changes. Require at least 90% of inventoried screens to pass an SDK redesign unchanged before broad rollout. Count untested screens in the denominator.
 - Simulator qualification is the agreed internal scope. Record hardware feedback separately. Customer deployment has separate gates for an approved identity tenant, OS credential storage, deployment topology, signing, private artifact handling, physical verification and store compliance. The Go reference holds active browser sessions per process. Validate revocation across instances before adding replicas.
 - Keep release records and test evidence in durable, access-controlled storage keyed by source revision, toolchain, app ID, build profile and digest. Include reproduction steps, known failures, approvals, retention and restore instructions. Never store credentials, customer data or private build kits in Git.

@@ -1,11 +1,17 @@
 # Native Go on Exact 3 iOS Simulator
 
 Use this internal check for live Todos and Notes changes on the shared lab mini.
-The developer Mac compiles the previews. For normal runs GitHub Actions builds the simulator host
-and its XCTest observer. The mini runs the existing simulator runtimes with Node 24
+The developer Mac compiles the previews. Use an existing verified host
+and XCTest observer. New Apple kits require a dedicated Xcode Cloud workflow
+under the [build provider policy](../stable.md#build-providers).
+The mini runs the existing simulator runtimes with Node 24
 and Xcode. It needs no Rust toolchain, dependency install or device signing key.
 
 ## Verify a kit
+
+Steps 2 and 3 describe the origin of earlier GitHub kits. For a retained kit,
+check its existing receipt and skip dispatch. The combined Apple comparison
+does not package this host.
 
 1. On the developer Mac, use the [pinned tools](./migration.md) and run
    `pnpm nx run native-go:test-exact3-ios --skipNxCache`. Check all four source

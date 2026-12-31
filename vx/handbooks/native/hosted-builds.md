@@ -1,7 +1,8 @@
 # Verify the two hosted builds
 
-Use this verifier for GitHub Actions comparisons on a reviewed `timeline`
-commit. For Xcode Cloud use the [Mac](./exact/mac-release.md#compare-with-xcode-cloud)
+Use this verifier for web and Android on a reviewed `timeline` commit.
+The GitHub entries for Apple are for historical checks. Follow the
+[build provider policy](./stable.md#build-providers). For Xcode Cloud use the [Mac](./exact/mac-release.md#compare-with-xcode-cloud)
 or [combined Mac and iOS](./exact/mac-release.md#compare-mac-and-ios-together-on-apple-silicon)
 verifier. Keep both samples from one provider.
 
