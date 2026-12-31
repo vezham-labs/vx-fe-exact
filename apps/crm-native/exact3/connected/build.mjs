@@ -3,7 +3,6 @@ import { execFileSync } from 'node:child_process'
 import {
   mkdirSync,
   mkdtempSync,
-  readFileSync,
   readdirSync,
   realpathSync,
   rmSync
@@ -16,7 +15,25 @@ import {
   invoke,
   prepareAndroidTools
 } from '../../../../vx/tools/native/exact3.mjs'
-import { checkStagedInputs, recordIOS, stageCRM } from './inputs.mjs'
+import { simulatorArgs } from '../../../../vx/tools/release/exact3-lab.mjs'
+import {
+  checkStagedInputs,
+  crmSimulator,
+  recordIOS,
+  stageCRM
+} from './inputs.mjs'
+
+const compileSimulator = (dir, products) =>
+  execFileSync(
+    join(env.EXACT_ROOT, 'target/debug/exact-apple-tool'),
+    simulatorArgs(dir),
+    {
+      cwd: env.EXACT_ROOT,
+      env: { ...env, EXACT_HOURLY_PRODUCTS: products },
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'inherit']
+    }
+  )
 
 const target = process.argv[2]
 assert(['macos', 'ios', 'android'].includes(target))
@@ -24,7 +41,6 @@ const root = import.meta.dirname
 const temp = realpathSync(process.env.VX_CRM_OUTPUT || tmpdir())
 const dir = mkdtempSync(join(temp, 'crm-' + target + '-'))
 console.log('Stage', dir)
-const config = JSON.parse(readFileSync(join(root, 'app.json'), 'utf8'))
 const android = target === 'android'
 const inputs = stageCRM(dir, target)
 if (android) {
@@ -44,6 +60,7 @@ if (target === 'macos') {
   const names = readdirSync(base).filter(n => n.endsWith('.app'))
   assert.equal(names.length, 1)
   app = join(base, names[0])
+  assert.equal(realpathSync(app), app)
 } else {
   const plan = invoke(
     dir,
@@ -57,31 +74,10 @@ if (target === 'macos') {
   assert(plan.sdk === 'simulator' && !plan.distributable && plan.module_link)
   const products = join(dir, 'ios-products')
   mkdirSync(products)
-  const report = JSON.parse(
-    execFileSync(
-      'target/debug/exact-apple-tool',
-      [
-        'build',
-        'simulator',
-        'core',
-        '--manifest-id',
-        '--app',
-        join(dir, 'app.contract')
-      ],
-      {
-        cwd: env.EXACT_ROOT,
-        env: { ...env, EXACT_HOURLY_PRODUCTS: products },
-        encoding: 'utf8',
-        stdio: ['ignore', 'pipe', 'inherit']
-      }
-    )
-  )
-  assert.equal(report.verdict, 'pass')
-  assert.equal(report.result.identifier, config.app.id)
-  app = realpathSync(report.result.bundle)
-  assert(app.startsWith(products + '/'))
+  const report = compileSimulator(dir, products)
+  app = crmSimulator(products, report)
 }
-execFileSync('codesign', ['--verify', '--strict', '--deep', app])
+execFileSync('/usr/bin/codesign', ['--verify', '--strict', '--deep', app])
 checkStagedInputs(dir, inputs)
 if (target === 'ios') recordIOS(app, inputs)
 console.log('PASS', target, 'app', app)

@@ -143,6 +143,15 @@ export const validateAndroid = (
     assert(names.includes(file), file)
 }
 
+export const simulatorArgs = source => [
+  'build',
+  'simulator',
+  'core',
+  '--manifest-id',
+  '--app',
+  join(source, 'app.contract')
+]
+
 export const buildArgs = (
   product,
   target,
@@ -151,15 +160,7 @@ export const buildArgs = (
   profile = 'host-dev'
 ) => {
   assert(Object.hasOwn(apps, product))
-  if (target === 'ios')
-    return [
-      'build',
-      'simulator',
-      'core',
-      '--manifest-id',
-      '--app',
-      join(source, 'app.contract')
-    ]
+  if (target === 'ios') return simulatorArgs(source)
   assert.equal(target, 'android')
   assert(['host-dev', 'release'].includes(profile))
   return [

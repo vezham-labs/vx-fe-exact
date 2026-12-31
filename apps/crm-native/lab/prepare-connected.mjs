@@ -13,7 +13,10 @@ import { tmpdir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 
 import {
+  checkAndroidReceipt,
+  checkBundleInfo,
   checkStagedInputs,
+  crmName,
   stageCRM,
   verifyIOS
 } from '../exact3/connected/inputs.mjs'
@@ -33,11 +36,21 @@ assert(
   'Set TODO_API_BIN and VX_CRM_IOS_APP or VX_CRM_ANDROID_STAGE'
 )
 const root = resolve(import.meta.dirname, '../../..')
+const packageInputs = workspace => {
+  const output = join(workspace, 'crm-lab.tgz')
+  execFileSync(
+    '/usr/bin/tar',
+    ['-czf', output, '-C', join(workspace, 'inputs'), '.'],
+    {
+      env: { PATH: '/usr/bin:/bin', COPYFILE_DISABLE: '1' }
+    }
+  )
+  return output
+}
 const workspace = mkdtempSync(
   join(realpathSync(out || tmpdir()), 'vx-crm-kit-')
 )
 const staged = join(workspace, 'inputs')
-const source = resolve(import.meta.dirname, '../exact3/connected')
 const hash = file =>
   createHash('sha256').update(readFileSync(file)).digest('hex')
 const cli = (command, ...args) =>
@@ -48,9 +61,7 @@ const copy = (from, name) => {
   mkdirSync(dirname(dest), { recursive: true })
   copyFileSync(from, dest)
 }
-const app = JSON.parse(readFileSync(join(source, 'app.json'), 'utf8'))
-assert.equal(app.app.id, 'app.vezham.crm.exact3.lab')
-assert.equal(cli('lipo', '-archs', api), 'arm64')
+assert.equal(cli('/usr/bin/lipo', '-archs', api), 'arm64')
 copy(api, 'todo-api')
 copy(join(import.meta.dirname, 'verify-connected.mjs'), 'verify-connected.mjs')
 const lab = 'apps/crm-native/lab/'
@@ -60,19 +71,24 @@ const expectedInputs = target =>
 if (ios) {
   const expected = expectedInputs('ios')
   verifyIOS(ios, expected)
-  assert.equal(basename(ios), 'CRM Notes Lab.app')
-  cli('codesign', '--verify', '--strict', '--deep', ios)
-  const info = JSON.parse(
-    cli('plutil', '-convert', 'json', '-o', '-', join(ios, 'Info.plist'))
+  assert.equal(basename(ios), crmName + '.app')
+  cli('/usr/bin/codesign', '--verify', '--strict', '--deep', ios)
+  checkBundleInfo(
+    cli(
+      '/usr/bin/plutil',
+      '-convert',
+      'json',
+      '-o',
+      '-',
+      join(ios, 'Info.plist')
+    )
   )
-  assert.equal(info.CFBundleIdentifier, app.app.id)
-  assert.equal(info.CFBundleExecutable, 'CRM Notes Lab')
   assert.match(
-    cli('xcrun', 'vtool', '-show-build', join(ios, info.CFBundleExecutable)),
+    cli('/usr/bin/xcrun', 'vtool', '-show-build', join(ios, crmName)),
     /platform IOSSIMULATOR/
   )
   cli(
-    'ditto',
+    '/usr/bin/ditto',
     '-c',
     '-k',
     '--keepParent',
@@ -101,17 +117,7 @@ if (ios) {
   }
 }
 if (android) {
-  const check = JSON.parse(readFileSync(join(android, 'check.json'), 'utf8'))
-  assert.equal(check.verdict, 'pass')
-  assert.equal(check.result.errors, 0)
-  assert.deepEqual(check.findings, [])
-  assert.deepEqual(check.receipt.argv, [
-    'exact',
-    'check',
-    'android',
-    '--strict',
-    '--json'
-  ])
+  checkAndroidReceipt(android)
   const expected = expectedInputs('android')
   checkStagedInputs(android, expected)
   for (const { file } of expected) copy(join(android, file), 'project/' + file)
@@ -124,9 +130,6 @@ if (android) {
   ])
     copy(join(root, file), file)
 }
-const archive = join(workspace, 'crm-lab.tgz')
-execFileSync('tar', ['-czf', archive, '-C', staged, '.'], {
-  env: { ...process.env, COPYFILE_DISABLE: '1' }
-})
+const archive = packageInputs(workspace)
 console.log('Lab archive', archive)
 console.log('SHA-256', hash(archive))

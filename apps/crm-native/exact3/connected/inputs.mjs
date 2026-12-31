@@ -1,12 +1,26 @@
 import assert from 'node:assert/strict'
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
+import { basename, dirname, join, resolve } from 'node:path'
 
 import { stageNativeUI } from '../../../../vx/tools/native/exact3-stage.mjs'
+import { simulatorOutput } from '../../../../vx/tools/release/exact3-lab.mjs'
 import {
   digest,
   manifest
 } from '../../../../vx/tools/release/exact3-payload.mjs'
+
+export const crmID = 'app.vezham.crm.exact3.lab'
+export const crmName = 'CRM Notes Lab'
+
+// vx-bot/NOTE: The compiler receipt confirms a single staged app. It cannot choose which path a system tool will open.
+export const crmSimulator = (products, receipt) => {
+  const report = JSON.parse(receipt)
+  assert.equal(report.verdict, 'pass')
+  assert.equal(report.result.identifier, crmID)
+  const app = simulatorOutput(products, report.result.bundle)
+  assert.equal(basename(app), crmName + '.app')
+  return app
+}
 
 const root = import.meta.dirname
 const shared = resolve(root, '../../../../packages/vx/products/crm/src')
@@ -16,6 +30,7 @@ const shared = resolve(root, '../../../../packages/vx/products/crm/src')
 export const stageCRM = (dir, target) => {
   assert(['macos', 'ios', 'android'].includes(target))
   const config = JSON.parse(readFileSync(join(root, 'app.json'), 'utf8'))
+  assert.equal(config.app.id, crmID)
   config.host = { [target]: config.host[target] }
   writeFileSync(join(dir, 'app.json'), JSON.stringify(config))
   stageNativeUI(dir, target)
@@ -69,4 +84,23 @@ export const verifyIOS = (app, inputs) => {
     manifest(app),
     'The iOS app changed after compilation'
   )
+}
+
+export const checkBundleInfo = receipt => {
+  const info = JSON.parse(receipt)
+  assert.equal(info.CFBundleIdentifier, crmID)
+  assert.equal(info.CFBundleExecutable, crmName)
+}
+export const checkAndroidReceipt = android => {
+  const check = JSON.parse(readFileSync(join(android, 'check.json'), 'utf8'))
+  assert.equal(check.verdict, 'pass')
+  assert.equal(check.result.errors, 0)
+  assert.deepEqual(check.findings, [])
+  assert.deepEqual(check.receipt.argv, [
+    'exact',
+    'check',
+    'android',
+    '--strict',
+    '--json'
+  ])
 }
