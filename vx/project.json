@@ -455,7 +455,7 @@
       "cache": false
     },
     "check:web-accessibility": {
-      "command": "node vx/tools/release/web-accessibility.mjs --include-crm",
+      "command": "node vx/tools/release/web-accessibility.mjs",
       "dependsOn": [
         { "projects": ["crm", "notes", "todos"], "target": "build" }
       ],

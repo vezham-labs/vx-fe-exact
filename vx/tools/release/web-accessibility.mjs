@@ -6,14 +6,11 @@ import { resolve } from 'node:path'
 
 import { loadSite, serveNotes } from '../../../apps/notes-e2e/tools/site.mjs'
 import { inspect } from './inspect-page.mjs'
+import { webProducts } from './pilot-sample.mjs'
 
 const root = resolve(import.meta.dirname, '../../..')
 const results = []
-// vx-bot/NOTE: The hosted comparison requires exactly the two published pilots.
-const includeCRM = process.argv[2] === '--include-crm'
-assert.deepEqual(process.argv.slice(2), includeCRM ? ['--include-crm'] : [])
-const products = ['todos', 'notes']
-if (includeCRM) products.push('crm')
+assert.deepEqual(process.argv.slice(2), [])
 
 const exerciseCRM = async (page, check) => {
   const search = page.getByRole('searchbox')
@@ -127,7 +124,7 @@ const review = async (browser, origin, product, digest, width, colorScheme) => {
 
 const browser = await chromium.launch()
 try {
-  for (const product of products) {
+  for (const product of webProducts) {
     const build = loadSite(resolve(root, 'apps', product, '.output/public'))
     const { site } = serveNotes(build)
     try {
@@ -153,7 +150,7 @@ try {
   console.log(
     JSON.stringify({ chromium: browser.version(), axe: axe.version, results })
   )
-  assert.equal(results.length, includeCRM ? 56 : 32)
+  assert.equal(results.length, 56)
   assert.equal(failures.length, 0, JSON.stringify(failures, null, 2))
 } finally {
   await browser.close()

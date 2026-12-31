@@ -14,6 +14,10 @@ import { join, resolve } from 'node:path'
 import { webIdentity, webPayload } from './web-payload.mjs'
 
 const names = ['todos', 'notes']
+export const webProducts = [...names, 'crm']
+// vx-bot/NOTE: The startup benchmark only compares clients with matching Exact 3 editors.
+const selected = (platform, startupOnly) =>
+  platform === 'web' && !startupOnly ? webProducts : names
 const targets = {
   ios: 'aarch64-apple-ios-sim',
   macos: 'aarch64-apple-darwin',
@@ -29,11 +33,15 @@ const head = path =>
   }).trim()
 const root = resolve(import.meta.dirname, '../../..')
 
-export const proofDigest = ({ platform, commit, dependencies, products }) => {
+export const proofDigest = (
+  { platform, commit, dependencies, products },
+  { startupOnly = false } = {}
+) => {
   assert(Object.hasOwn(targets, platform) || platform === 'web')
   assert.match(commit, /^[a-f0-9]{40}$/)
-  assert.deepEqual(Object.keys(products).sort(), ['notes', 'todos'])
-  const rows = names.map(name => {
+  const expected = selected(platform, startupOnly)
+  assert.deepEqual(Object.keys(products).sort(), expected.toSorted())
+  const rows = expected.map(name => {
     const { normalized, files } = products[name]
     assert.match(normalized, /^[a-f0-9]{64}$/)
     assert(Number.isSafeInteger(files) && files > 0)
@@ -113,7 +121,7 @@ const nativeSample = (platform, dependencies, products) => {
   }
 }
 
-export const sample = platform => {
+export const sample = (platform, { startupOnly = false } = {}) => {
   assert(platform === 'web' || Object.hasOwn(targets, platform))
   const commit = head(root)
   if (process.env.GITHUB_ACTIONS === 'true') {
@@ -129,7 +137,7 @@ export const sample = platform => {
   const products = {}
   if (platform === 'web') {
     dependencies.installed = digest(join(root, 'node_modules/.pnpm/lock.yaml'))
-    for (const name of names) {
+    for (const name of selected(platform, startupOnly)) {
       const config = join(root, 'apps', name, 'vx.app.yaml')
       const expected = webIdentity(config)
       assert.equal(expected, 'vezham-' + name)
@@ -145,7 +153,7 @@ export const sample = platform => {
     }
   } else nativeSample(platform, dependencies, products)
   const result = { platform, commit, dependencies, products }
-  return { ...result, digest: proofDigest(result) }
+  return { ...result, digest: proofDigest(result, { startupOnly }) }
 }
 
 if (import.meta.main) {

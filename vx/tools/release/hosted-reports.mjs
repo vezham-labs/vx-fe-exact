@@ -7,6 +7,7 @@ import { compareAndroid } from './exact3-android-evidence.mjs'
 import { compare, serializeReport } from './exact3-evidence.mjs'
 import { hash } from './exact3-payload.mjs'
 import { compareIos } from './ios-evidence.mjs'
+import { webProducts } from './pilot-sample.mjs'
 import { readReportZip } from './read-report-zip.mjs'
 import { compareWeb } from './web-evidence.mjs'
 
@@ -399,12 +400,16 @@ export const withBrowserChecks = ({ files, summary }, scan) => {
     assert.equal(hash(raw), summary.reports[name])
     return JSON.parse(raw).products
   })
+  const states = {
+    todos: ['empty', 'open', 'complete'],
+    notes: ['empty', 'edit', 'read'],
+    crm: ['directory', 'empty search', 'detail', 'conflict', 'Spanish conflict']
+  }
   const pending = new Set()
-  for (const product of products) {
-    const states = product === 'todos' ? ['open', 'complete'] : ['edit', 'read']
+  for (const product of webProducts) {
     for (const width of [320, 1366])
       for (const scheme of ['light', 'dark'])
-        for (const state of ['empty', ...states, 'offline page'])
+        for (const state of [...states[product], 'offline page'])
           pending.add(JSON.stringify([product, width, scheme, state]))
   }
   for (const version of [scan.chromium, scan.axe])

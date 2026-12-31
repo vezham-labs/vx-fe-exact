@@ -6,7 +6,7 @@ import { isAbsolute, join, resolve } from 'node:path'
 
 import { runInfo, serializeReport } from './exact3-evidence.mjs'
 import { digest, hash, manifest } from './exact3-payload.mjs'
-import { proofDigest, sample } from './pilot-sample.mjs'
+import { proofDigest, sample, webProducts } from './pilot-sample.mjs'
 import { slots, verifyWeb } from './web-evidence.mjs'
 
 const root = resolve(import.meta.dirname, '../../..')
@@ -30,9 +30,9 @@ export const requireFreshWeb = (dir, env) => {
   for (const name of ['V_APP_ID', 'V_APP_NAME', 'V_APP_VER'])
     assert(
       !Object.hasOwn(env, name),
-      'Remove inherited ' + name + ' before building both apps'
+      'Remove inherited ' + name + ' before building the web pilots'
     )
-  for (const app of ['todos', 'notes']) {
+  for (const app of webProducts) {
     for (const path of ['.output', '.nitro', 'out-tsc', 'dist']) {
       const out = join(dir, 'apps', app, path)
       assert(
@@ -92,7 +92,7 @@ const build = (commit, slot, file) => {
         '-t',
         target,
         '-p',
-        'notes,todos',
+        webProducts.join(','),
         '--parallel=1',
         '--skipNxCache',
         '--outputStyle=static'

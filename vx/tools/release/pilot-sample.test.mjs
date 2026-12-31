@@ -55,18 +55,19 @@ test('rejects the wrong application, grants, origin and modified payloads', t =>
 test('only matches identical normalized inputs on the same revision and target', () => {
   const notes = { normalized: digest('notes'), files: 4, raw: digest('raw') }
   const todos = { normalized: digest('todos'), files: 4 }
+  const crm = { normalized: digest('crm'), files: 4 }
   const input = {
     platform: 'web',
     commit: 'c'.repeat(40),
     dependencies: { lock: digest('lock'), node: '24' },
-    products: { notes, todos }
+    products: { notes, todos, crm }
   }
   const proof = proofDigest(input)
   const change = options => proofDigest({ ...input, ...options })
   assert.equal(
     proof,
     change({
-      products: { todos, notes: { ...notes, raw: digest('other time') } }
+      products: { crm, todos, notes: { ...notes, raw: digest('other time') } }
     })
   )
   assert.equal(
@@ -78,11 +79,23 @@ test('only matches identical normalized inputs on the same revision and target',
     change({ dependencies: { node: '24', lock: digest('new lock') } })
   )
   assert.notEqual(proof, change({ commit: 'b'.repeat(40) }))
-  assert.notEqual(proof, change({ platform: 'android' }))
+  const pair = { notes, todos }
+  assert.throws(() => change({ products: pair }))
+  assert.throws(() => change({ platform: 'android' }))
+  const startup = proofDigest(
+    { ...input, products: pair },
+    { startupOnly: true }
+  )
+  assert.notEqual(proof, startup)
+  assert.notEqual(startup, change({ platform: 'android', products: pair }))
   assert.notEqual(
     proof,
     change({
-      products: { todos, notes: { ...notes, normalized: digest('changed') } }
+      products: {
+        crm,
+        todos,
+        notes: { ...notes, normalized: digest('changed') }
+      }
     })
   )
   assert.throws(() => change({ products: { notes } }))

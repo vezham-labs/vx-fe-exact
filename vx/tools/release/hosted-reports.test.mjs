@@ -513,7 +513,15 @@ const browserFixture = () => {
   const products = {}
   for (const [product, states] of Object.entries({
     todos: ['empty', 'open', 'complete', 'offline page'],
-    notes: ['empty', 'edit', 'read', 'offline page']
+    notes: ['empty', 'edit', 'read', 'offline page'],
+    crm: [
+      'directory',
+      'empty search',
+      'detail',
+      'conflict',
+      'Spanish conflict',
+      'offline page'
+    ]
   })) {
     const digest = hash(product)
     products[product] = { normalized: digest }
@@ -555,7 +563,7 @@ test('retain all browser states alongside matching hosted web builds and surface
   const bytes = readFileSync(join(out, 'local-accessibility.json'))
   assert.deepEqual(JSON.parse(bytes), scan)
   assert.equal(summary.reports['local-accessibility.json'], hash(bytes))
-  assert.deepEqual(summary.localAccessibility, { states: 32, incomplete: 1 })
+  assert.deepEqual(summary.localAccessibility, { states: 56, incomplete: 1 })
   assert.equal(hosted.files.size, 2)
 })
 
@@ -571,6 +579,37 @@ test('a different build in either web slot invalidates the browser evidence', ()
     assert.throws(
       () => withBrowserChecks(hosted, scan),
       /notes browser payload differs/
+    )
+  }
+})
+
+test('require CRM layout, language and conflict coverage against both builds', () => {
+  const { hosted, scan } = browserFixture()
+  const without = pick => ({
+    ...scan,
+    results: scan.results.filter(row => !pick(row))
+  })
+  for (const omitted of [
+    row => row.product === 'crm',
+    row => row.state === 'Spanish conflict',
+    row =>
+      row.product === 'crm' && row.width === 320 && row.colorScheme === 'dark'
+  ])
+    assert.throws(
+      () => withBrowserChecks(hosted, without(omitted)),
+      /Missing browser states/
+    )
+  for (const slot of ['first', 'second']) {
+    const original = browserFixture().hosted
+    const name = 'pilot-web-' + slot + '.json'
+    const report = JSON.parse(original.files.get(name))
+    report.products.crm.normalized = hash('other CRM build')
+    const raw = serializeReport(report)
+    original.files.set(name, raw)
+    original.summary.reports[name] = hash(raw)
+    assert.throws(
+      () => withBrowserChecks(original, scan),
+      /crm browser payload differs/
     )
   }
 })

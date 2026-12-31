@@ -26,7 +26,7 @@ const exactTodos = localWebSite(
 const git = (cwd, ...args) =>
   execFileSync('git', args, { cwd, encoding: 'utf8' }).trim()
 const inputs = () => ({
-  web: sample('web'),
+  web: sample('web', { startupOnly: true }),
   exact: git(env.EXACT_ROOT, 'rev-parse', 'HEAD'),
   clean: [root, env.EXACT_ROOT].every(
     cwd => !git(cwd, 'status', '--porcelain')
@@ -197,7 +197,10 @@ try {
   writeFileSync(
     output,
     JSON.stringify({ source, rows, medians }, null, 2) + '\n',
-    { flag: 'wx', mode: 0o600 }
+    {
+      flag: 'wx',
+      mode: 0o600
+    }
   )
   console.log(
     source.clean ? 'Clean checkouts' : 'Exploratory run with local changes'

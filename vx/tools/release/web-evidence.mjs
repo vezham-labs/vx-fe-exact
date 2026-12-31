@@ -3,7 +3,7 @@ import { appendFileSync } from 'node:fs'
 
 import { readPair, runInfo, serializeReport } from './exact3-evidence.mjs'
 import { hash } from './exact3-payload.mjs'
-import { proofDigest } from './pilot-sample.mjs'
+import { proofDigest, webProducts } from './pilot-sample.mjs'
 
 export const slots = ['first', 'second']
 const sha = /^[0-9a-f]{64}$/
@@ -12,10 +12,7 @@ const id =
 const dependencies = [
   'installed',
   'lock',
-  'notesConfig',
-  'notesManifest',
-  'todosConfig',
-  'todosManifest',
+  ...webProducts.flatMap(name => [name + 'Config', name + 'Manifest']),
   'rootManifest',
   'workspace',
   'proManifest',
@@ -37,9 +34,9 @@ export const verifyWeb = (report, commit, slot) => {
   assert.match(deps.node, /^v24\.\d+\.\d+$/)
   assert.match(deps.pnpm, /^pnpm@\d+\.\d+\.\d+$/)
   assert.match(deps.host, /^(darwin|linux)-(arm64|x64)$/)
-  for (const product of ['todos', 'notes'])
-    assert.match(report.products[product].raw, sha)
   assert.equal(report.digest, proofDigest(report), 'Invalid web payload digest')
+  for (const product of webProducts)
+    assert.match(report.products[product].raw, sha)
 }
 
 // vx-bot/NOTE: The digest covers comparable inputs. Check invocation and attempt separately, even for a byte-identical pair.
@@ -99,7 +96,7 @@ if (import.meta.main) {
     hosted ? process.env : undefined
   )
   const lines = [
-    'Matched web builds for Todos and Notes at ' + commit,
+    'Matched web builds for Todos, Notes and CRM at ' + commit,
     'Normalized build SHA-256 ' + digest
   ]
   for (const report of pair)

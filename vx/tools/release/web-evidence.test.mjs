@@ -46,6 +46,8 @@ const make = (slot, hosted = false) => {
   for (const key of [
     'installed',
     'lock',
+    'crmConfig',
+    'crmManifest',
     'notesConfig',
     'notesManifest',
     'todosConfig',
@@ -60,7 +62,11 @@ const make = (slot, hosted = false) => {
     platform: 'web',
     commit,
     dependencies,
-    products: { todos: product('todos'), notes: product('notes') }
+    products: {
+      todos: product('todos'),
+      notes: product('notes'),
+      crm: product('crm')
+    }
   }
   const report = {
     ...input,
@@ -72,12 +78,12 @@ const make = (slot, hosted = false) => {
   return report
 }
 
-test('fresh compilation rejects stale output in either product and inherited app settings', t => {
+test('fresh compilation rejects stale output in any pilot and inherited app settings', t => {
   const dir = fixture(t)
   requireFreshWeb(dir, {})
   for (const field of ['V_APP_NAME', 'V_APP_ID', 'V_APP_VER'])
     assert.throws(() => requireFreshWeb(dir, { [field]: 'todos' }), /inherited/)
-  for (const name of ['todos', 'notes'])
+  for (const name of ['todos', 'notes', 'crm'])
     for (const output of ['.output', '.nitro', 'dist', 'out-tsc']) {
       const path = join(dir, 'apps', name, output)
       mkdirSync(path, { recursive: true })
@@ -111,6 +117,8 @@ test('match independent web reports and reject replay, incomplete evidence and p
     'lock',
     'installed',
     'notesManifest',
+    'crmManifest',
+    'crmConfig',
     'proDist',
     'workspace',
     'rootManifest'
@@ -121,6 +129,33 @@ test('match independent web reports and reject replay, incomplete evidence and p
     assert.throws(() => compareWeb(commit, a, other), /inputs differ/)
   }
   b.products.notes.normalized = hash('changed')
+  b.digest = proofDigest(b)
+  assert.throws(() => compareWeb(commit, a, b), /payloads differ/)
+})
+
+test('both web builds require CRM even when the old pair matches', () => {
+  const a = make('first')
+  const b = make('second')
+  for (const report of [a, b]) {
+    delete report.products.crm
+    report.digest = proofDigest(report, { startupOnly: true })
+  }
+  assert.throws(() => compareWeb(commit, a, b))
+  for (const report of [a, b]) {
+    delete report.dependencies.crmConfig
+    delete report.dependencies.crmManifest
+    report.digest = proofDigest(report, { startupOnly: true })
+  }
+  assert.throws(() => compareWeb(commit, a, b))
+})
+
+test('a missing CRM raw digest or a changed CRM payload fails comparison', () => {
+  const a = make('first')
+  const b = make('second')
+  delete b.products.crm.raw
+  assert.throws(() => compareWeb(commit, a, b))
+  b.products.crm.raw = hash('other time')
+  b.products.crm.normalized = hash('changed script')
   b.digest = proofDigest(b)
   assert.throws(() => compareWeb(commit, a, b), /payloads differ/)
 })
