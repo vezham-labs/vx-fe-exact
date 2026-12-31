@@ -12,8 +12,7 @@ and preview protocol 3 over loopback. The [Android emulator check](./exact/nativ
 uses the same isolated ID and protocol 3 with the Android target. Its development APK
 requires the pinned lab link for automated verification.
 The [iOS simulator check](./exact/native-go-ios.md) uses the same ID with
-target `aarch64-apple-ios-sim` and an isolated XCTest observer. It requires
-a separate GitHub-built kit. [Run 52420593479](./exact/native-go-ios.md#live-preview-results-on-29-december-2026)
+target `aarch64-apple-ios-sim` and an isolated XCTest observer. Use an [iOS simulator kit](./exact/native-go-ios.md) from GitHub Actions or the [private Xcode 27 build](./exact/native-go-ios.md#private-xcode-27-comparison-on-the-mini). [Run 52420593479](./exact/native-go-ios.md#live-preview-results-on-29-december-2026)
 passed six preview updates each on iPhone 17 Pro, iPad Pro and Duo with
 `3cb34ce2`. Two iPad reruns passed after a timeout. Use the same revision for
 the bridge and host because the new iOS packet includes node locations.
@@ -128,16 +127,16 @@ system Keystore and the current mobile pairing remain open. Keep account credent
 
 ## Runtime and build inputs
 
-| Component               | Pilot input                                                  | Compatibility check                                                                                                                                                                                                                                                                                              |
-| ----------------------- | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Vezham Native Go        | `app.vezham.native.go`, preview protocol 2                   | Match the installed kit to the build report. The [Apple worker](../../../apps-internals/native-go/tools/worker.mjs) checks the bundle, target, Exact revision and compatibility ID format. The [Android lab](../../../apps-internals/native-go/tools/lab/android.mjs) checks the APK digest and installed bytes. |
-| Native SDK and renderer | Exact `539a36b928b688ac3ec1ad776ac3521ba900d3c0`             | All three launchers and Native Go pin this revision. No independent SDK version range has been qualified. Create a new host and rerun the full matrix before widening it.                                                                                                                                        |
-| Apple                   | Contract with UIKit on iPhone, iPad and Duo, AppKit on Mac   | The product manifests specify iOS 17.0 and macOS 14.0 minimums. [Central Apple builds](../../../.github/workflows/native-go.yml) select Xcode 27.1. Test each OS separately.                                                                                                                                     |
-| Android                 | Stock Exact renderer, arm64                                  | The product manifests specify Android 12. [The Android build](../../../vx/tools/native/prepare-android.sh) uses JDK 21, Android platform 37.2, Build Tools 37.0.0 and NDK 27.1.12297006. Jetpack Compose remains an evaluation target.                                                                           |
-| Contract controls       | Private `@vx/native` 27.0.0                                  | [Exact 3 controls and platform variants](./controls.md) serve Todos and Notes. Run `pnpm nx run @vx/native:test-catalog` and the AppKit catalog on a Mac. The Exact 2 export remains available for rollback.                                                                                                     |
-| Web                     | `@vx/react` and `@vezham/react` 27.0.0                       | The installed `@vezham/react-v3` and `@vezham/styles-v3` aliases use HeroUI 3.2.7. The Pro alias resolves to `@heroui-pro/react` 1.0.0-beta.11. Compare the built web payloads after changes.                                                                                                                    |
-| Vx Native CLI           | Local `vx-fe-cli` revision `1fb088c`, package version 27.1.0 | Use the [paired generator](./notes.md#start-the-next-product) from that checkout. The package version alone does not identify this unpublished implementation.                                                                                                                                                   |
-| Build tools             | Node 24, pnpm 12.14.0, Bun 1.4.2, Rust 1.100.1               | Node 24.20.0 was used for the local web comparison. Read Rust from the pinned Exact checkout. Use the frozen lockfile and approved package install scripts.                                                                                                                                                      |
+| Component               | Pilot input                                                  | Compatibility check                                                                                                                                                                                                                          |
+| ----------------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Vezham Native Go        | `app.vezham.native.go.exact3`, preview protocol 3            | Match the kit to the [runtime pins](../../tools/native/exact3-runtime.mjs) and its build report. The earlier preview protocol 2 uses `app.vezham.native.go` and a different host.                                                            |
+| Native SDK and renderer | Exact 3 `c4ad19469dad4a860ec2389223e894a86c683187`           | [Doctor](../../../apps-internals/native-go/tools/exact3/doctor.mjs) checks the local checkout, host constants, workflow pins, registered products and CLI. No wider SDK range is qualified.                                                  |
+| Apple                   | UIKit on iPhone, iPad and Duo, AppKit on Mac                 | The [mobile staging code](../../tools/native/exact3-stage.mjs) targets iOS 17.0. The Mac preview requires macOS 14.0. Record the Xcode version, SDK and runtime separately for each test.                                                    |
+| Android                 | Stock Exact renderer, arm64, minimum SDK 31                  | The [Exact 3 lab builder](../../tools/native/prepare-exact3-lab.sh) uses JDK 21, Android platform 37.2, Build Tools 37.0.0 and NDK 27.1.12297006. Jetpack Compose remains an evaluation target.                                              |
+| Contract controls       | Private `@vx/native` 27.0.0                                  | [Shared controls](./controls.md) serve Todos, Notes and CRM. Run `pnpm nx run @vx/native:test-catalog` and the AppKit catalog on a Mac.                                                                                                      |
+| Web                     | `@vx/react` and `@vezham/react` 27.0.0                       | The installed `@vezham/react-v3` and `@vezham/styles-v3` aliases use HeroUI 3.2.7. The Pro alias resolves to `@heroui-pro/react` 1.0.0-beta.11. Compare the built web payloads after changes.                                                |
+| Vx Native CLI           | Local `vx-fe-cli` revision `c547e03`, package version 27.1.0 | Verify the linked checkout before using the [paired generator](./exact/generator.md#generate-a-pair). A package version alone cannot identify an unpublished change.                                                                         |
+| Build tools             | Node 24, pnpm 12.14.0, Rust 1.100.1                          | Local checks used Node 24.20.0. The [iOS](../../../.github/workflows/exact3-native-go-ios.yml) and [Android](../../../.github/workflows/exact3-native-go.yml) Native Go jobs pin Bun 1.4.5 for engine dependencies. The workspace uses pnpm. |
 
 Minimum OS values are configuration. The linked lab reports below identify
 the actual devices, runtimes and commits tested.
@@ -145,6 +144,17 @@ the actual devices, runtimes and commits tested.
 ## Product checks and recovery
 
 Use the [Exact 3 standalone reports](./exact/mobile-lab.md#hosted-recovery-totals) for Todos and Notes. For CRM, see the [four simulator results](./connected-crm.md#evidence-from-31-december-2026) and the separate [web and macOS retry check](./connected-crm.md#lost-acknowledgement-with-another-editor). The [Go rollback](./service-recovery.md) covers the two local service versions and their different policy formats.
+
+The Exact 3 catalog on 31 December 2026 contained four registered products. These IDs identify standalone configurations. During previews all four run in the Native Go host. A registration alone does not establish release readiness.
+
+| Nx product         | Standalone application ID           | Shared logic and preview                 | Recovery evidence                                                                                                                              |
+| ------------------ | ----------------------------------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `todos-native`     | `app.vezham.todos.exact3.connected` | `@vx/todos` with a session adapter       | [SQLite handoff and queued edits](./exact/connected-todos.md)                                                                                  |
+| `notes-native`     | `app.vezham.notes.exact3`           | `@vx/notes` with a session adapter       | [Notes storage and recovery](./exact/notes.md)                                                                                                 |
+| `reminders-native` | `app.vezham.reminders.exact3`       | `@vx/reminders` with an isolated preview | [Preview checks](./stabilization.md). No paired React app or approved restore build.                                                           |
+| `crm-native`       | `app.vezham.crm`                    | `@vx/crm` with an isolated directory     | [Connected note tests](./connected-crm.md#browser-session-isolation) use the separate `app.vezham.crm.exact3.lab` app with private lab grants. |
+
+Keep standalone permissions out of previews. Todos declares storage, network and identity, and Notes declares storage. Reminders and the CRM directory declare no standalone capabilities in their preview registrations. The connected CRM lab app runs separately.
 
 The following table records the earlier Exact 2 clients and their corresponding web checks. Its pending items apply to those builds.
 
@@ -163,9 +173,9 @@ It included Reminders, which had no Exact 3 targets. The Exact 3 pilots
 at `c4ad1946` were Todos and Notes. Their web apps, native apps and
 preview sources shared `@vx/todos` and `@vx/notes` respectively.
 
-Use `pnpm nx run native-go:inventory` to list the current Exact 3 Mac catalog.
-It prints the keys and paths of Todos, Notes and registered products such
-as Reminders. Run `pnpm nx run native-go:exact2-inventory --skipNxCache`
+Run `pnpm nx run native-go:doctor --skipNxCache` with the pinned checkout and linked CLI. On 31 December it checked ten workflows, seven of which check out Exact. Use `pnpm nx run native-go:inventory --skipNxCache` to print the current Exact 3 keys, paths, preview modes and application IDs.
+
+The following inventory procedure is for Exact 2. Run `pnpm nx run native-go:exact2-inventory --skipNxCache`
 only when reviewing the earlier Exact 2 catalog. It reads the Native Go registrations
 and the Nx project graph. It checks each registered product's shared rules
 path, the native and same-name web dependencies and the five preview

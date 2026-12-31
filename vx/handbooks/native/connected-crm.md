@@ -13,7 +13,7 @@ On the web, select a contact and choose **Open shared note**. The application ne
 | Identity and access | The Go service in `27-vx-be/apps/todo-api` intersects workspace membership with an explicit `crm_workspaces` grant. Native bearer tokens also need `crm.read` and, for changes, `crm.write`.                   |
 | Shared data         | One SQLite database per workspace. Each contact has a versioned note. Receipts bind an account and operation to the original request.                                                                          |
 | Client behavior     | [`@vx/crm/connected`](../../../packages/vx/products/crm/src/connected.ts) validates the scope and the response, queues a single decision per contact and checks that a newer local edit cannot be overwritten. |
-| Browser             | [React with local CSS](../../../apps/crm/src/pages/connected/index.tsx) and IndexedDB. The session uses a same-origin cookie. Recheck the current role on focus, reconnect and every 30 seconds while online.  |
+| Browser             | [React with local CSS](../../../apps/crm/src/pages/connected/index.tsx) and IndexedDB. The session uses a same-origin cookie. Recheck the current role on focus, reconnect and every 30 seconds.               |
 | Apple and Android   | [Contract and shared TypeScript](../../../apps/crm-native/exact3/connected/app.ts) use `@vx/native` controls. The host retains the short-lived test grant, talks to loopback and writes the queue atomically.  |
 
 ### Save, review and retry
@@ -165,6 +165,17 @@ The frontend changes through `222bf8e9` were checked locally with Go `04cbfb0`. 
 The directory suite passed all 28 browser cases with retries disabled. Workspace checks passed across 12 projects for types, 19 for lint and eight for unit tests (93 tests). The 202 release tests and 98 Native Go host tests passed locally.
 
 The [recovery rehearsal](./service-recovery.md) passed both schema checks. A previous simulator build without an input receipt was rejected before packaging. The four mobile results above predate the retry and schema changes.
+
+## Browser session isolation
+
+At `a8aa27fc` the [connected Chromium suite](../../../apps/crm-e2e/connected.mjs) passed eight scenarios against Go `04cbfb0` and a local OpenID Connect issuer. Run `NODE_ENV=production V_IS_DEBUG=false pnpm nx run crm-e2e:test-connected --skipNxCache` after setting `TODO_API_BIN` as described in [local checks](#local-checks).
+
+- Signing out clears the other tab's note, pending text, account and Sync control even when that tab cannot reach Go. The same-origin channel sends only a change notification. A new login must verify access before restoring a queue from IndexedDB.
+- Signing in as another editor in the same browser or switching to South hid the North draft. Returning as its owner restored it. Removing the session cookie blocked a stale Sync.
+- A browser reporting offline still reached Go on focus and received HTTP 403 after membership revocation. A genuine connection failure allowed an offline save without extending the existing expiry time. The short-lived session closed while offline.
+- A provider logout closed the matching session on the next check. The second account stayed usable and redelivering the notification left the replacement session intact.
+
+These checks cover the web client. They use disposable identities. A deployed tenant and signed platform sign-in remain separate release checks.
 
 ## Before a production release
 
