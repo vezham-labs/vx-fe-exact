@@ -15,6 +15,7 @@
     "inventory": "node tools/exact3/inventory.mjs",
     "link-cli": "node tools/link-cli.mjs",
     "mac": "node tools/exact3/dev.mjs",
+    "setup-cli": "node tools/setup-cli.mjs",
     "test-android": "node tools/exact3/android.mjs",
     "test-exact3-android": "node tools/exact3/android.mjs",
     "test-exact3-ios": "node tools/exact3/ios.mjs",
@@ -117,6 +118,9 @@
             "command": "node tools/exact3/android.mjs --serve"
           }
         }
+      },
+      "setup-cli": {
+        "cache": false
       },
       "test-android": {
         "cache": false

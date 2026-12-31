@@ -8,14 +8,18 @@ checks them. Generators support only Exact 3.
 
 ## Generate a pair
 
-From the frontend root, point the link target at your local CLI checkout.
-Run the generator check first. It uses a temporary Nx workspace, checks
-the dry run and rejects overwrites. It also checks that generating a grouped
-native app leaves an existing product package intact.
+On a new Mac, start in a clean frontend checkout with Node 24, Git, the workspace pnpm and the team's package registry access. The setup command reads [the pinned Vx Native CLI source](https://github.com/vezham-labs/vx-fe-cli/tree/f07af03f3dd0fb975cb250cfdb927d5f786966ae/packages/cli/native). It installs the generator files under the ignored `node_modules/@vx-cli/native` path. It never executes the CLI repository's install scripts. A second run checks the files and preserves a different installation or a developer link.
 
 ```sh
-VX_NATIVE_CLI=/absolute/path/to/vx-fe-cli pnpm nx run native-go:link-cli
+pnpm install --frozen-lockfile
+pnpm nx run native-go:setup-cli
+pnpm nx run native-go:doctor
 pnpm nx run @vx:test:exact3-generator --skipNxCache
+```
+
+Repeat `native-go:setup-cli` if a dependency refresh removes the package. Only developers editing the CLI need a separate source checkout. In that case, use `VX_NATIVE_CLI="$PWD/../vx-fe-cli" pnpm nx run native-go:link-cli` in a fresh workspace instead of `setup-cli`. Keep the GitHub commit in `apps-internals/native-go/tools/setup-cli.mjs` and the tested version in `vx/tools/native/exact3-runtime.mjs` together when upgrading. The generator check uses a temporary Nx workspace and verifies dry runs, grouped apps, collision handling and preservation of product rules.
+
+```sh
 pnpm nx g @vx-cli/native:app check-ins --withWeb --displayName="Team Check Ins" --no-interactive --dry-run
 ```
 

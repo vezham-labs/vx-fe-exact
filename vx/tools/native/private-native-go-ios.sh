@@ -13,7 +13,7 @@ if [[ "${1:-}" = export ]]; then
     "$G"/{ios-private,ios-build,ios-overlay,ios-mini,ios-sites}.mjs \
     "$G"/{vx-ios.rs,IosPreview.swift,IosChecks.swift.template,notes.ts.template} \
     "$W"/testing/{ios-artifact,ios-probe,android-probe}.mjs \
-    "$G"/{mobile,mobile-recovery,source}.mjs \
+    "$G"/{mobile,mobile-recovery,registered-check,source}.mjs \
     apps-internals/native-go/tools/lab/{jobs,link}.mjs "$W"/testing/duo/{duo.mjs,LICENSE} \
     "$W"/{exact3.mjs,exact3-runtime.mjs,ios-draft} vx/tools/release/exact3-payload.mjs \
     apps/todos-native/exact3/{app.contract,app.ts} \
