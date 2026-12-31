@@ -19,7 +19,6 @@ const Avatar = ({ name, id }: { name: string; id: number }) => {
 }
 
 const restore = () => {
-  if (typeof window === 'undefined') return ''
   try {
     const raw = sessionStorage.getItem(sessionKey)
     if (!raw) return ''
@@ -54,60 +53,32 @@ const restore = () => {
   return null
 }
 
-const Home = () => {
-  const [ready, setReady] = useState(false)
-  const [compact, setCompact] = useState(false)
+type Props = {
+  space: string
+  selected: number
+  compact: boolean
+  label: (en: string, spanish: string) => string
+  snapshot: string
+  temporary: boolean
+  save: (next: string) => void
+  close: () => void
+}
+
+const ContactPanel = ({
+  space,
+  selected,
+  compact,
+  label,
+  snapshot,
+  temporary,
+  save,
+  close
+}: Props) => {
+  const [draft, setDraft] = useState('')
+  const [problem, setProblem] = useState(false)
+  const entry = card(snapshot, space, selected)
   const ContactHeading = compact ? 'h1' : 'h2'
   const SectionHeading = compact ? 'h2' : 'h3'
-  const [es, setEs] = useState(false)
-  const [space, setSpace] = useState('north')
-  const [selected, setSelected] = useState(0)
-  const [query, setQuery] = useState('')
-  const [leads, setLeads] = useState(false)
-  const [descending, setDescending] = useState(false)
-  const [offset, setOffset] = useState(0)
-  const [draft, setDraft] = useState('')
-  const [initial] = useState(restore)
-  const [snapshot, setSnapshot] = useState(initial ?? '')
-  const [problem, setProblem] = useState(false)
-  const [temporary, setTemporary] = useState(initial === null)
-
-  useEffect(() => {
-    // vx-bot/NOTE: On narrow screens the contact replaces the directory heading.
-    const layout = window.matchMedia?.('(width <= 53.125rem)')
-    const resize = () => setCompact(layout?.matches ?? false)
-    resize()
-    layout?.addEventListener('change', resize)
-    return () => layout?.removeEventListener('change', resize)
-  }, [])
-  useEffect(() => {
-    const navigate = () => {
-      const target = route(window.location.hash)
-      if (target) setSpace(target.space)
-      setSelected(target?.id ?? 0)
-      setDraft('')
-      setProblem(false)
-    }
-    const frame = window.requestAnimationFrame(() => {
-      navigate()
-      setReady(true)
-    })
-    window.addEventListener('hashchange', navigate)
-    return () => {
-      window.cancelAnimationFrame(frame)
-      window.removeEventListener('hashchange', navigate)
-    }
-  }, [])
-
-  const entry = card(snapshot, space, selected)
-  const page = directory(space, query, leads, descending, offset)
-  const label = (en: string, spanish: string) => (es ? spanish : en)
-  const status = space === 'north' ? 'Editor' : label('Viewer', 'Lectura')
-  const total = page.count.toLocaleString(es ? 'es-ES' : 'en-US')
-  const heading =
-    page.count === 1
-      ? label('contact', 'contacto')
-      : label('contacts', 'contactos')
   const events: Record<string, string> = {
     edit: label('Edited offline', 'Edición local'),
     attach: label('Attached brief.txt', 'Adjunto brief.txt'),
@@ -116,38 +87,12 @@ const Home = () => {
     mine: label('Kept local note', 'Nota local'),
     theirs: label('Used remote note', 'Nota remota')
   }
-  const close = () => {
-    window.history.replaceState(
-      null,
-      '',
-      window.location.pathname + window.location.search
-    )
-    setSelected(0)
-    setDraft('')
-    setProblem(false)
-  }
-  const find = (text: string) => {
-    setQuery(text)
-    setOffset(0)
-  }
-  const switchSpace = (next: string) => {
-    close()
-    setSpace(next)
-    find('')
-    setLeads(false)
-    setDescending(false)
-  }
   const apply = (kind: string) => {
     const result = change(snapshot, space, selected, kind, draft)
     setProblem(!result.saved)
     if (!result.saved) return
-    setSnapshot(result.snapshot)
+    save(result.snapshot)
     setDraft('')
-    try {
-      sessionStorage.setItem(sessionKey, result.snapshot)
-    } catch {
-      setTemporary(true)
-    }
   }
   const share = async () => {
     const file = new File([entry.attachment], 'brief.txt', {
@@ -162,6 +107,210 @@ const Home = () => {
       if (error instanceof Error && error.name === 'AbortError') return
     }
     document.getElementById('crm-file')?.click()
+  }
+  return (
+    <aside aria-label={entry.name}>
+      <Button className="crm-quiet" variant="ghost" onPress={close}>
+        ← {label('Back', 'Volver')}
+      </Button>
+      <div className="crm-person">
+        <Avatar name={entry.name} id={selected} />
+        <ContactHeading>{entry.name}</ContactHeading>
+        <p>
+          {entry.company} · #{selected}
+        </p>
+      </div>
+      <a href={'/connected' + entry.link}>
+        {label('Open shared note', 'Abrir nota compartida')}
+      </a>
+      {temporary && (
+        <p role="alert">
+          {label(
+            'Changes last until reload',
+            'Los cambios se perderán al recargar'
+          )}
+        </p>
+      )}
+      {entry.note && (
+        <section>
+          <SectionHeading>
+            {entry.pending
+              ? label('Pending sync', 'Sin sincronizar')
+              : label('Note', 'Nota')}
+          </SectionHeading>
+          <p>{entry.note}</p>
+        </section>
+      )}
+      {entry.remote ? (
+        <section className="crm-conflict">
+          <SectionHeading>
+            {label('Conflicting edit', 'Conflicto')}
+          </SectionHeading>
+          <p>{entry.remote}</p>
+          <div className="crm-row">
+            <Button className="crm-primary" onPress={() => apply('mine')}>
+              {label('Keep mine', 'Local')}
+            </Button>
+            <Button variant="secondary" onPress={() => apply('theirs')}>
+              {label('Use remote', 'Remoto')}
+            </Button>
+          </div>
+        </section>
+      ) : entry.writable ? (
+        <section>
+          <label htmlFor="crm-note">{label('New note', 'Nueva nota')}</label>
+          <textarea
+            id="crm-note"
+            value={draft}
+            rows={3}
+            maxLength={240}
+            onChange={event => setDraft(event.target.value)}
+          />
+          {problem && (
+            <p role="alert">
+              {label('Enter a different note', 'Escribe una nota distinta')}
+            </p>
+          )}
+          <div className="crm-row">
+            <Button
+              className="crm-primary"
+              isDisabled={!draft.trim()}
+              onPress={() => apply('edit')}>
+              {label('Save offline', 'Guardar sin conexión')}
+            </Button>
+            <Button
+              variant="secondary"
+              isDisabled={!entry.note || entry.attachment === entry.note}
+              onPress={() => apply('attach')}>
+              {label('Attach .txt', 'Adjuntar .txt')}
+            </Button>
+          </div>
+          {entry.pending && (
+            <div className="crm-row">
+              <Button
+                className="crm-quiet"
+                variant="ghost"
+                onPress={() => apply('sync')}>
+                {label('Sync', 'Sincronizar')}
+              </Button>
+              <Button
+                className="crm-quiet"
+                variant="ghost"
+                onPress={() => apply('conflict')}>
+                {label('Test conflict', 'Probar conflicto')}
+              </Button>
+            </div>
+          )}
+        </section>
+      ) : (
+        <p>{label('Read-only workspace', 'Solo lectura')}</p>
+      )}
+      {entry.attachment && (
+        <section className="crm-row">
+          <a
+            id="crm-file"
+            href={
+              'data:text/plain;charset=utf-8,' +
+              encodeURIComponent(entry.attachment)
+            }
+            download="brief.txt">
+            brief.txt
+          </a>
+          <Button className="crm-quiet" variant="ghost" onPress={share}>
+            {label('Share or save', 'Compartir o guardar')}
+          </Button>
+        </section>
+      )}
+      {entry.history.length > 0 && (
+        <section>
+          <SectionHeading>{label('Activity', 'Actividad')}</SectionHeading>
+          <ol>
+            {entry.history.map((event, i) => (
+              <li key={entry.history.length - i}>{events[event]}</li>
+            ))}
+          </ol>
+        </section>
+      )}
+    </aside>
+  )
+}
+
+const Home = () => {
+  const [ready, setReady] = useState(false)
+  const [compact, setCompact] = useState(false)
+  const [es, setEs] = useState(false)
+  const [space, setSpace] = useState('north')
+  const [selected, setSelected] = useState(0)
+  const [query, setQuery] = useState('')
+  const [leads, setLeads] = useState(false)
+  const [descending, setDescending] = useState(false)
+  const [offset, setOffset] = useState(0)
+  const [snapshot, setSnapshot] = useState('')
+  const [temporary, setTemporary] = useState(false)
+
+  useEffect(() => {
+    // vx-bot/NOTE: On narrow screens the contact replaces the directory heading.
+    const layout = window.matchMedia?.('(width <= 53.125rem)')
+    const resize = () => setCompact(layout?.matches ?? false)
+    resize()
+    layout?.addEventListener('change', resize)
+    return () => layout?.removeEventListener('change', resize)
+  }, [])
+  useEffect(() => {
+    const navigate = () => {
+      const target = route(window.location.hash)
+      if (target) setSpace(target.space)
+      setSelected(target?.id ?? 0)
+    }
+    const frame = window.requestAnimationFrame(() => {
+      // vx-bot/NOTE: Restore after hydration, before enabling edits.
+      const saved = restore()
+      setSnapshot(saved ?? '')
+      setTemporary(saved === null)
+      navigate()
+      setReady(true)
+    })
+    window.addEventListener('hashchange', navigate)
+    return () => {
+      window.cancelAnimationFrame(frame)
+      window.removeEventListener('hashchange', navigate)
+    }
+  }, [])
+
+  const page = directory(space, query, leads, descending, offset)
+  const label = (en: string, spanish: string) => (es ? spanish : en)
+  const status = space === 'north' ? 'Editor' : label('Viewer', 'Lectura')
+  const total = page.count.toLocaleString(es ? 'es-ES' : 'en-US')
+  const heading =
+    page.count === 1
+      ? label('contact', 'contacto')
+      : label('contacts', 'contactos')
+  const close = () => {
+    window.history.replaceState(
+      null,
+      '',
+      window.location.pathname + window.location.search
+    )
+    setSelected(0)
+  }
+  const find = (text: string) => {
+    setQuery(text)
+    setOffset(0)
+  }
+  const switchSpace = (next: string) => {
+    close()
+    setSpace(next)
+    find('')
+    setLeads(false)
+    setDescending(false)
+  }
+  const save = (next: string) => {
+    setSnapshot(next)
+    try {
+      sessionStorage.setItem(sessionKey, next)
+    } catch {
+      setTemporary(true)
+    }
   }
   return (
     <div
@@ -357,136 +506,17 @@ const Home = () => {
           </p>
         </section>
         {selected > 0 && (
-          <aside aria-label={entry.name}>
-            <Button className="crm-quiet" variant="ghost" onPress={close}>
-              ← {label('Back', 'Volver')}
-            </Button>
-            <div className="crm-person">
-              <Avatar name={entry.name} id={selected} />
-              <ContactHeading>{entry.name}</ContactHeading>
-              <p>
-                {entry.company} · #{selected}
-              </p>
-            </div>
-            <a href={'/connected' + entry.link}>
-              {label('Open shared note', 'Abrir nota compartida')}
-            </a>
-            {temporary && (
-              <p role="alert">
-                {label(
-                  'Changes last until reload',
-                  'Los cambios se perderán al recargar'
-                )}
-              </p>
-            )}
-            {entry.note && (
-              <section>
-                <SectionHeading>
-                  {entry.pending
-                    ? label('Pending sync', 'Sin sincronizar')
-                    : label('Note', 'Nota')}
-                </SectionHeading>
-                <p>{entry.note}</p>
-              </section>
-            )}
-            {entry.remote ? (
-              <section className="crm-conflict">
-                <SectionHeading>
-                  {label('Conflicting edit', 'Conflicto')}
-                </SectionHeading>
-                <p>{entry.remote}</p>
-                <div className="crm-row">
-                  <Button className="crm-primary" onPress={() => apply('mine')}>
-                    {label('Keep mine', 'Local')}
-                  </Button>
-                  <Button variant="secondary" onPress={() => apply('theirs')}>
-                    {label('Use remote', 'Remoto')}
-                  </Button>
-                </div>
-              </section>
-            ) : entry.writable ? (
-              <section>
-                <label htmlFor="crm-note">
-                  {label('New note', 'Nueva nota')}
-                </label>
-                <textarea
-                  id="crm-note"
-                  value={draft}
-                  rows={3}
-                  maxLength={240}
-                  onChange={event => setDraft(event.target.value)}
-                />
-                {problem && (
-                  <p role="alert">
-                    {label(
-                      'Enter a different note',
-                      'Escribe una nota distinta'
-                    )}
-                  </p>
-                )}
-                <div className="crm-row">
-                  <Button
-                    className="crm-primary"
-                    isDisabled={!draft.trim()}
-                    onPress={() => apply('edit')}>
-                    {label('Save offline', 'Guardar sin conexión')}
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    isDisabled={!entry.note || entry.attachment === entry.note}
-                    onPress={() => apply('attach')}>
-                    {label('Attach .txt', 'Adjuntar .txt')}
-                  </Button>
-                </div>
-                {entry.pending && (
-                  <div className="crm-row">
-                    <Button
-                      className="crm-quiet"
-                      variant="ghost"
-                      onPress={() => apply('sync')}>
-                      {label('Sync', 'Sincronizar')}
-                    </Button>
-                    <Button
-                      className="crm-quiet"
-                      variant="ghost"
-                      onPress={() => apply('conflict')}>
-                      {label('Test conflict', 'Probar conflicto')}
-                    </Button>
-                  </div>
-                )}
-              </section>
-            ) : (
-              <p>{label('Read-only workspace', 'Solo lectura')}</p>
-            )}
-            {entry.attachment && (
-              <section className="crm-row">
-                <a
-                  id="crm-file"
-                  href={
-                    'data:text/plain;charset=utf-8,' +
-                    encodeURIComponent(entry.attachment)
-                  }
-                  download="brief.txt">
-                  brief.txt
-                </a>
-                <Button className="crm-quiet" variant="ghost" onPress={share}>
-                  {label('Share or save', 'Compartir o guardar')}
-                </Button>
-              </section>
-            )}
-            {entry.history.length > 0 && (
-              <section>
-                <SectionHeading>
-                  {label('Activity', 'Actividad')}
-                </SectionHeading>
-                <ol>
-                  {entry.history.map((event, i) => (
-                    <li key={entry.history.length - i}>{events[event]}</li>
-                  ))}
-                </ol>
-              </section>
-            )}
-          </aside>
+          <ContactPanel
+            key={space + '/' + selected}
+            space={space}
+            selected={selected}
+            compact={compact}
+            label={label}
+            snapshot={snapshot}
+            temporary={temporary}
+            save={save}
+            close={close}
+          />
         )}
       </div>
     </div>

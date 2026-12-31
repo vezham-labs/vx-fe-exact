@@ -46,6 +46,8 @@ test('compact detail, localization and invalid links', async ({ page }) => {
   await expect(contact.getByRole('heading', { level: 1 })).toContainText(
     '10000'
   )
+  const draft = contact.getByRole('textbox')
+  await draft.fill('Only for contact 10000')
   await page.setViewportSize({ width: 1366, height: 812 })
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Contacts')
   await expect(contact.getByRole('heading', { level: 2 })).toContainText(
@@ -55,8 +57,15 @@ test('compact detail, localization and invalid links', async ({ page }) => {
   await expect(contact.getByRole('heading', { level: 1 })).toContainText(
     '10000'
   )
+  await expect(draft).toHaveValue('Only for contact 10000')
   await page.getByRole('button', { name: 'ES', exact: true }).click()
   await expect(page.getByText('Guardar sin conexión')).toBeVisible()
+  await expect(draft).toHaveValue('Only for contact 10000')
+  await page.goto('/#/north/2')
+  await expect(contact.getByRole('heading', { level: 1 })).toHaveText(
+    'Leo Park'
+  )
+  await expect(draft).toHaveValue('')
   await page.getByRole('button', { name: /Volver/ }).click()
   await expect(page.getByRole('searchbox')).toBeVisible()
   expect(

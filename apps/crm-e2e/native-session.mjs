@@ -40,7 +40,8 @@ export const crmClient = origin => {
       })
       const options = { redirect: 'error', signal: AbortSignal.timeout(30000) }
       const auth = await fetch(issuer + '/authorize?' + query, options)
-      assert.equal(auth.status, 200)
+      if (auth.status !== 200)
+        throw new Error('Unexpected authorization status ' + auth.status)
       const back = new URL(await auth.text())
       assert(
         back.protocol + back.pathname === redirect &&
@@ -67,7 +68,8 @@ export const crmClient = origin => {
         ...options,
         headers
       })
-      assert.equal(profile.status, 200)
+      if (profile.status !== 200)
+        throw new Error('Unexpected profile status ' + profile.status)
       const { accountId, role, workspaceId, ttlMs } = await profile.json()
       assert(
         accountId === 'alice' &&
