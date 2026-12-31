@@ -12,8 +12,11 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 
+import {
+  productDefinition,
+  validateRegistry
+} from '../../../vx/tools/native-kit/registry.mjs'
 import { indexPath, macCatalog, registerMac } from './exact3/projects.mjs'
-import { productDefinition, validateRegistry } from './exact3/registry.mjs'
 import { sources, stage } from './exact3/source.mjs'
 import { androidClient, iosClient, listenExact3 } from './pairing.mjs'
 

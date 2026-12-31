@@ -1,10 +1,22 @@
 {
-  "schema": 1,
+  "schema": 2,
   "name": "todos",
   "shared": "@vx/todos",
   "runtime": "exact3",
   "applicationId": "app.vezham.todos.exact3.connected",
   "androidApplicationId": "app.vezham.todos.exact3.connected",
   "preview": "adapter",
-  "capabilities": ["storage", "network", "identity"]
+  "capabilities": ["storage", "network", "identity"],
+  "owner": "vezham-native",
+  "sdk": {
+    "min": 3,
+    "max": 3
+  },
+  "adapter": "workspace",
+  "grants": ["auth.redirect"],
+  "release": {
+    "channel": "internal",
+    "approved": null,
+    "rollback": null
+  }
 }

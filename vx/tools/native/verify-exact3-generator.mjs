@@ -76,8 +76,9 @@ try {
   symlinkSync(modules, path('node_modules'))
   for (const file of [
     'apps-internals/native-go/tools/catalog.mjs',
+    'vx/tools/native-kit/catalog.mjs',
     'apps-internals/native-go/tools/exact3/projects.mjs',
-    'apps-internals/native-go/tools/exact3/registry.mjs',
+    'vx/tools/native-kit/registry.mjs',
     'apps-internals/native-go/tools/exact3/dev.mjs',
     'vx/tools/native-kit/testing/jobs.mjs',
     'vx/tools/native/exact3-product.mjs',

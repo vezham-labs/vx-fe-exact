@@ -43,7 +43,7 @@ Keep both modes on disposable test data.
   edits, conflicts and cursor across restart. Use a platform store if the
   available Exact storage cannot guarantee this. Resume sync on foreground.
 - **Platform team** — Keep Native Go on synthetic data. The
-  [preview registry](../../../apps-internals/native-go/tools/exact3/registry.mjs)
+  [preview registry](../../../vx/tools/native-kit/registry.mjs)
   keeps standalone capabilities separate from preview sessions. Use a dedicated build for networking, persistence
   and account tests. Verify a reachable test service from each host. On
   the mini, loopback points back to the mini itself.

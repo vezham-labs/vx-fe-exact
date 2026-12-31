@@ -1,33 +1,27 @@
 import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { expect, it } from 'vitest'
 
-import { fields } from '../apps-internals/native-go/tools/catalog.mjs'
+import { buildAdapter, registry } from '../vx/tools/native-kit/registry.mjs'
 
-const read = file => JSON.parse(readFileSync(file, 'utf8'))
-
-it.each(['todos', 'reminders', 'notes'])(
-  'binds %s to its own shared rules and Apple identity',
-  product => {
-    const root = 'apps/' + product + '-native'
-    const shared = 'packages/vx/products/' + product
-    const identity = 'app.vezham.' + product
-    const app = read(root + '/app.json')
-    expect(app.id).toBe(identity)
-    expect(app.app.id).toBe(identity)
-    expect(read(shared + '/package.json')).toMatchObject({
-      name: '@vx/' + product,
-      private: true
-    })
-    expect(fields(product, root).rules).toBe(
-      '../../' + shared + '/src/index.ts'
+it.each(registry(process.cwd()))(
+  'binds $name to its private shared rules and isolated preview',
+  row => {
+    const pkg = JSON.parse(
+      readFileSync(
+        join('packages/vx/products', row.name, 'package.json'),
+        'utf8'
+      )
     )
+    expect(pkg).toMatchObject({ name: row.shared, private: true })
+    const preview = buildAdapter(row, 'macos', 'preview')
+    expect(preview).toMatchObject({
+      storage: 'memory',
+      grants: [],
+      capabilities: [],
+      transport: 'none',
+      identity: 'none'
+    })
+    expect(preview.applicationId).not.toBe(row.applicationId)
   }
 )
-it('routes the Notes preview through the disposable adapter only', () => {
-  const source = 'apps/notes-native'
-  expect(fields('notes', source).data).toBe('app.preview.ts')
-  expect(readFileSync(source + '/app.preview.ts', 'utf8')).toContain(
-    "export const grants = ''"
-  )
-  expect(readFileSync(source + '/app.ts', 'utf8')).toContain('sqlite.open ')
-})

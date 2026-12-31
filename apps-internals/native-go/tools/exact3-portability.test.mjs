@@ -11,8 +11,8 @@ import { dirname, join, relative, resolve } from 'node:path'
 import { test } from 'node:test'
 
 import { stageLab } from '../../../apps/crm-native/lab/stage.mjs'
+import { builtins } from '../../../vx/tools/native-kit/registry.mjs'
 import { macCatalog } from './exact3/projects.mjs'
-import { builtins } from './exact3/registry.mjs'
 
 const root = resolve(import.meta.dirname, '../../..')
 const text = path => readFileSync(path, 'utf8')

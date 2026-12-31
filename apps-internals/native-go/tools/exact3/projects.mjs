@@ -3,19 +3,20 @@ import { lstatSync, readFileSync, readdirSync, realpathSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 
-import { location } from '../catalog.mjs'
+import { location } from '../../../../vx/tools/native-kit/catalog.mjs'
 import {
+  indexPath,
   builtins as names,
   productDefinition,
+  projects,
   validateRegistry
-} from './registry.mjs'
+} from '../../../../vx/tools/native-kit/registry.mjs'
 
 const root = resolve(import.meta.dirname, '../../../..')
 
-const fixed = [...names, 'quit', 'retry']
 const commands = ['dev', 'preview', 'dev-exact3-mac']
 const entry = 'apps-internals/native-go/tools/exact3/dev.mjs'
-export const indexPath = 'apps-internals/native-go/exact3-projects.json'
+export { indexPath }
 
 const file = path => {
   assert.equal(realpathSync(path), path, 'Refusing linked preview sources')
@@ -27,28 +28,6 @@ const file = path => {
   return readFileSync(path, 'utf8')
 }
 const json = path => JSON.parse(file(path))
-
-const projects = rows => {
-  assert(
-    Array.isArray(rows) && rows.length + names.length <= 128,
-    'Invalid Mac preview list'
-  )
-  const result = new Map()
-  for (const row of rows) {
-    const { key, category, directory } = row
-    assert.deepEqual(row, { key, category, directory })
-    assert.equal(typeof directory, 'string')
-    assert.equal(typeof category, 'string')
-    const { path, offset } = location(key, category, directory)
-    assert(
-      !key.endsWith('-native') && !fixed.includes(key),
-      'Reserved preview name'
-    )
-    assert(!result.has(key), 'Duplicate Mac preview')
-    result.set(key, { path, offset, category })
-  }
-  return result
-}
 
 const config = (pkg, key, { offset, category }) => {
   assert(

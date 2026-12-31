@@ -1,10 +1,22 @@
 {
-  "schema": 1,
+  "schema": 2,
   "name": "notes",
   "shared": "@vx/notes",
   "runtime": "exact3",
   "applicationId": "app.vezham.notes.exact3",
   "androidApplicationId": "app.vezham.notes.exact3",
   "preview": "adapter",
-  "capabilities": ["storage"]
+  "capabilities": ["storage"],
+  "owner": "vezham-native",
+  "sdk": {
+    "min": 3,
+    "max": 3
+  },
+  "adapter": "notebook",
+  "grants": [],
+  "release": {
+    "channel": "internal",
+    "approved": null,
+    "rollback": null
+  }
 }

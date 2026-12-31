@@ -1,14 +1,19 @@
 import { readCachedProjectGraph } from '@nx/devkit'
 import assert from 'node:assert/strict'
-import { relative, resolve } from 'node:path'
+import { resolve } from 'node:path'
 
 import {
   compatibilityId,
   protocol,
   revision
 } from '../../../../vx/tools/native-kit/exact3-runtime.mjs'
+import {
+  buildPlan,
+  registry,
+  releaseRecord,
+  validateRegistry
+} from '../../../../vx/tools/native-kit/registry.mjs'
 import { macCatalog } from './projects.mjs'
-import { builtins, productDefinition, validateRegistry } from './registry.mjs'
 
 const root = resolve(import.meta.dirname, '../../../..')
 const host = 'native-go'
@@ -100,24 +105,37 @@ export const inventory = (graph, registrations) => {
 // project discovery from the host's package directory.
 export const workspaceInventory = () => {
   const catalog = macCatalog()
-  const registrations = [...builtins, ...catalog.keys].map(name => {
-    const folder = catalog.path(name)
-    if (!builtins.includes(name)) catalog.read(name)
-    return { ...productDefinition(folder, name), path: relative(root, folder) }
-  })
-  return inventory(readCachedProjectGraph(), registrations)
-}
-
-if (import.meta.main)
-  console.log(
-    JSON.stringify(
-      {
-        revision,
-        protocol,
-        compatibilityId,
-        products: workspaceInventory()
-      },
-      null,
-      2
+  const rows = registry(root)
+  for (const name of catalog.keys) catalog.read(name)
+  const graph = readCachedProjectGraph()
+  const products = inventory(graph, rows)
+  for (const { project, target } of buildPlan(products).include)
+    assert(
+      graph.nodes[project].data.targets[target],
+      'Missing ' + project + ':' + target
     )
+  for (const [project, node] of Object.entries(graph.nodes)) {
+    if (project.endsWith('-native') && node.data.tags?.includes('exact:3'))
+      assert(
+        products.some(row => row.project === project),
+        'Run @vx-cli/native:register for ' + project
+      )
+  }
+  return products
+}
+if (import.meta.main) {
+  const products = workspaceInventory()
+  const action = process.argv[2]
+  assert(
+    process.argv.length <= 3 &&
+      [undefined, 'plan', 'releases'].includes(action),
+    'Invalid inventory command'
   )
+  const output =
+    action === 'plan'
+      ? buildPlan(products)
+      : action === 'releases'
+        ? products.map(releaseRecord)
+        : { revision, protocol, compatibilityId, products }
+  console.log(JSON.stringify(output, null, 2))
+}

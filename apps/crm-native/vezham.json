@@ -1,10 +1,22 @@
 {
-  "schema": 1,
+  "schema": 2,
   "name": "crm",
   "shared": "@vx/crm",
   "runtime": "exact3",
   "applicationId": "app.vezham.crm",
   "androidApplicationId": "app.vezham.crm",
   "preview": "isolated",
-  "capabilities": []
+  "capabilities": [],
+  "owner": "vezham-native",
+  "sdk": {
+    "min": 3,
+    "max": 3
+  },
+  "adapter": "isolated",
+  "grants": [],
+  "release": {
+    "channel": "internal",
+    "approved": null,
+    "rollback": null
+  }
 }

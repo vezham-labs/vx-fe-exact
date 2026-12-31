@@ -1,10 +1,22 @@
 {
-  "schema": 1,
+  "schema": 2,
   "name": "reminders",
   "shared": "@vx/reminders",
   "runtime": "exact3",
   "applicationId": "app.vezham.reminders.exact3",
   "androidApplicationId": "app.vezham.reminders.exact3",
   "preview": "isolated",
-  "capabilities": []
+  "capabilities": [],
+  "owner": "vezham-native",
+  "sdk": {
+    "min": 3,
+    "max": 3
+  },
+  "adapter": "isolated",
+  "grants": [],
+  "release": {
+    "channel": "internal",
+    "approved": null,
+    "rollback": null
+  }
 }

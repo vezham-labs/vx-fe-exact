@@ -5,6 +5,7 @@
     "build-android-ci": "node ../../vx/tools/native/exact3-dispatch.mjs native-go android",
     "build-ios-ci": "node ../../vx/tools/native/exact3-dispatch.mjs native-go ios",
     "build-mac": "node ../../vx/tools/native/exact3-primary.mjs native-go build",
+    "build-plan": "node tools/exact3/inventory.mjs plan",
     "check-android": "node tools/exact3/android.mjs",
     "check-ios": "node tools/exact3/ios.mjs",
     "check-lab-kits": "node tools/exact3/kit-check.mjs",
@@ -15,6 +16,7 @@
     "inventory": "node tools/exact3/inventory.mjs",
     "link-cli": "node tools/link-cli.mjs",
     "mac": "node tools/exact3/dev.mjs",
+    "release-records": "node tools/exact3/inventory.mjs releases",
     "setup-cli": "node tools/setup-cli.mjs",
     "test-android": "node tools/exact3/android.mjs",
     "test-exact3-android": "node tools/exact3/android.mjs",
@@ -48,6 +50,9 @@
         "cache": false
       },
       "build-mac": {
+        "cache": false
+      },
+      "build-plan": {
         "cache": false
       },
       "check-android": {
@@ -118,6 +123,9 @@
             "command": "node tools/exact3/android.mjs --serve"
           }
         }
+      },
+      "release-records": {
+        "cache": false
       },
       "setup-cli": {
         "cache": false
