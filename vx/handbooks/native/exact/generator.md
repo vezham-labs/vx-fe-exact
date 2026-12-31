@@ -87,7 +87,7 @@ Supply the same `--category` and `--directory` used at generation for
 a grouped app. Review the native package and
 [project list](../../../../apps-internals/native-go/exact3-projects.json)
 together. Registration checks both manifests, preserves the standalone
-targets and leaves the older Native Go catalog untouched. Repeating the
+targets and updates the project locations used by the [shared registry](../registry.md). Repeating the
 same registration makes no change.
 
 Inspect the [inventory](../compatibility.md#check-the-product-inventory) before launching. Confirm the project path, matching web app when present, shared package and standalone IDs. The CLI rejects a reserved ID before writing the catalog or changing the host. The inventory also checks the actual Nx dependencies and preview commands after registration.

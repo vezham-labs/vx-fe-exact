@@ -116,7 +116,7 @@ until each product defines its offline data and update policy. Run the
 [offline restart check](./native/web-release.md#reopen-the-home-screen-offline)
 after changing a pilot template.
 
-For a standalone Exact 3 app, use the [paired project guide](./native/exact/generator.md).
+For a standalone Exact 3 app, use the [paired project guide](./native/exact/generator.md). The [native registry](./native/registry.md) reads each product’s `vezham.json` and generates platform checks after registration. Keep web configuration in its existing YAML files.
 Run `pnpm nx g @vx-cli/native:app <product> --withWeb --dry-run`
 to preview the React, Playwright, shared TypeScript and Contract projects.
 Omit `--withWeb` to keep an existing site. To preview it, [register a trusted offline app](./native/exact/generator.md#preview-a-generated-product-on-the-mac) after generation. Use `pnpm nx run <product>-native:dev`. Follow the [native release plan](./native/stable.md) and [platform guides](./native/README.md) for shared controls, build targets and mobile checks. Keep mobile SDKs and signing credentials off the default web and macOS setup path.

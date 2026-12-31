@@ -170,7 +170,7 @@ pnpm nx run native-go:doctor --skipNxCache
 
 The inventory reports the Exact revision, host ID, protocol and each registered product's relative path, standalone IDs, capabilities and preview mode. It checks the graph that Nx resolved for the command.
 
-- Native Go must depend on every registered native project. An unregistered project may still build on its own.
+- Native Go must depend on every registered native project. A generated project can run its isolated checks before registration. Register it before admitting the workspace to QA. See the [product registry](./registry.md) for capability and release checks.
 - Each registered project must use its own `@vx/<product>` package in `packages/vx/products/<product>`. If a matching web project exists, it must depend on that same package. A null web field identifies a native-only app.
 - The `dev`, `dev-exact3-mac` and `preview` targets must launch Exact 3 without caching. The check covers the explicit Mac configuration on Todos and Notes and the package scripts on generated apps.
 
