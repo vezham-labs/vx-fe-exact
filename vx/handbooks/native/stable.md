@@ -1,6 +1,6 @@
 # Vezham Native 1.0 release plan
 
-**Current milestone is RC.1.** The framework is for internal development. Release approval belongs to the platform owner and the first product owners. [The earlier comparison](./v1-builds.md) is evidence for the revisions it names. A later commit needs its own evidence.
+**RC.1 verification passed. RC.2 is next.** The framework is for internal development. Release approval belongs to the platform owner and the first product owners. [The earlier comparison](./v1-builds.md) is evidence for the revisions it names. A later commit needs its own evidence.
 
 ## Branch and recovery policy
 
@@ -21,6 +21,41 @@ git ls-remote --heads https://github.com/vezham-labs/vx-fe-cli.git refs/heads/le
 After a Mac replacement, start from a fresh `timeline` checkout of [vx-fe-exact](https://github.com/vezham-labs/vx-fe-exact/tree/timeline). The frontend pins a published CLI commit. Use the [Exact setup](./exact/migration.md#run-the-local-pilot) and [CLI setup](./exact/generator.md#generate-a-pair). Recreate dependencies with pnpm and `native-go:setup-cli`. Do not transfer an old `.exact` checkout, a developer home directory, local branch or reflog. Publish reviewed source revisions and confirm CI can retrieve them before retiring a build machine.
 
 Archive product data separately. Keep the schema converters, private test fixtures and reserved app IDs. Run compatibility tests on copies in disposable homes. Some historical SQLite exercises require a previously built, verified client. Store such binaries privately with their digests and retrieval instructions. If the artifact is unavailable, mark that historical exercise unavailable. Normal development requires only Exact 3. For a new release, restore the last compatible Exact 3 app, renderer, API and schema together. Check a pending edit after restart and verify that a retry commits once.
+
+## RC.1 verification
+
+The tested code is [frontend `3b539fc7`](https://github.com/vezham-labs/vx-fe-exact/commit/3b539fc70e2d2a871dc8a13c107e9d4a6e8542d2) with [Vx Native CLI `f07af03`](https://github.com/vezham-labs/vx-fe-cli/commit/f07af03f3dd0fb975cb250cfdb927d5f786966ae). The [Notes reference sync](https://github.com/vezham-labs/vx-fe-exact/commit/c1fb81f5214ab1a9863819dfd4626548d377065c) changed only TypeScript project references. [CLI QA](https://github.com/vezham-labs/vx-fe-cli/actions/runs/52991837737) passed. Use the GitHub checks for the exact frontend revision you deploy.
+
+| Check               | Result                                                                                                                                                                                                                                                                                                                                |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Repository handover | Both GitHub archives matched the table above. A disposable export used its own frozen pnpm install with the existing package cache, a fresh CLI fetched by commit and the pinned Exact 3 compiler. Setup, doctor, generation, registration, upgrade and inventory passed without an old runtime checkout or a sibling CLI repository. |
+| Project boundaries  | All 22 Nx projects formed an acyclic graph. The Fallow dead-code check reported zero findings, including zero unused files, unresolved imports and package cycles.                                                                                                                                                                    |
+| Host and release    | 64 host tests, 14 checks with Reminders registered, 209 release tests, 34 migration tests and seven launcher and handbook checks passed. The exported Apple simulator kit resolved its relative imports across 18 modules.                                                                                                            |
+| Products            | Todos, Notes, Reminders and CRM each passed the four local Exact checks below. All 84 shared product tests, the four TypeScript entry checks, Nx reference sync, scoped lint and formatting passed.                                                                                                                                   |
+
+The gates above cover source, compiler, engine, packaging and tool behavior. The Apple and Android checks do not install a build. Keep the earlier simulator and build evidence attached to its original revision. Run the RC.6 device and build checks again before promotion.
+
+### Keep the dependency graph acyclic
+
+- `@vx/native-kit` at `vx/tools/native-kit` holds reusable compiler, receipt and simulator helpers. Keep this Nx project independent of products, the Native Go app and the release runners.
+- Native Go depends on each registered native product. A product can import the shared helpers. Keep host orchestration out of product code. Put cross-project test entry points in `@vx/acceptance` at `vx/tools/acceptance` when they need both product and workspace test code.
+- `native-go:inventory` checks the actual Nx project graph, including implicit and dynamic dependencies, on every QA run. The package audit separately looks for unreferenced modules and package cycles. A check at only one level missed a cycle across the shared tools and product projects.
+- Exact resolves `local/<module>` from the app and stages `@vx/native` from its manifest. The host tests check those declarations against module files and Contract controls. Keep the Fallow entry list specific to actual CLI, CI and staged test runners.
+
+### Reproduce the local checks
+
+Start with [the engine setup](./exact/migration.md#run-the-local-pilot), [the CLI setup](./exact/generator.md#generate-a-pair) and [the three pinned Android libraries](./exact/android-providers.md). Keep `VX_EXACT3_LIBS` set for the Android targets. Run from the frontend root.
+
+```sh
+pnpm nx sync:check
+pnpm nx run native-go:inventory --skipNxCache
+pnpm nx run native-go:test-host --skipNxCache
+pnpm nx run native-go:test-launchers --skipNxCache
+pnpm nx run todos-native:test-exact3-migration --skipNxCache
+pnpm nx run @vx:test:release --skipNxCache
+pnpm nx run-many -p todos-native notes-native reminders-native crm-native \
+  -t check-web check-native check-ios check-android --parallel=2 --skipNxCache
+```
 
 ## Work through stable
 

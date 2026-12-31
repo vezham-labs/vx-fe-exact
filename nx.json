@@ -20,10 +20,7 @@
   "plugins": [
     {
       "plugin": "@nx/js/typescript",
-      "exclude": [
-        "apps/*-native/tsconfig.json",
-        "apps-internals/native-go/tsconfig.json"
-      ],
+      "exclude": ["apps/*-native/tsconfig.json"],
       "options": {
         "typecheck": {
           "targetName": "typecheck"

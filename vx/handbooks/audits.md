@@ -6,7 +6,7 @@ QA runs this in parallel with the other checks. Both tools must complete with
 the configured `minimumScore`; lower or unavailable scores fail the audit job.
 Both tools run even if one fails.
 
-When a native app has a linked `.exact/checkout`, Fallow follows that
+If a previously used workspace still has an ignored `.exact/checkout` link, Fallow follows that
 external checkout while expanding the recursive pnpm workspace pattern.
 This happens before Fallow applies its ignore patterns. The Nx audit runs
 Fallow in a temporary local Git copy in that case. It uses the working
@@ -71,19 +71,10 @@ be removed. Keep framework entry points and content collections registered in
 
 ## Review native findings
 
-Keep these cross-language and packaging references visible in the report.
-Verify them again when changing the affected apps or kit layout.
+Run `pnpm nx run native-go:inventory` and `pnpm nx run native-go:test-host` with the package audit. The [project boundaries](./native/stable.md#keep-the-dependency-graph-acyclic) matter even when every individual JavaScript import is acyclic.
 
-- Notes and Reminders import `@vx/native` in `app.contract`. Fallow analyzes
-  the TypeScript entry points and can report the package as unused. Check
-  the Contract import, the app's workspace dependency and the resolved
-  `node_modules/@vx/native/index.contract` against
-  [the controls](../../packages/vx/native/index.contract).
-- [The switch runner](../../apps-internals/native-go/tools/verify.mjs)
-  imports `./simulator.mjs` from the assembled kit. [The host builder](../../apps-internals/native-go/tools/build.mjs)
-  copies [the simulator driver](../tools/native/simulator.mjs) beside it.
-  Run the packaged verifier on a dedicated target. A missing file in the
-  kit is a build failure.
+- Fallow sees TypeScript and JavaScript imports. Exact stages the [shared controls](../../packages/vx/native/exact3/index.contract) as `ui.contract` and resolves `local/<module>` through an app's `module.contract`. The [portability tests](../../apps-internals/native-go/tools/exact3-portability.test.mjs) compare these declarations against the actual source tree.
+- The [CRM packager](../../apps/crm-native/lab/stage.mjs) copies the shared [simulator probes](../tools/native-kit/testing/) into a disposable kit. The host tests resolve their relative imports without a local checkout. Always verify the assembled kit on its intended target before release.
 
 ## Indirect dependencies
 
