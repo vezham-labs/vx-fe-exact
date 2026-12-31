@@ -93,6 +93,10 @@ used CLI `d33696c` (27.1.0) and frontend `af5076cc`.
 The Check Ins sample uses `app.vezham.check-ins` on Apple and
 `app.vezham.check_ins` on Android. It has no Native Go preview protocol.
 
+See the [31 December pilot checks](./rollout.md#local-pilot-checks-on-31-december-2026)
+for the newer web and Mac builds at `fbbe3428` with Go `bfcccf6`.
+Use the earlier entries above when checking hosted artifacts and installed kits.
+
 ## Connected Todos account compatibility
 
 These local results use the Go proof branch in `27-vx-be`. Upgrade the

@@ -598,6 +598,33 @@ promotion, restore the last compatible package and renderer set, and verify it
 against the current service. Keep previous API versions usable while installed
 clients migrate.
 
+### Local pilot checks on 31 December 2026
+
+At `fbbe3428`, two [web builds](./web-release.md#local-check-on-31-december-2026)
+matched after timestamp normalization. Two [unsigned Mac builds](./exact/mac-release.md#repeated-local-builds-on-31-december-2026)
+per pilot matched and passed 478 recovery steps across 84 launches.
+The same Mac ran the measurements below after compilation, using
+[Go `bfcccf6`](./service-recovery.md). The medians describe this machine
+with synthetic data.
+
+| App   | Mac first edit | React editor ready | Exact 3 web editor ready |
+| ----- | -------------: | -----------------: | -----------------------: |
+| Todos |       238.9 ms |         1,376.2 ms |                 989.6 ms |
+| Notes |       274.7 ms |         1,400.1 ms |                 969.7 ms |
+
+The [24 Mac probes](./exact/measure-mac-start.md#optimized-startup-on-28-december-2026)
+check the first value in an edited control. The [16 web launches](./exact/measure-web-start.md)
+time from launching a fresh Chrome process until the field is editable.
+The endpoints differ. Compare each series with its own baseline.
+
+All three [1,000-task runs](./exact/measure-web-list.md) recovered an offline
+edit after losing its acknowledgement. Initial sync took 846 ms and catch-up
+took 2,097 ms. Median input p95 was 28.3 ms and scroll p95 was 33.5 ms.
+The private report index is
+`dist/release/fbbe3428c0c0b0819ad08b382ce7b969d2e13c41/workspace-review/summary.json`.
+Independent CI builds, new mobile verification for the CRM retry fix,
+an approved sign-in tenant and product-owner budgets remain open.
+
 ### Exact 3 performance evidence
 
 At `918fe437`, [16 fresh browser sessions](./exact/measure-web-start.md#first-visits-after-the-workspace-access-change)

@@ -4,13 +4,14 @@ Use a quiet Mac and a clean checkout. Follow the
 [connected Todos setup](./connected-todos.md#reproduce-locally) to set
 `EXACT3`, `CHROME` and `TODO_API_BIN`. The two production React builds and both
 Exact 3 test sites must come from the same revision. Build them again
-after changing the source. The measurement only fingerprints the files
+after changing the source. Build CRM as well for the workspace payload check.
+Only Todos and Notes enter the timing sample. The measurement fingerprints the files
 it finds. It cannot prove where already compiled files came from.
 
 ```sh
 set -eu
 V_IS_DEBUG=false NODE_ENV=production RAYON_NUM_THREADS=1 \
-  pnpm nx run-many -t build -p notes,todos --parallel=1 --skipNxCache
+  pnpm nx run-many -t build -p notes,todos,crm --parallel=1 --skipNxCache
 node vx/tools/release/web-payload.mjs
 pnpm nx run notes-native:test-exact3-web --skipNxCache
 pnpm nx run todos-native:test-exact3-connected-web --skipNxCache

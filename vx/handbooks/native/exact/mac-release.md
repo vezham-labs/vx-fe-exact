@@ -1088,3 +1088,40 @@ node vx/tools/release/exact3-evidence.mjs notes "$revision" \
 
 Both samples used the same workstation and Exact checkout. Independent
 runner verification, distribution signing and mobile rollback remain open.
+
+## Repeated local builds on 31 December 2026
+
+At `fbbe3428c0c0b0819ad08b382ce7b969d2e13c41`, each pilot built twice
+in fresh directories on one Apple silicon Mac with Xcode 27.2, Bun 1.4.5,
+Rust 1.100.1 and Exact `c4ad19469dad`. The verifier matched the unsigned
+payloads and recovery results with distinct build IDs. Both runs used
+the same clean source checkout. Independent hosted builds remain open.
+
+| App   | Launches per build | Steps per build | Build SHA-256                                                      |
+| ----- | -----------------: | --------------: | ------------------------------------------------------------------ |
+| Todos |                 30 |             166 | `41994e9d22b923eedc3189876ceda08bc3ce22957146a23e8647a5efe3315fd6` |
+| Notes |                 12 |              73 | `492dbfd0442eaa2f674f4416e9cbdec4d2442d5cd0a76f8e867ff60fb97af366` |
+
+The first unsigned bundle for each product is under
+`apps/<product>-native/target/exact3/reports/<commit>/retained`.
+Use these SHA-256 values to verify the original `rollback.json` before
+using either archive.
+
+- Todos · `cfc5a5696c7b143bb3bfe30447b69415b95b0006256f5e97e83b4b20db212bec`
+- Notes · `4d5912685d9e9d31933511dad4133f57cf08ddd8b6e14f061c97e99e429e248c`
+
+Todos used [Go revision `bfcccf6`](../service-recovery.md). Both account
+queues survived rollback, only their owners could replay them and the
+browser saw one copy of the edit. Notes exercised read-only access, compact
+editing, a legacy restore, a follow-up edit, trash and restore. The original unsigned
+bundles stayed unchanged. Each launch used a disposable copy.
+
+### Archived clients with the current Go service
+
+At harness revision `0d3f6573`, the retained apps built at `cdaa956d`
+passed 166 Todos steps and 73 Notes steps in 42 launches. The Todos
+compatibility check used the [clean service](../service-recovery.md)
+at `bfcccf6`. The separate 24-launch startup sample found median first-edit
+probes of 241.3 ms for Todos and 285.8 ms for Notes. These are historical
+client results. The current Contract inputs and workspace lockfile have
+changed since that build.

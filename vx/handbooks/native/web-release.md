@@ -318,3 +318,36 @@ recovered a lost reply. These results describe this Mac and test data.
 The product owner still needs to approve performance budgets.
 Local reports and checksums are in
 `dist/release/467efd15d9f51768b93d2b6024b48b3485aa8f54/workspace-review/summary.json`.
+
+## Local check on 31 December 2026
+
+Two fresh checkouts at `fbbe3428` on one Apple silicon Mac used Node 24.20.0,
+pnpm 12.14.0, offline frozen installs with lifecycle scripts disabled and the
+same local HeroUI Pro distribution. All 540 prepared package files matched.
+Both builds passed uncached type checks. Raw digests differed only because
+of the route timestamps handled by the verifier.
+
+| Product | Files | Normalized SHA-256                                                 |
+| ------- | ----: | ------------------------------------------------------------------ |
+| Todos   |    66 | `5cbf6771c29bf76d7a6112ed01c2568ea126c930ab0bb6005cce7dedc63a70d3` |
+| Notes   |    62 | `9fbf07527f4b551ca16e42c59b8cf22e9da0cf9d8312cf8157ec01d56678268c` |
+
+The [verifier](../../tools/release/web-evidence.mjs) produced combined digest
+`b6d16a3c7346443a5f4c50a6437bfd55fde3f9bc33b1266512cf7db534dbda1c`.
+Both install checks verified 15 local images, rejected a damaged asset and a
+stale shell, then reopened offline, edited content and checked shortcuts.
+Chromium 158.0.8127.18 with axe 4.14.0 reported no violations, incomplete
+rules or horizontal overflow across 32 states. Both products’ accessibility results
+matched the normalized assets. Manual assistive technology review remains open.
+
+The Exact 3 browser checks passed separately in the second checkout. Todos
+covered SQLite migration, interrupted recovery, access changes and reopening
+a queue under its original owner. Notes preserved drafts through rollback
+and re-upgrade, including conflict review and restoring a trashed note.
+
+The workspace payload check also requires a CRM build. A separate comparison
+of its 63 files at `fbbe3428` and `b8ac6bb9` matched after timestamp
+normalization. The latter commit keeps the two generated HTML pages in
+the generator's own format. The [connected CRM tests](./connected-crm.md)
+passed after a rebuild with no tracked changes. CRM is outside the two-pilot
+digest above. Independent hosted builds require their own evidence.
