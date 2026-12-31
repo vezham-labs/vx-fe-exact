@@ -1,9 +1,14 @@
 // vx-bot/NOTE: The credential and the local persistence mechanism live in the host.
 // A pending decision stays bound to its original operation and reviewed revision.
-export type NoteScope = { account: string; workspace: string; contact: number }
-export type NoteRole = 'reader' | 'editor'
-export type Note = { version: number; note: string }
-export type Edit = { operation: string; base: number; note: string }
+import type { operations, paths } from './generated/contacts.generated'
+
+type ContactNote =
+  operations['readContactNote']['responses'][200]['content']['application/json']
+export type NoteScope = Pick<ContactNote, 'account' | 'workspace' | 'contact'>
+export type NoteRole = ContactNote['role']
+export type Note = Pick<ContactNote, 'version' | 'note'>
+export type Edit =
+  operations['writeContactNote']['requestBody']['content']['application/json']
 export type Reply = { status: number; text: string }
 export type Notebook = {
   schema: 1
@@ -59,7 +64,11 @@ export const scopeKey = (s: NoteScope) => {
 }
 export const notePath = (s: NoteScope) => {
   scopeKey(s)
-  return '/api/v1/workspaces/' + s.workspace + '/crm/contacts/' + s.contact
+  const path: keyof paths =
+    '/api/v1/workspaces/{workspace}/crm/contacts/{contact}'
+  return path
+    .replace('{workspace}', s.workspace)
+    .replace('{contact}', String(s.contact))
 }
 const active = (h: NoteHost) => {
   if (!h.active()) throw Error('access')

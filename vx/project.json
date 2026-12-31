@@ -206,6 +206,7 @@
           "pnpm nx run-many -t lint",
           "pnpm nx run @vx:@vx-ci/format-check",
           "pnpm nx run @vx/todos:test-workspace-contract",
+          "pnpm nx run @vx/crm:test-contract",
           "pnpm nx run-many -t test --passWithNoTests --exclude=@vx/fe-kit",
           "pnpm nx run-many -t e2e",
           "pnpm nx run @vx:@vx-ci/build"

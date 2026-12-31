@@ -1,0 +1,382 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Vezham CRM contact notes",
+    "version": "1.0.0",
+    "description": "One shared note per workspace and contact. Send a same-origin browser session with its current login generation, or a native bearer with the account and role from the CRM session. Never combine modes. A local test bearer works only in the separate access-file mode. Responses use Cache-Control no-store."
+  },
+  "paths": {
+    "/auth/native/{workspace}/crm": {
+      "get": {
+        "operationId": "getCRMAccess",
+        "description": "Requires crm.read. The effective role intersects the workspace and CRM grants. Editing also requires crm.write.",
+        "security": [
+          {
+            "NativeBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Workspace"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Use the returned account and role only for this workspace and session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Access"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired identity."
+          },
+          "403": {
+            "description": "The workspace, product, role or request context is denied."
+          },
+          "503": {
+            "description": "Access policy, storage or identity service unavailable."
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace}/crm/contacts/{contact}": {
+      "get": {
+        "operationId": "readContactNote",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Workspace"
+            }
+          },
+          {
+            "name": "contact",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Contact"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Version zero denotes a missing note with empty text.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactNote"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid contact, query or body."
+          },
+          "401": {
+            "description": "Missing, invalid or expired identity."
+          },
+          "403": {
+            "description": "The workspace, product, role or request context is denied."
+          },
+          "409": {
+            "description": "Browser login generation changed. Refresh the session."
+          },
+          "503": {
+            "description": "Access policy, storage or identity service unavailable."
+          }
+        }
+      },
+      "post": {
+        "operationId": "writeContactNote",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Workspace"
+            }
+          },
+          {
+            "name": "contact",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Contact"
+            }
+          }
+        ],
+        "description": "Only an editor may write. Use the last reviewed version as base. Retry the same operation for a lost reply. Read the current note after success because a replay returns the original receipt.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Edit"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The original operation and accepted revision.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Receipt"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid contact, query or body."
+          },
+          "401": {
+            "description": "Missing, invalid or expired identity."
+          },
+          "403": {
+            "description": "The workspace, product, role or request context is denied."
+          },
+          "409": {
+            "description": "Stale base. Review the latest note. A changed browser login instead returns an empty 409 with Exact-Login changed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactNote"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "The write requires application/json."
+          },
+          "422": {
+            "description": "An operation is already bound to a different contact, base or trimmed note."
+          },
+          "503": {
+            "description": "Access policy, storage or identity service unavailable."
+          }
+        }
+      }
+    }
+  },
+  "security": [
+    {
+      "BrowserSession": [],
+      "LoginGeneration": []
+    },
+    {
+      "NativeBearer": [],
+      "BoundAccount": [],
+      "BoundRole": []
+    },
+    {
+      "LocalTestBearer": []
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BrowserSession": {
+        "type": "apiKey",
+        "name": "__Host-vx-todos",
+        "in": "cookie"
+      },
+      "LoginGeneration": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "Exact-Login"
+      },
+      "NativeBearer": {
+        "type": "http",
+        "scheme": "bearer"
+      },
+      "BoundAccount": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Vx-Account"
+      },
+      "BoundRole": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Vx-Role"
+      },
+      "LocalTestBearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Access-file mode with disposable test identities only."
+      }
+    },
+    "schemas": {
+      "Workspace": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9-]{0,62}$"
+      },
+      "Account": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9-]{0,62}$"
+      },
+      "Contact": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 10000
+      },
+      "Role": {
+        "type": "string",
+        "enum": [
+          "reader",
+          "editor"
+        ]
+      },
+      "Operation": {
+        "type": "string",
+        "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$"
+      },
+      "Access": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "accountId",
+          "workspaceId",
+          "role",
+          "ttlMs"
+        ],
+        "properties": {
+          "accountId": {
+            "$ref": "#/components/schemas/Account"
+          },
+          "workspaceId": {
+            "$ref": "#/components/schemas/Workspace"
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          },
+          "ttlMs": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 900000
+          }
+        }
+      },
+      "Edit": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "operation",
+          "base",
+          "note"
+        ],
+        "properties": {
+          "operation": {
+            "$ref": "#/components/schemas/Operation"
+          },
+          "base": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740990
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 240,
+            "x-max-utf16-units": 240,
+            "pattern": "^[^\\u0000]*$",
+            "minLength": 1,
+            "description": "Send trimmed, nonempty Unicode text up to 240 UTF-16 units. The service trims Unicode White_Space."
+          }
+        }
+      },
+      "ContactNote": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "workspace",
+          "account",
+          "role",
+          "contact",
+          "version",
+          "note"
+        ],
+        "properties": {
+          "workspace": {
+            "$ref": "#/components/schemas/Workspace"
+          },
+          "account": {
+            "$ref": "#/components/schemas/Account"
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          },
+          "contact": {
+            "$ref": "#/components/schemas/Contact"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 240,
+            "x-max-utf16-units": 240,
+            "pattern": "^[^\\u0000]*$"
+          }
+        }
+      },
+      "Receipt": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "workspace",
+          "account",
+          "role",
+          "contact",
+          "version",
+          "note",
+          "operation"
+        ],
+        "properties": {
+          "workspace": {
+            "$ref": "#/components/schemas/Workspace"
+          },
+          "account": {
+            "$ref": "#/components/schemas/Account"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "editor"
+            ]
+          },
+          "contact": {
+            "$ref": "#/components/schemas/Contact"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 240,
+            "x-max-utf16-units": 240,
+            "pattern": "^[^\\u0000]*$",
+            "minLength": 1
+          },
+          "operation": {
+            "$ref": "#/components/schemas/Operation"
+          }
+        }
+      }
+    }
+  }
+}

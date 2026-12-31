@@ -45,10 +45,10 @@ writeFileSync(
   join(dir, 'app.ts'),
   file.replace('@vx/crm/connected', './connected')
 )
-copyFileSync(
-  resolve(root, '../../../../packages/vx/products/crm/src/connected.ts'),
-  join(dir, 'connected.ts')
-)
+const shared = resolve(root, '../../../../packages/vx/products/crm/src')
+mkdirSync(join(dir, 'generated'))
+for (const name of ['connected.ts', 'generated/contacts.generated.ts'])
+  copyFileSync(join(shared, name), join(dir, name))
 if (android) {
   const tools = mkdtempSync(join(temp, 'crm-compiler-'))
   prepareAndroidTools(tools)

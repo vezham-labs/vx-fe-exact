@@ -16,5 +16,23 @@
     }
   },
   "main": "./src/index.ts",
-  "types": "./src/index.ts"
+  "types": "./src/index.ts",
+  "scripts": {
+    "check-contract": "node tools/generate-contract.mjs",
+    "generate-contract": "node tools/generate-contract.mjs --write",
+    "test-contract": "node --test tools/contract.test.mjs && node tools/generate-contract.mjs --snapshot"
+  },
+  "nx": {
+    "targets": {
+      "check-contract": {
+        "cache": false
+      },
+      "generate-contract": {
+        "cache": false
+      },
+      "test-contract": {
+        "cache": false
+      }
+    }
+  }
 }

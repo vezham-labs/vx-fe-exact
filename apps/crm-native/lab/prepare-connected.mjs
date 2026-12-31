@@ -101,6 +101,10 @@ if (android) {
   const sources = {
     'app.contract': join(source, 'app.contract'),
     'connected.ts': join(root, 'packages/vx/products/crm/src/connected.ts'),
+    'generated/contacts.generated.ts': join(
+      root,
+      'packages/vx/products/crm/src/generated/contacts.generated.ts'
+    ),
     'controls.contract': join(
       root,
       'packages/vx/native/exact3/controls.contract'
