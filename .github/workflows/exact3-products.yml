@@ -1,0 +1,102 @@
+name: Exact 3 product checks
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Full reviewed timeline commit
+        type: string
+        required: true
+      product:
+        description: Registered product name or * for the entire portfolio
+        type: string
+        required: true
+      platform:
+        description: Target platform
+        type: choice
+        options: [web, macos, ios, android]
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  VX_COMMIT: ${{ inputs.commit }}
+  VX_TARGET: ${{ inputs.platform }}
+
+jobs:
+  plan:
+    if: github.repository == 'vezham-labs/vx-fe-exact' && github.ref == 'refs/heads/timeline' && github.sha == inputs.commit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      jobs: ${{ steps.products.outputs.jobs }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: package.json
+          package-manager-cache: false
+      - id: products
+        env:
+          VX_PRODUCT: ${{ inputs.product }}
+        run: node vx/tools/native-kit/product-jobs.mjs plan
+
+  check:
+    needs: plan
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix: ${{ fromJSON(needs.plan.outputs.jobs) }}
+    runs-on: ${{ (matrix.platform == 'ios' || matrix.platform == 'macos') && 'macos-26' || 'ubuntu-24.04' }}
+    timeout-minutes: 90
+    env:
+      EXACT3: ${{ github.workspace }}/exact3
+      EXACT_FEEDBACK: '0'
+      RUSTUP_TOOLCHAIN: 1.100.1
+      CARGO_INCREMENTAL: '0'
+      CARGO_BUILD_JOBS: '3'
+      NX_DAEMON: 'false'
+      NX_NO_CLOUD: 'true'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: frontend
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: exact3
+          repository: expo/exact
+          ref: c4ad19469dad4a860ec2389223e894a86c683187
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: frontend/package.json
+          package-manager-cache: false
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1
+        with:
+          package_json_file: frontend/package.json
+      - working-directory: frontend
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version: '1.4.5'
+      - if: matrix.platform == 'macos'
+        working-directory: exact3
+        run: bash ../frontend/vx/tools/native/prepare-exact3-mac.sh
+      - if: matrix.platform != 'macos'
+        working-directory: frontend
+        run: bash vx/tools/native/prepare-exact3-lab.sh
+      - working-directory: frontend
+        env:
+          VX_JOB: ${{ toJSON(matrix) }}
+        run: node vx/tools/native-kit/product-jobs.mjs check
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: check-${{ matrix.product }}-${{ matrix.platform }}-${{ github.run_attempt }}-${{ github.sha }}
+          path: ${{ runner.temp }}/product-check.json
+          if-no-files-found: error
+          retention-days: 14

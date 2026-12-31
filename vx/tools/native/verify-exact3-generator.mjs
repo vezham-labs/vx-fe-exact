@@ -20,6 +20,7 @@ import {
   macCatalog
 } from '../../../apps-internals/native-go/tools/exact3/projects.mjs'
 import { sources } from '../../../apps-internals/native-go/tools/exact3/source.mjs'
+import { buildPlan, registry } from '../native-kit/registry.mjs'
 
 const workspace = resolve(import.meta.dirname, '../../..')
 const modules = join(workspace, 'node_modules')
@@ -316,6 +317,32 @@ try {
     })
     assert(!registered.nx.tags.includes('native-go:preview'))
   }
+  // vx-bot/NOTE: Exercise the same product reader and targets as CI against generated apps.
+  for (const file of [
+    'apps/todos-native/exact3/connected/app.json',
+    'apps/todos-native/vezham.json',
+    'apps/notes-native/exact3/app.json',
+    'apps/notes-native/vezham.json'
+  ]) {
+    write(file, readFileSync(join(workspace, file), 'utf8'))
+  }
+  const registeredRows = registry(folder)
+  for (const key of ['check-ins', 'calendar']) {
+    const definition = registeredRows.find(row => row.name === key)
+    assert.equal(definition.owner, 'unassigned')
+    assert.equal(definition.adapter, 'isolated')
+    const project = key + '-native'
+    const jobs = buildPlan(registeredRows, { product: key }).include
+    assert.equal(jobs.length, 4)
+    const projectConfig = JSON.parse(
+      localNx(['show', 'project', project, '--json'])
+    )
+    for (const { target } of jobs)
+      assert(projectConfig.targets[target], project + ':' + target)
+  }
+  console.log(
+    'PASS generated paired and grouped products expose all eight platform jobs'
+  )
   const expected = ['check-ins-native', 'calendar-native']
   assert.deepEqual(json(hostPkg).nx.implicitDependencies, expected)
   const host = JSON.parse(localNx(['show', 'project', 'native-go', '--json']))

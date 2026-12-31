@@ -450,7 +450,7 @@ test('Intel and Apple silicon hosts select their own tools and keep the arm64 si
   // vx-bot/NOTE: Exercise only host selection, with no network, SDK or installer.
   const script = read('vx/tools/native/prepare-exact3-lab.sh')
   const start = script.indexOf('    case "${VX_IOS_HOST_ARCH')
-  const end = script.indexOf('    ;;\n  android)', start)
+  const end = script.indexOf('    ;;\n', start)
   assert(start >= 0 && end > start)
   const select = (
     machine,

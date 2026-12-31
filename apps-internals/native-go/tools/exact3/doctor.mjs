@@ -79,6 +79,7 @@ export const compatibility = () => {
   for (const name of [
     'native-go',
     'native-go-ios',
+    'products',
     'mobile-lab',
     'android-sample',
     'ios-sample',

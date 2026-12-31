@@ -10,7 +10,12 @@ import {
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { test } from 'node:test'
+import { parse } from 'yaml'
 
+import {
+  checkedJob,
+  jobMatrix
+} from '../../../vx/tools/native-kit/product-jobs.mjs'
 import {
   buildAdapter,
   buildPlan,
@@ -68,6 +73,20 @@ test('discover 60 grouped products with no workflow or shared code change', t =>
     jobs.map(j => j.target),
     ['check-web', 'check-native', 'check-ios', 'check-android']
   )
+  const cohort = jobMatrix(rows, '*', 'ios')
+  assert.equal(cohort.include.length, 62)
+  for (const job of jobs)
+    assert.equal(checkedJob(rows, job).target, 'client-57-native:' + job.target)
+  assert.throws(
+    () => checkedJob(rows, { ...jobs[0], target: 'run' }),
+    /changed/
+  )
+  assert.throws(
+    () => checkedJob(rows, { ...jobs[0], applicationId: 'app.vezham.crm' }),
+    /changed/
+  )
+  assert.throws(() => jobMatrix(rows, 'client-57;run', 'ios'))
+  assert.throws(() => jobMatrix(rows, '*', undefined))
   assert.equal(jobs[3].applicationId, 'app.vezham.client_57')
   assert.equal(jobs[2].applicationId, 'app.vezham.client-57')
   assert.throws(() => buildPlan(rows, { product: 'client-61' }))
@@ -110,6 +129,7 @@ test('release metadata binds both approval and rollback to a complete set of pla
     { sdk: { min: 1, max: 2 } },
     { sdk: { min: 3, max: '3' } },
     { grants: ['auth.redirect'] },
+    { runtimeGrants: ['clock'] },
     { capabilities: ['network'] },
     { preview: 'adapter' },
     { adapter: 'workspace' },
@@ -137,6 +157,7 @@ test('preview, lab and deployment adapters cannot inherit one another’s privil
       const preview = buildAdapter(row, platform, 'preview')
       assert.deepEqual(preview.capabilities, [])
       assert.deepEqual(preview.grants, [])
+      assert.deepEqual(preview.runtimeGrants, [])
       assert.equal(preview.identity, 'none')
       assert.equal(preview.storage, 'memory')
       assert.equal(preview.transport, 'none')
@@ -156,4 +177,39 @@ test('preview, lab and deployment adapters cannot inherit one another’s privil
       }
     }
   }
+})
+
+test('the manual check workflow binds the reviewed revision to the validated matrix without a product allowlist', () => {
+  const file = readFileSync(
+    join(root, '.github/workflows/exact3-products.yml'),
+    'utf8'
+  )
+  const workflow = parse(file)
+  assert.deepEqual(Object.keys(workflow.on), ['workflow_dispatch'])
+  assert.equal(workflow.on.workflow_dispatch.inputs.product.type, 'string')
+  assert.deepEqual(
+    workflow.on.workflow_dispatch.inputs.platform.options,
+    platforms
+  )
+  assert.deepEqual(workflow.permissions, { contents: 'read' })
+  assert(!file.includes('secrets.'))
+  const { plan, check } = workflow.jobs
+  assert.match(plan.if, /github.sha == inputs.commit/)
+  assert.equal(check.needs, 'plan')
+  assert.equal(
+    check.strategy.matrix,
+    '${{ fromJSON(needs.plan.outputs.jobs) }}'
+  )
+  assert(
+    check.steps.some(
+      step => step.run === 'node vx/tools/native-kit/product-jobs.mjs check'
+    )
+  )
+  assert.equal(
+    check.steps.find(step => step.env?.VX_JOB).env.VX_JOB,
+    '${{ toJSON(matrix) }}'
+  )
+  for (const job of [plan, check])
+    for (const step of job.steps)
+      if (step.run) assert(!step.run.includes('${{'))
 })

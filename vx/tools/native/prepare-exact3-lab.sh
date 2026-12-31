@@ -28,6 +28,12 @@ case "$VX_TARGET" in
       xcrun --sdk iphonesimulator --show-sdk-version
     fi
     ;;
+  web)
+    test "$(uname -sm)" = 'Linux x86_64'
+    platform=linux-x64
+    target=x86_64-unknown-linux-gnu
+    extra=()
+    ;;
   android)
     test "$(uname -sm)" = 'Linux x86_64'
     platform=linux-x64
