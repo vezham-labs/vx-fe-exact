@@ -42,6 +42,7 @@ pnpm nx run-many -p @vx/crm crm -t test typecheck --parallel=1
 NODE_ENV=production V_IS_DEBUG=false pnpm nx run crm-e2e:test-connected
 NODE_ENV=production V_IS_DEBUG=false pnpm nx run crm-e2e:e2e --retries=0 --workers=2
 pnpm nx run crm-native:test-connected-mac
+pnpm nx run-many -p crm-native -t test-web test-mac test-ios test-android --parallel=1
 ```
 
 The [browser test](../../../apps/crm-e2e/connected.mjs) exercises the actual authorization redirect, server session, offline save, restart, competing write, lost reply, both review choices, reader downgrade and sign-out in another tab. A [public-client protocol test](../../../apps/crm-e2e/native-session.mjs) obtains a token from the same local issuer using PKCE, reads revision 2, writes revision 3 and revokes its token. The second browser account still reads revision 3. The native UI tests use short-lived loopback grants supplied by the [lab harness](../../../apps/crm-native/lab/go.mjs). The protocol test does not exercise a system browser or a platform credential store.
@@ -80,7 +81,9 @@ The [Apple runner](../../../apps/crm-native/lab/connected-ios.mjs) creates and r
 
 ### Android emulator
 
-The mini keeps a private tool directory under `~/.local/share/vezham/toolchains/exact3-c4ad19469dad`. The activation script selects Rust and Cargo 1.100.1, the arm64 Android target, the Exact checkout at `c4ad19469dad4a860ec2389223e894a86c683187` and its TypeScript tools for the current shell. The CLI reports its own version, `0.1.0`. Use the checkout revision to identify the Exact 3 implementation. Preserve the versioned tool directory when clearing a run. There is no global shell change.
+The mini keeps a private tool directory under `~/.local/share/vezham/toolchains/exact3-c4ad19469dad`. The activation script selects Rust and Cargo 1.100.1, the arm64 Android target, the Exact checkout at `c4ad19469dad4a860ec2389223e894a86c683187` and its TypeScript tools for the current shell. The CLI reports its own version, `0.1.0`. Use the checkout revision to identify the Exact 3 implementation. Preserve the versioned tool directory when clearing a run. The activation script was tested from a clean shell. It leaves the login profile unchanged.
+
+The versioned installation used about 3.8 GiB with the warm build cache. Exact requires Android Build Tools 37.0.0 for final APK verification. The private SDK includes that version and links to the mini’s existing SDK for the emulator, system images, platform tools, platforms, NDK and Build Tools 36.1.0 used by the lab runner. If Android Studio moves its SDK, check these links before downloading another image. Use a separate versioned directory when changing the Exact pin.
 
 ```sh
 source "$HOME/.local/share/vezham/toolchains/exact3-c4ad19469dad/activate.sh"
@@ -105,15 +108,16 @@ Run `node verify-connected.mjs` in the extracted folder once all four targets pa
 
 These results cover local integration with the Go API at `bfcccf6`. The directory regression suite and the connected note test are separate.
 
-| Check                          | Result                                                                                                                                                               |
-| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Go                             | Race-enabled service tests and vet passed. Coverage includes concurrent edits, idempotency, restart, scope checks and isolation.                                     |
-| Shared TypeScript and web      | 12 product tests, 3 React tests, type checks and 28 browser regression cases passed. The additional connected Chromium and native protocol checks passed against Go. |
-| macOS                          | 11 AppKit launches passed, including restart, both conflict decisions, workspace switch, downgrade, revoke, restore and revision 3 readback.                         |
-| iPhone 17 Pro · iOS 26.3       | 4/4 XCTest phases passed at 402 pt.                                                                                                                                  |
-| iPad Pro 11-inch M5 · iOS 26.3 | 4/4 passed at 834 pt.                                                                                                                                                |
-| iPhone Duo · iOS 27.3          | 4/4 passed at 0°, 130°, 180° and 0°. Window widths were 466, 951, 951 and 466 pt.                                                                                    |
-| Android                        | Strict Contract check passed. Standalone verification is in progress.                                                                                                |
+| Check                          | Result                                                                                                                                                                 |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Go                             | Race-enabled service tests and vet passed. Coverage includes concurrent edits, idempotency, restart, scope checks and isolation.                                       |
+| Shared TypeScript and web      | 12 product tests, 3 React tests, type checks and 28 browser regression cases passed. The additional connected Chromium and native protocol checks passed against Go.   |
+| macOS                          | 11 AppKit launches passed, including restart, both conflict decisions, workspace switch, downgrade, revoke, restore and revision 3 readback.                           |
+| CRM Contract regressions       | All four Nx targets passed. They cover directory search, offline conflict handling and workspace changes. The web browser cases and the 12-step AppKit run passed too. |
+| iPhone 17 Pro · iOS 26.3       | 4/4 XCTest phases passed at 402 pt.                                                                                                                                    |
+| iPad Pro 11-inch M5 · iOS 26.3 | 4/4 passed at 834 pt.                                                                                                                                                  |
+| iPhone Duo · iOS 27.3          | 4/4 passed at 0°, 130°, 180° and 0°. Window widths were 466, 951, 951 and 466 pt.                                                                                      |
+| Android                        | Strict Contract check passed. Standalone verification is in progress.                                                                                                  |
 
 On each Apple simulator the editor saved a draft, relaunched after another user changed the record, reviewed the conflict, chose **Keep mine** and synced revision 2. The other account confirmed the saved value through Go. Relaunching with reader access removed editing controls. The first iPhone attempt encountered a reset on an idle test connection after the draft step. The harness now opens a fresh connection for the next API call. The complete rerun passed.
 

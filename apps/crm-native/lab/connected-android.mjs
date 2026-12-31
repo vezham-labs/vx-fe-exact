@@ -162,21 +162,32 @@ const see = async (...labels) => {
   for (let i = 0; i < 5; i++) {
     await wait(440)
     active()
-    const rows = appNodes(
-      adb('exec-out', 'uiautomator', 'dump', '/dev/tty'),
-      bundle
-    )
+    const xml = adb('exec-out', 'uiautomator', 'dump', '/dev/tty')
+    const rows = appNodes(xml, bundle)
+    if (!rows.length) {
+      // vx-bot/NOTE: Diagnose focus without storing another app's screen or text.
+      const packages = new Set(
+        Array.from(xml.matchAll(/package="([\w.]+)"/g), m => m[1])
+      )
+      const power = sh('dumpsys', 'power').match(/mWakefulness=(\w+)/)?.[1]
+      console.log('No CRM nodes', labels, [...packages], power, xml.length)
+    }
     if (labels.every(label => match(rows, label))) return rows
     if (i === 4) writeFileSync(join(root, 'failed.json'), JSON.stringify(rows))
   }
   throw Error('Missing ' + labels.join(', ') + ' in ' + root)
 }
-const tap = async key => {
-  const node = match(await see(key), key)
+const tap = async (key, ...required) => {
+  // vx-bot/NOTE: Validate the context and the button against one tree. Never retry a tap.
+  const node = match(await see(key, ...required), key)
   assert.equal(node.enabled, 'true')
   const [x, y, right, bottom] = node.bounds.match(/\d+/g).map(Number)
   assert(right > x && bottom > y)
   active()
+  const focused = sh('dumpsys', 'window', 'displays')
+    .split('\n')
+    .find(line => line.includes('mCurrentFocus='))
+  assert(focused?.includes(bundle + '/'), 'CRM must have input focus')
   sh(
     'input',
     'tap',
@@ -212,22 +223,22 @@ try {
     note: 'Staff edit'
   })
   await launch()
-  await see('Send quote', 'Sync')
-  await tap('Sync')
-  await see('Staff edit', 'Send quote', 'Use remote', 'Keep mine')
+  await tap('Sync', 'Send quote')
+  await tap('Keep mine', 'Staff edit', 'Send quote', 'Use remote')
   console.log('PASS Android restart and conflict')
-  await tap('Keep mine')
   await tap('Sync')
   await see('Revision 2', 'Send quote')
   const note = await lab.note('bob')
   assert.equal(note.version, 2)
   assert.equal(note.note, 'Send quote')
+  console.log('PASS Android revision 2 from the second account')
   lab.rights('reader')
   await launch()
   const view = await see('Read only', 'Revision 2', 'Send quote')
   for (const key of ['Save offline', 'New note', 'Sync'])
     assert(!match(view, key))
   assert(!allow)
+  console.log('PASS Android reader')
   checks = {
     avd,
     bundle,
@@ -243,7 +254,6 @@ try {
     await lab?.stop()
   } finally {
     if (alive()) {
-      const closed = once(emulator, 'close')
       if (started && known()) {
         try {
           for (const port of ports) adb('reverse', '--remove', 'tcp:' + port)
@@ -251,11 +261,19 @@ try {
           adb('emu', 'kill')
         }
       } else emulator.kill('SIGTERM')
-      await Promise.race([closed, wait(40000, null, { ref: false })])
     }
+    // vx-bot/NOTE: ADB may list the transport briefly after the emulator exits.
+    for (let attempt = 0; attempt < 80; attempt++) {
+      if (!alive() && !run('adb', 'devices').includes(serial)) break
+      await wait(500)
+    }
+    assert(!alive(), 'CRM emulator process still running')
+    assert(
+      !run('adb', 'devices').includes(serial),
+      'CRM emulator still connected'
+    )
   }
 }
-assert(!alive() && !run('adb', 'devices').includes(serial))
 writeFileSync(join(root, 'passed.json'), JSON.stringify(checks) + '\n', {
   flag: 'wx'
 })
