@@ -261,10 +261,37 @@ try {
   await see(a, 'Recovered a queued change.')
   await see(a, 'Private pending')
   assert.equal(fixture.writes.length, signedOutAt)
-  await a.goto(origin + '/connected#/south/1')
-  await see(a, 'south · Contact #1')
-  await see(a, 'Read only')
+  // vx-bot/NOTE: Hold the old workspace's session response until the next
+  // workspace has opened. The previous request must be cancelled on navigation.
+  const sessionUrl = origin + '/auth/session'
+  const delayed = fixture.holdNextSession()
+  const nextRequest = a.waitForRequest(sessionUrl)
+  await click(a, 'Refresh')
+  const request = await nextRequest
+  const response = await Promise.race([
+    delayed,
+    request.response().then(() => {
+      throw new Error('Session ended before the proxy held its response')
+    })
+  ])
+  const cancelled = a.waitForEvent('requestfailed', req => req === request)
+  try {
+    assert.equal(response.status, 200)
+    await see(a, 'Checking access…')
+    await absent(a.getByText('Private pending'))
+    await a.goto(origin + '/connected#/south/1')
+    await see(a, 'south · Contact #1')
+    await see(a, 'Read only')
+  } finally {
+    response.release()
+  }
+  await cancelled
   await see(a, 'Revision 0')
+  await absent(button(a, 'Sync'))
+  await absent(a.getByLabel('New note'))
+  console.log(
+    'PASS a delayed north session cannot reopen a private draft in the south workspace'
+  )
   await absent(a.getByText('Private pending'))
   await absent(a.getByText('Send quote'))
   await a.goto(origin + '/connected#/north/1')

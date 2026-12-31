@@ -267,6 +267,7 @@ export const oidcFixture = async ({
   const issuer = await server.start(bind)
   const file = join(folder, 'accounts.json')
   const writes = []
+  let pendingSession
   let lost = false,
     drop = false
   const policy = (role = 'editor') => {
@@ -316,6 +317,18 @@ export const oidcFixture = async ({
           return res.end()
         }
         res.writeHead(response.statusCode, response.headers)
+        if (pendingSession && req.url === '/auth/session') {
+          const held = pendingSession
+          pendingSession = undefined
+          held.resolve({
+            status: response.statusCode,
+            release: () => {
+              if (res.destroyed) response.resume()
+              else response.pipe(res)
+            }
+          })
+          return
+        }
         response.pipe(res)
       }
     )
@@ -336,6 +349,11 @@ export const oidcFixture = async ({
     policy,
     writes,
     forward,
+    holdNextSession() {
+      assert(!pendingSession)
+      pendingSession = Promise.withResolvers()
+      return pendingSession.promise
+    },
     drop() {
       drop = true
     },

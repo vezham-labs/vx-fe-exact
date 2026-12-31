@@ -5,7 +5,6 @@ import { Button } from '@vezham/react-v3'
 import { contact as person, route } from '@vx/crm'
 import {
   type Session,
-  openNote,
   resolveNote,
   saveNote,
   syncNote
@@ -13,9 +12,8 @@ import {
 
 import '../home/index.css'
 import './index.css'
-import { browserSession } from './session'
+import { type Account, watchContact } from './watch'
 
-type Account = Awaited<ReturnType<typeof browserSession>>
 const selection = () => {
   const { hash } = window.location
   const path = route(hash)
@@ -32,105 +30,54 @@ const selection = () => {
     return fallback
   }
 }
+const missingReceipt = (error: unknown) =>
+  error instanceof Error &&
+  (error.name === 'TypeError' ||
+    error.name === 'TimeoutError' ||
+    error.message === 'unavailable')
+
 const Connected = () => {
   const [account, setAccount] = useState<Account>()
   const [session, setSession] = useState<Session>()
   const [draft, setDraft] = useState('')
   const [message, setMessage] = useState('Checking access…')
-  const [busy, setBusy] = useState(true)
+  const [pending, setPending] = useState<AbortSignal | 'opening' | undefined>(
+    'opening'
+  )
+  const busy = pending !== undefined
   const [reload, setReload] = useState(0)
   const [target, setTarget] = useState({ space: 'north', id: 1 })
-  useEffect(() => {
-    const stop = new AbortController()
-    let timer: number | undefined
-    let poll: number | undefined
-    let verify: (() => void) | undefined
-    const hide = () => {
-      if (stop.signal.aborted) return
-      stop.abort()
-      window.clearInterval(poll)
-      setSession(undefined)
-      setAccount(undefined)
-      setDraft('')
-      setMessage('Session unavailable. Check your access and try again.')
-      setBusy(false)
-    }
-    const changed = () => {
-      hide()
-      setMessage('Your session changed in another tab. Refresh to continue.')
-    }
-    const visit = async () => {
-      const item = selection()
-      setTarget(item)
-      const user = await browserSession(
-        stop.signal,
-        item.space,
-        item.id,
-        changed
-      )
-      if (stop.signal.aborted) return
-      setAccount(user)
-      if (!user.signed) {
-        setMessage('Sign in to see shared notes.')
-        setBusy(false)
-        return
-      }
-      timer = window.setTimeout(hide, Math.max(0, user.expires - Date.now()))
-      const opened = await openNote(user.host)
-      if (stop.signal.aborted) return
-      setSession(opened)
-      setMessage(
-        opened.state.pending ? 'Recovered a queued change.' : 'Up to date'
-      )
-      setBusy(false)
-      verify = () => {
-        if (stop.signal.aborted) return
-        // vx-bot/NOTE: Only the service can confirm access. A failed network
-        // probe leaves the original offline deadline in force.
-        user.verify(opened.role).catch((error: unknown) => {
-          if (
-            user.host.active() &&
-            (error instanceof TypeError ||
-              (error instanceof DOMException && error.name === 'TimeoutError'))
-          )
-            return
-          hide()
-        })
-      }
-      poll = window.setInterval(verify, 30000)
-      window.addEventListener('online', verify)
-      window.addEventListener('focus', verify)
-    }
-    void visit().catch(hide)
-    const navigate = () => {
-      hide()
-      setReload(n => n + 1)
-    }
-    window.addEventListener('hashchange', navigate)
-    window.addEventListener('pagehide', hide)
-    return () => {
-      stop.abort()
-      window.clearTimeout(timer)
-      window.clearInterval(poll)
-      if (verify) {
-        window.removeEventListener('online', verify)
-        window.removeEventListener('focus', verify)
-      }
-      window.removeEventListener('hashchange', navigate)
-      window.removeEventListener('pagehide', hide)
-    }
-  }, [reload])
   const refresh = () => {
     setSession(undefined)
     setAccount(undefined)
-    setBusy(true)
+    setPending('opening')
     setDraft('')
     setMessage('Checking access…')
     setReload(n => n + 1)
   }
+  useEffect(() => {
+    const item = selection()
+    const stop = watchContact(item, next => {
+      setTarget(item)
+      setAccount(next.account)
+      setSession(next.session)
+      setMessage(next.message)
+      setDraft('')
+      setPending(undefined)
+    })
+    const navigate = () => {
+      stop()
+      refresh()
+    }
+    window.addEventListener('hashchange', navigate)
+    return () => {
+      stop()
+      window.removeEventListener('hashchange', navigate)
+    }
+  }, [reload])
   const toggle = async () => {
     if (!account || busy) return
-    setBusy(true)
+    setPending(account.signal)
     setSession(undefined)
     setDraft('')
     try {
@@ -142,7 +89,7 @@ const Connected = () => {
   const update = async (action: 'save' | 'sync' | 'mine' | 'remote') => {
     if (!session || !account || busy) return
     const host = account.host
-    setBusy(true)
+    setPending(account.signal)
     try {
       const next =
         action === 'save'
@@ -164,13 +111,7 @@ const Connected = () => {
       if (!host.active()) return
       if (error instanceof Error && error.message === 'draft')
         setMessage('Enter a different note of up to 240 characters.')
-      else if (
-        action === 'sync' &&
-        error instanceof Error &&
-        (error.name === 'TypeError' ||
-          error.name === 'TimeoutError' ||
-          error.message === 'unavailable')
-      )
+      else if (action === 'sync' && missingReceipt(error))
         setMessage('No confirmation. Retry the queued change.')
       else {
         setSession(undefined)
@@ -178,9 +119,16 @@ const Connected = () => {
         setMessage('Access or stored data changed. Refresh before continuing.')
       }
     } finally {
-      if (host.active()) setBusy(false)
+      // vx-bot/NOTE: A late reply must never unlock a new contact's editor.
+      setPending(owner => (owner === account.signal ? undefined : owner))
     }
   }
+  if (pending === 'opening')
+    return (
+      <div className="crm crm-connected">
+        <p role="status">{message}</p>
+      </div>
+    )
   const current = person(target.space, target.id)
   const state = session?.state
   return (
