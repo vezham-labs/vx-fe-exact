@@ -27,21 +27,16 @@ permissions:
 
 jobs:
   sample:
-    if: github.repository == 'vezham-labs/vx-fe-exact' && github.ref == 'refs/heads/timeline' && github.sha == inputs.commit && contains(fromJSON('["first","second"]'), inputs.slot) && contains(fromJSON('["web","macos","ios","android"]'), inputs.target)
-    runs-on: ${{ (inputs.target == 'ios' || inputs.target == 'macos') && (vars.VX_IOS_RUNNER || 'xcode-27') || 'ubuntu-24.04' }}
+    if: github.repository == 'vezham-labs/vx-fe-exact' && github.ref == 'refs/heads/timeline' && github.sha == inputs.commit && contains(fromJSON('["first","second"]'), inputs.slot) && inputs.target == 'web'
+    runs-on: ubuntu-24.04
     timeout-minutes: 90
     outputs:
       report: ${{ steps.web.outputs.report }}
-      digest: ${{ steps.web.outputs.digest || steps.report.outputs.digest }}
+      digest: ${{ steps.web.outputs.digest }}
     env:
-      TARGET: ${{ inputs.target }}
       NX_DAEMON: 'false'
       NX_NO_CLOUD: 'true'
       HUSKY: '0'
-      EXACT: ${{ github.workspace }}/.build/exact
-      EXACT_FEEDBACK: '0'
-      CARGO_BUILD_JOBS: '3'
-      CARGO_INCREMENTAL: '0'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -76,38 +71,3 @@ jobs:
           path: ${{ runner.temp }}/pilot-web-${{ inputs.slot }}.json
           if-no-files-found: error
           retention-days: 14
-      - name: Resolve pinned Exact revision
-        if: inputs.target != 'web'
-        id: source
-        run: |
-          node -e 'const pin = require("./vx/tools/native/ios-projects.json")["todos-native"].exact; if (!/^[0-9a-f]{40}$/.test(pin)) process.exit(1); console.log("exact=" + pin)' >> "$GITHUB_OUTPUT"
-      - if: inputs.target != 'web'
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          repository: expo/exact
-          ref: ${{ steps.source.outputs.exact }}
-          path: .build/exact
-          persist-credentials: false
-      - if: inputs.target != 'web'
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
-        with:
-          bun-version: '1.4.2'
-      - name: Prepare a fresh Exact compiler
-        if: inputs.target != 'web'
-        shell: bash
-        run: |
-          set -euo pipefail
-          node vx/tools/native/stock-project.mjs
-          cd "$EXACT"
-          bun install --frozen-lockfile
-          pin=$(bun -e 'console.log(Bun.TOML.parse(await Bun.file("rust-toolchain.toml").text()).toolchain.channel)')
-          rustup toolchain install "$pin" --profile minimal
-          host=$(rustc +"$pin" -vV | awk '/^host: / {print $2}')
-          cargo +"$pin" run --locked --manifest-path vendor/ibex/crates/hermes-lean-sys-installer/Cargo.toml -- --target "$host"
-          cargo +"$pin" build --locked --profile host-dev -p exact-js-bake
-          echo "VX_PROOF_BAKER=$EXACT/target/host-dev/exact-js-bake" >> "$GITHUB_ENV"
-          echo "$EXACT/node_modules/.bin" >> "$GITHUB_PATH"
-      - name: Record payload and dependency digests
-        if: inputs.target != 'web'
-        id: report
-        run: node vx/tools/release/pilot-sample.mjs "$TARGET"

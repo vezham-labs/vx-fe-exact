@@ -1,13 +1,13 @@
-name: Pilot reproducibility
+name: Web pilot reproducibility
 run-name: Compare ${{ inputs.target }} pilot payloads at ${{ github.sha }}
 on:
   workflow_dispatch:
     inputs:
       target:
-        description: Compare unsigned application payloads for Todos and Notes
+        description: Compare web payloads for Todos, Notes and CRM
         type: choice
         required: true
-        options: [web, macos, ios, android]
+        options: [web]
       commit:
         description: Reviewed timeline SHA
         type: string
@@ -56,9 +56,7 @@ jobs:
             echo 'Missing or mismatched digests. Compare the two sample reports.' >&2
             exit 1
           fi
-          if [[ "$TARGET" != web ]]; then
-            echo "Both pilot samples matched at $GITHUB_SHA with digest $FIRST" >> "$GITHUB_STEP_SUMMARY"
-          fi
+          [[ "$TARGET" == web ]]
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         if: inputs.target == 'web'
         with:

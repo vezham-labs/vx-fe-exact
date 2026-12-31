@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { test } from 'node:test'
 import { parse } from 'yaml'
 
-import { measurePlan, proofDigest, webProducts } from './pilot-sample.mjs'
+import { proofDigest, webProducts } from './pilot-sample.mjs'
 
 const scratch = t => {
   const dir = mkdtempSync(join(tmpdir(), 'vx-sample-test-'))
@@ -15,43 +15,6 @@ const scratch = t => {
   return dir
 }
 const digest = body => createHash('sha256').update(body).digest('hex')
-const receipt = dir => {
-  const write = (name, text) => {
-    writeFileSync(join(dir, 'app.' + name), text)
-    return { sha256: digest(text) }
-  }
-  const meta = {
-    appId: 'app.vezham.todos',
-    backendOrigin: null,
-    grants: '',
-    plan: write('plan', 'view'),
-    module: write('hbc', 'data'),
-    web: write('js', 'script')
-  }
-  write('module.json', JSON.stringify(meta))
-  return meta
-}
-test('rejects the wrong application, grants, origin and modified payloads', t => {
-  const dir = scratch(t)
-  for (const file of ['app.hbc', 'app.js', 'app.plan']) {
-    receipt(dir)
-    assert.equal(measurePlan(dir, 'todos').files, 4)
-    writeFileSync(join(dir, file), 'changed')
-    assert.throws(() => measurePlan(dir, 'todos'))
-  }
-  for (const fields of [
-    { appId: 'app.vezham.notes' },
-    { grants: 'net.fetch https://example.invalid' },
-    { backendOrigin: 'http://127.0.0.1' }
-  ]) {
-    const meta = receipt(dir)
-    writeFileSync(
-      join(dir, 'app.module.json'),
-      JSON.stringify({ ...meta, ...fields })
-    )
-    assert.throws(() => measurePlan(dir, 'todos'))
-  }
-})
 test('only matches identical normalized inputs on the same revision and target', () => {
   const notes = { normalized: digest('notes'), files: 4, raw: digest('raw') }
   const todos = { normalized: digest('todos'), files: 4 }
@@ -87,7 +50,7 @@ test('only matches identical normalized inputs on the same revision and target',
     { startupOnly: true }
   )
   assert.notEqual(proof, startup)
-  assert.notEqual(startup, change({ platform: 'android', products: pair }))
+  assert.throws(() => change({ platform: 'android', products: pair }))
   assert.notEqual(
     proof,
     change({
@@ -133,7 +96,7 @@ test('manual comparison needs two successes with the same nonempty digest', t =>
       {
         stdio: 'pipe',
         env: {
-          TARGET: 'macos',
+          TARGET: 'web',
           FIRST: expected,
           SECOND: expected,
           FIRST_STATUS: 'success',
@@ -154,10 +117,13 @@ test('manual comparison needs two successes with the same nonempty digest', t =>
     assert.throws(() => check(invalid))
   }
   check({})
-  assert(readFileSync(summary, 'utf8').includes(expected))
+  assert.throws(() => check({ TARGET: 'ios' }))
+  assert.deepEqual(on.workflow_dispatch.inputs.target.options, ['web'])
   const worker = workflow('pilot-sample')
   assert.deepEqual(Object.keys(worker.on), ['workflow_call'])
   assert.deepEqual(worker.permissions, { contents: 'read' })
+  assert(worker.jobs.sample.if.includes("inputs.target == 'web'"))
+  assert.equal(worker.jobs.sample['runs-on'], 'ubuntu-24.04')
   assert.match(worker.jobs.sample.if, /github.sha == inputs.commit/)
   assert.match(worker.jobs.sample.if, /refs\/heads\/timeline/)
 })
