@@ -159,7 +159,7 @@ const accessibility = async dir => {
       const day = timeZone =>
         new Intl.DateTimeFormat('en-CA', { timeZone, day: '2-digit' })
           .formatToParts(new Date('2027-01-12T00:30:00Z'))
-          .find(p => p.type === 'day').value
+          .find(p => p.type === 'day')?.value
       return {
         india: amount('en-IN', 'INR', '1.005'),
         yen: amount('ja-JP', 'JPY', '125.5'),

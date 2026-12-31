@@ -146,6 +146,8 @@ the actual devices, runtimes and commits tested.
 
 ## RC.6 review scope
 
+The maintainer approved the internal review scope on 31 December 2026. Use Exact 3 with CLI 27.2.0, Chromium and macOS 27.2 checks, plus iOS and Android compiler and unsigned build checks. Keep earlier simulator results tied to the original revisions. Older OS coverage, manual screen reader testing, physical devices, production rollout and performance remain open. This scope approval does not promote a release.
+
 [Compare the candidate](./rc6.md) using the pinned engine and CLI above. The local review covers Chromium 158, macOS 27.2 on Apple silicon and the iOS and Android Contract targets. A successful unsigned build verifies packaging and reproducibility for the named platform and revision. Simulator and physical-device acceptance need their own reports. No minimum OS claim follows from these checks.
 
 ## Product checks and recovery

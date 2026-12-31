@@ -98,7 +98,19 @@ export const browserSession = async (
       if (response.status === 200 && !body) {
         const role = login.role(response)
         const text = await response.text()
-        if (JSON.parse(text)?.role !== role) throw Error('access')
+        let row: unknown
+        try {
+          row = JSON.parse(text)
+        } catch {
+          throw Error('access')
+        }
+        if (
+          !row ||
+          typeof row !== 'object' ||
+          !('role' in row) ||
+          row.role !== role
+        )
+          throw Error('access')
         return { status: response.status, text }
       }
       return { status: response.status, text: await response.text() }
