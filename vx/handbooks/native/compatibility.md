@@ -178,9 +178,28 @@ It included Reminders, which had no Exact 3 targets. The Exact 3 pilots
 at `c4ad1946` were Todos and Notes. Their web apps, native apps and
 preview sources shared `@vx/todos` and `@vx/notes` respectively.
 
-Run `pnpm nx run native-go:doctor --skipNxCache` with the pinned checkout and linked CLI. On 31 December it checked ten workflows, seven of which check out Exact. Use `pnpm nx run native-go:inventory --skipNxCache` to print the current Exact 3 keys, paths, preview modes and application IDs.
+### Exact 3
 
-The following inventory procedure is for Exact 2. Run `pnpm nx run native-go:exact2-inventory --skipNxCache`
+Run the [inventory](../../../apps-internals/native-go/tools/exact3/inventory.mjs) from the workspace root. The QA workflow runs the same check before host tests. Run the doctor with the pinned Exact checkout and linked CLI.
+
+```sh
+pnpm nx run native-go:inventory --skipNxCache
+pnpm nx run native-go:doctor --skipNxCache
+```
+
+The inventory reports the Exact revision, host ID, protocol and each registered product's relative path, standalone IDs, capabilities and preview mode. It checks the graph that Nx resolved for the command.
+
+- Native Go must depend on every registered native project. An unregistered project may still build on its own.
+- Each registered project must use its own `@vx/<product>` package in `packages/vx/products/<product>`. If a matching web project exists, it must depend on that same package. A null web field identifies a native-only app.
+- The `dev`, `dev-exact3-mac` and `preview` targets must launch Exact 3 without caching. The check covers the explicit Mac configuration on Todos and Notes and the package scripts on generated apps.
+
+The [registration check](../../../apps-internals/native-go/tools/exact3/registry.mjs) protects both platforms' IDs, including Native Go, the built-in adapters, the separate CRM lab app and retained rollback apps. Run the [generator check](./exact/generator.md) before adding products. If the ID belongs to an installed app, choose a distinct identity and keep the Apple and Android manifests consistent. Never reuse an existing app ID for an unrelated pilot.
+
+On 31 December 2026 the local inventory at `af25acc1` verified four registrations and three web pairs. The doctor checked ten workflows, seven with Exact checkouts. All 104 host tests passed, including a [60-product graph](../../../apps-internals/native-go/tools/exact3-inventory.test.mjs) with 30 web pairs. This test only exercises configuration. The linked CLI also rejected a generated app with the Notes ID and left all five registration inputs unchanged.
+
+### Exact 2 rollback inventory
+
+Run `pnpm nx run native-go:exact2-inventory --skipNxCache`
 only when reviewing the earlier Exact 2 catalog. It reads the Native Go registrations
 and the Nx project graph. It checks each registered product's shared rules
 path, the native and same-name web dependencies and the five preview

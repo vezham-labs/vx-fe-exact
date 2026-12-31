@@ -76,6 +76,7 @@ from the workspace root after inspecting the app and its private rules.
 ```sh
 pnpm nx g @vx-cli/native:register check-ins --no-interactive --dry-run
 pnpm nx g @vx-cli/native:register check-ins --no-interactive
+pnpm nx run native-go:inventory --skipNxCache
 pnpm nx run check-ins-native:dev --output-style=stream
 ```
 
@@ -85,6 +86,8 @@ a grouped app. Review the native package and
 together. Registration checks both manifests, preserves the standalone
 targets and leaves the older Native Go catalog untouched. Repeating the
 same registration makes no change.
+
+Inspect the [inventory](../compatibility.md#check-the-product-inventory) before launching. Confirm the project path, matching web app when present, shared package and standalone IDs. The CLI rejects a reserved ID before writing the catalog or changing the host. The inventory also checks the actual Nx dependencies and preview commands after registration.
 
 The Mac reads the list once per launch. Use a product name without the
 `-native` suffix to switch in the terminal. The watcher reloads changes
@@ -99,9 +102,12 @@ accepts 126 generated products in addition to Todos and Notes.
 Restart the host after editing the list. When you remove a product,
 remove its `dev`, `preview` and `dev-exact3-mac` scripts and Nx targets together.
 
-This workflow is for the [local Apple silicon Mac](./native-go.md).
-iOS and Android still accept only their two built-in pilots. Never put
-customer data, credentials or unreviewed code in a preview.
+The [Apple silicon Mac](./native-go.md) reads the registered catalog on launch.
+For [iOS and Android](./native-go.md#verify-another-project-on-mobile), select
+one additional registered offline project alongside Todos and Notes. Use
+the same `VX_LAB_REGISTERED` and `VX_LAB_TITLE` on both Macs. Start a new
+session to change the selected project. Keep customer data, credentials
+and unreviewed code out of previews.
 
 ### Verify the registration
 
@@ -136,8 +142,9 @@ neither file.
 
 The [Mac host test](./native-go.md#registered-projects-on-29-december-2026)
 opened four projects. A separate catalog test checked 50 synthetic names.
-The 50 entries did not each run in AppKit. The team project list is empty
-until the first explicit registration.
+The 50 entries did not each run in AppKit. The team project list was empty
+at the time. The [current inventory](../compatibility.md#exact-3) includes
+Reminders and CRM alongside the two built-in adapters.
 
 ## Verification on 29 December 2026
 
