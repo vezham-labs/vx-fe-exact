@@ -183,6 +183,12 @@ jobs:
           pnpm nx run @vx/todos:test-workspace-contract
           pnpm nx run @vx/crm:test-contract
 
+      - name: Verify Exact 3 migration, recovery and measurement checks
+        shell: bash
+        run: |
+          pnpm nx run todos-native:test-exact3-migration --skipNxCache
+          pnpm nx run notes-native:test-exact3-measure --skipNxCache
+
       - name: 🔵 · 🧪 Test • Vitest and release checks
         shell: bash
         run: |

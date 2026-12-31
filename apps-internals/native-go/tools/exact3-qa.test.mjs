@@ -63,3 +63,28 @@ test('QA keeps package credentials in dependency setup and reporting rights out 
   assert.equal(jobs['audit-summary'].needs, 'audit')
   assert.equal(jobs['audit-summary'].steps[0].with.path, 'test-output/audit')
 })
+
+test('QA runs the portable Exact 3 recovery and measurement suites without optional steps', () => {
+  const {
+    jobs: { tests }
+  } = parse(read('workflows/qa.yml'))
+  assert.equal(tests.if, undefined)
+  assert(!tests['continue-on-error'])
+  for (const target of [
+    'todos-native:test-exact3-migration',
+    'notes-native:test-exact3-measure'
+  ]) {
+    const step = tests.steps.find(item =>
+      item.run?.split('\n').includes('pnpm nx run ' + target + ' --skipNxCache')
+    )
+    assert(step, 'Missing QA target ' + target)
+    assert.equal(step.if, undefined)
+    assert.equal(step.shell, 'bash')
+    assert(!step['continue-on-error'])
+  }
+  const setup = parse(read('actions/qa-install/action.yml')).runs.steps.find(
+    item => item.uses?.startsWith('actions/setup-node@')
+  )
+  assert.equal(setup.with['node-version-file'], 'package.json')
+  assert.equal(setup.with['node-version'], undefined)
+})
