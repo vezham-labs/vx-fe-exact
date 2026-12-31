@@ -1,14 +1,7 @@
 import { chromium, expect } from '@playwright/test'
 import axe from 'axe-core'
 import assert from 'node:assert/strict'
-import { once } from 'node:events'
-import {
-  mkdtempSync,
-  readFileSync,
-  renameSync,
-  rmSync,
-  writeFileSync
-} from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { extname, join, resolve } from 'node:path'
@@ -17,16 +10,12 @@ import { inspect } from '../../vx/tools/release/inspect-page.mjs'
 import { freePort, startAPI } from '../crm-native/lab/go.mjs'
 import { oidcFixture } from '../todos-e2e/tools/oidc-provider.mjs'
 import { crmClient } from './native-session.mjs'
+import { bind, setMembership } from './recovery.mjs'
 
 const rollback = process.argv[2] === '--service-rollback'
 assert.deepEqual(process.argv.slice(2), rollback ? ['--service-rollback'] : [])
 const folder = mkdtempSync(join(tmpdir(), 'vx-crm-oidc-'))
 const root = resolve(import.meta.dirname, '../crm/.output/public')
-const bind = async server => {
-  server.listen(0, '127.0.0.1')
-  await once(server, 'listening')
-  return 'http://127.0.0.1:' + server.address().port
-}
 const types = {
   '.html': 'text/html',
   '.css': 'text/css',
@@ -62,17 +51,7 @@ const web = createServer((req, res) => {
     }
   res.writeHead(404).end()
 })
-const policy = (role = 'editor') => {
-  fixture.policy()
-  const data = JSON.parse(readFileSync(fixture.file, 'utf8'))
-  for (const m of data.members)
-    m.crm_workspaces =
-      m.account === 'bob'
-        ? { north: 'editor' }
-        : { south: 'reader', ...(role ? { north: role } : {}) }
-  writeFileSync(fixture.file + '.next', JSON.stringify(data), { mode: 0o600 })
-  renameSync(fixture.file + '.next', fixture.file)
-}
+const policy = role => setMembership(fixture, role)
 const button = (page, name) => page.getByRole('button', { name, exact: true })
 const see = async (page, text) =>
   expect(page.getByText(text, { exact: true })).toBeVisible({ timeout: 10000 })

@@ -1,71 +1,21 @@
 import assert from 'node:assert/strict'
-import { execFile } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
-import { promisify } from 'node:util'
+import { join } from 'node:path'
 
 import { startLab } from './go.mjs'
+import { save, sync, visitApp, wait } from './mac-probe.mjs'
 
 const base = mkdtempSync(join(tmpdir(), 'vx-crm-test-'))
-const run = promisify(execFile)
-const binary = join(resolve(process.argv[2]), 'Contents/MacOS/CRMNotesLab')
 const profile = join(base, 'app')
 const lab = await startLab(base)
 let launches = 0
 const visit = async (label, steps, visible, hidden = [], space = 'north') => {
   lab.lease(profile, space)
-  const path = join(base, label + '.json')
-  await run(
-    binary,
-    [
-      '--exact-background',
-      '--exact-settings-dir',
-      join(base, 'settings'),
-      '--exact-probe',
-      path,
-      '--exact-exit-after-probe',
-      '--exact-script',
-      steps.join(';')
-    ],
-    {
-      env: {
-        PATH: process.env.PATH,
-        HOME: base,
-        TMPDIR: base,
-        VX_CRM_LAB: profile,
-        EXACT_FEEDBACK: '0'
-      },
-      timeout: 60000
-    }
-  )
-  const report = JSON.parse(readFileSync(path, 'utf8'))
-  assert.deepEqual(
-    report.script.missed,
-    [],
-    label + ' ' + JSON.stringify(report.texts)
-  )
-  assert.equal(report.script.steps, steps.length)
-  if (report.transport) assert.deepEqual(report.transport.violations, [])
-  assert(Array.isArray(report.texts), label + ' missing AppKit text list')
-  const texts = new Set(report.texts)
-  for (const text of visible)
-    assert(texts.has(text), label + ' ' + JSON.stringify(report.texts))
-  for (const text of hidden)
-    assert(!texts.has(text), label + ' unexpected visible text')
-  assert.doesNotMatch(JSON.stringify(report.texts), /Bearer |[a-f0-9]{64}/i)
-  console.log('PASS', label, steps.length)
+  await visitApp(base, label, steps, visible, hidden)
   launches++
 }
-const wait = key => 'wait-for:' + key + ':12000'
-const save = value => [
-  wait('draft'),
-  'type:draft:' + value,
-  'press:save',
-  wait('sync')
-]
-const sync = [wait('sync'), 'press:sync']
 const other = async (base, note) =>
   await lab.note('bob', { base, note, operation: randomUUID() })
 try {

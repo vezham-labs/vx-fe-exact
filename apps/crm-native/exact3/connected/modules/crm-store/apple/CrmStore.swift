@@ -7,7 +7,8 @@ import struct ExactModules.CallContext
 // browser cookies, production secrets or app-wide file access from TypeScript.
 final class CrmStoreModule: ExactModule {
   enum Issue: Error { case invalid }
-  struct Lease: Decodable {
+  struct Lease: Decodable, Equatable {
+    let oidc: Bool?
     let account, workspace, epoch, token: String
     let contact, port, expires: Int
   }
@@ -29,12 +30,15 @@ final class CrmStoreModule: ExactModule {
     guard properties[.type] as? FileAttributeType == .typeRegular,
       properties[.posixPermissions] as? Int == 0o600 else { throw Issue.invalid }
     let p = try JSONDecoder().decode(Lease.self, from: Data(contentsOf: file))
-    let ttl = p.expires - Int(Date().timeIntervalSince1970 * 1000)
-    guard (1...900000).contains(ttl), epoch == nil || p.epoch == epoch,
+    let now = Int(Date().timeIntervalSince1970 * 1000)
+    let validToken = p.oidc == true
+      ? p.token.wholeMatch(of: #/[a-zA-Z0-9_-]{43}/#) != nil
+      : p.token.wholeMatch(of: #/[a-f0-9]{64}/#) != nil
+    guard p.expires > now, p.expires <= now + 900000, epoch == nil || p.epoch == epoch,
       UUID(uuidString:p.epoch) != nil, (1024...65535).contains(p.port),
       p.account.wholeMatch(of: #/[a-z][a-z0-9-]{0,62}/#) != nil,
       p.workspace.wholeMatch(of: #/[a-z][a-z0-9-]{0,62}/#) != nil,
-      p.token.wholeMatch(of: #/[a-f0-9]{64}/#) != nil,
+      validToken,
       (1...10000).contains(p.contact) else {throw Issue.invalid}
     return (p,dir.appendingPathComponent("\(p.account).\(p.workspace).\(p.contact).json"))
     #endif
@@ -72,27 +76,57 @@ final class CrmStoreModule: ExactModule {
     _ = try lease(args.epoch)
     return UUID().uuidString.lowercased()
   }
-  func request(context:CallContext,args:LocalCrmStore_RequestArgs) async throws -> String {
-    let (p,_) = try lease(args.epoch)
-    let endpoint = "http://127.0.0.1:\(p.port)/api/v1/workspaces/\(p.workspace)/crm/contacts/\(p.contact)"
-    guard let url=URL(string:endpoint),args.body.utf8.count<=8192 else {throw Issue.invalid}
-    let config=URLSessionConfiguration.ephemeral
-    config.urlCache=nil
-    config.httpCookieStorage=nil
-    config.urlCredentialStorage=nil
-    let session=URLSession(configuration:config,delegate:NoRedirect(),delegateQueue:nil)
-    defer {session.finishTasksAndInvalidate()}
-    var req=URLRequest(url:url,timeoutInterval:8)
-    req.setValue("Bearer "+p.token,forHTTPHeaderField:"Authorization")
-    if !args.body.isEmpty {
-      req.httpMethod="POST"
-      req.setValue("application/json",forHTTPHeaderField:"Content-Type")
-      req.httpBody=Data(args.body.utf8)
+  private struct Account: Decodable {
+    let accountId, workspaceId, role: String
+    let ttlMs: Int
+  }
+  private func exchange(_ session: URLSession, _ p: Lease, _ path: String,
+                        role: String? = nil, body: String = "") async throws -> (Int, Data) {
+    let host = p.oidc == true ? "localhost" : "127.0.0.1"
+    guard let url = URL(string: "http://\(host):\(p.port)\(path)") else { throw Issue.invalid }
+    var req = URLRequest(url: url, timeoutInterval: 8)
+    req.setValue("Bearer "+p.token, forHTTPHeaderField: "Authorization")
+    if let role {
+      req.setValue(p.account, forHTTPHeaderField: "X-Vx-Account")
+      req.setValue(role, forHTTPHeaderField: "X-Vx-Role")
     }
-    let (bytes,result)=try await session.data(for:req)
-    guard let http=result as? HTTPURLResponse, http.url==url,bytes.count<=8192,
-      http.value(forHTTPHeaderField:"Cache-Control")=="no-store",
-      try lease(args.epoch).0.token==p.token else {throw Issue.invalid}
-    return try json(["status":http.statusCode,"text":String(decoding:bytes,as:UTF8.self)])
+    if !body.isEmpty {
+      req.httpMethod = "POST"
+      req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+      req.httpBody = Data(body.utf8)
+    }
+    let (bytes, result) = try await session.data(for: req)
+    guard let http = result as? HTTPURLResponse, http.url == url, bytes.count <= 8192,
+          http.value(forHTTPHeaderField: "Cache-Control") == "no-store",
+          try lease(p.epoch).0 == p else { throw Issue.invalid }
+    return (http.statusCode, bytes)
+  }
+  func request(context: CallContext, args: LocalCrmStore_RequestArgs) async throws -> String {
+    let (p, _) = try lease(args.epoch)
+    guard args.body.utf8.count <= 8192 else { throw Issue.invalid }
+    let config = URLSessionConfiguration.ephemeral
+    config.urlCache = nil
+    config.httpCookieStorage = nil
+    config.urlCredentialStorage = nil
+    let session = URLSession(configuration: config, delegate: NoRedirect(), delegateQueue: nil)
+    defer { session.finishTasksAndInvalidate() }
+
+    // vx-bot/NOTE: A local issuer token alone cannot select the queue owner or grant edits.
+    // Recheck the Go profile before sending any note content, including a replay.
+    var role: String?
+    if p.oidc == true {
+      let (status, data) = try await exchange(session, p, "/auth/native/\(p.workspace)/crm")
+      guard status == 200 else { throw Issue.invalid }
+      let account = try JSONDecoder().decode(Account.self, from: data)
+      guard account.accountId == p.account, account.workspaceId == p.workspace,
+            account.role == "editor" || (account.role == "reader" && args.body.isEmpty),
+            (1...900000).contains(account.ttlMs),
+            p.expires <= Int(Date().timeIntervalSince1970 * 1000) + account.ttlMs else { throw Issue.invalid }
+      role = account.role
+    }
+    let path = "/api/v1/workspaces/\(p.workspace)/crm/contacts/\(p.contact)"
+    let (status, data) = try await exchange(session, p, path, role: role, body: args.body)
+    guard let text = String(data: data, encoding: .utf8) else { throw Issue.invalid }
+    return try json(["status": status, "text": text])
   }
 }

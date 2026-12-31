@@ -1,57 +1,11 @@
 import { expect } from '@playwright/test'
 import assert from 'node:assert/strict'
-import { lstatSync, readFileSync } from 'node:fs'
-import { isAbsolute, join } from 'node:path'
-import { DatabaseSync } from 'node:sqlite'
 
-import { sha256 } from '../../vx/tools/release/api-build.mjs'
 import { startAPI } from '../crm-native/lab/go.mjs'
+import { receipt, recoveryBinaries } from './recovery.mjs'
 
 const draft = 'Call after the upgrade'
 const owner = 'vx.crm.1/alice/north/1'
-
-const inputs = () => {
-  const out = process.env.VX_API_OUTPUT
-  assert(
-    out && isAbsolute(out),
-    'Set VX_API_OUTPUT to the trusted Go recovery directory'
-  )
-  const path = file => join(out, file)
-  const report = JSON.parse(readFileSync(path('passed.json'), 'utf8'))
-  assert.equal(report.kind, 'local-workspace-recovery')
-  assert.deepEqual(report.phases, [
-    'baseline',
-    'upgrade',
-    'rollback',
-    'restore'
-  ])
-  assert.equal(report.previous.crmSchema, null)
-  assert.equal(
-    report.candidate.crmSchema,
-    sha256(
-      readFileSync(
-        new URL(
-          '../../packages/vx/products/crm/src/generated/crm.openapi.v1.json',
-          import.meta.url
-        )
-      )
-    )
-  )
-  assert.deepEqual(report.repeat, report.candidate)
-  assert.notEqual(report.previous.executable, report.candidate.executable)
-  const binary = slot => {
-    const file = path(slot)
-    assert(lstatSync(file).isFile())
-    assert.equal(
-      sha256(readFileSync(file)),
-      report[slot].executable,
-      'Unexpected Go build for ' + slot
-    )
-    return file
-  }
-  for (const slot of ['previous', 'candidate', 'repeat']) binary(slot)
-  return binary
-}
 
 const saved = async (page, fixture) => {
   const { origins } = await page.context().storageState({ indexedDB: true })
@@ -61,29 +15,6 @@ const saved = async (page, fixture) => {
   const store = db.stores.find(row => row.name === 'notes')
   const record = store.records.find(row => row.key === owner)
   return JSON.parse(record.value)
-}
-
-const receipt = (folder, operation) => {
-  const db = new DatabaseSync(
-    join(folder, 'crm.sqlite.workspaces', 'north.sqlite'),
-    { readOnly: true }
-  )
-  try {
-    const rows = sql =>
-      db
-        .prepare(sql)
-        .all()
-        .map(row => ({ ...row }))
-    assert.deepEqual(rows('SELECT contact, version, note FROM crm_notes'), [
-      { contact: 1, version: 1, note: draft }
-    ])
-    assert.deepEqual(
-      rows('SELECT account, operation, version FROM crm_receipts'),
-      [{ account: 'alice', operation, version: 1 }]
-    )
-  } finally {
-    db.close()
-  }
 }
 
 // vx-bot/NOTE: One browser profile keeps the queue across all five service starts.
@@ -98,7 +29,7 @@ export const verifyServiceRollback = async ({
   click,
   see
 }) => {
-  const binary = inputs()
+  const binary = recoveryBinaries()
   let stop
   const start = async slot => {
     await stop?.()
@@ -179,9 +110,9 @@ export const verifyServiceRollback = async ({
     assert(fixture.lost)
     assert.equal(fixture.writes.length, 1)
     assert.deepEqual(JSON.parse(fixture.writes[0]), queued.pending)
-    receipt(folder, operation)
+    receipt(folder, operation, draft)
     await rollback('subject-01')
-    receipt(folder, operation)
+    receipt(folder, operation, draft)
     assert.equal(fixture.writes.length, 1)
     console.log(
       'PASS lost acknowledgement survived a second downgrade with one SQLite receipt'
@@ -202,7 +133,7 @@ export const verifyServiceRollback = async ({
     const restored = await saved(page, fixture)
     assert.equal(restored.pending, null)
     assert.deepEqual(restored.accepted, { version: 1, note: draft })
-    receipt(folder, operation)
+    receipt(folder, operation, draft)
     console.log(
       'PASS re-upgrade and identical retry cleared the queue with one note revision and one receipt'
     )
