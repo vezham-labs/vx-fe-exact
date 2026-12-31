@@ -14,6 +14,7 @@ import { extname, join, resolve } from 'node:path'
 
 import { freePort, startAPI } from '../crm-native/lab/go.mjs'
 import { oidcFixture } from '../todos-e2e/tools/oidc-provider.mjs'
+import { crmClient } from './native-session.mjs'
 
 const folder = mkdtempSync(join(tmpdir(), 'vx-crm-oidc-'))
 const root = resolve(import.meta.dirname, '../crm/.output/public')
@@ -99,7 +100,9 @@ const save = async (page, note) => {
 try {
   origin = (await bind(web)).replace('127.0.0.1', 'localhost')
   const port = await freePort()
+  const native = crmClient(origin)
   fixture = await oidcFixture({
+    native: native.grant,
     folder,
     mutation: req =>
       req.method === 'POST' && req.url.endsWith('/crm/contacts/1'),
@@ -179,6 +182,20 @@ try {
   assert.equal(fixture.check(), 2)
   console.log(
     'PASS use remote, storage, read-only, revoke, restore and sign-out across tabs'
+  )
+  await native.exercise(fixture.issuer)
+  await click(b, 'Refresh')
+  await see(b, 'Revision 3')
+  await see(b, 'Call on Friday')
+  assert(
+    !fixture.hasSecret(
+      JSON.stringify(
+        (await b.context().storageState({ indexedDB: true })).origins
+      )
+    )
+  )
+  console.log(
+    'PASS local native PKCE, browser readback and independent native revocation'
   )
 } finally {
   await browser?.close()

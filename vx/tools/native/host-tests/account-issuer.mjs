@@ -8,7 +8,6 @@ import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 
 const random = () => randomBytes(32).toString('base64url')
-const redirect = 'app.vezham.todos.exact3.connected:/oauth'
 const bind = async server => {
   server.listen(0, '127.0.0.1')
   await once(server, 'listening')
@@ -34,7 +33,14 @@ const post = async req => {
   return Object.fromEntries(params)
 }
 
-export const nativeIssuer = (origin, secret, clients) => {
+export const nativeIssuer = (origin, secret, clients, product = 'todos') => {
+  assert(['todos', 'crm'].includes(product))
+  const redirect =
+    product === 'crm'
+      ? 'app.vezham.crm.exact3.lab:/oauth'
+      : 'app.vezham.todos.exact3.connected:/oauth'
+  const read = product + '.read'
+  const access = read + ' ' + product + '.write'
   const resource = origin + '/api/v1'
   const challenges = new Set(),
     states = new Set(),
@@ -62,7 +68,7 @@ export const nativeIssuer = (origin, secret, clients) => {
       response_type: 'code',
       state,
       redirect_uri: redirect,
-      scope: 'todos.read todos.write',
+      scope: access,
       code_challenge: challenge,
       code_challenge_method: 'S256',
       resource
@@ -129,7 +135,7 @@ export const nativeIssuer = (origin, secret, clients) => {
       iss: issuer,
       client_id: client,
       aud: resource,
-      scope: grant.readOnly ? 'todos.read' : 'todos.read todos.write',
+      scope: grant.readOnly ? read : access,
       iat: now,
       exp: now + 300
     })
