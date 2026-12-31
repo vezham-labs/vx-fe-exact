@@ -57,7 +57,7 @@ pnpm nx run @vx:@vx-ws/audit --skipNxCache
 pnpm nx run-many -p crm-native -t test-web test-mac test-ios test-android --parallel=1
 ```
 
-The [browser test](../../../apps/crm-e2e/connected.mjs) exercises the actual authorization redirect, server session, offline save, restart, competing write, lost reply, both review choices, reader downgrade and sign-out in another tab. A [public-client protocol test](../../../apps/crm-e2e/native-session.mjs) obtains a token from the same local issuer using PKCE, reads revision 2, writes revision 3 and revokes its token. The second browser account still reads revision 3. The native UI tests use short-lived loopback grants supplied by the [lab harness](../../../apps/crm-native/lab/go.mjs). The protocol test does not exercise a system browser or a platform credential store.
+The [browser test](../../../apps/crm-e2e/connected.mjs) exercises the actual authorization redirect, server session, offline save, restart, competing write, lost reply, both review choices, reader downgrade and sign-out in another tab. A [public-client protocol test](../../../apps/crm-e2e/native-session.mjs) obtains a token from the same local issuer using PKCE, reads revision 2, writes revision 3 and revokes its token. The second browser account still reads revision 3. The standard native UI tests use short-lived loopback grants supplied by the [lab harness](../../../apps/crm-native/lab/go.mjs). The [Mac recovery test](./service-recovery.md#recover-a-draft-in-the-mac-app) also exercises the Swift host with a local issuer token. The launcher handles the exchange. A system browser and a platform credential store remain untested.
 
 ## Replay on the lab mini
 
@@ -99,15 +99,33 @@ The mini keeps a private tool directory under `~/.local/share/vezham/toolchains/
 
 The versioned installation used about 3.8 GiB with the warm build cache. Exact requires Android Build Tools 37.0.0 for final APK verification. The private SDK includes that version and links to the mini’s existing SDK for the emulator, system images, platform tools, platforms, NDK and Build Tools 36.1.0 used by the lab runner. If Android Studio moves its SDK, check these links before downloading another image. Use a separate versioned directory when changing the Exact pin.
 
+To reuse the installation, start in the newly extracted kit on
+`vezham-lab-mini`. Check the [Exact revision](../../tools/native/exact3-runtime.mjs)
+before selecting the tool directory. Run this check in each new shell.
+Expect Rust and Cargo 1.100.1 and a passing Android report. If anything
+fails, stop before building and check the activated paths.
+
 ```sh
-source "$HOME/.local/share/vezham/toolchains/exact3-c4ad19469dad/activate.sh"
+source "$HOME/.local/share/vezham/toolchains/exact3-c4ad19469dad/activate.sh" &&
+rustc --version &&
+cargo --version &&
+test -d "$(rustc --print target-libdir --target aarch64-linux-android)" &&
+test -x "$ANDROID_HOME/build-tools/37.0.0/apksigner" &&
+test -x "$ANDROID_HOME/build-tools/36.1.0/aapt2" &&
+(cd project && exact check android --strict --json)
+```
+
+Build and run from the same kit folder. The subshell keeps build commands
+in the Exact checkout and test output in the kit folder.
+
+```sh
 export TODO_API_BIN="$PWD/todo-api"
 export LAB="$PWD"
 (
   cd "$EXACT3" &&
   sh android/hybrid/build.sh "$LAB/project" --out "$LAB/crm.apk" \
     --profile host-dev --core --allow-cleartext --steps
-)
+) &&
 node apps/crm-native/lab/connected-android.mjs &&
 node verify-connected.mjs android
 ```
@@ -219,6 +237,31 @@ at 90. The private evidence on the developer Mac is in
 `dist/release/deb224366aa24eb2eca31ac3efc752a6d4e303b7/web-crm-recovery/summary.json`.
 The report identifies each tested revision and includes hashes of the
 two web reports, both browser scans and the Go recovery report.
+
+### Mac recovery against two Go versions
+
+At `1c38b305`, the [Mac recovery test](./service-recovery.md#recover-a-draft-in-the-mac-app)
+passed 11 launches with three PKCE exchanges and one token revocation.
+The older service denied access both before and after a lost reply.
+When the candidate returned, retrying the pending edit produced one
+revision and one SQLite receipt. The standard Mac suite passed its
+14 launches through revision 5.
+
+The browser passed nine connected scenarios, three recovery checks and
+eight accessibility scans. All 208 release tests passed. Fallow scored
+90.3 for average maintainability and React Doctor scored 91. The lab
+packager rejected the previous iOS build after the Swift changes.
+The replacement kit passed local verification. Only `ios.zip` changed
+across the 23 files. The six files in the iOS app matched the build
+receipt. The Android sources passed the strict check. The mini builds
+the APK from those sources using the [retained tools](#android-emulator).
+
+The developer Mac keeps `summary.json` and `crm-lab.tgz` in
+`dist/release/1c38b30588ae98d010534f64a31f20b118b29af4/crm-apple-review/`.
+Compare the archive against SHA-256
+`6f1bf80da54b91b6f74b6c0ebb2eb2ed90038b0a2d4ca5eb0c0348965dceae6a`
+if transferring this copy. Repeat the [mobile checks](#replay-on-the-lab-mini)
+before counting this revision on iPhone, iPad, Duo or Android.
 
 ## Before a production release
 

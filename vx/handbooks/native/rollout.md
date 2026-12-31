@@ -678,6 +678,10 @@ on the same Mac matched across all 190 files after route timestamp
 normalization. The verifier checked 56 browser states for each build.
 At `f16bdd70` the [CRM browser rehearsal](./service-recovery.md#recover-a-signed-in-crm-draft)
 preserved one private draft through two Go downgrades and a lost reply.
+At `1c38b305` the [Mac rehearsal](./service-recovery.md#recover-a-draft-in-the-mac-app)
+also passed both downgrades, account isolation, revocation and retry.
+The launcher supplied a local issuer token. Platform sign-in remains open.
+
 Keep the three-product comparison separate from the older two-product
 hosted results. Independent hosted builds and the refreshed mobile
 checks remain open.

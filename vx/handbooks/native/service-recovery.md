@@ -35,8 +35,10 @@ Keep the compatible policy with each service version. For this pair, pause CRM w
 
 Run the [browser rehearsal](../../../apps/crm-e2e/service-rollback.mjs)
 with Chromium installed. Keep `VX_API_OUTPUT` set to the trusted private
-directory from the previous step. The target checks the three executable
-hashes and the candidate CRM schema against the recovery report. Use
+directory from the previous step. Both the browser and Mac tests use the same
+[recovery checks](../../../apps/crm-e2e/recovery.mjs). They verify the
+completed upgrade and restore, compare the Todos and CRM schemas with
+the frontend copies and check each executable's hash again before launch. Use
 only artifacts you built or independently reviewed.
 
 ```sh
@@ -60,6 +62,42 @@ The rehearsal passed at `f16bdd70` with Go `1e56b85` and `04cbfb0` on
 This exercise kept the React client fixed. A signed client downgrade,
 a deployed tenant and a production database restore still need verification.
 
+## Recover a draft in the Mac app
+
+On an Apple silicon Mac, use the same `VX_API_OUTPUT` and the pinned
+Exact 3 checkout. The [Mac rehearsal](../../../apps/crm-e2e/mac-service-rollback.mjs)
+builds the CRM lab app and opens it 11 times against five Go service starts.
+The ordinary [Mac test](../../../apps/crm-native/lab/mac.mjs) uses separate,
+short-lived lab grants.
+
+```sh
+export EXACT3="$(cd ../exact3 && pwd -P)"
+export EXACT_TS_TOOLS_DIR="$EXACT3/target/ts-tools"
+export VX_CRM_OUTPUT="$(mktemp -d)"
+export TODO_API_BIN="${VX_API_OUTPUT:?}/candidate"
+pnpm nx run crm-native:test-connected-mac --skipNxCache &&
+pnpm nx run crm-e2e:test-service-rollback-mac --skipNxCache
+```
+
+The launcher completes PKCE against the local issuer using synthetic
+accounts. It creates an owner-only session file for each launch and
+removes it afterward. The [Swift host](../../../apps/crm-native/exact3/connected/modules/crm-store/apple/CrmStore.swift)
+checks the Go profile before each read or write in this mode. The token
+stays outside the shared TypeScript logic and the saved draft.
+
+- The older service returns 403 at the native profile check. The browser
+  sees 404 at the missing CRM route. Both clients keep Alice's draft private.
+- A valid token for Bob cannot open Alice's queue, even if Go returns a
+  successful profile response. Read-only access hides the draft. Removing
+  membership returns 403 and revoking Alice's token returns 401.
+- Go saves one edit before the proxy returns 503. A second downgrade leaves
+  the local queue unchanged. After recovery the app replays the same bytes,
+  clears the queue and reopens revision 1. SQLite contains one receipt.
+
+This run exercises the Mac lab app with a temporary session.
+Platform browser callbacks, Keychain storage and a deployed issuer still
+need separate verification.
+
 ## Local evidence on 31 December 2026
 
 The first run used Go `bfcccf6` for the candidate. Its results identify the service used in the earlier browser and Mac measurements. That revision predates the CRM schema check.
@@ -79,4 +117,4 @@ A second run used Go `04cbfb0` and the same previous service. Both clean builds 
 | Candidate and repeat at `04cbfb0` | `6605f23a4d2cfcd266b155d629db091c3e7b66dff52f6486d4cb4fa7c8b9f28a` |
 | Recovery report at `04cbfb0`      | `c19d1c77a79ea41e1bb19231dd3636d459c7c305afbc35f7b493afc2653af385` |
 
-The Todos workspace contract and generated client matched. Eight service scenarios passed, including revocation, role downgrade, workspace switching and retry after a lost response. The [connected CRM tests](./connected-crm.md) additionally exercised a local OpenID Connect issuer. The rollback exercise uses local bearer grants. Production identity, independent build machines, representative data recovery and rollout approval remain open.
+The Todos workspace contract and generated client matched. Eight service scenarios passed, including revocation, role downgrade, workspace switching and retry after a lost response. The [connected CRM tests](./connected-crm.md) additionally exercised a local OpenID Connect issuer. The service-only exercise uses local bearer grants. The browser and Mac recovery tests use the local issuer. Production identity, independent build machines, representative data recovery and rollout approval remain open.
