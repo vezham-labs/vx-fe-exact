@@ -186,6 +186,7 @@ jobs:
       - name: 🔵 · 🧪 Test • Vitest and release checks
         shell: bash
         run: |
+          pnpm nx run native-go:inventory --skipNxCache
           pnpm nx run native-go:test-host --skipNxCache
           VX_LAB_REGISTERED=reminders node --test apps-internals/native-go/tools/exact3-{android,ios}.test.mjs
           pnpm nx run @vx:test:release

@@ -12,8 +12,7 @@ import {
 } from '../../../../vx/tools/native/exact3-runtime.mjs'
 import { kitRevision } from '../../../../vx/tools/release/exact3-kit.mjs'
 import { bundle, exact } from './android-probe.mjs'
-import { macCatalog } from './projects.mjs'
-import { builtins, productDefinition, validateRegistry } from './registry.mjs'
+import { workspaceInventory } from './inventory.mjs'
 
 const root = resolve(import.meta.dirname, '../../../..')
 const read = file => readFileSync(join(root, file), 'utf8')
@@ -110,12 +109,7 @@ if (import.meta.main) {
   const { generators } = JSON.parse(read(pkg + 'generators.json'))
   for (const key of ['application', 'register', 'migrate'])
     assert(generators[key]?.factory, 'Missing CLI generator ' + key)
-  const catalog = macCatalog()
-  const rows = validateRegistry(
-    [...builtins, ...catalog.keys].map(key =>
-      productDefinition(catalog.path(key), key)
-    )
-  )
+  const rows = workspaceInventory()
   const dependencies = JSON.parse(read('apps-internals/native-go/package.json'))
     .nx.implicitDependencies
   for (const row of rows) {
@@ -125,7 +119,6 @@ if (import.meta.main) {
       'Run @vx-cli/native:register for ' + target
     )
   }
-  for (const key of catalog.keys) catalog.read(key)
   // vx-bot/NOTE: Print allowlisted diagnostic fields only. Never dump environment or source.
   console.log(
     JSON.stringify(

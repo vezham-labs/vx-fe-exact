@@ -62,7 +62,7 @@ const localNx = (args, conflict = false) => {
   const text = stripVTControlCharacters(result.stdout + result.stderr)
   if (conflict) {
     assert.notEqual(result.status, 0)
-    assert.match(text, /Native app already exists/)
+    assert.match(text, conflict)
   } else assert.equal(result.status, 0, text)
   // vx-bot/NOTE: The JSON descriptor is on stdout. Node writes color warnings to stderr.
   return stripVTControlCharacters(result.stdout)
@@ -210,7 +210,7 @@ try {
   const changed = read(view).replace('Team Check Ins', 'My check ins')
   assert.notEqual(read(view), changed)
   write(view, changed)
-  generate(args, true)
+  generate(args, /Native app already exists/)
   assert.equal(read(view), changed)
   console.log(
     'PASS paired Exact 3 generation, dry run, rules, clean checkout targets and collision protection'
@@ -234,6 +234,44 @@ try {
   )
   assert(!existsSync(path('apps-internals/ops/device/calendar')))
   console.log('PASS grouped native app with existing rules preserved')
+
+  // vx-bot/NOTE: The CLI receives generated rows only. A fresh catalog
+  // must still protect the identity of the installed Notes adapter.
+  const appFile = app + '/exact3/app.json'
+  const definitionFile = app + '/vezham.json'
+  const originalManifests = [read(appFile), read(definitionFile)]
+  const identity = 'app.vezham.notes.exact3'
+  const duplicate = json(appFile)
+  duplicate.app.id = identity
+  duplicate.host.android.applicationId = identity
+  write(appFile, JSON.stringify(duplicate))
+  write(
+    definitionFile,
+    JSON.stringify({
+      ...json(definitionFile),
+      applicationId: identity,
+      androidApplicationId: identity
+    })
+  )
+  const protectedFiles = [
+    appFile,
+    definitionFile,
+    app + '/package.json',
+    indexPath,
+    hostPkg
+  ]
+  const snapshot = protectedFiles.map(read)
+  generate(
+    ['check-ins-native'],
+    /Duplicate or reserved application ID/,
+    'register'
+  )
+  assert.deepEqual(protectedFiles.map(read), snapshot)
+  write(appFile, originalManifests[0])
+  write(definitionFile, originalManifests[1])
+  console.log(
+    'PASS rejected a reserved Notes ID before changing any registration files'
+  )
 
   const before = macCatalog(folder)
   const preview = 'dev'

@@ -189,19 +189,3 @@ export const macCatalog = (workspace = root) => {
       )
   })
 }
-
-if (import.meta.main) {
-  const catalog = macCatalog()
-  const rows = validateRegistry(
-    [...names, ...catalog.keys].map(key =>
-      productDefinition(catalog.path(key), key)
-    )
-  )
-  for (const row of rows)
-    console.log(
-      row.name,
-      catalog.path(row.name),
-      row.preview,
-      row.applicationId
-    )
-}

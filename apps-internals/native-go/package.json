@@ -45,7 +45,7 @@
     "exact2-test-registration": "node tools/verify-registration.mjs",
     "exact2-test-shell": "node tools/verify-shell.mjs",
     "exact2-test-stock-mac": "node tools/verify-stock.mjs",
-    "inventory": "node tools/exact3/projects.mjs",
+    "inventory": "node tools/exact3/inventory.mjs",
     "link-cli": "node tools/link-cli.mjs",
     "mac": "node tools/exact3/dev.mjs",
     "test-android": "node tools/exact3/android.mjs",
