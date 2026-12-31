@@ -44,6 +44,7 @@ test('optimized timings require three complete runs, increasing movement and val
   const fixture = () =>
     Array.from({ length: 3 }, () => ({
       browser: '159',
+      replay: { attempts: 3, lostReplies: 1, receipts: 1002, changes: 1002 },
       times: { webMs: 44, macMs: 52, pullMs: 28 },
       pages: { webMs: 11, macMs: 15 },
       web: {
@@ -73,6 +74,11 @@ test('optimized timings require three complete runs, increasing movement and val
   for (const corrupt of [
     row => (row.browser = 'different'),
     row => row.mac.launches--,
+    row => delete row.replay,
+    row => row.replay.attempts--,
+    row => row.replay.lostReplies--,
+    row => row.replay.receipts++,
+    row => row.replay.changes++,
     row => row.mac.scroll.pop(),
     row => (row.mac.scroll[0].last = 301),
     row => (row.mac.scroll[2].last = 801),

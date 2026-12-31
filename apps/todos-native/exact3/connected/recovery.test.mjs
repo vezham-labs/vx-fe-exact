@@ -13,7 +13,7 @@ import { DatabaseSync } from 'node:sqlite'
 import test from 'node:test'
 
 import { verifyTodoLaunches } from '../../../../vx/tools/release/exact3-probes.mjs'
-import { confirmRecovery } from './recovery.mjs'
+import { confirmRecovery, confirmTail } from './recovery.mjs'
 
 const fixture = t => {
   const folder = mkdtempSync(join(tmpdir(), 'vx-recovery-'))
@@ -66,7 +66,7 @@ const fixture = t => {
   db.exec('COMMIT')
   const verify = () => confirmRecovery(folder, operations, queued, web, mac)
   verify()
-  return { db, operations, mac, queued, verify }
+  return { folder, db, operations, mac, queued, verify }
 }
 
 test('reject the right task count with a different local edit', t => {
@@ -169,4 +169,60 @@ test('each release rehearsal needs a fresh private root and preserves occupied s
     })
   )
   assert.equal(readFileSync(previous, 'utf8'), 'preserve')
+})
+
+test('verify the lost completion separately from its queued deletion and retry', t => {
+  const { folder, db, mac, queued } = fixture(t)
+  const id = queued.at(-1).resource_id
+  const { server_created_at, ...original } = mac.rows[id].row
+  mac.queue = [false, true].map((deleted, i) => ({
+    ...original,
+    done: true,
+    deleted,
+    base_version: i + 1,
+    version: i + 2,
+    operation_id: randomUUID()
+  }))
+  const peer = structuredClone(mac)
+  peer.scope.accountId = 'alice'
+  peer.queue = []
+  const verify = applied => confirmTail(folder, mac, peer, applied)
+  const commit = edit => {
+    const { operation_id, base_version, ...fields } = edit
+    const row = { ...fields, server_created_at }
+    assert.equal(base_version, peer.rows[id].row.version)
+    const body = JSON.stringify(row)
+    peer.rows[id] = { row }
+    db.prepare('UPDATE todos SET body=? WHERE id=?').run(body, id)
+    db.prepare('INSERT INTO changes VALUES(?,?)').run(++peer.cursor, body)
+    db.prepare('INSERT INTO operations VALUES(?,?)').run(
+      'bob:' + operation_id,
+      body
+    )
+  }
+  commit(mac.queue[0])
+  verify(1)
+  assert.throws(() => verify(2))
+  commit(mac.queue[1])
+  verify(2)
+  const stale = structuredClone(peer)
+  stale.rows[id].row.deleted = false
+  assert.throws(() => confirmTail(folder, mac, stale, 2))
+  const owner = structuredClone(peer)
+  owner.scope = mac.scope
+  assert.throws(() => confirmTail(folder, mac, owner, 2))
+  const op = mac.queue[1].operation_id
+  owner.rows[id].operationId = op
+  confirmTail(folder, mac, owner, 2)
+  db.prepare('UPDATE operations SET id=? WHERE id=?').run(
+    'alice:' + op,
+    'bob:' + op
+  )
+  assert.throws(() => verify(2))
+  db.prepare('UPDATE operations SET id=? WHERE id=?').run(
+    'bob:' + op,
+    'alice:' + op
+  )
+  db.exec('INSERT INTO changes SELECT 104,body FROM changes WHERE cursor=103')
+  assert.throws(() => verify(2))
 })

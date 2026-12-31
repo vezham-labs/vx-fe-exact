@@ -39,7 +39,13 @@ export const verifySeries = samples => {
     )
   )
   assert.equal(new Set(samples.map(item => item.browser)).size, 1)
-  for (const { mac, web, times, pages } of samples) {
+  for (const { mac, web, times, pages, replay } of samples) {
+    assert.deepEqual(replay, {
+      attempts: 3,
+      lostReplies: 1,
+      receipts: 1002,
+      changes: 1002
+    })
     assert.deepEqual(
       mac.scroll.map(item => item.points),
       distances

@@ -21,7 +21,7 @@ import {
   taskWindow,
   verifySeries
 } from './profile.mjs'
-import { snapshot } from './recovery.mjs'
+import { confirmTail, snapshot } from './recovery.mjs'
 import { visitWeb } from './visit.mjs'
 
 const run = promisify(execFile)
@@ -176,6 +176,41 @@ const desktop = async (folder, lab, app) => {
   return { queue, sync, read, exercise, reopens: true }
 }
 
+// vx-bot/NOTE: Run recovery after sampling to keep timing and peak RSS
+// comparable with previous 11-launch measurements.
+const replayLast = async (folder, accounts, web, mac) => {
+  const pending = mac.read()
+  const [toggle, remove] = pending.queue.map(edit => edit.operation_id)
+  const start = accounts.operations.length
+  assert.equal(start, 1000)
+  assert.equal(accounts.lostReplies, 0)
+  accounts.dropNext()
+  await mac.sync(
+    '999 left · 2 queued · revision 1000',
+    'Sync unavailable. Changes remain on this device.'
+  )
+  assert.deepEqual(mac.read(), pending)
+  assert.equal(accounts.lostReplies, 1)
+  assert.deepEqual(accounts.operations.slice(start), [toggle])
+  await web.sync('999 left · 0 queued · revision 1001', 'Sync finished.')
+  confirmTail(folder, pending, await web.read(), 1)
+
+  const restored = '999 left · 0 queued · revision 1002'
+  await mac.sync(restored, 'Sync finished.')
+  const accepted = mac.read()
+  confirmTail(folder, pending, accepted, 2)
+  await web.sync(restored, 'Sync finished.')
+  const peer = await web.read()
+  assert.equal(peer.scope.accountId, 'alice')
+  const result = confirmTail(folder, pending, peer, 2)
+  await mac.sync(restored, 'Sync finished.')
+  assert.deepEqual(mac.read(), accepted)
+  confirmTail(folder, pending, accepted, 2)
+  const sent = accounts.operations.slice(start)
+  assert.deepEqual(sent, [toggle, toggle, remove])
+  return { attempts: sent.length, lostReplies: accounts.lostReplies, ...result }
+}
+
 const workload = async (folder, lab, app) => {
   const start = performance.now()
   const browser = await chromium.launch({
@@ -193,8 +228,9 @@ const workload = async (folder, lab, app) => {
     memory.push(await browserMemory(cdp))
     const peakMounted = await visitWeb(web.page, expected)
     const performanceMac = await mac.exercise(expected)
-    assert.equal(lab.accounts.operations.length, 1000)
+    const replay = await replayLast(folder, lab.accounts, web, mac)
     return {
+      replay,
       browser: browser.version(),
       times,
       pages,
