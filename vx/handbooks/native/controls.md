@@ -58,3 +58,13 @@ These are interaction references. The package contains original Contract code an
 3. Run `pnpm nx run-many -p todos-native notes-native -t check-ios check-android` using the pinned [Android libraries](./exact/android-providers.md). Check the local Apple and Android plans before [pairing Native Go](./exact/native-go.md#verify-another-project-on-mobile). Restart the developer process after changing its source list.
 4. Exercise Notes, Todos, a view change, a shared TypeScript change and Reminders through the [iOS](./exact/native-go-ios.md) and [Android](./exact/native-go-android.md) workers. Use the Xcode 27 host for the four Duo positions. Keep the 49,152 byte limit and check the last of the 950 synthetic rows in the stress run. Inspect the live preview and the standalone app separately.
 5. On platform upgrades record the screens tested and the number that pass unchanged. Aim for at least 90% unchanged. Audit names, reading order, keyboard navigation, VoiceOver and TalkBack with assistive technology users before external release. Programmatic role and focus tests cover only part of that review.
+
+## RC.5 internal checks
+
+The platform team owns the shared controls and preview runner. Run `pnpm nx run-many -p @vx/native -t test-catalog test-catalog-mac --parallel=1 --skipNxCache` and `pnpm nx run native-go:test-host --skipNxCache`.
+
+- The [catalog probe](../../../packages/vx/native/exact3/catalog/verify.mjs) exercises selection, errors, dialog focus, keyboard navigation, large text, dark mode, contrast, reduced motion and compact Arabic input. It checks browser formatting of decimal strings for INR, JPY and KWD and a day rollover in Kolkata and Los Angeles. Keep amounts and calendar dates in product data independent of their display format. Products own accounting and time-zone policy.
+- The current catalog checks passed in Chromium and the AppKit edit and language probes passed on macOS 27.2. The iOS and Android Contract engine checks cover behavior only. Automated roles, contrast and axe checks cannot establish VoiceOver or TalkBack usability. Product accessibility owners must review those interactions on each supported runtime before broader rollout.
+- The [preview diagnostic](../../../apps-internals/native-go/tools/exact3/diagnostic.mjs) identifies a source, compilation, reload or handoff failure and gives one recovery step. The preview handlers omit exception text, addresses, file paths, draft contents and pairing data from those messages. Reproduce locally with the corresponding Nx check. Share the stage, product version and reviewed commit. Keep raw build logs private.
+
+No telemetry service, customer data or extra platform permissions are required for these checks.

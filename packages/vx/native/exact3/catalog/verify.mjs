@@ -150,6 +150,34 @@ const accessibility = async dir => {
     await id('title').fill('Review')
     await id('due').fill('2027-01-12')
     await expect(id('details')).toContainText('2027-01-12')
+    const locale = await page.evaluate(() => {
+      const amount = (lang, currency, decimal) =>
+        new Intl.NumberFormat(lang, { style: 'currency', currency })
+          .formatToParts(decimal)
+          .filter(p => ['integer', 'fraction'].includes(p.type))
+          .map(p => p.value)
+      const day = timeZone =>
+        new Intl.DateTimeFormat('en-CA', { timeZone, day: '2-digit' })
+          .formatToParts(new Date('2027-01-12T00:30:00Z'))
+          .find(p => p.type === 'day').value
+      return {
+        india: amount('en-IN', 'INR', '1.005'),
+        yen: amount('ja-JP', 'JPY', '125.5'),
+        dinar: amount('ar-KW-u-nu-latn', 'KWD', '3.4567'),
+        east: day('Asia/Kolkata'),
+        west: day('America/Los_Angeles')
+      }
+    })
+    assert.deepEqual(locale, {
+      india: ['1', '01'],
+      yen: ['126'],
+      dinar: ['3', '457'],
+      east: '12',
+      west: '11'
+    })
+    console.log(
+      'PASS Chromium decimal currency formatting and time-zone rollover'
+    )
     await pin.focus()
     await page.keyboard.press('Space')
     await expect(pin).toBeChecked()
@@ -187,6 +215,10 @@ const accessibility = async dir => {
     await expect(id('compact')).toHaveText('2027-01-12')
     await expect(id('title')).toHaveValue('Review')
     await expect(id('title')).toHaveCSS('font-size', '24px')
+    await id('title').fill('مراجعة ١٢٣')
+    await id('title').press('Tab')
+    await expect(id('title')).toHaveValue('مراجعة ١٢٣')
+    await expect(id('due')).toHaveValue('2027-01-12')
     await expect(id('english')).toHaveAttribute('aria-pressed', 'false')
     await expect(id('arabic')).toHaveAttribute('aria-pressed', 'true')
     assert(

@@ -16,6 +16,7 @@ import {
 import { labEndpoint } from '../../../../vx/tools/native-kit/testing/jobs.mjs'
 import { credentials, readBody } from '../lab/link.mjs'
 import { androidClient, iosClient } from '../pairing.mjs'
+import { diagnostic } from './diagnostic.mjs'
 import { handoff } from './mobile-recovery.mjs'
 import { macCatalog } from './projects.mjs'
 import { mobileSources, pilotSources } from './source.mjs'
@@ -241,11 +242,8 @@ const serveMobile = async (env, compile, client, receipt, file, family) => {
           })
           .end(JSON.stringify(response))
         if (complete) server.close()
-      } catch (error) {
-        console.error(
-          'Refused mobile preview step',
-          error.message.slice(0, 160)
-        )
+      } catch {
+        console.error(diagnostic('handoff'))
         res.writeHead(400).end()
       } finally {
         busy = false

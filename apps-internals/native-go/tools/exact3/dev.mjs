@@ -5,6 +5,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { ReadStream } from 'node:tty'
 
 import { builtins } from '../../../../vx/tools/native-kit/registry.mjs'
+import { diagnostic } from './diagnostic.mjs'
 import { macCatalog } from './projects.mjs'
 import { withPreview } from './session.mjs'
 import { sources } from './source.mjs'
@@ -81,6 +82,7 @@ await withPreview(
             break
           throw error
         }
+        let phase = 'source'
         let files
         try {
           files = sources(project, catalog)
@@ -88,16 +90,15 @@ await withPreview(
           if (last === id) continue
           last = id
           console.log('Preparing', project)
+          phase = 'compile'
           const compiled = build(files)
+          phase = 'reload'
           await publish(project, compiled)
           console.log('Reloaded', project, '·', id.slice(0, 12))
-        } catch (error) {
+        } catch {
           if (!files && last === 'invalid') continue
           if (!files) last = 'invalid'
-          console.error(
-            'Preview failed. Fix the source and save or type retry.',
-            error.message
-          )
+          console.error(diagnostic(phase))
         }
       }
     } finally {
