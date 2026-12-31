@@ -52,6 +52,8 @@ pnpm nx run-many -p @vx/crm crm -t test typecheck --parallel=1
 NODE_ENV=production V_IS_DEBUG=false pnpm nx run crm-e2e:test-connected
 NODE_ENV=production V_IS_DEBUG=false pnpm nx run crm-e2e:e2e --retries=0 --workers=2
 pnpm nx run crm-native:test-connected-mac
+pnpm nx run @vx:test:release --skipNxCache
+pnpm nx run @vx:@vx-ws/audit --skipNxCache
 pnpm nx run-many -p crm-native -t test-web test-mac test-ios test-android --parallel=1
 ```
 
@@ -177,13 +179,29 @@ At `a8aa27fc` the [connected Chromium suite](../../../apps/crm-e2e/connected.mjs
 
 These checks cover the web client. They use disposable identities. A deployed tenant and signed platform sign-in remain separate release checks.
 
+### Contact changes during sign-in
+
+The [session listener](../../../apps/crm/src/pages/connected/watch.ts) belongs to one contact and one login. When the contact changes, it cancels outstanding requests and removes the expiry timer, polling and browser listeners. The page hides contact details while checking access. A late save or sync response cannot enable the next editor.
+
+The [browser test](../../../apps/crm-e2e/connected.mjs) holds a successful Go session reply for the north workspace. While that reply is pending, the user opens the south workspace. Chromium must cancel the north request. After the proxy releases the old reply, the south workspace must still be read-only with no private draft, editor or sync button. Returning to north must recover the draft.
+
+The [directory](../../../apps/crm/src/pages/home/index.tsx) restores saved changes after React mounts and before enabling edits. If session storage is unavailable, it warns that changes last until reload. An unsaved draft survives resizing or changing the language. Opening a different contact clears the editor. The [storage tests](../../../apps/crm/__tests__/storage.test.tsx) cover server rendering, recovery and unavailable storage.
+
 ## Browser accessibility
 
 The [connected test](../../../apps/crm-e2e/connected.mjs) scans eight browser states with axe-core while the local issuer and Go service are running. The compact light layout uses 390 CSS pixels. The wide dark layout uses 1160. Each covers the editor and a conflicting note. The compact layout also covers a recovered draft, read-only access, revoked access and sign-out. The scan requires a single main landmark, one visible top-level heading and no page-level horizontal overflow.
 
 The [directory test](../../../apps/crm-e2e/src/directory.test.ts) opens a contact on a narrow screen, widens the view and returns to the compact layout. The contact is the page heading when the directory is hidden and a second-level heading beside the directory. The same React update changes both elements. The separate [web accessibility suite](./web-release.md#check-the-production-pages-for-accessibility) checks light and dark directory layouts, English and Spanish conflicts and the offline page.
 
-With Go `04cbfb0` and the local issuer, all eight connected scans passed on 31 December 2026. There were no automated violations, incomplete rules or horizontal page overflow. All eight account and sync scenarios passed. All 28 directory cases passed with retries disabled. The mobile simulator evidence above predates the latest sync changes.
+With Go `04cbfb0` and the local issuer, all eight connected scans passed on 31 December 2026. There were no automated violations, incomplete rules or horizontal page overflow. All nine account and sync scenarios passed, including the delayed reply. All 28 directory cases passed with retries disabled.
+
+## Local verification on 31 December 2026
+
+With frontend `ea51f1f9` and Go `04cbfb0`, the production web checks passed 56 scans across CRM, Todos and Notes. The eight connected CRM scans above use a separate session with the local issuer. AppKit passed 14 CRM launches and the component catalog checks. The Todos sign-in and logout suites also passed. Go rejected both a replay and a new write submitted together after the editor lost write access.
+
+The uncached [repository audit](../audits.md) reported Fallow average maintainability of 90.4 and React Doctor 91. Both met the required 90. React Doctor flagged the complexity of the connected page and the sequential fold checks. Run the folds in order because they share one simulator. All 204 release tests passed, including the [lab input checks](../../../apps/crm-native/lab/inputs.test.mjs). The Android runner matches the entire ADB serial. An offline entry still reserves the emulator until it disappears.
+
+The private lab archive passed local validation. The developer Mac retains the check summary in `dist/release/ea51f1f951194351627d602fa93e53e83d6e7855/crm-review/summary.json`. The mobile simulator results above predate the latest sync and lab changes. Rerun the connected checks on iPhone, iPad, Duo and Android before treating this revision as verified on mobile. Reuse the [installed toolchain](#android-emulator) on the mini.
 
 ## Before a production release
 

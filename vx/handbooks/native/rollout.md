@@ -667,6 +667,10 @@ This single-Mac run leaves independent builds, the updated CRM mobile
 tests, a real tenant, signed rollback and owner-approved performance
 budgets open. Keep the first cohort on hold.
 
+The [CRM follow-up](./connected-crm.md#local-verification-on-31-december-2026)
+covers browser recovery, workspace changes during sign-in, the local
+audit and the refreshed simulator kit. The mobile rerun remains open.
+
 ### Exact 3 performance evidence
 
 At `918fe437`, [16 fresh browser sessions](./exact/measure-web-start.md#first-visits-after-the-workspace-access-change)
