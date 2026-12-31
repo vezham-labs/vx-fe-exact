@@ -3,4 +3,4 @@
 export const revision = 'c4ad19469dad4a860ec2389223e894a86c683187'
 export const protocol = 3
 export const compatibilityId = 'app.vezham.native.go.exact3'
-export const nativeCli = '27.1.0'
+export const nativeCli = '27.2.0'

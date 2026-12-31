@@ -15,7 +15,7 @@ pnpm nx run native-go:release-records --skipNxCache
 pnpm nx run-many -p check-ins-native -t check-web check-native check-ios check-android --parallel=2 --skipNxCache
 ```
 
-The pinned CLI emits schema 1 for isolated apps. Those records normalize to owner `unassigned`, SDK 3, internal checks, no grants and no release approvals. Upgrade the manifest by review when assigning ownership. The current CLI migration command preserves custom manifests by refusing to rewrite them. RC.3 owns automated schema 2 generation and upgrades.
+The pinned CLI emits schema 2 for isolated apps. Use `--owner` to assign a team at creation. Existing schema 1 records are accepted as `unassigned` for compatibility, with SDK 3, internal checks, no grants and no approval. Run `@vx-cli/native:migrate` to upgrade an unmodified generated record. The migration refuses custom manifests and release settings.
 
 ## Manifest contract
 

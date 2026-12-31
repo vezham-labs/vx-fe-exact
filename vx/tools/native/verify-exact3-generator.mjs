@@ -85,6 +85,12 @@ try {
     'vx/tools/native/exact3-product.mjs',
     'vx/tools/native-kit/exact3.mjs',
     'vx/tools/native-kit/exact3-runtime.mjs',
+    'vx/tools/native-kit/exact3-stage.mjs',
+    'vx/tools/native-kit/exact3-android-libs.mjs',
+    'vx/tools/native-kit/exact3-android-libs.json',
+    'packages/vx/native/exact3/index.contract',
+    'packages/vx/native/exact3/controls.contract',
+    'packages/vx/native/exact3/controls.web.contract',
     'tsconfig.base.json'
   ]) {
     mkdirSync(dirname(path(file)), { recursive: true })
@@ -329,7 +335,7 @@ try {
   const registeredRows = registry(folder)
   for (const key of ['check-ins', 'calendar']) {
     const definition = registeredRows.find(row => row.name === key)
-    assert.equal(definition.owner, 'unassigned')
+    assert.equal(definition.owner, 'vezham-native')
     assert.equal(definition.adapter, 'isolated')
     const project = key + '-native'
     const jobs = buildPlan(registeredRows, { product: key }).include
@@ -363,20 +369,11 @@ try {
   assert.equal(read(entry), 'export const original = 7')
   const files = sources('check-ins', catalog)
   assert.equal(files['rules/index.ts'], read(pkg + '/src/index.ts'))
-  assert(!Object.hasOwn(files, 'ui.contract'))
-  const pkgFile = app + '/package.json'
-  const original = read(pkgFile)
-  const registered = json(pkgFile)
-  registered.dependencies['@vx/native'] = 'workspace:*'
-  write(pkgFile, JSON.stringify(registered))
   const ui = 'packages/vx/native/exact3/'
-  write(ui + 'index.contract', 'component Example:')
-  write(ui + 'controls.contract', 'style Control:')
-  const withUI = sources('check-ins', catalog)
-  assert.equal(withUI['ui.contract'], read(ui + 'index.contract'))
-  assert.equal(withUI['controls.contract'], read(ui + 'controls.contract'))
-  assert(!Object.hasOwn(withUI, 'controls.web.contract'))
-  write(pkgFile, original)
+  assert.equal(files['ui.contract'], read(ui + 'index.contract'))
+  assert.equal(files['controls.contract'], read(ui + 'controls.contract'))
+  assert(!Object.hasOwn(files, 'controls.web.contract'))
+  assert.match(files['app.contract'], /PrimaryAction/)
   assert(!Object.hasOwn(sources('calendar', catalog), 'rules/index.ts'))
   assert.equal(
     JSON.parse(files['app.json']).app.id,
@@ -396,6 +393,57 @@ try {
       rules: pkg + '/src/index.ts'
     })
   }
+  const finance = ['expenses', '--category=app', '--directory=finance']
+  const spec = [
+    ...finance,
+    '--withWeb',
+    '--template=connected',
+    '--owner=finance'
+  ]
+  const nativeRoot = 'apps/finance/expenses-native'
+  const model = 'packages/vx/products/expenses'
+  generate([...spec, '--dry-run'])
+  assert(!existsSync(path(nativeRoot)))
+  generate(spec)
+  const release = json(nativeRoot + '/vezham.json')
+  assert.equal(release.owner, 'finance')
+  assert.equal(release.schema, 2)
+  assert.equal(release.applicationId, 'app.vezham.expenses')
+  assert.equal(release.preview, 'isolated')
+  assert.deepEqual(release.runtimeGrants, [])
+  const filesToKeep = [
+    nativeRoot + '/exact3/app.ts',
+    'apps/finance/expenses/src/pages/home/index.tsx',
+    model + '/src/index.ts',
+    model + '/src/connected.ts'
+  ]
+  for (const file of filesToKeep)
+    write(file, read(file) + '\n// vx-bot/NOTE: Product edit.\n')
+  filesToKeep.push(nativeRoot + '/vezham.json', nativeRoot + '/exact3/app.json')
+  const preserved = filesToKeep.map(read)
+  generate(spec, /Native app already exists/)
+  for (const dry of [true, false, false]) {
+    register(finance, dry)
+    generate([...finance, ...(dry ? ['--dry-run'] : [])], false, 'migrate')
+    assert.deepEqual(filesToKeep.map(read), preserved)
+  }
+  assert.equal(
+    buildPlan(registry(folder), { product: 'expenses' }).include.length,
+    4
+  )
+  assert.equal(
+    sources('expenses', macCatalog(folder))['rules/index.ts'],
+    read(model + '/src/index.ts')
+  )
+  const run = spawnSync(
+    process.execPath,
+    [join(modules, 'vitest/vitest.mjs'), 'run', '--config', 'vitest.config.ts'],
+    { cwd: path(model), encoding: 'utf8', timeout: 60000 }
+  )
+  assert.equal(run.status, 0, run.stdout + run.stderr)
+  console.log(
+    'PASS grouped connected Expenses, paired UI, four jobs, host replay, custom edits and IDs preserved'
+  )
 } finally {
   rmSync(folder, { recursive: true, force: true })
 }

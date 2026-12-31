@@ -168,7 +168,7 @@ export const productDefinition = (root, name) => {
     preview: adapter ? 'adapter' : 'isolated',
     capabilities: adapter?.capabilities ?? []
   }
-  // vx-bot/NOTE: The pinned generator's schema 1 may only create isolated, unapproved projects.
+  // vx-bot/NOTE: Older generated records with schema 1 may only create isolated, unapproved projects.
   if (definition.schema === 1 && !adapter) {
     assert.deepEqual(
       definition,

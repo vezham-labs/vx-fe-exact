@@ -1,14 +1,26 @@
 # Generate a standalone Exact 3 app
 
-Use Vx Native CLI `27.1.0` with the RC.1 generator changes.
+Use Vx Native CLI `27.2.0` with the RC.3 generator changes.
 Follow the [Exact 3 setup](./migration.md#run-the-local-pilot) first.
 The pinned compiler has no `new` command. Nx writes
 the sources and [the workspace runner](../../../tools/native/exact3-product.mjs)
 checks them. Generators support only Exact 3.
 
+## Select a template
+
+The default `--template=local` generates a Contract screen with `@vx/native` controls, a shared TypeScript model, test drivers and schema 2 release metadata. Pass `--withWeb` for the React app, its local CSS and browser test. Use `--owner=finance` to assign the product team. The default owner is `vezham-native`.
+
+For a new model, `--template=connected` also generates a typed storage and sync interface and a replay test. Run `pnpm nx run @vx/expenses:test` after installing workspace dependencies. The sample screen stays local until the team wires the host. A template cannot authorize network, identity or production storage. Review a standalone adapter separately. Existing models must opt in through a reviewed integration.
+
+```sh
+pnpm nx g @vx-cli/native:app expenses --directory=finance --owner=finance --template=connected --withWeb --no-interactive --dry-run
+```
+
+Review the output, then repeat without `--dry-run`. Pass `--directory=finance` to `register` and `migrate`. Registration and migration can be repeated. Repeating creation refuses an existing app. Migration upgrades an unmodified schema 1 manifest in place and stops on custom release or capability settings. It does not rewrite screens.
+
 ## Generate a pair
 
-On a new Mac, start in a clean frontend checkout with Node 24, Git, the workspace pnpm and the team's package registry access. The setup command reads [the pinned Vx Native CLI source](https://github.com/vezham-labs/vx-fe-cli/tree/f07af03f3dd0fb975cb250cfdb927d5f786966ae/packages/cli/native). It installs the generator files under the ignored `node_modules/@vx-cli/native` path. It never executes the CLI repository's install scripts. A second run checks the files and preserves a different installation or a developer link.
+On a new Mac, start in a clean frontend checkout with Node 24, Git, the workspace pnpm and the team's package registry access. The setup command reads [the pinned Vx Native CLI source](https://github.com/vezham-labs/vx-fe-cli/tree/ccb36da030eb92e65756affad62df98fa144d8b4/packages/cli/native). It installs the generator files under the ignored `node_modules/@vx-cli/native` path. It never executes the CLI repository's install scripts. A second run checks the files and preserves a different installation or a developer link.
 
 ```sh
 pnpm install --frozen-lockfile
