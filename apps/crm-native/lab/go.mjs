@@ -16,9 +16,15 @@ export const freePort = async () => {
   await closed
   return port
 }
-export const startAPI = async (folder, port, policy, web = false) => {
-  assert(process.env.TODO_API_BIN, 'Set TODO_API_BIN to the local Go binary')
-  const child = spawn(process.env.TODO_API_BIN, [], {
+export const startAPI = async (
+  folder,
+  port,
+  policy,
+  web = false,
+  { binary = process.env.TODO_API_BIN, probe = 'crm/contacts/1' } = {}
+) => {
+  assert(binary, 'Set TODO_API_BIN to the local Go binary')
+  const child = spawn(binary, [], {
     cwd: folder,
     env: {
       TODO_DB: join(folder, 'crm.sqlite'),
@@ -43,9 +49,7 @@ export const startAPI = async (folder, port, policy, web = false) => {
     for (let i = 0; i < 50; i++) {
       try {
         const res = await fetch(
-          'http://127.0.0.1:' +
-            port +
-            '/api/v1/workspaces/north/crm/contacts/1',
+          'http://127.0.0.1:' + port + '/api/v1/workspaces/north/' + probe,
           {
             headers: { connection: 'close' },
             redirect: 'error',
