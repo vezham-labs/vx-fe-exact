@@ -137,7 +137,8 @@ export const startLab = async (folder, port = 0) => {
           body: edit ? JSON.stringify(edit) : undefined
         }
       )
-      assert.equal(response.status, 200)
+      if (response.status !== 200)
+        throw new Error('Unexpected CRM API status ' + response.status)
       return response.json()
     },
     async stop() {

@@ -119,6 +119,7 @@ if (android) {
   for (const file of [
     lab + 'go.mjs',
     lab + 'connected-android.mjs',
+    lab + 'inputs.mjs',
     'vx/tools/release/android-accessibility.mjs'
   ])
     copy(join(root, file), file)

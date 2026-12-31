@@ -48,12 +48,12 @@ const visit = async (label, steps, visible, hidden = [], space = 'north') => {
   )
   assert.equal(report.script.steps, steps.length)
   if (report.transport) assert.deepEqual(report.transport.violations, [])
+  assert(Array.isArray(report.texts), label + ' missing AppKit text list')
+  const texts = new Set(report.texts)
   for (const text of visible)
-    assert(
-      report.texts.includes(text),
-      label + ' ' + JSON.stringify(report.texts)
-    )
-  for (const text of hidden) assert(!report.texts.includes(text))
+    assert(texts.has(text), label + ' ' + JSON.stringify(report.texts))
+  for (const text of hidden)
+    assert(!texts.has(text), label + ' unexpected visible text')
   assert.doesNotMatch(JSON.stringify(report.texts), /Bearer |[a-f0-9]{64}/i)
   console.log('PASS', label, steps.length)
   launches++

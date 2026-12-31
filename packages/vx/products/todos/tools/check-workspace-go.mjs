@@ -228,12 +228,15 @@ const checkDowngrade = async session => {
     const page = await changes()
     assert.equal(page.cursor, 1)
     assert.equal(page.items[0].resource_id, sent.resource_id)
-    for (const body of [sent, pending]) {
-      await assert.rejects(local.api.mutate({ scope: local.scope, body }), {
-        name: 'TodoAccessError',
-        status: 403
-      })
-    }
+    // vx-bot/NOTE: A downgrade must block both an accepted replay and a new write even when they arrive together.
+    await Promise.all(
+      [sent, pending].map(body =>
+        assert.rejects(local.api.mutate({ scope: local.scope, body }), {
+          name: 'TodoAccessError',
+          status: 403
+        })
+      )
+    )
     await assert.rejects(local.sync(), { name: 'TodoAccessError', status: 403 })
     assert.deepEqual(local.read(), initial)
     assert.throws(() => local.start(other.client), /Mismatched Todo client/)

@@ -14,6 +14,7 @@ import {
   duoDisplay,
   iosTarget
 } from '../../../apps-internals/native-go/tools/exact3/ios-probe.mjs'
+import { readPackets } from './inputs.mjs'
 
 const { env } = process
 const receipts = {
@@ -44,9 +45,7 @@ for (const family of families.length ? families : Object.keys(receipts)) {
   const platform = android ? target : iosTarget
   const bytes = readFileSync(join(env.VX_INTERACTION_DIR, platform + '.json'))
   assert.equal(report.fixture, sha(bytes))
-  const { packets } = JSON.parse(bytes)
-  assert.equal(packets.length, 2)
-  assert.equal(packets[0].project, 'crm')
+  const packets = readPackets(bytes)
   assert.equal(final.project, 'notes')
   assert.equal(final.generation, 2)
   assert.equal(final.state, 'ready')

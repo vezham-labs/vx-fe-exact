@@ -245,8 +245,10 @@ const appKit = dir => {
     assert.deepEqual(report.script.missed, [])
     assert.deepEqual(report.transport.violations, [])
     assert.equal(report.script.steps, steps.length)
+    assert(Array.isArray(report.texts), name + ' missing AppKit text list')
+    const texts = new Set(report.texts)
     for (const label of labels)
-      assert(report.texts.includes(label), name + ' missing ' + label)
+      assert(texts.has(label), name + ' missing ' + label)
     console.log('PASS AppKit catalog', name)
   }
   probe(

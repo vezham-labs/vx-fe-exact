@@ -15,6 +15,7 @@ import { setTimeout as wait } from 'node:timers/promises'
 
 import { appNodes } from '../../../vx/tools/release/android-accessibility.mjs'
 import { freePort, startLab } from './go.mjs'
+import { transportState } from './inputs.mjs'
 
 // vx-bot/NOTE: Synthetic contacts only. Own a fresh read-only emulator instance,
 // two temporary reverse ports and a loopback session limited to three launches.
@@ -35,6 +36,7 @@ const hash = file =>
   createHash('sha256').update(readFileSync(file)).digest('hex')
 const digest = hash(apk)
 const adb = (...args) => run('adb', '-s', serial, ...args)
+const transport = () => transportState(run('adb', 'devices'), serial)
 const sh = (...args) => adb('shell', ...args)
 const tools = join(process.env.ANDROID_HOME, 'build-tools/36.1.0')
 run(join(tools, 'apksigner'), 'verify', apk)
@@ -47,7 +49,7 @@ assert.equal(
 assert(
   !run('xcrun', 'simctl', 'list', 'devices', 'booted').includes('(Booted)')
 )
-assert(!run('adb', 'devices').includes(serial))
+assert.equal(transport(), null, 'CRM emulator port is already in use')
 assert(run('emulator', '-list-avds').split('\n').includes(avd))
 const memory = Number(
   run('memory_pressure', '-Q').match(/free percentage: (\d+)%/)?.[1]
@@ -86,7 +88,7 @@ const start = async () => {
   for (let i = 0; i < 110; i++) {
     await wait(1550)
     assert(alive(), 'AVD stopped')
-    if (!run('adb', 'devices').includes(serial + '\tdevice')) continue
+    if (transport() !== 'device') continue
     if (sh('getprop', 'sys.boot_completed') === '1') {
       assert(known())
       started = true
@@ -279,14 +281,11 @@ try {
     }
     // vx-bot/NOTE: ADB may list the transport briefly after the emulator exits.
     for (let attempt = 0; attempt < 80; attempt++) {
-      if (!alive() && !run('adb', 'devices').includes(serial)) break
+      if (!alive() && transport() === null) break
       await wait(500)
     }
     assert(!alive(), 'CRM emulator process still running')
-    assert(
-      !run('adb', 'devices').includes(serial),
-      'CRM emulator still connected'
-    )
+    assert.equal(transport(), null, 'CRM emulator still connected')
   }
 }
 writeFileSync(join(root, 'passed.json'), JSON.stringify(checks) + '\n', {
