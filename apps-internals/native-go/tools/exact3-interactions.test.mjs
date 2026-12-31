@@ -16,7 +16,7 @@ process.argv.splice(2, 0, '--interactions')
 process.env.VX_LAB_REGISTERED = 'sample'
 process.env.VX_LAB_TITLE = 'Example'
 const { exact, updates, target, sha } =
-  await import('./exact3/android-probe.mjs')
+  await import('../../../vx/tools/native/testing/android-probe.mjs')
 const { runInteractions } = await import('./exact3/registered-check.mjs')
 
 const setup = t => {

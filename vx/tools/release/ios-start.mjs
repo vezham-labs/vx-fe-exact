@@ -52,7 +52,7 @@ export const startupStats = launches => {
   return summarizeLaunches(launches, x => x.launchProxyMs)
 }
 
-export const measureIOS = async (env, root) => {
+const measureIOS = async (env, root) => {
   const { product, target } = verifyKit(
     env.VX_KIT_DIR,
     env.VX_KIT_NAME,

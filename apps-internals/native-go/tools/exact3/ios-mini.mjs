@@ -16,13 +16,15 @@ import { join, resolve } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
 
 import {
-  checkCapacity,
-  checkProcessCapacity,
-  labEndpoint
-} from '../lab/jobs.mjs'
-import { connection } from '../lab/link.mjs'
-import { bundle, interactions, registered, updates } from './android-probe.mjs'
-import { artifactDigest, digest } from './ios-artifact.mjs'
+  bundle,
+  interactions,
+  registered,
+  updates
+} from '../../../../vx/tools/native/testing/android-probe.mjs'
+import {
+  artifactDigest,
+  digest
+} from '../../../../vx/tools/native/testing/ios-artifact.mjs'
 import {
   checkDuoImage,
   checkProfile,
@@ -33,7 +35,13 @@ import {
   requestFor,
   verifyDuoWidth,
   verifyIosKit
-} from './ios-probe.mjs'
+} from '../../../../vx/tools/native/testing/ios-probe.mjs'
+import {
+  checkCapacity,
+  checkProcessCapacity,
+  labEndpoint
+} from '../lab/jobs.mjs'
+import { connection } from '../lab/link.mjs'
 import { recoverControl } from './mobile-recovery.mjs'
 
 const { env } = process
@@ -337,7 +345,8 @@ try {
   let hinge
   if (env.VX_LAB_FOLDS === '1') {
     assert.equal(family, 'duo')
-    const { hinge: makeFold } = await import('../lab/duo.mjs')
+    const { hinge: makeFold } =
+      await import('../../../../vx/tools/native/testing/duo/duo.mjs')
     const cli = (tool, ...args) => {
       assert(['xcrun', 'codesign'].includes(tool))
       return execFileSync('/usr/bin/' + tool, args, options).trim()

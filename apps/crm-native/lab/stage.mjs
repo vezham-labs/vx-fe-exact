@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 
-import { sha } from '../../../apps-internals/native-go/tools/exact3/android-probe.mjs'
+import { sha } from '../../../vx/tools/native/testing/android-probe.mjs'
 
 // vx-bot/NOTE: Only test sources travel with the two compiler outputs.
 // Source checkouts, TLS keys, app binaries and account data stay separate.
@@ -19,16 +19,15 @@ export const stageLab = (out, driver) => {
     save(name, readFileSync(join(root, source)))
   for (const f of [
     'ios-mini',
-    'ios-artifact',
-    'ios-probe',
     'android-mini',
-    'android-probe',
     'android-observe',
     'registered-check',
     'mobile-recovery'
   ])
     copy(tools + 'exact3/' + f + '.mjs')
-  for (const f of ['jobs', 'link', 'duo']) copy(tools + 'lab/' + f + '.mjs')
+  for (const f of ['ios-artifact', 'ios-probe', 'android-probe'])
+    copy('vx/tools/native/testing/' + f + '.mjs')
+  for (const f of ['jobs', 'link']) copy(tools + 'lab/' + f + '.mjs')
   for (const f of ['android-accessibility', 'exact3-payload'])
     copy('vx/tools/release/' + f + '.mjs')
   for (const f of ['ios', 'android']) copy('apps/crm-native/lab/' + f + '.mjs')
@@ -42,11 +41,12 @@ export const stageLab = (out, driver) => {
     const bytes = readFileSync(
       driver || join(root, 'vx/tools/native/testing/duo/hinge_helper.m')
     )
-    copy('vx/tools/native/testing/duo/LICENSE', tools + 'lab/hinge-LICENSE')
+    copy('vx/tools/native/testing/duo/LICENSE')
+    copy('vx/tools/native/testing/duo/duo.mjs')
     assert.equal(
       sha(bytes),
       '7c060666e0d8436bc9497a491113f346c24d30deed75f2b9614bda81bf99a5ec'
     )
-    save(tools + 'lab/hinge_helper.m', bytes)
+    save('vx/tools/native/testing/duo/hinge_helper.m', bytes)
   }
 }

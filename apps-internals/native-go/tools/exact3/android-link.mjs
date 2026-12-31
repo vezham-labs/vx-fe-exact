@@ -3,11 +3,19 @@ import { once } from 'node:events'
 import { writeFileSync } from 'node:fs'
 import { createServer } from 'node:https'
 
+import {
+  packetFor,
+  registered,
+  updates,
+  verifyRow
+} from '../../../../vx/tools/native/testing/android-probe.mjs'
+import {
+  verifyAppleObservation,
+  verifyDuoWidth
+} from '../../../../vx/tools/native/testing/ios-probe.mjs'
 import { labEndpoint } from '../lab/jobs.mjs'
 import { credentials, readBody } from '../lab/link.mjs'
 import { androidClient, iosClient } from '../pairing.mjs'
-import { packetFor, registered, updates, verifyRow } from './android-probe.mjs'
-import { verifyAppleObservation, verifyDuoWidth } from './ios-probe.mjs'
 import { handoff } from './mobile-recovery.mjs'
 import { macCatalog } from './projects.mjs'
 import { mobileSources, pilotSources } from './source.mjs'

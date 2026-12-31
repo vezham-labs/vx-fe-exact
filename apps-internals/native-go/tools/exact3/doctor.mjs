@@ -10,8 +10,11 @@ import {
   protocol,
   revision
 } from '../../../../vx/tools/native/exact3-runtime.mjs'
+import {
+  bundle,
+  exact
+} from '../../../../vx/tools/native/testing/android-probe.mjs'
 import { kitRevision } from '../../../../vx/tools/release/exact3-kit.mjs'
-import { bundle, exact } from './android-probe.mjs'
 import { workspaceInventory } from './inventory.mjs'
 
 const root = resolve(import.meta.dirname, '../../../..')

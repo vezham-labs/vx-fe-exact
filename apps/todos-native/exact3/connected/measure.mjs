@@ -236,7 +236,7 @@ export const largeList = async (lab, web, mac, nextPull) => {
   return { pages: { webMs, macMs }, expected }
 }
 
-export const measure = async (folder, lab, app) => {
+const measure = async (folder, lab, app) => {
   const binary = macBinary(app)
   const database = join(folder, 'mac.sqlite')
   writeDatabase(database, [])

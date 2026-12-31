@@ -4,7 +4,7 @@ import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { setTimeout as pause } from 'node:timers/promises'
 
-import { sha } from '../../../apps-internals/native-go/tools/exact3/android-probe.mjs'
+import { sha } from '../../../vx/tools/native/testing/android-probe.mjs'
 
 // vx-bot/NOTE: Work only in the owned activity. Read after every input and
 // never retry a tap or edit on timeout.

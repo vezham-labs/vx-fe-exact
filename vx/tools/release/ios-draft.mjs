@@ -90,7 +90,7 @@ export const draftStats = (
   }
 }
 
-export const verifyDraft = (env, report) => {
+const verifyDraft = (env, report) => {
   const {
     VX_KIT_DIR: dir,
     VX_KIT_NAME: name,

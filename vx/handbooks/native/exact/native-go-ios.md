@@ -32,20 +32,20 @@ and Xcode. It needs no Rust toolchain, dependency install or device signing key.
 
 ```text
 apps-internals/native-go/tools/exact3/ios-mini.mjs
-apps-internals/native-go/tools/exact3/ios-probe.mjs
-apps-internals/native-go/tools/exact3/ios-artifact.mjs
-apps-internals/native-go/tools/exact3/android-probe.mjs
+vx/tools/native/testing/ios-probe.mjs
+vx/tools/native/testing/ios-artifact.mjs
+vx/tools/native/testing/android-probe.mjs
 apps-internals/native-go/tools/exact3/mobile-recovery.mjs
 apps-internals/native-go/tools/lab/jobs.mjs
 apps-internals/native-go/tools/lab/link.mjs
 vx/tools/release/exact3-payload.mjs
 ```
 
-For a fold run, include both the Duo module and its Objective-C driver from the next section in this transfer. Check that both files are readable before booting a simulator.
+For a fold run, include the Duo module, license and Objective-C driver from the next section in this transfer. Check that both files are readable before booting a simulator.
 
 ## Optional Duo fold check
 
-For the [fold and reconnect checks](./native-go.md#fold-and-reconnect-checks), include `apps-internals/native-go/tools/lab/duo.mjs` in the private transfer. Beside it in the temporary workspace place [the simulator hinge driver](../../../tools/native/testing/duo/hinge_helper.m) as `hinge_helper.m`. Verify SHA-256 `7c060666e0d8436bc9497a491113f346c24d30deed75f2b9614bda81bf99a5ec`. The mini compiles the driver with Xcode for this simulator only. For the hosted path, keep both original binaries. Use the separate private procedure below when the build needs a newer SDK.
+For the [fold and reconnect checks](./native-go.md#fold-and-reconnect-checks), include `vx/tools/native/testing/duo/duo.mjs` in the private transfer. Beside it in the temporary workspace place [the simulator hinge driver](../../../tools/native/testing/duo/hinge_helper.m) as `hinge_helper.m`. Verify SHA-256 `7c060666e0d8436bc9497a491113f346c24d30deed75f2b9614bda81bf99a5ec`. The mini compiles the driver with Xcode for this simulator only. For the hosted path, keep both original binaries. Use the separate private procedure below when the build needs a newer SDK.
 
 Set `VX_LAB_FAMILY=duo` and `VX_LAB_FOLDS=1` on both Macs. Use a dedicated simulator. Expect 13 passing XCTest results with four extra preservation checks. Only enable the driver on Duo.
 

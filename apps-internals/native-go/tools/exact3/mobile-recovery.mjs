@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict'
 import { setTimeout as wait } from 'node:timers/promises'
 
-import { sha, updates } from './android-probe.mjs'
+import {
+  sha,
+  updates
+} from '../../../../vx/tools/native/testing/android-probe.mjs'
 
 // vx-bot/NOTE: Only retry the same observation after a transport failure.
 // Input, taps, preview application and the terminal shutdown report are never retried.

@@ -5,9 +5,6 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
-import { appNodes } from '../../../vx/tools/release/android-accessibility.mjs'
-import { liveSequence, mobileStep } from './exact3/android-link.mjs'
-import { finishAndroid, readAppTree } from './exact3/android-observe.mjs'
 import {
   bundle,
   exact,
@@ -20,7 +17,10 @@ import {
   updates,
   verifyAndroidKit,
   verifyRow
-} from './exact3/android-probe.mjs'
+} from '../../../vx/tools/native/testing/android-probe.mjs'
+import { appNodes } from '../../../vx/tools/release/android-accessibility.mjs'
+import { liveSequence, mobileStep } from './exact3/android-link.mjs'
+import { finishAndroid, readAppTree } from './exact3/android-observe.mjs'
 import { androidClient, listenExact3 } from './pairing.mjs'
 
 const initial = {

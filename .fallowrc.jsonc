@@ -35,37 +35,45 @@
     "**/src/router.tsx",
     // vx-bot/NOTE: For TanStack Docs app
     "**/content/**/*.mdx",
-    // vx-bot/NOTE: Workspace CLI, release, and test files load outside the app import graph.
-    // vx-bot/NOTE: Exact, the Native Go lab, Actions and the browser load these entry points directly.
-    "apps/**/*-native/app.ts",
-    "apps*/**/*-native/app.preview.ts",
-    // vx-bot/NOTE: The host invokes Bun for baking and loads the compiler from previews. The kit runs verify after staging.
-    "apps-internals/native-go/tools/{bake,previews,verify}.mjs",
-    "apps-internals/native-go/app.ts",
-    "apps-internals/native-go/tools/{preview,workspace,dev,register,build,ci,run,release,link-cli,verify-*,check-adhoc,serve-adhoc,sign-device}.mjs",
-    "apps-internals/native-go/tools/lab/{mini,standby,server,check-link}.mjs",
+    // vx-bot/NOTE: Exact loads the entry module and HTML preview by path. CLI and CI use direct Node entry points.
+    "apps/*-native/exact3/{app.ts,connected/app.ts}",
+    "apps*/**/exact.mjs",
+    "apps-internals/native-go/tools/link-cli.mjs",
+    "apps-internals/native-go/tools/exact3/{android-mini,ios-mini,ios-hosted,ios-private}.mjs",
     "apps-internals/native-go/tools/**/*.test.mjs",
+    // vx-bot/NOTE: The isolated CRM lab loads staged scenarios and the Mac runner by name.
+    "apps/crm-native/lab/{android,connected-android,connected-ios,ios,mac,verify-connected}.mjs",
+    "apps/crm-e2e/mac-service-rollback.mjs",
     "apps/*-e2e/tools/connected.mjs",
     "apps/notes-e2e/tools/{measure,rollback}.mjs",
     "apps/todos/public/todos-offline.js",
-    "vx/tools/native/{connected-lab,connected-driver,connected-mobile,package-simulator,ios,android,*.test}.mjs",
+    "vx/tools/native/*.test.mjs",
     "vx/tools/audit/index.mjs",
     "vx/tools/audit/*.test.mjs",
     "vx/tools/eslint/tests/*.test.mjs",
     "vx/tools/release/index.ts",
     // vx-bot/NOTE: Nx invokes the browser and provider runners directly. Exact reads the staged app and module sources by path.
     "vx/tools/release/{web-payload,web-start,mac-start,web-build,web-evidence,exact3-notes-pair,exact3-notes-restore}.mjs",
-    "vx/tools/native/host-tests/{jvm,swift}.mjs",
-    "apps/notes-native/exact3/{app.ts,preview.mjs,mobile-session-ios.mjs,mobile-session-mac.mjs,mobile-session.test.mjs,modules/notebook/web/index.mjs}",
-    "apps/todos-native/exact3/{app.ts,connected/app.ts,connected/modules/todo-store/web/index.mjs}",
+    "vx/tools/native/host-tests/{jvm,swift,apple-check,android-check,window-check}.mjs",
+    "apps/notes-native/exact3/{preview.mjs,mobile-session-ios.mjs,mobile-session-mac.mjs,mobile-session.test.mjs,modules/notebook/web/index.mjs}",
+    "apps/todos-native/exact3/connected/modules/todo-store/web/index.mjs",
+    "vx/tools/release/{api-recovery,inspect-apple-account,ios-archive,prepare-apple-account,web-accessibility,web-install,web-list,web-offline}.mjs",
     "vx/tools/release/*.test.{ts,mjs}",
     "vx/tools/release/version-actions.cjs"
   ],
   "framework": [
     {
+      // vx-bot/NOTE: The Exact staging adapter checks this manifest dependency before copying the Contract modules.
+      "name": "vx-exact-contract",
+      "enablers": ["@vx/native"],
+      "toolingDependencies": ["@vx/native"]
+    },
+    {
       "name": "vx-workspace-tools",
       "enablers": ["nx"],
       "toolingDependencies": [
+        // vx-bot/NOTE: The accessibility runner uses axe in a local browser test.
+        "axe-core",
         "@eslint/js",
         "@nx/plugin",
         "@swc-node/register",
@@ -87,6 +95,8 @@
     }
   ],
   "ignoreDependencies": [
+    // vx-bot/NOTE: Exact resolves local/<module> through each app's modules directory at compile time.
+    "local",
     // vx-bot/NOTE: Root-supplied framework integrations remain available for generated Next and TanStack apps.
     "@tailwindcss/postcss",
     "@tanstack/react-router",

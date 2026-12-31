@@ -4,7 +4,7 @@ import { once } from 'node:events'
 import { join } from 'node:path'
 import { createInterface } from 'node:readline'
 
-// Drive an archived client against a disposable SQLite copy for recovery tests.
+// vx-bot/NOTE: Drive an archived client against a disposable SQLite copy for recovery tests.
 export const macSession = async ({ app, folder, name, first, seed = 1 }) => {
   const child = spawn(join(app, 'Contents/MacOS', 'Connected Todos'), [], {
     cwd: folder,

@@ -6,17 +6,17 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
 
-import { appNodes } from '../../../../vx/tools/release/android-accessibility.mjs'
-import { checkProcessCapacity, labEndpoint } from '../lab/jobs.mjs'
-import { connection } from '../lab/link.mjs'
-import { finishAndroid, observeAndroid } from './android-observe.mjs'
 import {
   bundle,
   interactions,
   registered,
   target,
   verifyAndroidKit
-} from './android-probe.mjs'
+} from '../../../../vx/tools/native/testing/android-probe.mjs'
+import { appNodes } from '../../../../vx/tools/release/android-accessibility.mjs'
+import { checkProcessCapacity, labEndpoint } from '../lab/jobs.mjs'
+import { connection } from '../lab/link.mjs'
+import { finishAndroid, observeAndroid } from './android-observe.mjs'
 import { recoverControl } from './mobile-recovery.mjs'
 
 process.umask(0o077)

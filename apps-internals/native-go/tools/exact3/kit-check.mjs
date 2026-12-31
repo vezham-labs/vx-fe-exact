@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict'
 import { isAbsolute, join } from 'node:path'
 
-import { bundle, exact, verifyAndroidKit } from './android-probe.mjs'
-import { verifyIosKit } from './ios-probe.mjs'
+import {
+  bundle,
+  exact,
+  verifyAndroidKit
+} from '../../../../vx/tools/native/testing/android-probe.mjs'
+import { verifyIosKit } from '../../../../vx/tools/native/testing/ios-probe.mjs'
 
 // vx-bot/NOTE: Trust the reviewed commit and two independent workflow logs.
 // Neither an archive's own receipt nor a cached result is a trust anchor.

@@ -10,10 +10,11 @@ if [[ "${1:-}" = export ]]; then
   out=${2:?Choose an unused private output directory}
   mkdir -m 700 "$out"
   git archive --format=tar -o "$out/frontend.tar" HEAD -- \
-    "$G"/{ios-private,ios-build,ios-overlay,ios-mini,ios-artifact,ios-probe,ios-sites}.mjs \
+    "$G"/{ios-private,ios-build,ios-overlay,ios-mini,ios-sites}.mjs \
     "$G"/{vx-ios.rs,IosPreview.swift,IosChecks.swift.template,notes.ts.template} \
-    "$G"/{mobile,mobile-recovery,android-probe,source}.mjs \
-    apps-internals/native-go/tools/lab/{jobs,duo,link}.mjs \
+    "$W"/testing/{ios-artifact,ios-probe,android-probe}.mjs \
+    "$G"/{mobile,mobile-recovery,source}.mjs \
+    apps-internals/native-go/tools/lab/{jobs,link}.mjs "$W"/testing/duo/{duo.mjs,LICENSE} \
     "$W"/{exact3.mjs,exact3-runtime.mjs,ios-draft} vx/tools/release/exact3-payload.mjs \
     apps/todos-native/exact3/{app.contract,app.ts} \
     apps/notes-native/exact3/{app.contract,preview.macos.contract} \
@@ -98,4 +99,4 @@ mkdir frontend
 tar -xf frontend.tar -C frontend
 umask 022
 node "frontend/$G/ios-private.mjs"
-cp hinge_helper.m frontend/apps-internals/native-go/tools/lab/
+cp hinge_helper.m frontend/vx/tools/native/testing/duo/

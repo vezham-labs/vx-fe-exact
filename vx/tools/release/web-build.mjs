@@ -6,7 +6,7 @@ import { isAbsolute, join, resolve } from 'node:path'
 
 import { runInfo, serializeReport } from './exact3-evidence.mjs'
 import { digest, hash, manifest } from './exact3-payload.mjs'
-import { proofDigest, sample, webProducts } from './pilot-sample.mjs'
+import { sample, webProducts, webProofDigest } from './pilot-sample.mjs'
 import { slots, verifyWeb } from './web-evidence.mjs'
 
 const root = resolve(import.meta.dirname, '../../..')
@@ -110,7 +110,7 @@ const build = (commit, slot, file) => {
   )
   const report = { ...sample('web'), slot, buildId }
   Object.assign(report.dependencies, before)
-  report.digest = proofDigest(report)
+  report.digest = webProofDigest(report)
   if (run) report.run = run
   verifyWeb(report, commit, slot)
   writeFileSync(file, serializeReport(report), { flag: 'wx', mode: 0o600 })

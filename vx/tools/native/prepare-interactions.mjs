@@ -5,20 +5,20 @@ import { join, resolve } from 'node:path'
 
 import { mobileStep } from '../../../apps-internals/native-go/tools/exact3/android-link.mjs'
 import {
+  compileMobile,
+  overlayTools
+} from '../../../apps-internals/native-go/tools/exact3/mobile.mjs'
+import { stageLab } from '../../../apps/crm-native/lab/stage.mjs'
+import { invoke } from './exact3.mjs'
+import {
   exact,
   packetFor,
   registered,
   sha,
   target,
   updates
-} from '../../../apps-internals/native-go/tools/exact3/android-probe.mjs'
-import { iosTarget } from '../../../apps-internals/native-go/tools/exact3/ios-probe.mjs'
-import {
-  compileMobile,
-  overlayTools
-} from '../../../apps-internals/native-go/tools/exact3/mobile.mjs'
-import { invoke } from '../../../vx/tools/native/exact3.mjs'
-import { stageLab } from './stage.mjs'
+} from './testing/android-probe.mjs'
+import { iosTarget } from './testing/ios-probe.mjs'
 
 assert.equal(process.argv[2], '--interactions')
 assert.equal(registered, 'crm')

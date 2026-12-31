@@ -43,7 +43,7 @@ const privateDir = path => {
 
 // vx-bot/NOTE: Build the upstream dev template from a pinned archive. No patches,
 // build products or cache writes enter the developer's Exact 3 checkout.
-export const prepareSource = () => {
+const prepareSource = () => {
   assert.equal(process.platform, 'darwin')
   assert.equal(process.arch, 'arm64')
   const pin = previewClient.exact

@@ -23,7 +23,6 @@
     "test-web": "node ../../vx/tools/native/exact3-product.mjs web"
   },
   "dependencies": {
-    "@vx/native": "workspace:*",
     "@vx/reminders": "workspace:*"
   },
   "nx": {

@@ -699,12 +699,12 @@ importers:
       '@vx/notes':
         specifier: workspace:*
         version: link:../../packages/vx/products/notes
+      '@vx/react':
+        specifier: workspace:*
+        version: link:../../packages/vx/react
 
   apps/reminders-native:
     dependencies:
-      '@vx/native':
-        specifier: workspace:*
-        version: link:../../packages/vx/native
       '@vx/reminders':
         specifier: workspace:*
         version: link:../../packages/vx/products/reminders

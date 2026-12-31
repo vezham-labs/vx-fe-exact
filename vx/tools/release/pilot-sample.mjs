@@ -20,7 +20,7 @@ const head = path =>
   }).trim()
 const root = resolve(import.meta.dirname, '../../..')
 
-export const proofDigest = (
+export const webProofDigest = (
   { platform, commit, dependencies, products },
   { startupOnly = false } = {}
 ) => {
@@ -74,5 +74,5 @@ export const sample = (platform, { startupOnly = false } = {}) => {
     )
   }
   const result = { platform, commit, dependencies, products }
-  return { ...result, digest: proofDigest(result, { startupOnly }) }
+  return { ...result, digest: webProofDigest(result, { startupOnly }) }
 }

@@ -107,7 +107,7 @@ const localRunner = async () => {
     realpathSync(env.TODO_API_BIN)
     return (
       await import('../../../apps/todos-native/exact3/connected/release.mjs')
-    ).measureRelease
+    ).measureTodosRelease
   }
   if (measure) {
     const { measureRelease } =
@@ -142,7 +142,7 @@ const localRunner = async () => {
     ).verifyLab
   return (
     await import('../../../apps/todos-native/exact3/connected/release.mjs')
-  ).recoverRelease
+  ).recoverTodosRelease
 }
 // vx-bot/NOTE: The protected workflow only accepts a pinned previous Notes app. Archives and other local actions stay local.
 const hostedRunner = async () => {

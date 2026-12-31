@@ -2,20 +2,13 @@ import assert from 'node:assert/strict'
 import { isIPv4 } from 'node:net'
 
 const standardFamilies = Object.freeze(['iphone', 'ipad', 'android'])
-export const labFamilies = Object.freeze([...standardFamilies, 'duo'])
-export const isFamily = value => labFamilies.includes(value)
+const labFamilies = Object.freeze([...standardFamilies, 'duo'])
+const isFamily = value => labFamilies.includes(value)
 export const duo = Object.freeze({
   model: 'iPhone Duo',
   runtime: 'com.apple.CoreSimulator.SimRuntime.iOS-27-3',
   deviceType: 'com.apple.CoreSimulator.SimDeviceType.iPhone-Duo'
 })
-export const checkDuoReport = ({ model, runtime, deviceType }) =>
-  assert.deepEqual(
-    { model, runtime, deviceType },
-    duo,
-    'Unexpected Duo simulator'
-  )
-
 export const labEndpoint = (address, rawPort = '48781') => {
   assert(
     isIPv4(address) &&

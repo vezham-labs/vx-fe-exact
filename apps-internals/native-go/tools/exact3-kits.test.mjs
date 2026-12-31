@@ -4,8 +4,13 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
-import { bundle, exact, sha, target } from './exact3/android-probe.mjs'
-import { iosTarget } from './exact3/ios-probe.mjs'
+import {
+  bundle,
+  exact,
+  sha,
+  target
+} from '../../../vx/tools/native/testing/android-probe.mjs'
+import { iosTarget } from '../../../vx/tools/native/testing/ios-probe.mjs'
 import { checkKits } from './exact3/kit-check.mjs'
 
 const fixture = t => {

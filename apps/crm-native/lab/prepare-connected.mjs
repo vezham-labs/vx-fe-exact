@@ -65,7 +65,7 @@ assert.equal(cli('/usr/bin/lipo', '-archs', api), 'arm64')
 copy(api, 'todo-api')
 copy(join(import.meta.dirname, 'verify-connected.mjs'), 'verify-connected.mjs')
 const lab = 'apps/crm-native/lab/'
-const tools = 'apps-internals/native-go/tools/lab/'
+const duo = 'vx/tools/native/testing/duo/'
 const expectedInputs = target =>
   stageCRM(mkdtempSync(join(workspace, target + '-')), target)
 if (ios) {
@@ -98,7 +98,7 @@ if (ios) {
   )
   verifyIOS(ios, expected)
   for (const file of ['go.mjs', 'connected-ios.mjs'])
-    copy(join(root, lab, file), file)
+    copy(join(root, lab, file), lab + file)
   copy(join(root, lab, 'Connected.swift'), 'Observe.swift')
   for (const file of [
     'project.pbxproj',
@@ -108,15 +108,14 @@ if (ios) {
     copy(join(root, 'vx/tools/native/ios-draft', name), name)
   }
   {
-    const source =
-      driver || join(root, 'vx/tools/native/testing/duo/hinge_helper.m')
+    const source = driver || join(root, duo, 'hinge_helper.m')
     assert.equal(
       hash(source),
       '7c060666e0d8436bc9497a491113f346c24d30deed75f2b9614bda81bf99a5ec'
     )
-    copy(source, 'hinge_helper.m')
-    copy(join(root, 'vx/tools/native/testing/duo/LICENSE'), 'hinge-LICENSE')
-    copy(join(root, tools, 'duo.mjs'), 'duo.mjs')
+    copy(source, duo + 'hinge_helper.m')
+    for (const file of ['LICENSE', 'duo.mjs'])
+      copy(join(root, duo, file), duo + file)
   }
 }
 if (android) {

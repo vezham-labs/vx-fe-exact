@@ -15,7 +15,7 @@ import { parse } from 'yaml'
 
 import { runInfo, serializeReport } from './exact3-evidence.mjs'
 import { hash } from './exact3-payload.mjs'
-import { proofDigest } from './pilot-sample.mjs'
+import { webProofDigest } from './pilot-sample.mjs'
 import { requireFreshWeb } from './web-build.mjs'
 import { compareWeb } from './web-evidence.mjs'
 
@@ -70,7 +70,7 @@ const make = (slot, hosted = false) => {
   }
   const report = {
     ...input,
-    digest: proofDigest(input),
+    digest: webProofDigest(input),
     slot,
     buildId: randomUUID()
   }
@@ -125,11 +125,11 @@ test('match independent web reports and reject replay, incomplete evidence and p
   ]) {
     const other = make('second')
     other.dependencies[key] = hash('other')
-    other.digest = proofDigest(other)
+    other.digest = webProofDigest(other)
     assert.throws(() => compareWeb(commit, a, other), /inputs differ/)
   }
   b.products.notes.normalized = hash('changed')
-  b.digest = proofDigest(b)
+  b.digest = webProofDigest(b)
   assert.throws(() => compareWeb(commit, a, b), /payloads differ/)
 })
 
@@ -138,13 +138,13 @@ test('both web builds require CRM even when the old pair matches', () => {
   const b = make('second')
   for (const report of [a, b]) {
     delete report.products.crm
-    report.digest = proofDigest(report, { startupOnly: true })
+    report.digest = webProofDigest(report, { startupOnly: true })
   }
   assert.throws(() => compareWeb(commit, a, b))
   for (const report of [a, b]) {
     delete report.dependencies.crmConfig
     delete report.dependencies.crmManifest
-    report.digest = proofDigest(report, { startupOnly: true })
+    report.digest = webProofDigest(report, { startupOnly: true })
   }
   assert.throws(() => compareWeb(commit, a, b))
 })
@@ -156,7 +156,7 @@ test('a missing CRM raw digest or a changed CRM payload fails comparison', () =>
   assert.throws(() => compareWeb(commit, a, b))
   b.products.crm.raw = hash('other time')
   b.products.crm.normalized = hash('changed script')
-  b.digest = proofDigest(b)
+  b.digest = webProofDigest(b)
   assert.throws(() => compareWeb(commit, a, b), /payloads differ/)
 })
 

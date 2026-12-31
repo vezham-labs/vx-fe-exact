@@ -7,13 +7,13 @@ import {
   registered,
   sha,
   target
-} from '../../../apps-internals/native-go/tools/exact3/android-probe.mjs'
+} from '../../../vx/tools/native/testing/android-probe.mjs'
 import {
   checkDuoImage,
   checkProfile,
   duoDisplay,
   iosTarget
-} from '../../../apps-internals/native-go/tools/exact3/ios-probe.mjs'
+} from '../../../vx/tools/native/testing/ios-probe.mjs'
 import { readPackets } from './inputs.mjs'
 
 const { env } = process

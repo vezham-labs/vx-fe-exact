@@ -11,7 +11,7 @@ import {
   sha,
   updates,
   verifyRow
-} from './android-probe.mjs'
+} from '../../../../vx/tools/native/testing/android-probe.mjs'
 
 const center = node => {
   const result = /^\[(\d+),(\d+)\]\[(\d+),(\d+)\]$/.exec(node.bounds)

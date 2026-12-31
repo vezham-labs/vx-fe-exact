@@ -4,10 +4,17 @@ import { randomBytes, randomUUID } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
+import {
+  exact,
+  registered,
+  updates
+} from '../../../../vx/tools/native/testing/android-probe.mjs'
+import {
+  iosTarget,
+  requestFor
+} from '../../../../vx/tools/native/testing/ios-probe.mjs'
 import { iosClient } from '../pairing.mjs'
 import { pairedPacket } from './android-link.mjs'
-import { exact, registered, updates } from './android-probe.mjs'
-import { iosTarget, requestFor } from './ios-probe.mjs'
 
 // vx-bot/NOTE: Compile the same Swift decoder on the Mac. The harness receives
 // the fresh test key and bounded fixture bytes only through standard input.

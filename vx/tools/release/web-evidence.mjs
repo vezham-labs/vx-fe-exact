@@ -3,7 +3,7 @@ import { appendFileSync } from 'node:fs'
 
 import { readPair, runInfo, serializeReport } from './exact3-evidence.mjs'
 import { hash } from './exact3-payload.mjs'
-import { proofDigest, webProducts } from './pilot-sample.mjs'
+import { webProducts, webProofDigest } from './pilot-sample.mjs'
 
 export const slots = ['first', 'second']
 const sha = /^[0-9a-f]{64}$/
@@ -34,7 +34,11 @@ export const verifyWeb = (report, commit, slot) => {
   assert.match(deps.node, /^v24\.\d+\.\d+$/)
   assert.match(deps.pnpm, /^pnpm@\d+\.\d+\.\d+$/)
   assert.match(deps.host, /^(darwin|linux)-(arm64|x64)$/)
-  assert.equal(report.digest, proofDigest(report), 'Invalid web payload digest')
+  assert.equal(
+    report.digest,
+    webProofDigest(report),
+    'Invalid web payload digest'
+  )
   for (const product of webProducts)
     assert.match(report.products[product].raw, sha)
 }

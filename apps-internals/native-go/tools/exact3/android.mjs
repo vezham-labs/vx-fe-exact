@@ -199,7 +199,8 @@ try {
     const data = pilots(dir)
     if (!args.length && env.VX_LAB_REGISTERED) {
       const { mobileStep, pairedPacket } = await import('./android-link.mjs')
-      const { updates } = await import('./android-probe.mjs')
+      const { updates } =
+        await import('../../../../vx/tools/native/testing/android-probe.mjs')
       const { androidClient } = await import('../pairing.mjs')
       const { project, files } = mobileStep('android', 'registered')
       data.registered = compile(dir, 'registered', project, files)

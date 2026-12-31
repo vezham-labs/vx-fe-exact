@@ -5,7 +5,6 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
-import { liveSequence } from './exact3/android-link.mjs'
 import {
   bundle,
   exact,
@@ -14,8 +13,7 @@ import {
   registeredLabels,
   sha,
   updates
-} from './exact3/android-probe.mjs'
-import { stampSimulator } from './exact3/ios-overlay.mjs'
+} from '../../../vx/tools/native/testing/android-probe.mjs'
 import {
   checkProfile,
   exerciseIos,
@@ -23,7 +21,9 @@ import {
   observation,
   requestFor,
   verifyIosKit
-} from './exact3/ios-probe.mjs'
+} from '../../../vx/tools/native/testing/ios-probe.mjs'
+import { liveSequence } from './exact3/android-link.mjs'
+import { stampSimulator } from './exact3/ios-overlay.mjs'
 import { iosSites } from './exact3/ios-sites.mjs'
 import { iosClient } from './pairing.mjs'
 

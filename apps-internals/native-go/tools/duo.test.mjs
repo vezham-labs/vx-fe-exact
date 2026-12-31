@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import { hinge } from '../../../vx/tools/native/testing/duo/duo.mjs'
+import { checkProfile } from '../../../vx/tools/native/testing/ios-probe.mjs'
 import { selectAppleDevice } from './lab/apple.mjs'
-import { checkFolds, hinge, verifyFolds } from './lab/duo.mjs'
-import { checkDuoReport } from './lab/jobs.mjs'
 
 test('Duo is selected and reported only for the dedicated simulator profile', () => {
   const device = {
@@ -38,13 +38,13 @@ test('Duo is selected and reported only for the dedicated simulator profile', ()
   ])
     assert.throws(() => selectAppleDevice('duo', invalid))
   const report = {
-    model: device.name,
+    name: 'Vezham Native Go Duo',
     runtime: device.r,
-    deviceType: device.deviceTypeIdentifier
+    type: device.deviceTypeIdentifier
   }
-  checkDuoReport(report)
+  checkProfile('duo', report)
   for (const field of Object.keys(report))
-    assert.throws(() => checkDuoReport({ ...report, [field]: 'other' }))
+    assert.throws(() => checkProfile('duo', { ...report, [field]: 'other' }))
 })
 
 test('a shared mini only boots the locally pinned Native Go Duo', () => {
@@ -89,62 +89,26 @@ test('a shared mini only boots the locally pinned Native Go Duo', () => {
   )
 })
 
-test('Duo requires observed geometry, enabled Save and an intact draft on every display', async () => {
-  let at = 0
+test('Duo drives the four reviewed poses and rejects a missing reading', () => {
   const calls = []
-  const context = {
-    fold: deg => {
-      calls.push(deg)
-      at = deg
+  const fold = hinge({
+    cli: tool => assert(['xcrun', 'codesign'].includes(tool)),
+    hash: () =>
+      '7c060666e0d8436bc9497a491113f346c24d30deed75f2b9614bda81bf99a5ec',
+    sim: (command, id, binary, action, angle) => {
+      assert.equal(command, 'spawn')
+      assert.equal(id, 'test')
+      assert.equal(action, 'fold')
+      calls.push(angle)
+      return calls.length <= 4 ? angle : ''
     },
-    ask: async ({ simulatorRotation }) =>
-      simulatorRotation
-        ? { angle: at === 130 ? 127.8 : at, inner: at !== 0, ready: true }
-        : {
-            env: {
-              'device-posture': at === 130 ? 'folded' : 'continuous',
-              'vertical-viewport-segments': 1,
-              'horizontal-viewport-segments': at === 130 ? 2 : 1
-            }
-          },
-    check: () => assert(calls.length <= 4),
-    sample: async () => ({
-      width: at === 0 ? 392 : 732,
-      split: at !== 0,
-      accessibilityTextSize: false
-    })
-  }
-  const poses = await verifyFolds(context)
-  assert.deepEqual(calls, [0, 130, 180, 0])
-  assert.throws(() => checkFolds(poses.slice(1)))
-  for (const invalid of [
-    { requested: 42 },
-    { posture: 'continuous' },
-    { segments: 1 },
-    { inner: false },
-    { ready: false },
-    { angle: 180 },
-    { angle: null },
-    { saveEnabled: false },
-    { draftRetained: false },
-    { split: false }
-  ]) {
-    const changed = structuredClone(poses)
-    Object.assign(changed[1], invalid)
-    assert.throws(() => checkFolds(changed))
-  }
-  calls.length = 0
-  await assert.rejects(
-    verifyFolds({
-      ...context,
-      sample: async () => {
-        if (at === 130) throw Error('lost draft')
-        return context.sample()
-      }
-    }),
-    /lost draft/
-  )
-  assert.deepEqual(calls, [0, 130, 0])
+    scratch: '/unused',
+    udid: 'test'
+  })
+  assert.deepEqual([0, 130, 180, 0].map(fold), [0, 130, 180, 0])
+  assert.deepEqual(calls, ['0', '130', '180', '0'])
+  assert.throws(() => fold(42))
+  assert.throws(() => fold(0), /No hinge reading/)
 })
 
 test('Duo refuses an unreviewed driver before compiling or moving the hinge', () => {

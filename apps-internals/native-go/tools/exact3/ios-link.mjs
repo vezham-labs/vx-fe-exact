@@ -4,9 +4,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { env } from '../../../../vx/tools/native/exact3.mjs'
+import { exact } from '../../../../vx/tools/native/testing/android-probe.mjs'
+import { iosTarget } from '../../../../vx/tools/native/testing/ios-probe.mjs'
 import { mobileStep, serveIos } from './android-link.mjs'
-import { exact } from './android-probe.mjs'
-import { iosTarget } from './ios-probe.mjs'
 import { compileMobile, overlayTools } from './mobile.mjs'
 
 const dir = mkdtempSync(join(tmpdir(), 'vx-ios-link-'))

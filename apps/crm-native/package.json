@@ -15,7 +15,7 @@
     "dev-exact3-mac": "node ../../apps-internals/native-go/tools/exact3/dev.mjs",
     "mac": "node ../../vx/tools/native/exact3-product.mjs macos run",
     "prepare-connected-lab": "node lab/prepare-connected.mjs",
-    "prepare-interactions": "node lab/prepare.mjs --interactions",
+    "prepare-interactions": "node ../../vx/tools/native/prepare-interactions.mjs --interactions",
     "preview": "node ../../apps-internals/native-go/tools/exact3/dev.mjs",
     "stage-connected-android": "node exact3/connected/build.mjs android check",
     "test-android": "node ../../vx/tools/native/exact3-product.mjs android",

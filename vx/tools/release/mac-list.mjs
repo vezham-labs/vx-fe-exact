@@ -80,9 +80,11 @@ if (import.meta.main) {
     process.argv.slice(2)
   )
   const todos = product === 'todos'
-  const { measureRelease } = todos
-    ? await import('../../../apps/todos-native/exact3/connected/release.mjs')
-    : await import('../../../apps/notes-native/exact3/measure-mac.mjs')
+  const measureRelease = todos
+    ? (await import('../../../apps/todos-native/exact3/connected/release.mjs'))
+        .measureTodosRelease
+    : (await import('../../../apps/notes-native/exact3/measure-mac.mjs'))
+        .measureRelease
   const root = createBuildRoot(product)
   try {
     const inspect = () => {

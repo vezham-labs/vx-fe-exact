@@ -7,7 +7,7 @@ import { verifyTodoLaunches } from '../../../../vx/tools/release/exact3-probes.m
 import { withRecoveryCopy } from '../../../../vx/tools/release/exact3-recovery.mjs'
 import { connected } from './run.mjs'
 
-export const recoverRelease = (folder, proof) =>
+export const recoverTodosRelease = (folder, proof) =>
   withRecoveryCopy(folder, proof, 'todos', async copy => {
     const fixtures = () => ({
       api: digest(process.env.TODO_API_BIN),
@@ -29,7 +29,7 @@ export const recoverRelease = (folder, proof) =>
     return { ...baseline, suite: 'integrity', steps, launches }
   })
 
-export const measureRelease = (folder, proof) =>
+export const measureTodosRelease = (folder, proof) =>
   withRecoveryCopy(folder, proof, 'todos', copy =>
     connected({
       target: 'connected-measure-release',

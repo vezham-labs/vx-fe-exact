@@ -7,7 +7,7 @@ import { join, resolve } from 'node:path'
 import { test } from 'node:test'
 import { parse } from 'yaml'
 
-import { proofDigest, webProducts } from './pilot-sample.mjs'
+import { webProducts, webProofDigest } from './pilot-sample.mjs'
 
 const scratch = t => {
   const dir = mkdtempSync(join(tmpdir(), 'vx-sample-test-'))
@@ -25,8 +25,8 @@ test('only matches identical normalized inputs on the same revision and target',
     dependencies: { lock: digest('lock'), node: '24' },
     products: { notes, todos, crm }
   }
-  const proof = proofDigest(input)
-  const change = options => proofDigest({ ...input, ...options })
+  const proof = webProofDigest(input)
+  const change = options => webProofDigest({ ...input, ...options })
   assert.equal(
     proof,
     change({
@@ -45,7 +45,7 @@ test('only matches identical normalized inputs on the same revision and target',
   const pair = { notes, todos }
   assert.throws(() => change({ products: pair }))
   assert.throws(() => change({ platform: 'android' }))
-  const startup = proofDigest(
+  const startup = webProofDigest(
     { ...input, products: pair },
     { startupOnly: true }
   )

@@ -34,7 +34,7 @@ and verification results.
 ```text
 apps-internals/native-go/tools/exact3/android-mini.mjs
 apps-internals/native-go/tools/exact3/android-observe.mjs
-apps-internals/native-go/tools/exact3/android-probe.mjs
+vx/tools/native/testing/android-probe.mjs
 apps-internals/native-go/tools/exact3/mobile-recovery.mjs
 apps-internals/native-go/tools/lab/jobs.mjs
 apps-internals/native-go/tools/lab/link.mjs

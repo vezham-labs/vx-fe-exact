@@ -196,7 +196,7 @@ test('registration keeps host, built-in, lab and rollback identities separate be
   const definition = productDefinition(join(root, app), 'orders')
   const index = readFileSync(join(root, indexPath), 'utf8')
   const workspace = join(import.meta.dirname, '../../..')
-  // Old installations still own their IDs even after removal of their sources.
+  // vx-bot/NOTE: Old installations still own their IDs even after removal of their sources.
   const identities = [
     'app.vezham.native.go',
     'app.vezham.todos',

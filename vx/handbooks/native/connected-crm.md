@@ -85,9 +85,9 @@ ditto -x -k ios.zip .
 xcodebuild build-for-testing -scheme Observe -project Observe.xcodeproj \
   -destination 'generic/platform=iOS Simulator' -configuration Release \
   -derivedDataPath "$PWD/crm-derived" ARCHS=arm64 ONLY_ACTIVE_ARCH=YES
-node connected-ios.mjs iphone &&
-node connected-ios.mjs ipad &&
-node connected-ios.mjs duo &&
+node apps/crm-native/lab/connected-ios.mjs iphone &&
+node apps/crm-native/lab/connected-ios.mjs ipad &&
+node apps/crm-native/lab/connected-ios.mjs duo &&
 node verify-connected.mjs iphone ipad duo
 ```
 

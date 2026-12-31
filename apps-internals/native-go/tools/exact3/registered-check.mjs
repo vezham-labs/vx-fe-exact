@@ -2,7 +2,12 @@ import assert from 'node:assert/strict'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { packetFor, registered, sha, updates } from './android-probe.mjs'
+import {
+  packetFor,
+  registered,
+  sha,
+  updates
+} from '../../../../vx/tools/native/testing/android-probe.mjs'
 
 // vx-bot/NOTE: Local simulator testing only. Use the same packet validation
 // and session order as the live bridge. No peer can select a test or a path.

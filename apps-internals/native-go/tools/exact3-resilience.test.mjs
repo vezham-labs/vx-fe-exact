@@ -2,15 +2,20 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 
-import { largeLogic } from './exact3/android-link.mjs'
-import { exact, packetFor, target, updates } from './exact3/android-probe.mjs'
+import {
+  exact,
+  packetFor,
+  target,
+  updates
+} from '../../../vx/tools/native/testing/android-probe.mjs'
 import {
   checkDuoImage,
   duoDisplay,
   exerciseTransitions,
   verifyDuoWidth,
   verifyTransitions
-} from './exact3/ios-probe.mjs'
+} from '../../../vx/tools/native/testing/ios-probe.mjs'
+import { largeLogic } from './exact3/android-link.mjs'
 import { handoff, recoverControl } from './exact3/mobile-recovery.mjs'
 
 const observation = generation => ({

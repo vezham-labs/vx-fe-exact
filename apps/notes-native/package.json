@@ -35,7 +35,8 @@
   },
   "dependencies": {
     "@vx/native": "workspace:*",
-    "@vx/notes": "workspace:*"
+    "@vx/notes": "workspace:*",
+    "@vx/react": "workspace:*"
   },
   "nx": {
     "tags": [
