@@ -72,6 +72,7 @@ const policy = (role = 'editor') => {
 const button = (page, name) => page.getByRole('button', { name, exact: true })
 const see = async (page, text) =>
   expect(page.getByText(text, { exact: true })).toBeVisible({ timeout: 10000 })
+const absent = async locator => expect(locator).toHaveCount(0)
 const click = async (page, name) => button(page, name).click({ timeout: 10000 })
 const login = async (id, width, revision = 0) => {
   const context = await browser.newContext({
@@ -160,12 +161,12 @@ try {
   policy('reader')
   await click(a, 'Refresh')
   await see(a, 'Read only')
-  await expect(a.getByText('Private pending')).toHaveCount(0)
-  await expect(button(a, 'Sync')).toHaveCount(0)
+  await absent(a.getByText('Private pending'))
+  await absent(button(a, 'Sync'))
   policy('')
   await a.evaluate(() => window.dispatchEvent(new Event('focus')))
   await see(a, 'Session unavailable. Check your access and try again.')
-  await expect(a.getByText('Send quote')).toHaveCount(0)
+  await absent(a.getByText('Send quote'))
   policy()
   await click(a, 'Refresh')
   await see(a, 'Private pending')
@@ -176,7 +177,7 @@ try {
   await see(a, 'Sign in')
   await click(tab, 'Sync')
   await see(tab, 'Access or stored data changed. Refresh before continuing.')
-  await expect(tab.getByText('Private pending')).toHaveCount(0)
+  await absent(tab.getByText('Private pending'))
   await click(b, 'Refresh')
   await see(b, 'Revision 2')
   assert.equal(fixture.check(), 2)
@@ -201,7 +202,7 @@ try {
   // vx-bot/NOTE: The original receipt identifies an accepted edit, even if a colleague has already replaced it.
   const colleague = await login('subject-01', 390, 3)
   const before = fixture.writes.length
-  await save(b, 'First follow-up')
+  await save(b, '\u0085First follow-up\u0085')
   fixture.drop()
   await click(b, 'Sync')
   await see(b, 'No confirmation. Retry the queued change.')
@@ -217,9 +218,10 @@ try {
   await see(b, 'Up to date')
   await see(b, 'Revision 5')
   await see(b, 'Confirmed meeting')
-  await expect(b.getByText('First follow-up')).toHaveCount(0)
+  await absent(b.getByText('First follow-up'))
   const decisions = fixture.writes.slice(before)
   assert.equal(decisions.length, 3)
+  assert.equal(JSON.parse(decisions[0]).note, 'First follow-up')
   assert.equal(decisions[0], decisions[2])
   await b.reload()
   await see(b, 'Revision 5')

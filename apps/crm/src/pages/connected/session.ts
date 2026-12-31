@@ -113,7 +113,7 @@ export const browserSession = async (
         'vx.crm.return',
         JSON.stringify({ workspace, contact })
       )
-    location.assign(signed ? '/connected' : '/auth/authorize')
+    window.location.assign(signed ? '/connected' : '/auth/authorize')
   }
   const scope = { workspace, contact, account: subject }
   const key = signed ? scopeKey(scope) : ''

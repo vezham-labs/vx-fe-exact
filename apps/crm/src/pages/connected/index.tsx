@@ -17,11 +17,12 @@ import { browserSession } from './session'
 
 type Account = Awaited<ReturnType<typeof browserSession>>
 const selection = () => {
-  const path = route(location.hash)
+  const { hash } = window.location
+  const path = route(hash)
   if (path) return path
-  const space = location.hash === '#account/south' ? 'south' : 'north'
+  const space = hash === '#account/south' ? 'south' : 'north'
   const fallback = { space, id: 1 }
-  if (location.hash !== '#account/' + space) return fallback
+  if (hash !== '#account/' + space) return fallback
   try {
     const target = JSON.parse(sessionStorage.getItem('vx.crm.return') ?? 'null')
     return target?.workspace === space && person(space, target.contact)
