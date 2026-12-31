@@ -11,7 +11,7 @@
       "@vx/reminders": ["../../packages/vx/products/reminders/src/index.ts"]
     }
   },
-  "files": ["app.ts"],
+  "files": ["exact3/app.ts"],
   "references": [
     {
       "path": "../../packages/vx/products/reminders"

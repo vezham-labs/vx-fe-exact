@@ -1,6 +1,6 @@
 # Vezham Native v0.9.5 stabilization
 
-**v0.9.5 functional review complete.** The goal was to register another product without editing the engine, host source or shared build workflows. The [Exact 3 default](./exact/migration.md), Reminders registration and the [private controls in Todos and Notes](./controls.md) now have local and lab evidence. The shared control changes remain local. The [v1.0 release checks](./rollout.md#10-release-and-roll-back-the-first-cohort) remain open.
+**v0.9.5 functional review complete.** The goal was to register another product without editing the engine, host source or shared build workflows. The [Exact 3 default](./exact/migration.md), Reminders registration and the [private controls in Todos and Notes](./controls.md) now have local and lab evidence. The [v1.0 release checks](./rollout.md#10-release-and-roll-back-the-first-cohort) remain open.
 
 ## Architecture decisions
 
@@ -8,7 +8,7 @@
 - Web uses React, `@vezham/react` and local CSS. Keep `@vezham/react-v3` and `@vezham/styles-v3` as the current HeroUI v3 aliases until the OSS forks are ready. Use Exact web for separate Contract checks. Windows and Linux use the PWA first. Record product-specific exceptions with an owner and acceptance test.
 - Native apps use Contract with the pinned Exact 3 adapter. Use UIKit for iPhone, iPad and Duo, AppKit for Mac and SwiftUI for specialized integrations. Let system controls provide platform materials, including Liquid Glass. Start Android with stock Exact and targeted Kotlin modules. Compare a Compose form and searchable list on matching builds before any renderer change. Require accessibility, input, performance and upgrade evidence.
 - Keep `@vx/*` private and `@vezham/*` for published libraries. Extract shared runtime, testing, auth, permissions, API, storage, sync, telemetry and design tokens incrementally. Keep domain decisions in the product. The platform team owns compatibility, generators, host, shared controls and build services.
-- Keep Exact 2 frozen behind explicit rollback commands. Preserve old databases and archives. Retain the last compatible Exact 3 app, API, schema and renderer together. Prefer upstream improvements and a small tested adapter over a permanent fork.
+- Historical runtime commands are archived on `legacy/exact2`. Preserve old databases and archives. Retain the last compatible Exact 3 app, API, schema and renderer together. Prefer upstream improvements and a small tested adapter over a permanent fork.
 
 ## Two-day functional review
 
@@ -130,7 +130,7 @@ The unchanged limit is 49,152 decoded bytes. In local compiler tests, a 1,060-en
 
 ### Initial design system review on 31 December 2026
 
-The [private control library and catalog](./controls.md) were committed locally in `d9ecb684`, `820f749c` and `f18da010`. This review covers the two pilot apps and the existing simulator hosts. The apps still own their reducers, storage, sign-in, routing and text. The Exact 2 rollback export is unchanged.
+The [private control library and catalog](./controls.md) were committed locally in `d9ecb684`, `820f749c` and `f18da010`. This review covers the two pilot apps and the existing simulator hosts. The apps still own their reducers, storage, sign-in, routing and text.
 
 | Local check    | Result                                                                                                                                                                                                                                                                                      |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

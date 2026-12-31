@@ -4,9 +4,6 @@
 
 [Daily development](./defaults.md) uses the pinned Exact 3 compiler. The
 four reference projects, Vx Native CLI and editor tasks use this path.
-Use `exact2.mjs` and `exact2-` targets for deliberate rollback. No existing
-database is changed by the launcher switch. The compatibility audit below
-records the starting point and the original verification order.
 
 ## Verified migration on 30 December 2026
 
@@ -40,45 +37,7 @@ apply to the comparison revision. A release candidate needs its own verification
 See [Apple verification](./mac-release.md#compare-mac-and-ios-together-on-apple-silicon)
 and [Android verification](./android-compare.md). The checks cover
 unsigned builds. Keep actual sign-in, production API access, signing,
-distribution and physical-device qualification separate. Mobile live
-preview remains scoped to Todos and Notes. The earlier connected
-Reminders sharing lab stays available under the Exact 2 targets.
-
-## Decision on 28 December 2026
-
-Keep the existing Exact 2 checkout and launchers on hold at
-`539a36b928b688ac3ec1ad776ac3521ba900d3c0`. Use the sibling `exact3`
-checkout for the primary SDK. The React app remains the web product.
-The Exact web build exercises the same Contract and TypeScript sources
-as the Mac port.
-
-## Compatibility audit
-
-The dependency column records the pre-migration baseline.
-
-| Boundary          | Current dependency                                                             | Migration check                                                                                                                                                                   |
-| ----------------- | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Product rules     | React and Contract consume `@vx/todos`                                         | Reuse the existing reducer without copying the rules into the view. Check the web product and the new hosts independently.                                                        |
-| App sources       | Exact 2 invokes an `answer` dispatcher                                         | Export named functions for the Exact 3 runtime. Test with the native compiler and exercise successive operations, including rename and reopen.                                    |
-| Contract          | The current view uses shapes, queued mutations and platform-dependent controls | Run the migration checklist, host-specific checks and the actual view on web and Mac. Retain keyboard entry, counts, editing, grouping and deletion.                              |
-| Installed storage | Connected Todos, Reminders and standalone Notes use `storage.sqlite`           | Keep existing stores intact. Test export and import on disposable copies, including unacknowledged operations and blocked edits. Require a working restore path before switching. |
-| Identity          | The lab adapter uses scoped Go requests and temporary credentials              | Prove the new request and credential interfaces on every host. Check expiry, cross-account reads, revoked membership and offline replay.                                          |
-| Native Go         | The installed kits expect `app.plan` and `app.hbc`                             | Use the separate [Mac pilot](./native-go.md) for `plan.bin` and `app.ibc`. Run the [Android lab](./native-go-android.md) with an isolated development APK.                        |
-| Builds            | Our launchers use Exact 2 scripts. Release checks hash those payloads.         | Pin the compiler, replace packaging assumptions and run clean builds on independent runners before changing the default.                                                          |
-| App generator     | Vx Native CLI has a standalone `--exact3` option                               | [Generate and verify a paired app](./generator.md). The default now uses Exact 3. Pass `--no-exact3` only for a rollback.                                                         |
-
-The [upstream migration guide](https://exact.expo.dev/docs/migrate)
-describes the separate histories, manual steps and installed-data limitations.
-The [TypeScript guide](https://exact.expo.dev/docs/learn/typescript) explains
-the named exports and the differences between browser and native execution.
-
-## Order of work
-
-1. Port the in-memory Todos experience. Keep the original app and its bundle ID available for comparison.
-2. Rehearse [connected Todos on Exact 3](./connected-todos.md) with disposable databases, the local Go API and an unsent edit. Keep [the original sync checks](../connected-todos.md) available.
-3. Recheck [workspace isolation and revocation through rollback](./connected-todos.md#signed-in-workspace-recovery). Qualify the approved identity provider and platform credential stores separately. Rehearse [Notes recovery](./notes.md) locally to check a second product with a different storage model.
-4. Qualify Native Go pairing and live reload and Reminders collaboration. Verify the hosted iPhone, iPad, Duo and Android builds on the mini.
-5. Check the [standalone generator](./generator.md) and release workflow on the candidate revision. Retire Exact 2 only after the [release checks](../rollout.md#10-release-and-roll-back-the-first-cohort) and a recovery rehearsal pass.
+distribution and physical-device qualification separate.
 
 ## Check the iOS controls locally
 
@@ -157,13 +116,12 @@ the Todos test database inside the app container and run the disposable
 Go fixture on the simulator Mac. A loopback address points to that Mac.
 The [Android providers](./android-providers.md) now pass the local
 compiler, Contract and JVM checks. Verify the packaged Kotlin bindings
-and SQLite library in the emulator separately. Keep the Exact 2 kits on hold.
+and SQLite library in the emulator separately.
 
 ## Run the local pilot
 
 The [Todos port](../../../../apps/todos-native/exact3/app.contract) uses
 `app.vezham.todos.exact3`. It has its own launchers and build output.
-`apps/todos-native/app.contract` belongs to the frozen Exact 2 baseline.
 Preview and build commands now use `exact3/`. Distribution is a separate step. The production React app keeps
 its own UI and CSS.
 
@@ -200,7 +158,7 @@ export CARGO_BUILD_JOBS=3 CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0
 # Development settings for a small Apple silicon Mac.
 export CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16
 export CARGO_PROFILE_RELEASE_OPT_LEVEL=0 CARGO_PROFILE_RELEASE_DEBUG=0
-pnpm nx run todos-native:audit-exact3
+pnpm nx run todos-native:check-native
 pnpm nx run todos-native:test-exact3-web
 pnpm nx run todos-native:test-exact3-mac
 ```
@@ -211,24 +169,7 @@ locked dependencies first, including the platform packages outside the CLI
 dependency graph. These settings reduce compiler work. Use separate builds
 for performance, signing and distribution checks.
 
-The audit scans isolated copies of the six original manifest and view
-pairs. An upstream checklist reports syntax and manifest changes.
-It cannot verify a runtime or migrate a database. Review source adapters,
-host permissions and test scripts separately. Each scan writes its full
-checklist to `apps/todos-native/target/exact3/audit/<project>/migration.json`.
-
-The two connected adapters declare SQLite and network grants in their
-[Todos](../../../../apps/todos-native/connected/app.ts.template) and
-[Reminders](../../../../apps/reminders-native/connected/app.ts.template)
-templates. [Notes](../../../../apps/notes-native/app.ts) opens its own
-database. This Exact 3 revision ships no Exact 2 SQLite importer. Use the
-[application-owned converter](./connected-todos.md) for disposable Todos data only.
-[Notes](./notes.md) uses a different SQLite table and upgrades a separate copy on save.
-Compare exported rows, pending writes and blocked edits after import,
-then restore a copy under the old host and repeat the checks. Keep the
-[Native Go payload reader](../../../../apps-internals/native-go/tools/verify-shell.mjs)
-on its current revision. The [protocol 3 Mac pilot](./native-go.md) and
-[Android lab](./native-go-android.md) use separate readers for their respective targets.
+Review the [Todos capabilities](../../../../apps/todos-native/vezham.json) and [Notes capabilities](../../../../apps/notes-native/vezham.json) before testing. The preview host keeps production adapters disabled. For historical SQLite data, use a disposable copy and the [Todos converter](./connected-todos.md) or the [Notes recovery procedure](./notes.md). Verify pending writes and blocked edits after import. Run the separate protocol 3 checks for [Mac](./native-go.md), [iOS](./native-go-ios.md) and [Android](./native-go-android.md).
 
 The [runner](../../../../apps/todos-native/exact3/run.mjs) checks the
 source revision and stages a fresh copy of the shared reducer from
@@ -282,7 +223,7 @@ the composer. The desktop runs used test data and isolated settings.
 
 The [connected rehearsal](./connected-todos.md) covers local upgrade and
 rollback with queued edits, including disposable signed-in sessions on
-web and macOS. Keep Exact 2 on hold. See the [installed pilot results](./mobile-lab.md#standalone-app-results-on-28-december-2026)
+web and macOS. See the [installed pilot results](./mobile-lab.md#standalone-app-results-on-28-december-2026)
 for simulator coverage. The [Android lab observations](./native-go-android.md#lab-observations-on-29-december-2026)
 cover the Exact 3 Native Go emulator host. The
 [Apple simulator reader](./native-go-ios.md#live-preview-results-on-29-december-2026)

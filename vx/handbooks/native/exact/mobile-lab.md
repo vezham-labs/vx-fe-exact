@@ -1,8 +1,7 @@
 # Standalone Exact 3 simulator builds
 
 The [manual workflow](../../../../.github/workflows/exact3-mobile-lab.yml)
-builds one disposable pilot per run. Keep the existing Exact 2 workflows,
-Native Go kits and product installations on hold. Keep production data,
+builds one disposable pilot per run. Keep production data,
 access tokens, test profiles and database files out of build inputs.
 
 ## Local checks on 28 December 2026
@@ -514,7 +513,7 @@ subsequently passed recovery. Record mobile UI results separately.
 
 ## Repeat the lab checks
 
-Use the [dedicated lab targets](../live-simulators.md). Check iPhone 17 Pro,
+Use the [dedicated lab targets](./native-go.md#verify-another-project-on-mobile). Check iPhone 17 Pro,
 iPad and Duo before the Android emulator. A simulator bundle runs only
 in Simulator. The Android kit targets arm64 and API 31 or later. A new
 job generates a new Android debug key. Preserve an existing installation

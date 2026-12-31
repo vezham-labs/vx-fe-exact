@@ -20,7 +20,8 @@ if [[ "${1:-}" = export ]]; then
     packages/vx/products/{todos,notes}/src/index.ts packages/vx/native/exact3/{index,controls}.contract
   revision=$(git get-tar-commit-id < "$out/frontend.tar")
   cp "$W/private-native-go-ios.sh" "$out/"
-  git -C "${EXACT_HINGE_ROOT:-../exact}" show 539a36b928b688ac3ec1ad776ac3521ba900d3c0:scripts/duo/hinge_helper.m > "$out/hinge_helper.m"
+  git show "$revision:$W/testing/duo/hinge_helper.m" > "$out/hinge_helper.m"
+  git show "$revision:$W/testing/duo/LICENSE" > "$out/hinge-LICENSE"
   cd "$out"
   echo '7c060666e0d8436bc9497a491113f346c24d30deed75f2b9614bda81bf99a5ec  hinge_helper.m' | shasum -a 256 -c -
   echo "VX_PRIVATE_IOS_COMMIT=$revision"

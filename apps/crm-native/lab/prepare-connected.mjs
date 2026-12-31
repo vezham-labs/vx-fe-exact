@@ -107,12 +107,15 @@ if (ios) {
     const name = 'Observe.xcodeproj/' + file
     copy(join(root, 'vx/tools/native/ios-draft', name), name)
   }
-  if (driver) {
+  {
+    const source =
+      driver || join(root, 'vx/tools/native/testing/duo/hinge_helper.m')
     assert.equal(
-      hash(driver),
+      hash(source),
       '7c060666e0d8436bc9497a491113f346c24d30deed75f2b9614bda81bf99a5ec'
     )
-    copy(driver, 'hinge_helper.m')
+    copy(source, 'hinge_helper.m')
+    copy(join(root, 'vx/tools/native/testing/duo/LICENSE'), 'hinge-LICENSE')
     copy(join(root, tools, 'duo.mjs'), 'duo.mjs')
   }
 }

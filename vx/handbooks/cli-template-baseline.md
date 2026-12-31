@@ -119,34 +119,7 @@ after changing a pilot template.
 For a standalone Exact 3 app, use the [paired project guide](./native/exact/generator.md).
 Run `pnpm nx g @vx-cli/native:app <product> --withWeb --dry-run`
 to preview the React, Playwright, shared TypeScript and Contract projects.
-Omit `--withWeb` to keep an existing site. This path skips the Exact 2
-launcher and leaves the Native Go project list unchanged. To use the Mac host,
-[register a trusted offline app](./native/exact/generator.md#preview-a-generated-product-on-the-mac)
-after generation.
-
-For the previous Native Go catalog, use [Vx Native CLI](./native/internal-preview.md#create-a-native-product)
-to create and register the native app. Run `pnpm nx g @vx-cli/native:app <product> --no-exact3`.
-For a new paired product, add `--withWeb` to generate the React and Playwright
-siblings in the same Nx tree. Use `--displayName` for the native title.
-See [the Notes walkthrough](./native/notes.md).
-It delegates to the pinned `exact new`, applies `-native` once, and places
-the client beside its web project by default. The native manifest and local
-TypeScript paths point at the matching product package. A new package gets a
-TypeScript entry point and a root project reference. An existing package
-keeps its implementation. Use `@vx-cli/native:register` to opt in an existing
-client without changing product code or bundle identity.
-
-Use `pnpm nx run <product>-native:preview:macos` for a local preview.
-Follow the [lab guide](./native/internal-preview.md#daily-previews-on-vezham-lab-mini)
-for `iphone`, `ipad` and `android`. Keep mobile builds on GitHub Actions and
-`@vx-cli/apple:app` for standalone SwiftUI and XcodeGen projects.
-
-Generated screens will use `@vezham/native` for Vezham Native UI. Keep the
-`@vezham/exact` engine adapter behind that API. Use Nx for all project commands.
-Keep `pnpm nx run <product>:dev` for web. The [Native Go prototype](./native/native-go.md#private-preview-proof)
-uses `pnpm nx run todos-native:dev` for a local preview. The proposed [remote target](./native/native-go.md#remote-nx-preview-target)
-will share session support with `@vx-cli/dev`. Keep mobile SDKs
-and signing credentials off the default web and macOS setup path.
+Omit `--withWeb` to keep an existing site. To preview it, [register a trusted offline app](./native/exact/generator.md#preview-a-generated-product-on-the-mac) after generation. Use `pnpm nx run <product>-native:dev`. Follow the [native release plan](./native/stable.md) and [platform guides](./native/README.md) for shared controls, build targets and mobile checks. Keep mobile SDKs and signing credentials off the default web and macOS setup path.
 
 ## Demo and School OS baselines
 

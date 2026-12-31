@@ -4,23 +4,6 @@ import { lstatSync, readFileSync } from 'node:fs'
 import { request } from 'node:https'
 import { join } from 'node:path'
 
-export const ops = ['/pair', '/poll', '/close']
-export const forward = headers => {
-  const result = { 'content-length': '0' }
-  for (const field of [
-    'vx-client',
-    'vx-counter',
-    'vx-proof',
-    'vx-request',
-    'vx-revision'
-  ]) {
-    assert.equal(typeof headers[field], 'string')
-    result[field] = headers[field]
-  }
-  return result
-}
-
-// vx-bot/NOTE: The two machines exchange public certificates over the existing Rex session.
 export const credentials = dir => {
   const key = join(dir, 'local.key')
   const info = lstatSync(key)

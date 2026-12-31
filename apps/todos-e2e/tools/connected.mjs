@@ -20,11 +20,7 @@ import { checkAccounts } from './account-check.mjs'
 import { accountFixture } from './account-fixture.mjs'
 import { verifyAccountRollback } from './account-rollback.mjs'
 import { observeReplay, rollbackBuilds, verifyRollback } from './rollback.mjs'
-import {
-  measureCatchUp,
-  verifyBrowser,
-  verifyWorkspaceRollback
-} from './workspaces.mjs'
+import { verifyBrowser, verifyWorkspaceRollback } from './workspaces.mjs'
 
 assert(
   process.env.TODO_API_BIN,
@@ -221,10 +217,6 @@ const checkControllerChange = async page => {
 }
 
 const verifyConnectedClients = async () => {
-  const mac = process.argv.includes('--mac')
-    ? await import('./mac-cross.mjs')
-    : null
-  const app = mac?.buildMac({ api, folder })
   browser = await chromium.launch()
   const [first, second] = await Promise.all([
     browser.newContext({ viewport: { width: 360, height: 760 } }),
@@ -328,19 +320,6 @@ const verifyConnectedClients = async () => {
   )
   assert.equal(overflow, false)
   console.log('PASS same-origin tab refresh and narrow viewport')
-  if (mac)
-    await mac.crossClient({
-      app,
-      folder,
-      one,
-      synced,
-      refresh,
-      button,
-      checked,
-      feed,
-      expect
-    })
-
   await sibling.close()
   await refresh(two)
   const before = (await feed()).cursor
@@ -480,12 +459,7 @@ try {
   }
   const old = oidc && releases ? previousApi() : undefined
   await startApi(old ?? binary)
-  const workspaceMac =
-    lab && process.argv.includes('--workspace-mac')
-      ? await import('./workspaces-mac.mjs')
-      : undefined
-  const mac = workspaceMac?.prepareWorkspaceMac(folder)
-  if (!oidc) origin = await bind(site, mac?.port)
+  if (!oidc) origin = await bind(site)
   if (oidc) {
     browser = await chromium.launch()
     const test = { browser, origin, provider: oidc, folder }
@@ -565,12 +539,7 @@ try {
           folder,
           bundle
         })
-      } else if (process.argv.includes('--measure-catch-up')) {
-        await measureCatchUp({ browser, origin, lab, mac })
-      } else {
-        const web = await verifyBrowser({ browser, origin, lab })
-        if (mac) await workspaceMac.verifyWorkspaceMac(mac, lab, web)
-      }
+      } else await verifyBrowser({ browser, origin, lab })
     } else await verifyConnectedClients()
   }
 } finally {

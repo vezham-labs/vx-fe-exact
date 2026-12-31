@@ -12,7 +12,6 @@ const workspace = resolve(project, '../..')
 const target = process.argv[2]
 assert(
   [
-    'audit',
     'web',
     'macos',
     'connected-web',
@@ -24,30 +23,6 @@ assert(
 if (target.startsWith('connected-')) {
   const { connected } = await import('./connected/run.mjs')
   await connected({ target, cli, env, invoke })
-} else if (target === 'audit') {
-  // vx-bot/NOTE: Scan only the original manifests and views. Never rewrite a source or include the pilot in the inventory.
-  for (const name of [
-    'apps/todos-native',
-    'apps/todos-native/connected',
-    'apps/notes-native',
-    'apps/reminders-native',
-    'apps/reminders-native/connected',
-    'apps-internals/native-go'
-  ]) {
-    const dir = join(project, 'target/exact3/audit', name.replaceAll('/', '-'))
-    mkdirSync(dir, { recursive: true })
-    for (const file of ['app.contract', 'app.json']) {
-      copyFileSync(join(workspace, name, file), join(dir, file))
-    }
-    console.log('Inspecting', name)
-    const { result } = invoke(dir, 'migration', 'migrate', dir, '--from-exact2')
-    assert.equal(result.from_exact2, true)
-    const entry = result.checklist.find(line =>
-      line.startsWith('app.contract:')
-    )
-    assert.match(entry ?? '', /^app\.contract: ready for /, dir)
-    console.log(entry)
-  }
 } else {
   // vx-bot/NOTE: The Exact 3 compiler requires relative app-owned imports. Stage the same reducer as the React product.
   const dir = join(project, 'target/exact3', target)

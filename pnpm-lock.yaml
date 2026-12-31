@@ -696,6 +696,9 @@ importers:
       '@vx/native':
         specifier: workspace:*
         version: link:../../packages/vx/native
+      '@vx/notes':
+        specifier: workspace:*
+        version: link:../../packages/vx/products/notes
 
   apps/reminders-native:
     dependencies:
@@ -722,6 +725,9 @@ importers:
       '@vx/native':
         specifier: workspace:*
         version: link:../../packages/vx/native
+      '@vx/todos':
+        specifier: workspace:*
+        version: link:../../packages/vx/products/todos
 
   packages/vx/native: {}
 

@@ -38,8 +38,11 @@ export const stageLab = (out, driver) => {
   ])
     copy(project + 'Observe.xcodeproj/' + f)
   copy('apps/crm-native/lab/Observe.swift', project + 'Observe.swift')
-  if (driver) {
-    const bytes = readFileSync(driver)
+  {
+    const bytes = readFileSync(
+      driver || join(root, 'vx/tools/native/testing/duo/hinge_helper.m')
+    )
+    copy('vx/tools/native/testing/duo/LICENSE', tools + 'lab/hinge-LICENSE')
     assert.equal(
       sha(bytes),
       '7c060666e0d8436bc9497a491113f346c24d30deed75f2b9614bda81bf99a5ec'

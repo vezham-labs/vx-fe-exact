@@ -8,7 +8,6 @@ import {
   protocol,
   revision
 } from '../../../vx/tools/native/exact3-runtime.mjs'
-import { products } from './previews.mjs'
 
 const random = n => randomBytes(n).toString('hex')
 export const sign = (key, value) =>
@@ -18,18 +17,6 @@ const equal = (a, b) =>
   /^[a-f0-9]{64}$/.test(a) &&
   timingSafeEqual(Buffer.from(a), Buffer.from(b))
 const minute = 60_000
-
-// vx-bot/NOTE: One worker per developer and product. The QR carries no authorization material.
-export const listen = async options => {
-  const { project, client } = options
-  assert(Object.hasOwn(products, project), 'Unknown preview project')
-  assert.equal(
-    client.protocol,
-    2,
-    'Rebuild Native Go for the new pairing protocol'
-  )
-  return start(options)
-}
 
 export const previewClient = Object.freeze({
   protocol,
@@ -51,6 +38,7 @@ export const iosClient = Object.freeze({
 // vx-bot/NOTE: This local pilot never inherits the lab listener or remote hostname.
 export const listenExact3 = async ({
   project,
+  clock = Date.now,
   onInvite,
   catalog,
   client = previewClient
@@ -68,22 +56,18 @@ export const listenExact3 = async ({
       client === iosClient,
     'Unexpected preview client'
   )
-  return start({ project, client, onInvite })
+  return start({ project, client, clock, onInvite })
 }
 
 const start = async ({
   project,
   client,
-  clock = Date.now,
-  createListener = createServer,
-  address = '127.0.0.1',
-  hostname = '127.0.0.1',
-  onInvite = () => undefined,
-  onApplied = () => undefined,
-  onChange = () => undefined
+  clock,
+  onInvite = () => undefined
 }) => {
+  const address = '127.0.0.1'
   const identity = JSON.stringify(client)
-  const server = createListener(
+  const server = createServer(
     { maxHeaderSize: 4096, requestTimeout: 5000, headersTimeout: 5000 },
     respond
   )
@@ -130,7 +114,7 @@ const start = async ({
     if (
       !session ||
       req.headers.origin ||
-      req.headers.host !== hostname + ':' + server.address().port ||
+      req.headers.host !== address + ':' + server.address().port ||
       req.method !== 'POST' ||
       req.headers['transfer-encoding'] ||
       Number(req.headers['content-length'] ?? 0) !== 0
@@ -168,14 +152,12 @@ const start = async ({
       session.paired = true
       session.key = random(32)
       session.expires = clock() + 15000
-      onChange('paired')
       response = { project, sessionKey: session.key }
     } else {
       if (!session.confirmed && op === 'poll') {
         session.confirmed = true
         session.expires = clock() + 60 * minute
       }
-      if (op === 'poll' && since > 0 && since === revision) onApplied(since)
       response = {
         project,
         revision,
@@ -189,7 +171,6 @@ const start = async ({
     res.writeHead(200)
     res.end(body)
     if (op === 'close') {
-      onChange('closed')
       revoke()
     }
   }
@@ -203,7 +184,6 @@ const start = async ({
   }
   const timer = setInterval(() => {
     if (active && clock() >= active.expires) {
-      onChange('expired')
       revoke()
     }
   }, 1000)

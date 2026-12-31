@@ -72,12 +72,10 @@ runs passed. Minimum OS verification remains open.
 See the [Android release comparison](./exact/android-compare.md)
 for the separate release-profile builds. Both pilots share the
 [toolchain check](../../../vx/tools/native/exact3.mjs).
-The table below still applies to
-the frozen Exact 2 baseline, mobile kits and live preview protocol.
 
 The [fresh local Mac builds](./exact/mac-release.md#fresh-builds-and-archive-replays-on-29-december-2026)
 at `cdaa956d` used Bun 1.4.5 and Xcode 27.2. Their archive replays matched
-all 239 steps. Keep the earlier toolchain table for the Exact 2 baseline.
+all 239 steps.
 
 The [hosted comparisons at `918fe437`](./hosted-builds.md#workspace-access-revision)
 matched the two React sites, both Android pilots and the unsigned
@@ -132,16 +130,16 @@ system Keystore and the current mobile pairing remain open. Keep account credent
 
 ## Runtime and build inputs
 
-| Component               | Pilot input                                                  | Compatibility check                                                                                                                                                                                                                          |
-| ----------------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Vezham Native Go        | `app.vezham.native.go.exact3`, preview protocol 3            | Match the kit to the [runtime pins](../../tools/native/exact3-runtime.mjs) and its build report. The earlier preview protocol 2 uses `app.vezham.native.go` and a different host.                                                            |
-| Native SDK and renderer | Exact 3 `c4ad19469dad4a860ec2389223e894a86c683187`           | [Doctor](../../../apps-internals/native-go/tools/exact3/doctor.mjs) checks the local checkout, host constants, workflow pins, registered products and CLI. No wider SDK range is qualified.                                                  |
-| Apple                   | UIKit on iPhone, iPad and Duo, AppKit on Mac                 | The [mobile staging code](../../tools/native/exact3-stage.mjs) targets iOS 17.0. The Mac preview requires macOS 14.0. Record the Xcode version, SDK and runtime separately for each test.                                                    |
-| Android                 | Stock Exact renderer, arm64, minimum SDK 31                  | The [Exact 3 lab builder](../../tools/native/prepare-exact3-lab.sh) uses JDK 21, Android platform 37.2, Build Tools 37.0.0 and NDK 27.1.12297006. Jetpack Compose remains an evaluation target.                                              |
-| Contract controls       | Private `@vx/native` 27.0.0                                  | [Shared controls](./controls.md) serve Todos, Notes and CRM. Run `pnpm nx run @vx/native:test-catalog` and the AppKit catalog on a Mac.                                                                                                      |
-| Web                     | `@vx/react` and `@vezham/react` 27.0.0                       | The installed `@vezham/react-v3` and `@vezham/styles-v3` aliases use HeroUI 3.2.7. The Pro alias resolves to `@heroui-pro/react` 1.0.0-beta.11. Compare the built web payloads after changes.                                                |
-| Vx Native CLI           | Local `vx-fe-cli` revision `c547e03`, package version 27.1.0 | Verify the linked checkout before using the [paired generator](./exact/generator.md#generate-a-pair). A package version alone cannot identify an unpublished change.                                                                         |
-| Build tools             | Node 24, pnpm 12.14.0, Rust 1.100.1                          | Local checks used Node 24.20.0. The [iOS](../../../.github/workflows/exact3-native-go-ios.yml) and [Android](../../../.github/workflows/exact3-native-go.yml) Native Go jobs pin Bun 1.4.5 for engine dependencies. The workspace uses pnpm. |
+| Component               | Pilot input                                                 | Compatibility check                                                                                                                                                                                                                          |
+| ----------------------- | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Vezham Native Go        | `app.vezham.native.go.exact3`, preview protocol 3           | Match the kit to the [runtime pins](../../tools/native/exact3-runtime.mjs) and its build report. The earlier preview protocol 2 uses `app.vezham.native.go` and a different host.                                                            |
+| Native SDK and renderer | Exact 3 `c4ad19469dad4a860ec2389223e894a86c683187`          | [Doctor](../../../apps-internals/native-go/tools/exact3/doctor.mjs) checks the local checkout, host constants, workflow pins, registered products and CLI. No wider SDK range is qualified.                                                  |
+| Apple                   | UIKit on iPhone, iPad and Duo, AppKit on Mac                | The [mobile staging code](../../tools/native/exact3-stage.mjs) targets iOS 17.0. The Mac preview requires macOS 14.0. Record the Xcode version, SDK and runtime separately for each test.                                                    |
+| Android                 | Stock Exact renderer, arm64, minimum SDK 31                 | The [Exact 3 lab builder](../../tools/native/prepare-exact3-lab.sh) uses JDK 21, Android platform 37.2, Build Tools 37.0.0 and NDK 27.1.12297006. Jetpack Compose remains an evaluation target.                                              |
+| Contract controls       | Private `@vx/native` 27.0.0                                 | [Shared controls](./controls.md) serve Todos, Notes and CRM. Run `pnpm nx run @vx/native:test-catalog` and the AppKit catalog on a Mac.                                                                                                      |
+| Web                     | `@vx/react` and `@vezham/react` 27.0.0                      | The installed `@vezham/react-v3` and `@vezham/styles-v3` aliases use HeroUI 3.2.7. The Pro alias resolves to `@heroui-pro/react` 1.0.0-beta.11. Compare the built web payloads after changes.                                                |
+| Vx Native CLI           | RC.1 `vx-fe-cli` revision `f07af03`, package version 27.1.0 | Verify the linked checkout before using the [paired generator](./exact/generator.md#generate-a-pair). A package version alone cannot identify an unpublished change.                                                                         |
+| Build tools             | Node 24, pnpm 12.14.0, Rust 1.100.1                         | Local checks used Node 24.20.0. The [iOS](../../../.github/workflows/exact3-native-go-ios.yml) and [Android](../../../.github/workflows/exact3-native-go.yml) Native Go jobs pin Bun 1.4.5 for engine dependencies. The workspace uses pnpm. |
 
 Minimum OS values are configuration. The linked lab reports below identify
 the actual devices, runtimes and commits tested.
@@ -161,24 +159,7 @@ The Exact 3 catalog on 31 December 2026 contained four registered products. Thes
 
 Keep standalone permissions out of previews. Todos declares storage, network and identity, and Notes declares storage. Reminders and the CRM directory declare no standalone capabilities in their preview registrations. The connected CRM lab app runs separately.
 
-The following table records the earlier Exact 2 clients and their corresponding web checks. Its pending items apply to those builds.
-
-| Product   | Identity and storage                                                                                                         | Latest evidence for this check                                                                                                                                                                                                                                                                                                                                                                                                                 | Restore target                                                                                                                                                                                                                                                                                                                                 |
-| --------- | ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Native Go | `app.vezham.native.go`. Use disposable projects without tenant credentials.                                                  | Host `2704eac` on macOS ran Todos, Inventory and Todos in one process. The packaged driver passed 96 steps and 44 assertions.                                                                                                                                                                                                                                                                                                                  | Keep the previous verified kit, digest and matching worker together. Release fallback still needs qualification.                                                                                                                                                                                                                               |
-| Todos     | `app.vezham.todos` uses in-memory data. `app.vezham.todos.lab` adds SQLite and access to the loopback service.               | [Connected build](./connected-mobile.md#verification-on-17-december-2026) `03869c3` passed on iPhone, iPad, Duo and Android. [Conflict review](./connected-todos.md#review-a-rejected-change) at `6d4b368` passed on web and Mac. Updated mobile runs are pending. Web `ffe6dc8` upgraded IndexedDB to v2. [Two-account sync](./connected-todos.md#exercise-disposable-identities-on-web-and-macos) passed on web and macOS.                   | [Web restore to `edfbce6`](./connected-todos.md#rehearse-a-web-rollback) passed on IndexedDB v2. [macOS data module restore](./connected-todos.md#rehearse-sqlite-recovery-on-macos) passed on SQLite v1. [Private queue recovery](./connected-todos.md#recover-a-signed-in-workspace) passed with local accounts. Mobile rollback is pending. |
-| Reminders | `app.vezham.reminders` uses a disposable preview. `app.vezham.reminders.lab` adds SQLite and access to the loopback service. | [Connected build](./connected-mobile.md#verification-on-17-december-2026) `03869c3` passed on all four lab targets.                                                                                                                                                                                                                                                                                                                            | No release fallback verified. Keep the connected test kit separate from standalone builds.                                                                                                                                                                                                                                                     |
-| Notes     | `app.vezham.notes`. Web uses IndexedDB, standalone native uses SQLite and Native Go uses a session-only adapter.             | [Web and macOS checks](./notes.md#verification-on-19-december-2026) passed. List and editor measurements cover [Chromium](./notes.md#measure-the-web-client) and [macOS](./notes.md#measure-the-macos-client). [Standalone SQLite relaunch](./notes.md#verify-standalone-mobile-storage) passed on Mac. [Live Notes](./notes.md#live-notes-on-26-december-2026) passed on iPhone, iPad, Duo and Android. Standalone mobile checks are pending. | [Web and macOS recovery](./notes.md#rehearse-notes-recovery) passed on IndexedDB v1 and SQLite v1. A release binary and mobile restore still need verification.                                                                                                                                                                                |
-
 ## Check the product inventory
-
-At [the 29 December review](./hosted-builds.md#pilot-results-on-29-december-2026),
-`native-go:inventory` covered the earlier catalog pinned to `539a36b9`.
-It included Reminders, which had no Exact 3 targets. The Exact 3 pilots
-at `c4ad1946` were Todos and Notes. Their web apps, native apps and
-preview sources shared `@vx/todos` and `@vx/notes` respectively.
-
-### Exact 3
 
 Run the [inventory](../../../apps-internals/native-go/tools/exact3/inventory.mjs) from the workspace root. The QA workflow runs the same check before host tests. Run the doctor with the pinned Exact checkout and linked CLI.
 
@@ -197,27 +178,6 @@ The [registration check](../../../apps-internals/native-go/tools/exact3/registry
 
 On 31 December 2026 the local inventory at `af25acc1` verified four registrations and three web pairs. The doctor checked ten workflows, seven with Exact checkouts. All 104 host tests passed, including a [60-product graph](../../../apps-internals/native-go/tools/exact3-inventory.test.mjs) with 30 web pairs. This test only exercises configuration. The linked CLI also rejected a generated app with the Notes ID and left all five registration inputs unchanged.
 
-### Exact 2 rollback inventory
-
-Run `pnpm nx run native-go:exact2-inventory --skipNxCache`
-only when reviewing the earlier Exact 2 catalog. It reads the Native Go registrations
-and the Nx project graph. It checks each registered product's shared rules
-path, the native and same-name web dependencies and the five preview
-commands. It also rejects duplicate standalone, connected or host app IDs.
-
-The report lists the Exact revision, app IDs, minimum OS declarations,
-preview data module and matching web project. On 23 December 2026 the
-workspace contained three registered native products and two paired web
-apps. Reminders was native only. The host tests also exercised 60 synthetic
-products to check app identities and graph validation at that size.
-They did not launch those apps.
-
-The inventory reads the current Nx graph inside the target. Run it
-through Nx so the graph reflects the workspace. This check covers
-registered preview projects. Use the table above
-for the tested capabilities and build evidence. Review new grants and
-ownership separately before approving any release.
-
 ## Before admitting a product
 
 The platform team maintains the host and toolchain. Each product still needs
@@ -225,7 +185,7 @@ a named release owner and approval for its restore build. Record those names
 with the app IDs, grants, exact revision, build run and attempt, artifact digest,
 server API version, device results and approved performance budgets.
 
-Use the [lab workflow](./internal-preview.md#daily-previews-on-vezham-lab-mini)
+Use the [lab workflow](./exact/native-go.md#verify-another-project-on-mobile)
 for shared previews. Use dedicated builds for persistence, network access or
 new native capabilities. During rollback, preserve local data and replay any
 unsent operation with its original ID. Stop if either the database or the

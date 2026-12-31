@@ -1,16 +1,9 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import { isIPv4 } from 'node:net'
 
 const standardFamilies = Object.freeze(['iphone', 'ipad', 'android'])
 export const labFamilies = Object.freeze([...standardFamilies, 'duo'])
 export const isFamily = value => labFamilies.includes(value)
-export const generatorFamilies = selection => {
-  if (selection === 'all') return standardFamilies
-  assert(isFamily(selection), 'Choose iphone, ipad, android, duo or all')
-  return [selection]
-}
-
 export const duo = Object.freeze({
   model: 'iPhone Duo',
   runtime: 'com.apple.CoreSimulator.SimRuntime.iOS-27-3',
@@ -38,41 +31,6 @@ export const labEndpoint = (address, rawPort = '48781') => {
   )
   return { address, port }
 }
-export const pinnedKit = (family, file) => {
-  assert(isFamily(family))
-  assert(
-    file,
-    'Set VX_LAB_KITS to your reviewed simulator kit manifest. See vx/handbooks/native/internal-preview.md'
-  )
-  const kits = JSON.parse(readFileSync(file, 'utf8'))
-  const kit = kits[family]
-  assert(
-    kit && typeof kit.run === 'string' && /^[1-9][0-9]{0,19}$/.test(kit.run),
-    'Missing or invalid simulator run'
-  )
-  assert.match(kit.digest, /^[a-f0-9]{64}$/)
-  return { family, run: kit.run, digest: kit.digest }
-}
-
-export const canVerify = project =>
-  ['todos', 'field-notes', 'reminders', 'notes'].includes(project)
-export const validateJob = (job, file) => {
-  const { family, project, id, mode } = job
-  assert.match(id, /^[0-9a-f]{32}$/)
-  assert.match(project, /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/)
-  assert(
-    project.length <= 63 &&
-      (mode === 'dev' || (mode === 'verify' && canVerify(project)))
-  )
-  const kit = pinnedKit(family, file)
-  assert.deepEqual(
-    job,
-    { id, project, mode, ...kit },
-    'Job does not match the pinned simulator kit'
-  )
-  return job
-}
-
 // vx-bot/NOTE: Even with free RAM, CoreSimulator can exhaust the operator's process allowance and strand a booted device.
 export const checkProcessCapacity = (family, cli, uid) => {
   assert(isFamily(family))

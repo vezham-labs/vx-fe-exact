@@ -14,28 +14,13 @@
     "check-web": "node ../../vx/tools/native/exact3-primary.mjs notes web",
     "dev": "node ../../apps-internals/native-go/tools/exact3/dev.mjs",
     "dev-exact3-mac": "node ../../apps-internals/native-go/tools/exact3/dev.mjs",
-    "exact2-build-android-ci": "node ../../vx/tools/native/android.mjs ci notes-native",
-    "exact2-build-ios-ci": "node ../../vx/tools/native/ios.mjs simulator",
-    "exact2-build-mac": "./exact2.mjs mac",
-    "exact2-check-native": "./exact2.mjs contract types app.contract -o app.contract.d.ts && tsc -b tsconfig.json",
-    "exact2-dev": "node ../../apps-internals/native-go/tools/dev.mjs",
-    "exact2-mac": "./exact2.mjs mac --run",
-    "exact2-measure-mac": "node tools/measure.mjs",
-    "exact2-test-android": "node ../../vx/tools/native/android.mjs test notes-native",
-    "exact2-test-android-lab": "node ../../vx/tools/native/portable-android.mjs notes-native",
-    "exact2-test-ios-artifact": "node ../../vx/tools/native/ios.mjs test",
-    "exact2-test-live-mac": "node ../../apps-internals/native-go/tools/verify-reminders-live.mjs notes",
-    "exact2-test-live-reports": "node ../../apps-internals/native-go/tools/lab/notes-reports.mjs",
-    "exact2-test-mac": "./exact2.mjs test macos",
-    "exact2-test-portable-mac": "node ../../vx/tools/native/portable-mac.mjs",
-    "exact2-test-rollback-mac": "node tools/rollback.mjs",
     "mac": "node ../../vx/tools/native/exact3-primary.mjs notes run",
     "measure-exact3-archive": "node ../../vx/tools/release/mac-list.mjs notes",
     "measure-exact3-release": "node ../../vx/tools/release/exact3-mac.mjs notes --measure",
     "measure-exact3-web": "node exact3/run.mjs web --measure",
     "replay-exact3-release-rollback": "node ../../vx/tools/release/exact3-mac.mjs notes --replay",
     "test-android": "node ../../vx/tools/native/exact3-mobile.mjs notes android",
-    "test-android-tools": "node --test ../../vx/tools/native/android.test.mjs ../../vx/tools/native/portable-android.test.mjs",
+    "test-android-tools": "node --test ../../vx/tools/release/exact3-kit.test.mjs ../../vx/tools/release/exact3-android-evidence.test.mjs",
     "test-exact3-lab-ios": "node exact3/mobile-session-ios.mjs",
     "test-exact3-lab-mac": "node exact3/mobile-session-mac.mjs",
     "test-exact3-mac": "node exact3/run.mjs macos",
@@ -49,17 +34,16 @@
     "test-web": "node exact3/run.mjs web"
   },
   "dependencies": {
-    "@vx/native": "workspace:*"
+    "@vx/native": "workspace:*",
+    "@vx/notes": "workspace:*"
   },
   "nx": {
     "tags": [
       "category:app",
-      "native-go:preview",
       "exact:3"
     ],
     "implicitDependencies": [
-      "@vx/notes",
-      "@vx/react"
+      "@vx/notes"
     ],
     "targets": {
       "build-android-ci": {
@@ -96,64 +80,6 @@
       "dev-exact3-mac": {
         "cache": false,
         "continuous": true
-      },
-      "exact2-build-android-ci": {
-        "cache": false
-      },
-      "exact2-build-ios-ci": {
-        "cache": false
-      },
-      "exact2-dev": {
-        "cache": false,
-        "continuous": true
-      },
-      "exact2-measure-mac": {
-        "cache": false
-      },
-      "exact2-preview": {
-        "executor": "nx:run-commands",
-        "cache": false,
-        "continuous": true,
-        "defaultConfiguration": "macos",
-        "options": {
-          "cwd": "{projectRoot}",
-          "forwardAllArgs": false
-        },
-        "configurations": {
-          "macos": {
-            "command": "node ../../apps-internals/native-go/tools/preview.mjs macos"
-          },
-          "iphone": {
-            "command": "node ../../apps-internals/native-go/tools/preview.mjs iphone"
-          },
-          "ipad": {
-            "command": "node ../../apps-internals/native-go/tools/preview.mjs ipad"
-          },
-          "android": {
-            "command": "node ../../apps-internals/native-go/tools/preview.mjs android"
-          },
-          "duo": {
-            "command": "node ../../apps-internals/native-go/tools/preview.mjs duo"
-          }
-        }
-      },
-      "exact2-test-android": {
-        "cache": false
-      },
-      "exact2-test-android-lab": {
-        "cache": false
-      },
-      "exact2-test-ios-artifact": {
-        "cache": false
-      },
-      "exact2-test-live-reports": {
-        "cache": false
-      },
-      "exact2-test-portable-mac": {
-        "cache": false
-      },
-      "exact2-test-rollback-mac": {
-        "cache": false
       },
       "mac": {
         "cache": false

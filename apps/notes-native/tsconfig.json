@@ -11,14 +11,8 @@
       "@vx/notes": ["../../packages/vx/products/notes/src/index.ts"]
     }
   },
-  "files": ["app.preview.ts", "app.ts"],
+  "files": ["exact3/app.ts", "notebook.d.ts"],
   "references": [
-    {
-      "path": "../notes-e2e"
-    },
-    {
-      "path": "../../packages/vx/react"
-    },
     {
       "path": "../../packages/vx/products/notes"
     }

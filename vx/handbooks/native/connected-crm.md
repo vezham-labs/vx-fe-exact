@@ -63,7 +63,7 @@ The [browser test](../../../apps/crm-e2e/connected.mjs) exercises the actual aut
 
 ### Prepare on the developer Mac
 
-Build the Go binary on Apple silicon. Set `VX_DUO_HELPER` to the [pinned simulator hinge driver](./exact/native-go-ios.md#optional-duo-fold-check) for Duo. With the variables above, run the following commands.
+Build the Go binary on Apple silicon. The kit includes the [Duo helper](./exact/native-go-ios.md#optional-duo-fold-check). With the variables above, run the following commands.
 
 ```sh
 pnpm nx run crm-native:build-connected-ios

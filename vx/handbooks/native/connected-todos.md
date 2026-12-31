@@ -1,8 +1,8 @@
 # Connected Todos reference
 
-For the separate Exact 3 pilot, follow the [SQLite and IndexedDB recovery rehearsal](./exact/connected-todos.md) and [signed-in workspace checks](./exact/connected-todos.md#signed-in-workspace-recovery). The original connected targets below remain on the pinned Exact 2 host.
+For Exact 3, follow the [SQLite and IndexedDB recovery rehearsal](./exact/connected-todos.md) and [signed-in workspace checks](./exact/connected-todos.md#signed-in-workspace-recovery).
 
-Use this design for the [connected milestone](./rollout.md#5-add-a-connected-todo-variant).
+Use this design for the [connected milestone](./rollout.md#exact-3-migration).
 Use the [in-memory Todos app](./exact/README.md#how-todos-works-today) for
 fast checks of edits, remaining counts and Native Go switching. Keep it
 runnable without a server. The connected variant adds durable writes and
@@ -21,11 +21,11 @@ The Apple checkout was named `27-vx-apple`. The source, tests, 15 preview
 images and license are recoverable from the pinned Ark revision even after
 the app leaves its default branch. Keep a separate archive before pruning
 history. The Swift app uses test bundle IDs, a loopback URL and its own OS
-minimums. Keep the [Vezham product manifest](../../../apps/todos-native/app.json)
+minimums. Keep the [Vezham product manifest](../../../apps/todos-native/vezham.json)
 authoritative for Exact builds.
 
 The default loopback example serves one unauthenticated workspace.
-For account switching use the [v1 workspace fixture](#exercise-disposable-identities-on-web-and-macos).
+For account switching use the [v1 workspace fixture](#workspace-isolation-proof).
 Keep both modes on disposable test data.
 
 ## Separate product rules from runtime access
@@ -42,11 +42,9 @@ Keep both modes on disposable test data.
   Prove the storage adapter can atomically commit confirmed rows, pending
   edits, conflicts and cursor across restart. Use a platform store if the
   available Exact storage cannot guarantee this. Resume sync on foreground.
-- **Platform team** — Keep Native Go on synthetic data. Its
-  [catalog](../../../apps-internals/native-go/tools/catalog.mjs) transfers
-  the Contract, `app.ts` and one optional product entry. Its
-  [receipt check](../../../apps-internals/native-go/tools/previews.mjs)
-  requires empty grants. Use a dedicated build for networking, persistence
+- **Platform team** — Keep Native Go on synthetic data. The
+  [preview registry](../../../apps-internals/native-go/tools/exact3/registry.mjs)
+  keeps standalone capabilities separate from preview sessions. Use a dedicated build for networking, persistence
   and account tests. Verify a reachable test service from each host. On
   the mini, loopback points back to the mini itself.
 - **Service team** — Generate client types and methods from the Go service's
@@ -189,7 +187,7 @@ On 26 December 2026 revision `6d4b368` passed seven Chromium scenarios.
 The added case deleted a completed task offline while the second browser
 renamed it. After reload, the first browser showed both versions and kept
 the shared title and completed status on discard. The server cursor did
-not advance. [The Mac rehearsal](./connected-mobile.md#rehearse-the-todos-scenario-on-macos)
+not advance. [The Mac rehearsal](./exact/connected-todos.md#reproduce-locally)
 also checked isolation during account and workspace switches.
 
 ## Rehearse a web rollback
@@ -284,102 +282,8 @@ version 1. Never use that restore target for upgraded profiles.
 If a legacy tab blocks the migration, copy unsaved text, close the earlier
 tabs and reload. For a schema or scope mismatch, stop promotion and preserve
 the profile for recovery. Never erase a profile to make the check pass.
-This covers the loopback web path. See [macOS recovery](#rehearse-sqlite-recovery-on-macos)
+This covers the loopback web path. See [macOS recovery](./exact/connected-todos.md#convert-and-roll-back-a-disposable-copy)
 for the separate native test.
-
-## Cross-client Mac check
-
-With the same `TODO_API_BIN`, set `EXACT` to the absolute path of the pinned
-Exact checkout. Use a Mac with the Exact build prerequisites and Chromium.
-Run the following target from the repository root.
-
-```sh
-pnpm nx run todos-e2e:test-connected-mac --skip-nx-cache
-```
-
-The target builds a [dedicated client](../../../apps/todos-native/connected/)
-with its own ID, `app.vezham.todos.lab`. It grants SQLite access to one app
-database and fetch access to the temporary loopback port. The build shares
-the Todos compilation cache. It has a distinct crate name. Each run starts
-a fresh named agent session and reopens the same storage for two restarts.
-The bundled address expires with the test server. Keep this client local.
-
-On 16 December 2026 the target passed all six browser scenarios and the
-cross-client check against Go revisions `693463e` and `c517f88` in demo mode.
-The web app created a task
-at cursor 7. The standalone Mac client queued a completion in SQLite and
-restarted before uploading it. The server remained at 7 until Sync advanced
-it to 8. Chromium observed completion and deleted the task. After relaunch
-the Mac reached cursor 9 and the task disappeared.
-
-Both runs used disposable data. The [isolation checks](#workspace-isolation-proof)
-use separate identities and the versioned API. The [connected mobile run](./connected-mobile.md#verification-on-17-december-2026)
-verified the standalone clients and draft retention on Duo.
-
-## Rehearse SQLite recovery on macOS
-
-The connected Todos client at `71abffe` upgrades SQLite from
-`user_version` 0 to 1 inside one transaction. The new `scope_key`
-column derives the account and workspace from each stored snapshot.
-A database constraint rejects a different row key. A rejected upgrade
-leaves the old schema and queued edits intact. The restore client can
-still read and write the original `id` and `body` columns.
-
-Use Node 24 on Apple silicon, the pinned Exact checkout, the Go test
-binary at `20838e7` from the [workspace test](#workspace-isolation-proof)
-and a trusted, signed **development** build of `Connected Todos.app`
-that still creates schema 0. Use a retained output of the
-[Mac cross-client check](#cross-client-mac-check) from `2f596f6` or
-an equivalent verified artifact. The restore app must grant only
-`app:/data/connected.db` and its exact loopback API origin. Its port
-must be free. Keep the native app and the matching `exact-js-bake`
-compiler available outside the test's scratch directory.
-
-From the candidate checkout, point the environment variables at those
-trusted local files. For example, a previous checkout can provide the
-cached compiler under `apps/todos-native/target/host-dev/exact-js-bake`.
-
-```sh
-export EXACT="/absolute/path/to/exact"
-export TODO_API_BIN="/absolute/path/to/todo-api"
-export TODO_RESTORE_MAC="/absolute/path/to/Connected Todos.app"
-export TODO_MAC_BAKER="/absolute/path/to/exact-js-bake"
-pnpm nx run todos-native:exact2-test-rollback-mac --skipNxCache
-```
-
-The [runner](../../../apps/todos-native/connected/rollback.mjs) verifies
-the app signature, target, development trust and grants. It compiles
-the candidate into two fresh directories, compares four files and
-boots the tested plan using Exact's `EXACT_PLAN` option. Removing that
-option on restart selects the original embedded client. The executable
-digest must remain unchanged. The relay uses two synthetic identities
-against the local Go workspace API. All SQLite inspections happen after
-the native process exits, using named scratch storage.
-
-On 20 December 2026, all eleven checks passed. A queued row from the
-old client survived upgrade and restore byte for byte. A separate offline
-edit from the new client reached the server once even though the relay
-withheld the first successful response and the original client retried
-the operation after another restart. Invalid scopes and future schemas
-retained their data. The second member's edit, completion, reopening,
-deletion and final empty state also passed.
-
-| Tested input       | SHA-256                                                            |
-| ------------------ | ------------------------------------------------------------------ |
-| Restore executable | `af4967b1cc470bcadd03438fc1c217d63f50db56dfb273d7b97748890014f54b` |
-| Exact compiler     | `5c712debe4e16794853a28a1377ddd94ca9f95cb0f60a2b82519909d53f08009` |
-| Go reference       | `cf71f4bf44961dc6a9b8487a4d2fc53f5c6c54234dd1e1dfb2e352fd6e62c5ac` |
-| app.plan           | `aa2dcff6802a2173e7fec8f5b0c2e9d14a5b0cac799aa3c7b5e335a7dafd2a64` |
-| app.hbc            | `88691426fe3596a2b5ee51e36cd09953a71151007b349d51f2f3824622167ffa` |
-| app.js             | `353dbedeb213f8f333402aca31d08aa7f1bb9fa4babc3627f9ca0e83ea934bdc` |
-| app.module.json    | `8b5628d5d8dddfe4e96fe8164d259030b597dd354b52a2909d3cbaa2a6ac7e66` |
-
-The two bakes used the same Mac, compiler and loopback origin. A different
-port can change the payload. This evidence covers a data module rollback
-within that host. Before rollout, repeat with independently built release
-binaries, real test-tenant sign-in and each supported mobile target.
-Preserve an incompatible database for recovery. Do not reset or downgrade
-its version to force a restore.
 
 ## Verify the Go workspace contract
 
@@ -1442,184 +1346,6 @@ credentials out of Native Go and out of the shared snapshots.
   supports Keystore-backed values. The [standalone adapter](#verify-standalone-android-sign-in)
   authorizes the v1 calls in the JVM rehearsal. Test activity recreation,
   system key access and revocation with a queued edit on Android.
-
-## Exercise disposable identities on web and macOS
-
-Use Node 24, the local Go binary from [the workspace test](#workspace-isolation-proof)
-and the two trusted Mac inputs from the [SQLite recovery test](#rehearse-sqlite-recovery-on-macos).
-The browser check needs Chromium installed for Playwright. The Mac target also
-runs the browser suite against the same fresh server. It loads a new Contract
-plan and TypeScript module into the signed development app. It verifies the
-app signature, identity, target, SQLite permission and exact loopback origin
-before launch. It leaves the original executable in place.
-
-```sh
-export TODO_API_BIN="$scratch/todo-api"
-export NODE_ENV=production V_IS_DEBUG=false RAYON_NUM_THREADS=1
-pnpm nx run todos-e2e:test-workspaces --skipNxCache
-pnpm nx run todos-e2e:test-workspaces-mac --skipNxCache
-pnpm nx run todos-e2e:serve-workspaces
-```
-
-For a manual check, open the printed loopback URL ending in
-`/connected#workspaces`. Start as Alice in North, go offline, save a task
-and sign out. Reconnect and choose South. The draft and unsent North task
-stay out of South. Bob in North sees the task only after Alice returns to
-North and syncs it. On the Mac, use **Sync now** to pull remote changes.
-Stopping the server discards the database and access file. Use a disposable
-browser profile to discard the local IndexedDB data too.
-
-**Test data only.** Any local tester can choose these sample accounts. The
-fixture issues a fresh random ticket for one account and workspace. The Go
-access file contains the ticket digest, deadline, membership and role.
-The browser and Mac keep tickets in memory. The broker and the Go API
-both enforce [ticket expiry](#local-ticket-expiry).
-Sign-out hides the draft and closes the worker. Offline sign-out can leave a
-server ticket valid until expiry. A fresh sign-in can issue a new test grant
-after simulated revocation. The real identity provider must determine who
-can sign in and when access can be restored.
-
-### Leave during sign-in
-
-The [React workspace test](../../../apps/todos-e2e/tools/workspaces.mjs)
-pauses Alice's North sign-in twice, once after the broker issues a
-ticket and once during the first read. In each case it leaves the
-workspace screen, opens South and types a draft before releasing the
-response. Run `pnpm nx run todos-e2e:test-workspaces --skipNxCache`
-with the local service settings above.
-
-Before `66d3ba03` both cases left a North grant active. The
-[workspace screen](../../../apps/todos/src/pages/connected/index.tsx)
-now cancels reads when the user navigates away. It lets ticket issuance
-finish so it can return a late ticket to the broker. The test confirmed
-that a late ticket caused no North read, and a read already in progress
-caused no further reads. Only South retained access. Sync preserved
-the South draft and sign-out left zero grants.
-
-This check covers navigation within a connected tab. If the browser
-closes or loses the network before returning a ticket, the broker's
-expiry still limits its lifetime.
-
-### When access ends during sync
-
-Run `node --test vx/tools/native/workspace-fixture.test.mjs` from the
-frontend root. The [six broker tests](../../../vx/tools/native/workspace-fixture.test.mjs)
-use a controlled clock and simulated Go responses. They check that a
-second login preserves the first ticket's deadline. They also check
-access after the last upload chunk and after reading the upstream reply.
-
-| When access ends                              | Expected result                                                                                                                             |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| During upload                                 | An expired ticket returns HTTP 401. Go receives no write.                                                                                   |
-| While waiting for a feed, receipt or conflict | The broker returns an empty HTTP 401 for a closed session or HTTP 403 for lost membership. Even an upstream 409 can contain a private task. |
-| Before the next login                         | A fresh ticket applies only to the selected account and workspace. The previous ticket stays invalid.                                       |
-
-A missing receipt leaves the outcome uncertain. Keep the queued payload
-and operation ID. Once the owner signs back into the same workspace,
-retry that operation so Go can return an existing receipt.
-
-A separate loopback run at `d766130d` split one HTTP request across the
-ticket deadline. Before the fix, the service accepted the late write.
-After the fix, the cursor stayed at zero until the owner retried. The
-retry produced one task at revision 1. Revoking access during each of
-the three reply types also withheld the private body. The service still
-had one task and one change after the retries.
-
-### Results on 23 December 2026
-
-The generated client matched the Go schema at `436aef2`. The test suite
-used the shared session module from `9c45031`, browser flow from `9ecb42f`
-and paired Mac check from `9532d64`.
-
-| Check           | Result                                                                                                                                                                                             |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Local API       | Rejected a foreign origin, wrong workspace, signed-out ticket and expired ticket.                                                                                                                  |
-| Browser         | Passed offline saves, account switches, membership loss, reload, expiry and a 360-pixel layout. Three account/workspace snapshots kept separate cursors and queues.                                |
-| Mac and browser | The Mac reopened an unacknowledged edit, retried its original operation ID and produced one task in Bob's browser. HTTP 401, HTTP 403 and the simulated expiry deadline cleared the Mac workspace. |
-| Persistence     | Three SQLite snapshots and three IndexedDB snapshots passed scope and ticket checks. All 11 prior Mac rollback checks and six legacy browser checks passed.                                        |
-
-The paired test used fresh payloads on one Mac host. The default
-`/connected` demo and the embedded Mac restore client still use the legacy
-test transport. [Connected simulator builds](./connected-mobile.md#rehearse-the-todos-scenario-on-macos)
-use the versioned Todos workspace client. The separate [Exact 3 Todos pilot](./exact/mobile-lab.md#hosted-recovery-totals)
-passed its local identity checks on all four mobile targets. Before
-v0.9 closes, repeat with the
-approved sign-in provider, a non-production tenant and real credential
-storage, including offline sign-out, renewal and server-side revocation.
-
-### Recover a signed-in workspace
-
-Use two trusted web bundles that both support the loopback workspace picker.
-Follow the [browser build steps](#rehearse-a-web-rollback) with `9532d64` as
-previous and `cea932e` as candidate. Keep the service and Mac inputs from
-[the paired test](#exercise-disposable-identities-on-web-and-macos).
-Run the two tests in sequence.
-
-```sh
-export TODO_ROLLBACK_PUBLIC="$evidence/previous/todos"
-export TODO_CANDIDATE_PUBLIC="$evidence/candidate/todos"
-pnpm nx run todos-e2e:test-workspace-rollback --skipNxCache
-pnpm nx run todos-e2e:test-workspaces-mac --skipNxCache
-```
-
-Both tests passed on 23 December 2026 with the Go fixture at `436aef2`.
-
-- **Chromium** loaded the previous client, candidate, previous client and
-  candidate in one profile. It verified the controlling service worker and
-  route module on each switch. The normalized bundle hashes began with
-  `7235912bb05f` and `87c059033d23`. After offline reload, Alice's North
-  queue stayed hidden from Bob and from Alice in South. The previous
-  client retried the same operation after a dropped reply. Bob saw one
-  task. Returning to the candidate sent no extra writes.
-- **macOS** temporarily opened the same SQLite database with the original
-  embedded demo after a server commit and lost reply. The demo displayed
-  no private tasks. The three snapshot rows were unchanged byte for byte,
-  the schema stayed at version 1 and SQLite integrity checks passed.
-  Returning to the workspace module required a new login. The original
-  operation ID produced one task in Bob's browser.
-
-On 26 December 2026 the same signed-in checks passed using `8bd8bb1`
-for the previous web client and `6d4b368` for the candidate. Chromium
-loaded the expected route and service worker on each of the four visits.
-The pending edit remained private, the retry reused its operation ID and
-the last upgrade sent no new write. Both builds used the same installed
-dependencies. Their normalized web digests started with `87c059033d23`
-and `94bd0cae95a9` respectively. The Mac rehearsal used the existing
-signed development host and the candidate's local workspace module.
-
-These are application rollback checks with disposable credentials.
-Replacing a signed host binary and restoring platform credentials still
-need separate verification.
-
-For a larger workspace, [check 1,000 tasks and repeat both browser rollbacks](./exact/measure-web-list.md).
-The signed-in restore client must support the workspace picker.
-
-### Measure offline catch-up
-
-With the same Mac host, Go fixture and environment as above, stop any
-manual preview on the host's loopback port. Run the following target.
-
-```sh
-pnpm nx run todos-e2e:measure-catch-up --skipNxCache
-```
-
-Alice queues 68 new tasks in Chromium. Bob queues another 33 in the Mac app.
-The test reconnects Chromium first, then runs two manual Mac syncs and one
-final browser pull. After the first Mac sync, one write must still be pending
-because the worker handles 32 writes per pass. The test checks 101 distinct
-operation IDs, identical task IDs on both clients, cursor 101 and empty queues.
-
-All three runs on 23 December 2026 passed with fresh stores each time.
-
-| Timed operation                            |  Run 1 |    Run 2 |    Run 3 |
-| ------------------------------------------ | -----: | -------: | -------: |
-| Reconnect Chromium and flush 68 writes     | 929 ms | 5,873 ms | 1,666 ms |
-| Sync the Mac twice, including remote reads | 943 ms | 4,185 ms | 1,419 ms |
-| Pull Bob's edits into Chromium             | 161 ms | 1,514 ms |   482 ms |
-
-Times include local UI and test driver overhead. They exclude composing
-the tasks. These loopback measurements vary with load and cannot establish
-a service latency budget or predict mobile performance.
 
 ## What the reference checks establish
 

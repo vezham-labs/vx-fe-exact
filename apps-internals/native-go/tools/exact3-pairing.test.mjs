@@ -5,12 +5,15 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 
 import { digest, paired, present } from './exact3/transport.mjs'
-import { listen, listenExact3, previewClient, sign } from './pairing.mjs'
+import { listenExact3, previewClient, sign } from './pairing.mjs'
 
-test('Exact 3 pairs one project per loopback session and keeps protocol 2 separate', async t => {
+test('Exact 3 pairs one project per loopback session and rejects incompatible clients', async t => {
   await assert.rejects(
-    listen({ project: 'todos', client: previewClient }),
-    /protocol/
+    listenExact3({
+      project: 'todos',
+      client: { ...previewClient, protocol: 2 }
+    }),
+    /Unexpected preview client/
   )
   await assert.rejects(
     listenExact3({ project: 'inventory' }),

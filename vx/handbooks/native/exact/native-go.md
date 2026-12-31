@@ -5,7 +5,7 @@ On an Apple silicon Mac, Native Go opens Todos, Notes and trusted offline
 Run the registration from the frontend root and restart the host to pick up changes.
 The [Android emulator](./native-go-android.md) and [iOS Simulator](./native-go-ios.md)
 checks use separate Exact 3 hosts and an authenticated lab link.
-The installed protocol 2 kits remain on hold at Exact 2.
+Use protocol 3 kits only.
 The standalone [mobile results](./mobile-lab.md) cover different binaries.
 
 ## Run a preview

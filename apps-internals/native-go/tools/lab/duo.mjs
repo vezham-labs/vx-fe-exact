@@ -7,7 +7,7 @@ const sequence = [0, 130, 180, 0]
 const sourceSHA =
   '7c060666e0d8436bc9497a491113f346c24d30deed75f2b9614bda81bf99a5ec'
 
-// vx-bot/NOTE: Use the simulator driver from the pinned Exact checkout. No app target links this tool.
+// vx-bot/NOTE: Use the simulator driver from the reviewed testing kit. No app target links this tool.
 export const hinge = ({ cli, sim, hash, scratch, udid }) => {
   const source = fileURLToPath(new URL('./hinge_helper.m', import.meta.url))
   assert.equal(hash(source), sourceSHA, 'Unexpected Exact hinge driver')

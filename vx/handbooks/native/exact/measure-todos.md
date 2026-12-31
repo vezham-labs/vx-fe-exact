@@ -8,7 +8,7 @@ The first comparison below uses the development build.
 Run this [local comparison](../../../../apps/todos-native/exact3/connected/measure.mjs)
 on a quiet Apple silicon Mac. It exercises the Exact 3 Contract and
 shared TypeScript in Chromium and AppKit against a disposable Go service.
-The earlier [React and Mac test](../connected-todos.md#measure-offline-catch-up)
+The earlier [React and Mac test](./connected-todos.md#measure-sync-and-long-lists)
 used a different sync trigger and renderer. Measure the two workloads separately.
 
 Follow [the connected client setup](./connected-todos.md#reproduce-locally)

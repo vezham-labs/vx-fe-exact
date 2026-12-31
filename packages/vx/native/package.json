@@ -3,17 +3,14 @@
   "version": "27.0.0",
   "private": true,
   "exports": {
-    ".": "./exact3/index.contract",
-    "./exact2": "./index.contract"
+    ".": "./exact3/index.contract"
   },
   "files": [
     "exact3/index.contract",
     "exact3/controls.contract",
-    "exact3/controls.web.contract",
-    "index.contract"
+    "exact3/controls.web.contract"
   ],
   "scripts": {
-    "exact2-test-mac": "node ../../../apps-internals/native-go/tools/verify-controls.mjs",
     "test-catalog": "node exact3/catalog/verify.mjs",
     "test-catalog-mac": "node exact3/catalog/verify.mjs --macos",
     "test-mac": "node ../../../apps/notes-native/exact3/run.mjs macos",
@@ -21,9 +18,6 @@
   },
   "nx": {
     "targets": {
-      "exact2-test-mac": {
-        "cache": false
-      },
       "test-mac": {
         "cache": false
       },

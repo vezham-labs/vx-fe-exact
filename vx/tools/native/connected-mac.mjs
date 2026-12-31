@@ -1,152 +1,12 @@
 import assert from 'node:assert/strict'
-import { execFileSync, spawn } from 'node:child_process'
+import { spawn } from 'node:child_process'
 import { once } from 'node:events'
-import {
-  copyFileSync,
-  mkdirSync,
-  readFileSync,
-  realpathSync,
-  writeFileSync
-} from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
+import { join } from 'node:path'
 import { createInterface } from 'node:readline'
 
-import { connectedApps as apps, connectedAdapter } from './connected-source.mjs'
-
-const prepareMac = ({ api, folder, product = 'todos', workspaces = false }) => {
-  assert(Object.hasOwn(apps, product))
-  const { title, files } = apps[product]
-  const root = resolve(import.meta.dirname, '../../..')
-  const cache = join(root, 'apps/todos-native/target')
-  const source = join(root, 'apps', product + '-native')
-  const exact = realpathSync(
-    process.env.EXACT || join(source, '.exact/checkout')
-  )
-  const config = join(source, 'connected')
-  const dir = join(folder, 'connected-' + product)
-  mkdirSync(dir)
-  for (const name of ['app.contract', 'app.json'])
-    copyFileSync(join(config, name), join(dir, name))
-  // vx-bot/NOTE: Keep the lab crate owner separate from the real Todos client when the cache is shared.
-  const launcher = readFileSync(join(source, 'exact2.mjs'), 'utf8')
-  const from = 'name: "' + product + '-native"'
-  assert.equal(launcher.split(from).length, 2)
-  writeFileSync(
-    join(dir, 'exact.mjs'),
-    launcher.replace(from, 'name: "' + product + '-connected"'),
-    { mode: 0o700 }
-  )
-  for (const file of files) {
-    mkdirSync(dirname(join(dir, file)), { recursive: true })
-    copyFileSync(
-      join(root, 'packages/vx/products', product, 'src', file),
-      join(dir, file)
-    )
-  }
-  const template = readFileSync(join(config, 'app.ts.template'), 'utf8')
-  writeFileSync(
-    join(dir, 'app.ts'),
-    connectedAdapter(template, product, api, workspaces)
-  )
-  return { dir, cache, exact, source, title, product }
-}
-
-const typecheck = (dir, source) =>
-  execFileSync(
-    resolve(source, '../../node_modules/.bin/tsc'),
-    [
-      '--ignoreConfig',
-      '--strict',
-      '--skipLibCheck',
-      '--lib',
-      'es2022,dom',
-      '--target',
-      'es2022',
-      '--module',
-      'esnext',
-      '--moduleResolution',
-      'bundler',
-      '--noEmit',
-      'app.ts'
-    ],
-    {
-      cwd: dir,
-      timeout: 90000,
-      stdio: 'inherit'
-    }
-  )
-
-export const buildMac = options => {
-  const { dir, cache, exact, source, title, product } = prepareMac(options)
-  const env = {
-    ...process.env,
-    EXACT: exact,
-    CARGO_TARGET_DIR: cache,
-    CARGO_BUILD_JOBS: '2',
-    EXACT_SWIFT_JOBS: '1',
-    EXACT_FEEDBACK: '0'
-  }
-  const exec = (file, args) =>
-    execFileSync(file, args, {
-      encoding: 'utf8',
-      cwd: dir,
-      env,
-      timeout: 1200000,
-      maxBuffer: 10 * 1024 * 1024
-    })
-  exec('./exact.mjs', [
-    'contract',
-    'types',
-    'app.contract',
-    '-o',
-    'app.contract.d.ts'
-  ])
-  typecheck(dir, source)
-  const output = exec('./exact.mjs', ['mac'])
-  const found = output.match(/^local client: (.+\.app)$/m)
-  assert(found, 'Missing connected macOS client')
-  const app = realpathSync(found[1])
-  assert(
-    app.startsWith(realpathSync(env.CARGO_TARGET_DIR) + '/') &&
-      app.endsWith('/app.vezham.' + product + '.lab/macos/' + title + '.app')
-  )
-  exec('codesign', ['--verify', '--strict', '--deep', app])
-  return app
-}
-
-// vx-bot/NOTE: Bake only the data module and view for an existing development host.
-export const bakeMacPlan = ({ api, folder, baker, workspaces = false }) => {
-  const { dir, source } = prepareMac({ api, folder, workspaces })
-  const out = join(folder, 'candidate')
-  execFileSync(
-    baker,
-    [
-      dir,
-      '--out',
-      out,
-      '--platform',
-      'macos',
-      '--target',
-      'aarch64-apple-darwin'
-    ],
-    { cwd: dir, timeout: 90000, stdio: ['ignore', 'ignore', 'inherit'] }
-  )
-  copyFileSync(join(out, 'app.contract.d.ts'), join(dir, 'app.contract.d.ts'))
-  typecheck(dir, source)
-  return out
-}
-
-export const macSession = async ({
-  app,
-  plan,
-  folder,
-  name,
-  first,
-  seed = 1,
-  product = 'todos'
-}) => {
-  assert(Object.hasOwn(apps, product))
-  const child = spawn(join(app, 'Contents/MacOS', apps[product].title), [], {
+// Drive an archived client against a disposable SQLite copy for recovery tests.
+export const macSession = async ({ app, folder, name, first, seed = 1 }) => {
+  const child = spawn(join(app, 'Contents/MacOS', 'Connected Todos'), [], {
     cwd: folder,
     env: {
       PATH: process.env.PATH,
@@ -154,7 +14,6 @@ export const macSession = async ({
       TMPDIR: folder,
       EXACT_AGENT: '1',
       EXACT_AGENT_SEED: String(seed),
-      ...(plan ? { EXACT_PLAN: plan } : {}),
       EXACT_AGENT_STORAGE: name,
       ...(first ? { EXACT_AGENT_STORAGE_FRESH: '1' } : {}),
       EXACT_FEEDBACK: '0'

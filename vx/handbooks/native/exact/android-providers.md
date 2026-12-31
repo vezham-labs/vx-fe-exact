@@ -106,7 +106,7 @@ The [recovery suite](../../../tools/native/host-tests/exercise.mjs) passed local
 
 Use the [standalone simulator workflow](./mobile-lab.md) to build the
 Exact 3 APKs from the staged sources on a hosted runner.
-The existing Exact 2 workflows and installed Native Go kits stay on hold.
+Use the pinned Exact 3 workflows and matching kits.
 For the disposable Todos build, verify that Exact's development-only HTTP
 setting is enabled and run `node "$scripts/mobile-session.mjs" --android`.
 Use `adb -s "$serial" reverse --no-rebind tcp:48786 tcp:48786` so the

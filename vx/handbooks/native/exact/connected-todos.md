@@ -5,9 +5,7 @@
 Use this local rehearsal of the [Exact 3 migration](./migration.md) with
 disposable data. Each run covers an anonymous workspace and
 [signed-in recovery](#signed-in-workspace-recovery) against the local
-Go API. Keep the existing Exact 2 checkout, app IDs,
-preview kits and mobile builders pinned. The only Exact 2 process the Mac
-test opens is a previously built development client with a temporary home.
+Go API. Only the optional historical replay opens a previously built development client with a temporary home.
 It never starts the old compiler or runs the old client's sync action.
 
 | Component                                                                                               | Responsibility                                                                                                                                                                |
@@ -58,7 +56,7 @@ The replay used the original `106f0d33` app and a cached legacy client
 for rollback. It adds no independent build.
 
 These runs cover local test identities, the loopback API and disposable
-data. Keep Exact 2 on hold. [Installed mobile recovery](./mobile-lab.md#hosted-recovery-totals)
+data. [Installed mobile recovery](./mobile-lab.md#hosted-recovery-totals)
 passed on all four test targets. Real tenant access and independent
 Mac release builds remain open.
 
@@ -313,8 +311,8 @@ zero errors and zero warnings.
 
 On 28 December 2026 at `66d3ba03` all 23 migration and recovery tests
 and all 13 Exact web checks passed with the updated React client.
-The [workspace navigation tests](../connected-todos.md#leave-during-sign-in)
-passed before the handoff. In a separate [PWA rollback](../connected-todos.md#recover-a-signed-in-workspace)
+The [workspace navigation tests](../connected-todos.md#verify-the-go-sign-in-flow)
+passed before the handoff. In a separate [PWA rollback](../connected-todos.md#rehearse-a-browser-account-rollback)
 to `4ee77cd`, only the owner could replay the queued edit. The restored
 client retried the original operation once and upgrading again sent no
 new write. The candidate and restored web payloads had normalized digest
@@ -530,7 +528,7 @@ optimized archive remains paired with its original Go binary.
 
 ### Recheck access during sync
 
-Run the [broker tests](../connected-todos.md#when-access-ends-during-sync)
+Run the [broker tests](./connected-todos.md#recheck-access-during-sync)
 alongside the host checks when changing the session lifecycle. Expiry
 before dispatch and revocation after Go commits a write can both leave
 an edit in the queue. The owner should retry with the same operation ID.
@@ -649,7 +647,7 @@ The separate in-memory browser test timed out once while Chrome was
 creating its first context during a concurrent build. Both engine cases
 and both browser cases passed when the target ran separately.
 
-Keep the [release gates](../rollout.md#9-verify-signed-in-workspaces)
+Keep the [release gates](../connected-todos.md#workspace-isolation-proof)
 open for a real non-production tenant, platform credential storage,
 renewal and revocation through the approved provider, and standalone
 mobile builds. No production accounts, signing changes or installed

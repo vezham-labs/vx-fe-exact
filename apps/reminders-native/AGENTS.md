@@ -8,5 +8,4 @@ Run `pnpm nx run reminders-native:check-native` and `pnpm nx run reminders-nativ
 from the repository root. Use `check-ios` and `check-android` for local
 compiler checks. Use a verified hosted kit for simulator evidence.
 
-The root app files and `exact2.mjs` belong to the frozen Exact 2 rollback.
-Leave the old checkout, signed artifacts and user databases untouched.
+Keep historical storage fixtures isolated from user data. See the [release plan](../../vx/handbooks/native/stable.md).

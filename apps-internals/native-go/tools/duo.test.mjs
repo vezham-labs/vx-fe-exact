@@ -1,41 +1,9 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import { test } from 'node:test'
 
-import { previewTarget, register } from './catalog.mjs'
 import { selectAppleDevice } from './lab/apple.mjs'
 import { checkFolds, hinge, verifyFolds } from './lab/duo.mjs'
-import { checkDuoReport, generatorFamilies, validateJob } from './lab/jobs.mjs'
-
-test('Duo requires explicit selection and a separate reviewed kit', t => {
-  assert.deepEqual(generatorFamilies('all'), ['iphone', 'ipad', 'android'])
-  assert.deepEqual(generatorFamilies('duo'), ['duo'])
-  assert.throws(() => generatorFamilies('iphone-duo'))
-  const dir = mkdtempSync(join(tmpdir(), 'vx-duo-'))
-  t.after(() => rmSync(dir, { recursive: true, force: true }))
-  const file = join(dir, 'kits.json')
-  const kit = { run: '51', digest: '1'.repeat(64) }
-  const job = {
-    ...kit,
-    family: 'duo',
-    project: 'field-notes',
-    mode: 'verify',
-    id: 'b'.repeat(32)
-  }
-  writeFileSync(file, JSON.stringify({ iphone: kit }))
-  assert.throws(() => validateJob(job, file))
-  writeFileSync(file, JSON.stringify({ duo: kit }))
-  assert.deepEqual(validateJob(job, file), job)
-  for (const diff of [
-    { family: 'iphone' },
-    { digest: 'a'.repeat(64) },
-    { run: '52' },
-    { udid: 'other' }
-  ])
-    assert.throws(() => validateJob({ ...job, ...diff }, file))
-})
+import { checkDuoReport } from './lab/jobs.mjs'
 
 test('Duo is selected and reported only for the dedicated simulator profile', () => {
   const device = {
@@ -118,46 +86,6 @@ test('a shared mini only boots the locally pinned Native Go Duo', () => {
   assert.equal(
     selectAppleDevice('iphone', [...list, phone], { shared: true, pin }),
     phone
-  )
-})
-
-test('the new configuration preserves existing targets and rejects custom commands', () => {
-  for (const path of [
-    '../package.json',
-    '../../../apps/todos-native/package.json'
-  ]) {
-    const pkg = JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'))
-    assert.deepEqual(pkg.nx.targets['exact2-preview'], previewTarget())
-    const { configurations: current } = pkg.nx.targets.preview
-    assert.match(current.macos.command, /tools\/exact3\/dev\.mjs$/)
-    if (pkg.name === 'native-go') {
-      for (const family of ['iphone', 'ipad', 'duo']) {
-        assert.equal(current[family].env.VX_LAB_FAMILY, family)
-        assert.equal(current[family].command, 'node tools/exact3/ios-link.mjs')
-      }
-      assert.equal(
-        current.android.command,
-        'node tools/exact3/android.mjs --serve'
-      )
-    }
-  }
-  const args = ['field-notes', 'internal', 'ops/mobile']
-  const current = register(
-    { name: 'field-notes-native', private: true },
-    ...args
-  )
-  assert.equal(
-    current.nx.targets.preview.configurations.duo.command,
-    'node ../../../../apps-internals/native-go/tools/preview.mjs duo'
-  )
-  const old = structuredClone(current)
-  delete old.nx.targets.preview.configurations.duo
-  assert.deepEqual(register(old, ...args), current)
-  assert.deepEqual(register(current, ...args), current)
-  old.nx.targets.preview.configurations.iphone.command = 'custom'
-  assert.throws(
-    () => register(old, ...args),
-    /Refusing to replace preview target/
   )
 })
 

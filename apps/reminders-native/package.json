@@ -12,15 +12,6 @@
     "check-web": "node ../../vx/tools/native/exact3-product.mjs web check",
     "dev": "node ../../apps-internals/native-go/tools/exact3/dev.mjs",
     "dev-exact3-mac": "node ../../apps-internals/native-go/tools/exact3/dev.mjs",
-    "exact2-build-connected-ci": "node ../../vx/tools/native/connected-mobile.mjs ci reminders",
-    "exact2-build-mac": "./exact2.mjs mac",
-    "exact2-check-native": "./exact2.mjs contract types app.contract -o app.contract.d.ts && tsc -b tsconfig.json",
-    "exact2-dev": "node ../../apps-internals/native-go/tools/dev.mjs",
-    "exact2-mac": "./exact2.mjs mac --run",
-    "exact2-test-live-mac": "node ../../apps-internals/native-go/tools/verify-reminders-live.mjs",
-    "exact2-test-mac": "./exact2.mjs test macos",
-    "exact2-test-preview-mac": "node ../../apps-internals/native-go/tools/verify-reminders.mjs",
-    "exact2-test-sharing-mac": "node connected/verify.mjs",
     "mac": "node ../../vx/tools/native/exact3-product.mjs macos run",
     "preview": "node ../../apps-internals/native-go/tools/exact3/dev.mjs",
     "test-android": "node ../../vx/tools/native/exact3-product.mjs android",
@@ -38,7 +29,6 @@
   "nx": {
     "tags": [
       "category:app",
-      "native-go:preview",
       "exact:3"
     ],
     "implicitDependencies": [
@@ -73,49 +63,6 @@
       "dev-exact3-mac": {
         "cache": false,
         "continuous": true
-      },
-      "exact2-build-connected-ci": {
-        "cache": false
-      },
-      "exact2-dev": {
-        "cache": false,
-        "continuous": true
-      },
-      "exact2-preview": {
-        "executor": "nx:run-commands",
-        "cache": false,
-        "continuous": true,
-        "defaultConfiguration": "macos",
-        "options": {
-          "cwd": "{projectRoot}",
-          "forwardAllArgs": false
-        },
-        "configurations": {
-          "macos": {
-            "command": "node ../../apps-internals/native-go/tools/preview.mjs macos"
-          },
-          "iphone": {
-            "command": "node ../../apps-internals/native-go/tools/preview.mjs iphone"
-          },
-          "ipad": {
-            "command": "node ../../apps-internals/native-go/tools/preview.mjs ipad"
-          },
-          "android": {
-            "command": "node ../../apps-internals/native-go/tools/preview.mjs android"
-          },
-          "duo": {
-            "command": "node ../../apps-internals/native-go/tools/preview.mjs duo"
-          }
-        }
-      },
-      "exact2-test-live-mac": {
-        "cache": false
-      },
-      "exact2-test-preview-mac": {
-        "cache": false
-      },
-      "exact2-test-sharing-mac": {
-        "cache": false
       },
       "mac": {
         "cache": false

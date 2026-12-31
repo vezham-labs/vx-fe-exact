@@ -13,7 +13,7 @@ import { database, fresh, run, state } from '../tools/notebook.mjs'
 import { notesClient } from './mac-client.mjs'
 
 const seed = async store => {
-  await run(store, undefined, async ({ tap, type, props }) => {
+  await run(store, async ({ tap, type, props }) => {
     await tap('new')
     await type('title', 'Schedule')
     await type('folder', 'Travel')
@@ -73,7 +73,7 @@ const recovery = async (root, start) => {
     revision: 2,
     items: [{ ...before.items[0], version: 2, body }]
   })
-  await run(candidate, undefined, async ({ props, tap }) => {
+  await run(candidate, async ({ props, tap }) => {
     assert.equal((await props('body-1')).text, body)
     await tap('pin-1')
   })

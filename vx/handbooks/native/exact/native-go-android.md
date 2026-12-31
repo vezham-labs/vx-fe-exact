@@ -48,7 +48,7 @@ See [fold and reconnect checks](./native-go.md#fold-and-reconnect-checks) to inc
 Set `VX_LAB_ADDRESS` to the private address on the developer certificate and
 `VX_LAB_PORT` to the same free port on both machines. Each Mac uses its own
 `VX_LAB_TLS` directory with `local.crt`, an owner-only `local.key` and the
-other Mac’s pinned `peer.crt`. Follow the [lab setup](../live-simulators.md).
+other Mac’s pinned `peer.crt`. Follow the [lab setup](./native-go.md#verify-another-project-on-mobile).
 
 On the developer Mac, set `VX_ANDROID_REPORT` to a new private file path.
 The bridge requires mutual TLS and closes after one successful sequence or

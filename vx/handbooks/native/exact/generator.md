@@ -1,11 +1,10 @@
 # Generate a standalone Exact 3 app
 
-Use the local Vx Native CLI at `696a090` or a compatible later revision.
+Use Vx Native CLI `27.1.0` with the RC.1 generator changes.
 Follow the [Exact 3 setup](./migration.md#run-the-local-pilot) first.
 The pinned compiler has no `new` command. Nx writes
 the sources and [the workspace runner](../../../tools/native/exact3-product.mjs)
-checks them. Both generators default to Exact 3. The `--no-exact3` switch is reserved
-for explicit rollback with the legacy SDK.
+checks them. Generators support only Exact 3.
 
 ## Generate a pair
 
@@ -143,7 +142,7 @@ neither file.
 The [Mac host test](./native-go.md#registered-projects-on-29-december-2026)
 opened four projects. A separate catalog test checked 50 synthetic names.
 The 50 entries did not each run in AppKit. The team project list was empty
-at the time. The [current inventory](../compatibility.md#exact-3) includes
+at the time. The [current inventory](../compatibility.md#check-the-product-inventory) includes
 Reminders and CRM alongside the two built-in adapters.
 
 ## Verification on 29 December 2026

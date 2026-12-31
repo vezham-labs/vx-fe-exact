@@ -88,6 +88,6 @@ ran with service workers enabled.
   left the pending edit unchanged and sent no mutations. The test now checks
   the page module, controlling worker and cached version even on the storage
   error screen, where no editor is available.
-- With the [workspace restore client](../connected-todos.md#recover-a-signed-in-workspace)
+- With the [workspace restore client](../connected-todos.md#rehearse-a-browser-account-rollback)
   at `7cc53585`, the pending edit stayed private across account and workspace
   changes. Reopening the new client after recovery sent no further write.

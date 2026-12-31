@@ -1,9 +1,7 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
-import { createHash } from 'node:crypto'
 import { once } from 'node:events'
 import { readFileSync, realpathSync } from 'node:fs'
-import { release } from 'node:os'
 import { isAbsolute, join } from 'node:path'
 import { createInterface } from 'node:readline'
 
@@ -15,8 +13,6 @@ const input = key => {
   )
   return realpathSync(value)
 }
-const digest = file =>
-  createHash('sha256').update(readFileSync(file)).digest('hex')
 export const id = 'app.vezham.notes'
 const grant = 'sqlite.open app:/data/notes.db'
 const app = input('NOTES_MAC_APP')
@@ -37,7 +33,7 @@ export const control = (nodes, key) => {
   return match
 }
 
-export const session = async (home, plan, run) => {
+export const session = async (home, run) => {
   const start = performance.now()
   const child = spawn('/usr/bin/time', ['-l', exe], {
     cwd: home,
@@ -47,7 +43,6 @@ export const session = async (home, plan, run) => {
       TMPDIR: home,
       LC_ALL: 'C',
       EXACT_AGENT: '1',
-      ...(plan ? { EXACT_PLAN: plan } : {}),
       EXACT_AGENT_STORAGE: 'bench',
       EXACT_FEEDBACK: '0'
     },
@@ -78,32 +73,4 @@ export const session = async (home, plan, run) => {
   const peak = report.match(/(\d+)\s+maximum resident set size/)
   assert(peak, 'Missing peak RSS')
   return { ...row, peakMiB: Math.round(Number(peak[1]) / 1048576) }
-}
-
-export const bake = root => {
-  const baker = input('NOTES_MAC_BAKER')
-  const source = join(import.meta.dirname, '..')
-  const out = join(root, 'plan')
-  execFileSync(
-    baker,
-    [source, '--out', out, '--platform', 'macos', '--target', receipt.target],
-    { cwd: source, timeout: 90000, stdio: ['ignore', 'ignore', 'inherit'] }
-  )
-  const meta = JSON.parse(readFileSync(join(out, 'app.module.json'), 'utf8'))
-  const plan = join(out, 'app.plan')
-  assert.equal(meta.appId, id)
-  assert.equal(meta.backendOrigin, null)
-  assert.equal(meta.grants, grant)
-  assert.equal(meta.plan.sha256, digest(plan))
-  assert.equal(meta.module.sha256, digest(join(out, 'app.hbc')))
-  console.log(
-    JSON.stringify({
-      darwin: release(),
-      host: digest(exe),
-      compiler: digest(baker),
-      plan: meta.plan.sha256,
-      module: meta.module.sha256
-    })
-  )
-  return plan
 }

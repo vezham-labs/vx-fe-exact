@@ -1,5 +1,0 @@
-export const grants = ''
-
-export const answer = (): never => {
-  throw new Error('The control catalog has no data sources')
-}

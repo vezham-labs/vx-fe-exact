@@ -2,19 +2,13 @@ import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
 import { test } from 'node:test'
 
-import { listen, sign } from './pairing.mjs'
+import { previewClient as client, listenExact3, sign } from './pairing.mjs'
 import { toolEnvironment } from './worker.mjs'
 
-const client = {
-  protocol: 2,
-  exact: 'sdk',
-  target: 'aarch64-apple-darwin',
-  compatibilityId: 'native'
-}
 const worker = async (t, project = 'todos') => {
   let now = 0,
     ticket
-  const service = await listen({
+  const service = await listenExact3({
     project,
     client,
     clock: () => now,
@@ -108,7 +102,7 @@ test('a private invitation is single-use and bound to the installed client', asy
 
 test('each workspace keeps its own last good revision and revokes the old client', async t => {
   const a = await worker(t),
-    b = await worker(t, 'inventory')
+    b = await worker(t, 'notes')
   const ask = a.connect(),
     second = b.connect()
   const leak = a.invite().code.split('.').at(-1)

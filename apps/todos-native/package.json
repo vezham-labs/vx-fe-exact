@@ -2,7 +2,6 @@
   "name": "todos-native",
   "private": true,
   "scripts": {
-    "audit-exact3": "node exact3/run.mjs audit",
     "build-android-ci": "node ../../vx/tools/native/exact3-dispatch.mjs todos android",
     "build-ios-ci": "node ../../vx/tools/native/exact3-dispatch.mjs todos ios",
     "build-mac": "node ../../vx/tools/native/exact3-primary.mjs todos build",
@@ -14,25 +13,6 @@
     "check-web": "node ../../vx/tools/native/exact3-primary.mjs todos web",
     "dev": "node ../../apps-internals/native-go/tools/exact3/dev.mjs",
     "dev-exact3-mac": "node ../../apps-internals/native-go/tools/exact3/dev.mjs",
-    "exact2-android": "node ../../vx/tools/native/android.mjs open",
-    "exact2-build-android-ci": "node ../../vx/tools/native/android.mjs ci",
-    "exact2-build-connected-ci": "node ../../vx/tools/native/connected-mobile.mjs ci todos",
-    "exact2-build-ios": "./exact2.mjs ios --no-install",
-    "exact2-build-ios-ci": "node ../../vx/tools/native/ios.mjs simulator",
-    "exact2-build-mac": "./exact2.mjs mac",
-    "exact2-check-native": "./exact2.mjs contract types app.contract -o app.contract.d.ts && tsc -p tsconfig.json --noEmit",
-    "exact2-dev": "node ../../apps-internals/native-go/tools/dev.mjs",
-    "exact2-distribute-ios": "node ../../vx/tools/native/ios.mjs testflight",
-    "exact2-ios": "./exact2.mjs ios --run",
-    "exact2-mac": "./exact2.mjs mac --run",
-    "exact2-test-android": "node ../../vx/tools/native/android.mjs test",
-    "exact2-test-android-lab": "node ../../vx/tools/native/portable-android.mjs todos-native",
-    "exact2-test-ios": "./exact2.mjs test ios",
-    "exact2-test-ios-artifact": "node ../../vx/tools/native/ios.mjs test",
-    "exact2-test-mac": "./exact2.mjs test macos",
-    "exact2-test-portable-mac": "node ../../vx/tools/native/portable-mac.mjs",
-    "exact2-test-rehearsal-mac": "node connected/rehearsal.mjs",
-    "exact2-test-rollback-mac": "node connected/rollback.mjs",
     "mac": "node ../../vx/tools/native/exact3-primary.mjs todos run",
     "measure-exact3-archive": "node ../../vx/tools/release/mac-list.mjs todos",
     "measure-exact3-catch-up": "node exact3/run.mjs connected-measure",
@@ -41,7 +21,7 @@
     "package-exact3-lab": "node exact3/connected/package-lab.mjs",
     "replay-exact3-release-rollback": "node ../../vx/tools/release/exact3-mac.mjs todos --replay",
     "test-android": "node ../../vx/tools/native/exact3-mobile.mjs todos android",
-    "test-android-tools": "node --test ../../vx/tools/native/android.test.mjs ../../vx/tools/native/portable-android.test.mjs",
+    "test-android-tools": "node --test ../../vx/tools/release/exact3-kit.test.mjs ../../vx/tools/release/exact3-android-evidence.test.mjs",
     "test-connected-mac": "node exact3/run.mjs connected-macos",
     "test-connected-web": "node exact3/run.mjs connected-web",
     "test-exact3-connected-mac": "node exact3/run.mjs connected-macos",
@@ -59,18 +39,15 @@
     "test-web": "node exact3/run.mjs web"
   },
   "dependencies": {
-    "@vx/native": "workspace:*"
+    "@vx/native": "workspace:*",
+    "@vx/todos": "workspace:*"
   },
   "nx": {
     "tags": [
       "category:app",
-      "native-go:preview",
       "exact:3"
     ],
     "targets": {
-      "audit-exact3": {
-        "cache": false
-      },
       "build-android-ci": {
         "cache": false
       },
@@ -105,70 +82,6 @@
       "dev-exact3-mac": {
         "cache": false,
         "continuous": true
-      },
-      "exact2-android": {
-        "cache": false
-      },
-      "exact2-build-android-ci": {
-        "cache": false
-      },
-      "exact2-build-connected-ci": {
-        "cache": false
-      },
-      "exact2-build-ios-ci": {
-        "cache": false
-      },
-      "exact2-dev": {
-        "cache": false,
-        "continuous": true
-      },
-      "exact2-distribute-ios": {
-        "cache": false
-      },
-      "exact2-preview": {
-        "executor": "nx:run-commands",
-        "cache": false,
-        "continuous": true,
-        "defaultConfiguration": "macos",
-        "options": {
-          "cwd": "{projectRoot}",
-          "forwardAllArgs": false
-        },
-        "configurations": {
-          "macos": {
-            "command": "node ../../apps-internals/native-go/tools/preview.mjs macos"
-          },
-          "iphone": {
-            "command": "node ../../apps-internals/native-go/tools/preview.mjs iphone"
-          },
-          "ipad": {
-            "command": "node ../../apps-internals/native-go/tools/preview.mjs ipad"
-          },
-          "android": {
-            "command": "node ../../apps-internals/native-go/tools/preview.mjs android"
-          },
-          "duo": {
-            "command": "node ../../apps-internals/native-go/tools/preview.mjs duo"
-          }
-        }
-      },
-      "exact2-test-android": {
-        "cache": false
-      },
-      "exact2-test-android-lab": {
-        "cache": false
-      },
-      "exact2-test-ios-artifact": {
-        "cache": false
-      },
-      "exact2-test-portable-mac": {
-        "cache": false
-      },
-      "exact2-test-rehearsal-mac": {
-        "cache": false
-      },
-      "exact2-test-rollback-mac": {
-        "cache": false
       },
       "mac": {
         "cache": false

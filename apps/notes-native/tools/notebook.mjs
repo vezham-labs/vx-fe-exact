@@ -12,8 +12,8 @@ export const fresh = root => {
 }
 export { database, state } from './store.mjs'
 
-export const run = (store, plan, test) =>
-  session(store.home, plan, async ask => {
+export const run = (store, test) =>
+  session(store.home, async ask => {
     const settle = async () =>
       assert.equal((await ask({ op: 'clock', data: true })).settled, true)
     const tree = async () => (await ask({ op: 'tree' })).nodes

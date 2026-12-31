@@ -92,7 +92,7 @@ with earlier clients.
 - **Scope** — These checks use synthetic notes. Do not point the override
   at an installed notebook. This pilot has no account service, cloud sync,
   mobile binaries or distribution approval. The original Native Go
-  adapter and Exact 2 templates stay pinned.
+  adapter stays pinned.
 
 ## Optimized Mac recovery
 

@@ -196,18 +196,23 @@ test('registration keeps host, built-in, lab and rollback identities separate be
   const definition = productDefinition(join(root, app), 'orders')
   const index = readFileSync(join(root, indexPath), 'utf8')
   const workspace = join(import.meta.dirname, '../../..')
+  // Old installations still own their IDs even after removal of their sources.
   const identities = [
-    'apps-internals/native-go/app.json',
-    'apps/todos-native/app.json',
-    'apps/todos-native/connected/app.json',
-    'apps/todos-native/exact3/app.json',
-    'apps/todos-native/exact3/connected/app.json',
-    'apps/notes-native/app.json',
-    'apps/notes-native/exact3/app.json',
-    'apps/reminders-native/app.json',
-    'apps/reminders-native/connected/app.json',
-    'apps/crm-native/exact3/connected/app.json'
-  ].map(path => JSON.parse(readFileSync(join(workspace, path), 'utf8')).app.id)
+    'app.vezham.native.go',
+    'app.vezham.todos',
+    'app.vezham.todos.lab',
+    'app.vezham.notes',
+    'app.vezham.reminders',
+    'app.vezham.reminders.lab',
+    ...[
+      'apps/todos-native/exact3/app.json',
+      'apps/todos-native/exact3/connected/app.json',
+      'apps/notes-native/exact3/app.json',
+      'apps/crm-native/exact3/connected/app.json'
+    ].map(
+      path => JSON.parse(readFileSync(join(workspace, path), 'utf8')).app.id
+    )
+  ]
   for (const applicationId of [...identities, 'APP.VEZHAM.NATIVE.GO.EXACT3']) {
     put(app + '/exact3/app.json', {
       ...manifest,

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { readFileSync, readdirSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { test } from 'node:test'
 
@@ -14,52 +14,55 @@ for (const key of ['todos', 'notes', 'reminders', 'native-go']) {
   const host = key === 'native-go'
   const dir = host ? 'apps-internals/native-go' : 'apps/' + key + '-native'
   const pkg = JSON.parse(text(dir + '/package.json'))
-  test(key + ' uses the Exact 3 launcher and keeps rollback explicit', () => {
-    assert(pkg.nx.tags.includes('exact:3'))
-    const env = {
-      ...process.env,
-      EXACT: '/no-old-checkout',
-      EXACT3: '/no-compiler-needed-for-help'
-    }
-    const script = join(root, dir, 'exact.mjs')
-    const help = execFileSync(process.execPath, [script, '--help'], {
-      encoding: 'utf8',
-      env
-    })
-    assert(help.includes(pkg.name + ' · Exact 3'))
-    assert(!help.includes('exact2-'))
-    const old = spawnSync(process.execPath, [script, 'update'], {
-      env,
-      encoding: 'utf8'
-    })
-    assert.notEqual(old.status, 0)
-    assert.match(old.stderr, /Unknown Exact 3 command/)
-    for (const target of [
-      'dev',
-      'mac',
-      'build-mac',
-      'test-mac',
-      'check-native',
-      'check-android',
-      'check-ios',
-      ...(host ? [] : ['test-web'])
-    ]) {
-      assert.match(pkg.scripts[target], /exact3[/-]/)
-      assert.equal(pkg.nx.targets[target].cache, false)
-    }
-    for (const [target, command] of Object.entries(pkg.scripts)) {
-      if (!target.startsWith('exact2-'))
+  test(
+    key + ' uses the Exact 3 launcher without retired runtime entry points',
+    () => {
+      assert(pkg.nx.tags.includes('exact:3'))
+      const env = {
+        ...process.env,
+        EXACT: '/no-old-checkout',
+        EXACT3: '/no-compiler-needed-for-help'
+      }
+      const script = join(root, dir, 'exact.mjs')
+      const help = execFileSync(process.execPath, [script, '--help'], {
+        encoding: 'utf8',
+        env
+      })
+      assert(help.includes(pkg.name + ' · Exact 3'))
+      assert(!help.includes('exact2-'))
+      const old = spawnSync(process.execPath, [script, 'update'], {
+        env,
+        encoding: 'utf8'
+      })
+      assert.notEqual(old.status, 0)
+      assert.match(old.stderr, /Unknown Exact 3 command/)
+      for (const target of [
+        'dev',
+        'mac',
+        'build-mac',
+        'test-mac',
+        'check-native',
+        'check-android',
+        'check-ios',
+        ...(host ? [] : ['test-web'])
+      ]) {
+        assert.match(pkg.scripts[target], /exact3[/-]/)
+        assert.equal(pkg.nx.targets[target].cache, false)
+      }
+      assert.equal(existsSync(join(root, dir, 'exact2.mjs')), false)
+      for (const name of [
+        ...Object.keys(pkg.scripts),
+        ...Object.keys(pkg.nx.targets)
+      ])
+        assert(!name.startsWith('exact2-'), name)
+      for (const command of Object.values(pkg.scripts))
         assert.doesNotMatch(
           command,
           /exact2\.mjs|\.\/exact\.mjs|tools\/(dev|preview|build|run)\.mjs/
         )
+      if (!host) assert.equal(macCatalog().path(key), join(root, dir))
     }
-    assert.match(
-      text(dir + '/exact2.mjs'),
-      /^const commit = "539a36b928b688ac3ec1ad776ac3521ba900d3c0";/m
-    )
-    if (!host) assert.equal(macCatalog().path(key), join(root, dir))
-  })
+  )
 }
 test('mobile dispatch pins the product, workflow and commit without signing', () => {
   for (const platform of ['android', 'ios']) {
@@ -128,6 +131,7 @@ test('handbook commands point to existing native targets and configurations', ()
     'apps/todos-native',
     'apps/notes-native',
     'apps/reminders-native',
+    'apps/crm-native',
     'packages/vx/native'
   ]) {
     const pkg = JSON.parse(text(dir + '/package.json'))

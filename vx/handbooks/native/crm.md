@@ -85,7 +85,7 @@ The verifier checked four reports and 16 screenshots against the two preview fil
 
 ## Repeat the interaction checks
 
-1. On the developer Mac, export `VX_DUO_HELPER` with the path to the [pinned hinge driver](./exact/native-go-ios.md#optional-duo-fold-check). Run from the workspace root with Exact 3 available.
+1. Use the bundled [Duo driver](./exact/native-go-ios.md#optional-duo-fold-check). Run from the workspace root with Exact 3 available.
 
    ```sh
    export VX_LAB_REGISTERED=crm VX_LAB_TITLE="Vezham CRM"

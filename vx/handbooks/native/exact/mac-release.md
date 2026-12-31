@@ -332,7 +332,7 @@ revision. Compare its two JSON hashes with the original job summary before
 relying on downloaded files.
 
 The existing [pilot workflow](../../../../.github/workflows/pilot-compare.yml)
-checks web assets and the pinned Exact 2 payloads. Keep its results separate.
+checks web assets only. Keep its results separate.
 The new worker builds the actual Mac executable using Exact 3.
 
 ## Check for duplicate reports

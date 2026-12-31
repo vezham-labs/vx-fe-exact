@@ -3,7 +3,7 @@
 Use [the pinned compiler setup](./migration.md#run-the-local-pilot) once per development Mac.
 Set `EXACT3` if the checkout is outside `../exact3`. The compiler checks the
 revision before staging source. A missing or mismatched compiler stops the
-command. Only the explicit rollback commands use `EXACT` and the Exact 2 SDK.
+command. Use only the Exact 3 engine.
 
 ## Daily commands
 
@@ -63,9 +63,6 @@ Use `pnpm nx run reminders-native:test-live-mac` to confirm that a view edit
 changes the plan, a rules edit changes the bytecode and returning from Todos
 and Notes restores an empty Reminders preview.
 
-Older Contract files use `@vx/native/exact2`. The rollback worker maps the
-original unversioned import to the same older controls for archived projects.
-
 ## Mobile builds
 
 Review and publish the frontend commit to `timeline` first. From a clean
@@ -80,12 +77,6 @@ observer. The two mobile readers currently accept the verified Todos and Notes
 sequence. Arbitrary generated projects remain Mac previews. Production identity,
 signing, physical devices and distribution require separate qualification.
 
-## Explicit rollback
+## Recovery
 
-For the original apps, `exact2.mjs`, the root `app.contract` and the
-`exact2-` Nx targets preserve the old host. For example, use
-`pnpm nx run todos-native:exact2-test-mac` or
-`pnpm nx run native-go:exact2-preview:duo`. Use `--no-exact3` on both
-generators only when exercising the old catalog. Legacy lab instructions
-refer to these targets. Use the pinned older checkout for a complete historical
-replay. Never aim a rollback at a current user database or mix kit versions.
+Follow the [release recovery policy](../stable.md#branch-and-recovery-policy). Use isolated copies and verified artifacts. Test the schema converter with `pnpm nx run todos-native:test-exact3-migration`.
