@@ -29,6 +29,21 @@ pnpm nx run @vx:check:recovery-sources --skipNxCache
 
 The browser rehearsal passed. Todos recovered one pending edit after a lost reply. Two identical submissions produced one change. Notes recovered saved edits in both directions, excluded unsaved text and left an unsupported future database intact. The source check verified all 18 product, platform and client combinations. It cannot attest to an installation.
 
+### Standalone results on 1 January 2027
+
+Xcode Cloud build 22 on `23dc41aa` completed both actions. The provider logs, both archive digests, six entries per index, client inputs, platform identities and native modules matched. The two actions shared a build ID and had distinct action IDs. The kits contain the [previous client sources](./native-recovery.md) compiled with the current host. They exercise replacement across client versions. They cannot establish compatibility with an unmodified old runtime.
+
+| Platform                         | Result | Observations                                                                                                                                                                                                                       |
+| -------------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Web                              | Passed | Chromium browser recovery for all three products. CRM also returned from the approved v1.0 client.                                                                                                                                 |
+| macOS                            | Passed | 16 launches and 81 steps using private copies. Todos passed the lost reply and replay case. Notes kept two edits in the same database. CRM recovered both slots, excluded the legacy edit and retained the discard after relaunch. |
+| iPhone 17 Pro, iOS 26.3          | Passed | 10 launches, 11 checks. All three products survived both replacements. CRM discard survived reopen.                                                                                                                                |
+| iPad Pro 11-inch M5, iPadOS 26.3 | Passed | 10 launches, 11 checks. Same six clients and observer as iPhone, separate simulator and storage.                                                                                                                                   |
+
+On the Apple simulators, the two pending Todos entries synced to revision 2 with an empty queue. Notes retained one entry from each client. CRM kept the newer draft separate from the saved note. The Mac trial checked replay after a lost response independently. Use [the mobile report verifier](./native-recovery.md#verify-a-mobile-trial) to check the launches against the original provider receipt.
+
+The first private Android run exhausted the disposable runner's disk while compiling CRM. The follow-up workflow `38bd21d7` removes unused toolchains only on a GitHub-hosted Linux runner. The frontend and Exact pins, one disposable key and all six package checks are unchanged.
+
 ## Native Playground
 
 Use the existing [native controls](./controls.md) in an internal, disposable component showcase. Include editing, validation, dates, selection, confirmation, lists, tables, status feedback and workspace controls. Use the host appearance, adapt to narrow and wide screens, and keep English and Tamil labels alongside the existing catalog's Arabic regression coverage. Test with synthetic records only.
