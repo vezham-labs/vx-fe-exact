@@ -6,7 +6,7 @@ Start with the [v1.0 record](./v1.0-internal.json), [release plan](./stable.md),
 
 **Development on `timeline`.** [Vezham Native v1.1](./upgrades.md) uses Exact `55ff8f57`, protocol 3 and Vx Native CLI 27.2.0. Use [the pinned v1.0 checkout](./upgrades.md#recover-v10) for the approved clients. Keep the two SDKs and host caches separate.
 
-**Current work.** [v1.1.1 qualification and the v1.2 Native Playground](./playground.md) run in parallel. The internal release decision above remains in force.
+**Internal verification.** [v1.1.1 standalone qualification and the v1.2 Native Playground](./playground.md) passed on web, macOS, iPhone, iPad, Duo and the Android emulator. Mobile checks used simulator and emulator builds. The internal release decision above remains in force.
 
 ## Start here
 
