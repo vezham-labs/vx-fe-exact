@@ -1,0 +1,101 @@
+# Internal v1.0 product qualification
+
+The [RC.6 framework lock](./rc6-review.md) remains the reference. The maintainer confirmed `vezham-native` as acceptance and rollback owner for all three pilots and will review the evidence. Keep each manifest on `internal` with null approval and rollback records until review. Performance work is deferred.
+
+**Decision** — The three products passed the four build comparisons and browser recovery. Keep them internal while the team verifies the native rollback pairs and reviews the results.
+
+## Scope
+
+| Product | Registered Apple and Android ID     | Exercise before admission                                                                                                                                                                                            |
+| ------- | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Todos   | `app.vezham.todos.exact3.connected` | Sign in, edit offline, switch workspace, revoke membership, restore the previous service and retry the same operation. Verify one receipt and no cross-account exposure.                                             |
+| Notes   | `app.vezham.notes.exact3`           | Save an unsent edit, reopen in the previous client and upgrade again. Protect future schemas. Exercise the SQLite path independently of browser storage.                                                             |
+| CRM     | `app.vezham.crm`                    | Verify [standalone draft storage](./crm.md#offline-drafts), navigation, conflict handling, viewer isolation, save and discard. Reopen a pending edit across a downgrade and re-upgrade. Keep Native Go session-only. |
+
+The [connected CRM lab](./connected-crm.md) uses `app.vezham.crm.exact3.lab`. Its service rollback and session coverage belong to a separate experiment. They cannot prove recovery of the registered app. Reminders stays outside this group.
+
+## Recovery on 1 January 2027
+
+The reviewed product revision is [`a6f67b36`](https://github.com/vezham-labs/vx-fe-exact/commit/a6f67b364d416e152cba05bb4b59211af6aa61f5). The later handbook revision records the results. Recheck an implementation change against its own revision. The RC.6 lock and its original manifests stay unchanged.
+
+### Browser rollback
+
+Each Exact site was built twice. Each pair had an identical file manifest. The reviewer can extract the six static sites and replay the tests with a disposable Chromium profile. The checks passed on the extracted copies. All 34 checksums in the recovery kit matched before and after.
+
+| Product | Earlier Exact client                                                                                     | Result after reverting and returning to the current client                                                                                                                                                                                                          |
+| ------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Todos   | [`fbbe3428`](https://github.com/vezham-labs/vx-fe-exact/commit/fbbe3428c0c0b0819ad08b382ce7b969d2e13c41) | A lost response left one offline change pending. The older client retried the identical operation. Two attempts produced one Go change and the current client reopened an empty queue.                                                                              |
+| Notes   | [`b4b17a26`](https://github.com/vezham-labs/vx-fe-exact/commit/b4b17a26d8a3fda28b0e9bf0555154224128d9dc) | The older client read a saved Tamil note and amended it. The current client recovered that second edit. Text typed without saving stayed outside the notebook. A separate check left a future schema untouched.                                                     |
+| CRM     | [`277d5f36`](https://github.com/vezham-labs/vx-fe-exact/commit/277d5f36d5ff8593be9b85f4bc983fb23944b451) | The current client restored both a saved offline note and a newer unsaved draft. The older client could neither read the draft nor overwrite it. The tests also covered contact and viewer isolation, discarding one draft and reaching the limit without eviction. |
+
+The [service rehearsal](./service-recovery.md) exercised the previous Go service, the candidate, a rollback and a second upgrade. The candidate rebuilt identically. A separate local issuer exercised account switching, expiry, revocation and workspace isolation. Connected CRM recovered a lost acknowledgment with one revision and one receipt. This test used the lab identity only.
+
+### Build and access checks
+
+[GitHub QA](https://github.com/vezham-labs/vx-fe-exact/actions/runs/53068882868) passed. Locally all 12 product and target checks, 34 migration tests, 69 host tests, 218 release tests and seven launcher checks passed. The iOS and Android engine tests include four registered CRM scenarios per platform. [Independent web builds](https://github.com/vezham-labs/vx-fe-exact/actions/runs/53068899798) matched. Chromium 158 and axe-core 4.14 checked 16 React states each for Todos and Notes and 24 for CRM. No state had a reported violation, incomplete check or horizontal overflow. Manual assistive technology testing remains open.
+
+[GitHub Android](https://github.com/vezham-labs/vx-fe-exact/actions/runs/53068895560) produced six reports from two independent runners. Each pair matched. Both CRM packages passed the no-permission check. Xcode Cloud build 16 supplied twelve distinct Mac and iOS compilations across two actions. All six product and platform pairs matched. The iOS comparison also matched every reported section, including 40 for Todos, 38 for Notes and 31 for CRM. The uncached `@vx:verify:stable-builds` run fetched the GitHub evidence again and matched both Apple receipts to the same revision.
+
+| Product | macOS comparison digest                                            | iOS comparison digest                                              | Android comparison digest                                          |
+| ------- | ------------------------------------------------------------------ | ------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| Todos   | `314aa0cb1769f88049596c80ac79bd857fb3a451b0356f50a8990b870f40cc4c` | `e682fe24909ae65ebb8fb39bc24b67138984ee58d91024ac6c058b11bdcf5ca3` | `9ef2fcf7203a9fd2c2a94b827650f9b02d853a53a43c29a70d3ce47f4c0d869b` |
+| Notes   | `f9947a7a36b76f0f56ede6fcf93c960ba5dd9881162ddd728fbda605f9345715` | `bddcbd81bf0156bc254825273eaac7e97cb40257f01091b7e8a256e6f0e4cd72` | `0258684fb85c62191721960d6fde731b1345fec2c54476539bfd4f6d8cab0498` |
+| CRM     | `50e397ab3c49ccfa39327144fc9fb133c38fe474a67fa33fcaab32861e1f2562` | `11a70e496e4328e06d8567dc355c9c09c6ed7a7f827926a556a0a4f0569a342f` | `afdc5f4a6ce46497efddc769d0e5c5356cd5866cc15d742b4478e8c908a7e353` |
+
+The grouped React comparison digest is `26a78e232e460f7137988e602ac9415631c533390b9864d9c5d792bc2da0991a`. The digests above identify comparison inputs and payloads. Use the downloaded files and their individual hashes for application recovery.
+
+### Failures retained for review
+
+- At `277d5f36` the registered CRM lost its offline save on reload. [The draft change](https://github.com/vezham-labs/vx-fe-exact/commit/03efe9def37e0573be3132bdb54b0a2c231a8a9c) limits the new grant to standalone settings. [QA](https://github.com/vezham-labs/vx-fe-exact/actions/runs/53060537090) then flagged the historical test inputs. The fixture now verifies all seven source files before compilation.
+- [The first Android build](https://github.com/vezham-labs/vx-fe-exact/actions/runs/53058045025) and [the follow-up](https://github.com/vezham-labs/vx-fe-exact/actions/runs/53060554628) exposed network permissions in the stock CRM package. The [corrected worker](https://github.com/vezham-labs/vx-fe-exact/actions/runs/53062096995) checks the pinned packaging scripts, removes both grants before linking and rejects any permission in the packaged CRM manifest.
+- Both actions in Xcode Cloud build 13 rejected `VezhamCRM` because the symbol verifier only recognized two executable names. It now checks the registered executable for each product, including its UUID and debug sections. Builds 12 and 14 were canceled and supply no passing evidence.
+- Xcode Cloud build 15 finished both actions on [`04a91a93`](https://github.com/vezham-labs/vx-fe-exact/commit/04a91a93454412b84a72be1a6f7d21cb80ad3dfd). The verifier rejected it because the Todos iOS executable and its UUID differed. The section comparison identified only `__TEXT,__stubs` and `__TEXT,__objc_stubs` in Todos. All Mac builds and the Notes and CRM iOS payloads matched. The combined worker now requests compact selector stubs for every unsigned iOS build. It checks the stride and the branch instruction in each stub and still compares the entire application. The local Swift fixture produced matching bytes and matching debug UUIDs for all three pairs.
+
+### Mac recovery and remaining native checks
+
+The Apple Build Products download contains Connected Todos. We verified all five payload files, their modes, the application ID and the executable UUID against the original Apple reports for builds 15 and 16. Each separate local rehearsal used a disposable ad hoc copy and a saved development client. The test passed 166 steps across 30 launches per build, including interrupted SQLite migration, sign-out, a lost reply and replay by the original owner. Both unsigned originals remained unchanged. The older recovery client uses a lab identity. This rehearsal leaves the same-ID rollback decision open.
+
+Retained Mac clients from `fbbe3428` passed 166 Todos steps across 30 launches and 73 Notes steps across 12 launches. Those results apply to the original clients. For each registered product, retrieve the current and rollback Mac, iOS and Android artifacts. Rehearse a pending edit through restart, downgrade and upgrade with the same application ID. Keep the original provider evidence with the results. An unsigned comparison, a previous kit, a Native Go session or the connected CRM lab cannot establish this recovery.
+
+### Retained evidence
+
+Use the restricted GitHub prerelease `qualification-a6f67b36` in the team’s private build repository. Its tag belongs to the archive repository. The source revision is `a6f67b364d416e152cba05bb4b59211af6aa61f5` in the frontend. The owner, `vezham-native`, retains both ZIPs through the next verified replacement. Keep the original provider logs private. The comparison ZIP contains filtered records, recovery evidence and replay scripts. The other ZIP holds the six browser sites with synthetic test inputs. Both ZIPs were downloaded again, verified by SHA-256 and replayed.
+
+| Archive or record                                  | SHA-256                                                            |
+| -------------------------------------------------- | ------------------------------------------------------------------ |
+| `vezham-native-web-restore-a6f67b36.zip`           | `305914b15315a673a7d31df7f603125a065c5cddc035d0d0314a1ecd5791d01d` |
+| `vezham-native-qualification-a6f67b36.zip`         | `2c2e6e58757d89457ac1d7947ec4360d05d5fe15b16944ba8c75658a13d1b2fc` |
+| `comparison.json` inside the qualification archive | `aedb37073e7b0e8ed098b545cf92dd68623f5b7fb04b859cd0a1118d5c9ce895` |
+
+Verify the downloaded ZIPs before extracting. On a new Mac, use a fresh private directory for each archive. Check each extracted `SHA256SUMS` and review the replay instructions in the qualification archive. Use Node 24, the pinned frontend checkout and a rebuilt [Go test service](./service-recovery.md). The replay checks build records offline. The browser exercise runs on loopback. It starts the Go service with a disposable database.
+
+## Evidence rules
+
+Run GitHub QA, the web comparison and the Android comparison for the same clean `timeline` revision. In Xcode Cloud use the manual **Exact 3 unsigned Mac and iOS comparison** with `VX_REVIEWED_COMMIT` set to that revision and `VX_XCODE_INCLUDE_IOS=1`. Retain the two original post-build logs privately. Check every input, payload and UUID. The three-product Apple check requires twelve distinct compilation IDs across two independent actions. The Android check requires six builds. The web digest covers a group of three React sites.
+
+Use the [RC.6 provider variables](./rc6.md#freeze-and-compare) for this revision and an unused private directory. Run the following target from a clean checkout.
+
+```sh
+pnpm nx run @vx:verify:stable-builds --skipNxCache
+```
+
+The target requires Xcode Cloud and all three native products. Use the old RC target only for historical evidence. Keep failed comparisons alongside accepted ones. A grouped React digest cannot supply an individual Exact web artifact. The unsigned build reports cannot supply an installable rollback copy.
+
+## What remains before approval
+
+| Host           | Available evidence                                           | Next check for the owner                                                                                                                                                 |
+| -------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Exact web      | Three current and three earlier sites with verified recovery | Review privacy, localization and accessibility on the retained clients.                                                                                                  |
+| macOS          | Three matching builds. The downloadable product is Todos.    | Export Notes and CRM from Xcode Cloud as separate build products. Rehearse each registered app with a distinct compatible previous build under the same app ID.          |
+| iOS and iPadOS | Reproducible unsigned device payloads                        | Produce retrievable simulator kits in Xcode Cloud. Verify the previous and current builds on the dedicated iPhone, iPad and Duo, including draft recovery while folding. |
+| Android        | Reproducible build reports. The runners discard their APKs.  | Retain compatible emulator kits and verify the pending edit through an in-place version change. Keep offline CRM free of network permissions.                            |
+
+Keep simulator data in disposable profiles. Replacing a package with a different ID or erasing its data cannot prove an upgrade. If a release has no earlier durable client, explicitly review and retain the first restorable baseline before expanding the rollout.
+
+## Rollout decision
+
+1. The owner retrieves both versions of each [artifact](./registry.md#manifest-contract), verifies identity and SHA-256 against the original provider, and restores them with a pending edit in a disposable profile. Keep the kit, simulator model, OS and test revision together. Keep credentials, private reports and app data out of Git.
+2. The maintainer reviews recovery, capability changes, the [compatibility matrix](./compatibility.md) and accessibility exceptions per product. Record the evidence location, retention period, decision and reviewer. Keep an unresolved product internal.
+3. During canary and beta, `vezham-native` checks startup, pending edits, duplicate receipts and access after revocation. Stop expansion immediately on a crash, lost edit, duplicate write, unexpected capability or cross-workspace exposure. Preserve local data and the failed build, restore the verified previous version, replay once and verify isolation before resuming. Reopen review if the source or artifact changes.
+
+Production credentials, physical-device distribution and public release require separate decisions.

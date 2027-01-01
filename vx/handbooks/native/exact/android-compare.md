@@ -1,7 +1,7 @@
 # Compare Exact 3 Android release builds
 
 Use the [Android comparison](../../../../.github/workflows/exact3-android-compare.yml)
-for the standalone Todos and Notes pilots. Keep this separate from the
+for standalone Todos, Notes and registered offline CRM. Keep this separate from the
 [emulator workflow](./mobile-lab.md). The comparison compiles the release
 profile with Exact's core renderer. It omits the lab's global cleartext
 permission. The Todos comparison uses the standalone sign-in screen and
@@ -23,8 +23,8 @@ pnpm nx run @vx:check-exact3-android-release --skipNxCache
 ```
 
 The [runner](../../../tools/native/exact3-mobile.mjs) checks each Contract
-with strict mode, inspects the module operations, runs the button tests
-and stages the same sources again in a fresh directory. The second tree
+in strict mode. For Todos and Notes it also inspects module operations
+and runs the button tests. The worker stages the same sources again in a fresh directory. The second tree
 must match every file, mode and digest in the first. This check needs
 neither the Android SDK nor an emulator. Its JSON records mark both
 `compiled` and `distributable` as false.
@@ -51,18 +51,28 @@ an authorized test tenant.
    with Node 24. Compare its output to the third job's log.
 
 ```sh
-node vx/tools/release/exact3-android-evidence.mjs "$(git rev-parse HEAD)" \
-  "$reports/android-first-todos.json" "$reports/android-first-notes.json" \
-  "$reports/android-second-todos.json" "$reports/android-second-notes.json"
+VX_STABLE_COHORT=1 node vx/tools/release/exact3-android-evidence.mjs "$(git rev-parse HEAD)" \
+  "$reports/android-first-todos.json" "$reports/android-first-notes.json" "$reports/android-first-crm.json" \
+  "$reports/android-second-todos.json" "$reports/android-second-notes.json" "$reports/android-second-crm.json"
 ```
 
 ## What is compared
 
 Each [sample](../../../../.github/workflows/exact3-android-sample.yml) checks
 out both pinned repositories on a fresh hosted runner. It runs the strict
-Android checks and Contract cases for each product. It verifies the APK
-signature, alignment, package ID, API levels, module operations and arm64
-SQLite bytes. Only two reports leave each runner. The disposable signer
+Android checks for each product. It verifies the APK
+signature, alignment, package ID, API levels and staged inputs.
+For Todos and Notes it verifies the module operations and arm64 SQLite bytes.
+For CRM the [offline packager](../../../tools/release/exact3-android-offline.mjs)
+checks both upstream scripts and creates a temporary build script in the
+worker's private directory. It removes the two default network permissions
+before Android links the manifest. It requires `app.vezham.crm` and cleartext
+disabled. The worker retains Exact's signing and verification steps, then
+rejects any permission in the packaged manifest or AAPT output. It also
+rejects the SQLite library. The comparison checks the packager digest on
+both reports. Review the three digests and the final manifest on each
+Exact upgrade. The engine checkout, Todos and Notes use their original files.
+Three reports leave each runner. The disposable signer
 and APKs stay on that runner.
 
 For Todos, the [account check](../../../tools/release/android-account.mjs)

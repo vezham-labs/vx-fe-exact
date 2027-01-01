@@ -1,8 +1,9 @@
-# Compare unsigned Todos and Notes archives for iOS
+# Compare unsigned iOS archives
 
-Each of two hosted Macs builds Connected Todos and Vezham Notes for
-arm64 iPhone and iPad. The comparison requires both standalone apps to
-match across the two Macs in one workflow attempt. Use the
+Use the [combined Xcode Cloud workflow](./mac-release.md#compare-mac-and-ios-together-on-apple-silicon)
+to compare standalone Connected Todos, Vezham Notes and registered CRM
+for arm64 iPhone and iPad. Both Macs must produce matching results in
+one build. The older GitHub instructions below describe two-product evidence. Use the
 [simulator kit](./mobile-lab.md) for interactive testing.
 
 ## Check the inputs on a Mac
@@ -11,18 +12,20 @@ Use the [pinned checkout and tools](./migration.md#run-the-local-pilot)
 and Python 3.9 or later. From the frontend root run
 
 ```sh
-pnpm nx run @vx:check-exact3-ios-archive --skipNxCache
+VX_STABLE_COHORT=1 pnpm nx run @vx:check-exact3-ios-archive --skipNxCache
 ```
 
 The [preflight](../../../tools/release/ios-archive.mjs) prints one JSON
-record per app. Require both products and a successful exit. Each app
+record per app. Require all three products and a successful exit. Each app
 gets its own private directory and a separate compiler copy. The command
-discards both directories after each check.
+discards its temporary directories after each check.
 
 | App             | Swift provider                                   | Account settings                                                                                                                                    |
 | --------------- | ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Connected Todos | `local/todo-store` with seven operations         | The only capability is `auth.redirect`. The callback uses the app ID. The rehearsal uses `.invalid` origins, a public test client and `TESTTEAM01`. |
 | Vezham Notes    | `local/notebook` with `readBook` and `writeBook` | The local editor has no sign-in capability, callback or Vezham account settings.                                                                    |
+
+Registered CRM requires the single plan grant `storage.persist`. It has no linked native module, sign-in grant or Keychain group. The worker packages the existing CRM icon as an opaque 1024-pixel PNG.
 
 Exact requests a private Keychain group for each app with a local module.
 The [pinned implementation](https://github.com/expo/exact/blob/c4ad19469dad4a860ec2389223e894a86c683187/apple/stamp/src/plist.rs#L874-L907)
@@ -43,12 +46,12 @@ no device binary.
 
 Use the [combined Xcode Cloud comparison](./mac-release.md#compare-mac-and-ios-together-on-apple-silicon)
 for unsigned Mac and iOS builds while the team has included hours.
-Verify both original logs using `pnpm nx run @vx:verify:xcode-cloud:apple --skipNxCache`.
+Verify both original logs using `VX_STABLE_COHORT=1 pnpm nx run @vx:verify:xcode-cloud:apple --skipNxCache`.
 Check the [compute budget](./mac-release.md#budget-for-apple-builds).
 Keep both samples in a single Apple build on one revision. Follow the
 [build provider policy](../stable.md#build-providers).
 
-## Run the comparison on GitHub
+## Historical GitHub comparison
 
 These commands document earlier runs. Use Xcode Cloud for new Apple builds.
 
@@ -95,7 +98,7 @@ Both reports retain the receipt and symbol digests for each app.
 
 ## Retain the proof
 
-Only the JSON reports are uploaded. The archives and dSYMs remain on the
+The historical GitHub workflow uploads only the JSON reports. The archives and dSYMs remain on the
 disposable runners. Within 14 days of a successful comparison, follow the
 [hosted verification procedure](../hosted-builds.md#collect-and-verify)
 with `VX_RELEASE_PLATFORM=ios`. Keep `ios-first.json`, `ios-second.json` and
@@ -283,5 +286,4 @@ the missing standalone sign-in evidence and saved no diagnostic.
 These results cover unsigned packaging with test account settings for
 Todos and local storage for Notes. No signing or installation took place.
 The [Xcode Cloud trial](./mac-release.md#apple-silicon-trial-on-30-december-2026)
-covers macOS. An Apple-hosted iOS comparison needs its own two actions
-and evidence from the same reviewed revision.
+covered macOS. See the [three-product qualification](../qualification.md) for the later combined comparison.

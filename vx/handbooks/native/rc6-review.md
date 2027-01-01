@@ -23,13 +23,15 @@ Keep Reminders in reserve for an offline review. It has no registered React proj
 
 ## Before admitting a product
 
-1. **Platform team** — Record the product list for each comparison. The [current verifier](../../tools/release/rc-builds.mjs) and [Apple job](../../tools/native/xcode-cloud/ci_scripts/ci_pre_xcodebuild.sh) cover Todos and Notes on native platforms. The normalized React comparison covers three sites together. Extend the workers and verifier for each additional identity. Use [Xcode Cloud for Apple builds](./stable.md#build-providers), including a dedicated workflow for new simulator kits.
+This section records the scope at the RC.6 freeze. Follow [v1.0 qualification](./qualification.md) for the current owners, three-product comparisons and remaining decisions.
+
+1. **Platform team** — Record the product list for each comparison. The [RC.6 verifier](../../tools/release/rc-builds.mjs) and [Apple job](../../tools/native/xcode-cloud/ci_scripts/ci_pre_xcodebuild.sh) cover Todos and Notes on native platforms. The normalized React comparison covers three sites together. Extend the workers and verifier for each additional identity. Use [Xcode Cloud for Apple builds](./stable.md#build-providers), including a dedicated workflow for new simulator kits.
 2. **Product team** — Replace the provisional owner and verify the actual [release and restore artifacts](./registry.md#manifest-contract) by ID, revision and digest. Keep the Exact web artifact separate from the grouped React comparison. Rehearse rollback with an unsent edit. Record simulator results against the tested kit, monitoring, stop conditions and who can restore service.
 3. **Platform and product owners** — Review permissions, accessibility and supported OS coverage. Keep the private reports and failed comparisons in restricted storage with an owner and retention period. Record product approval separately. Production identity, multi-instance logout, hardware and distribution remain outside this review.
 
 ## Recheck on another Mac
 
-From a full frontend clone containing this handbook, verify the original tree and manifests without switching branches. The final command shows committed implementation changes since the freeze. Review those changes separately.
+From a full frontend clone, check the frozen tree and the files in that tree. The current CRM manifest has changed since the freeze. Review the differences separately without switching branches.
 
 ```sh
 (
@@ -37,9 +39,18 @@ From a full frontend clone containing this handbook, verify the original tree an
   lock=vx/handbooks/native/rc6-baseline.json
   base=$(node -p "require('./$lock').frontend.commit")
   test "$(git rev-parse "$base^{tree}")" = "$(node -p "require('./$lock').frontend.tree")"
-  node -e "for (const [p,h] of Object.entries(require('./$lock').manifestSha256)) console.log(h+'  '+p)" |
-    shasum -a 256 -c -
-  git diff --exit-code "$base" HEAD -- . ':(exclude)vx/handbooks/native/**'
+  node --input-type=module - "$lock" <<'JS'
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+const lock = JSON.parse(readFileSync(process.argv[2], 'utf8'))
+for (const [path, expected] of Object.entries(lock.manifestSha256)) {
+  const bytes = execFileSync('git', ['show', lock.frontend.commit + ':' + path])
+  assert.equal(createHash('sha256').update(bytes).digest('hex'), expected, path)
+}
+JS
+  git diff --stat "$base" HEAD -- . ':(exclude)vx/handbooks/native/**'
 )
 ```
 

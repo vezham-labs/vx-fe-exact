@@ -1,6 +1,6 @@
 # Vezham Native 1.0 release plan
 
-**[RC.6 passed the internal framework checks](./rc6.md#verified-candidate) on `bdc15397`.** The [framework lock and product review](./rc6-review.md) recommends reviewing Todos, Notes and CRM first. All products remain on hold. See the [candidate checklist](./rc6.md) and [shared services](./services.md). The framework is for internal development. Release approval belongs to the platform owner and the first product owners. [The earlier comparison](./v1-builds.md) is evidence for the revisions it names. A later commit needs its own evidence.
+**[RC.6 passed the internal framework checks](./rc6.md#verified-candidate) on `bdc15397`.** The [framework lock](./rc6-review.md) is the baseline for [Todos, Notes and CRM qualification](./qualification.md). All products remain internal pending review and rollback proof. See the [candidate checklist](./rc6.md) and [shared services](./services.md). The framework is for internal development. Release approval belongs to the platform owner and the first product owners. [The earlier comparison](./v1-builds.md) is evidence for the revisions it names. A later commit needs its own evidence.
 
 ## Branch and recovery policy
 
@@ -91,9 +91,11 @@ Grouped Expenses exercises onboarding in the generator suite. Use it for the nex
 
 ## Build providers
 
+Use the [three-product qualification procedure](./qualification.md) for internal v1.0. The RC.6 comparison remains available for historical checks.
+
 Use Xcode Cloud for this project's Apple builds until the maintainer changes this decision. Keep GitHub Actions for QA, web and Android. The lab Mac runs the simulator kits. Keep local development and recovery checks on the developer Mac.
 
-The [combined unsigned workflow](./exact/mac-release.md#compare-mac-and-ios-together-on-apple-silicon) covers macOS and iOS device archives for Todos and Notes. It produces comparison reports. It cannot supply a signed app or a Native Go simulator kit. Reuse verified simulator kits within their tested scope. A new Apple simulator kit needs a dedicated Xcode Cloud workflow and a verified download path.
+The [combined unsigned workflow](./exact/mac-release.md#compare-mac-and-ios-together-on-apple-silicon) covers macOS and iOS device archives for Todos, Notes and registered offline CRM. It produces comparison reports. It cannot supply a signed app or a Native Go simulator kit. Reuse verified simulator kits within their tested scope. A new Apple simulator kit needs a dedicated Xcode Cloud workflow and a verified download path.
 
 If the required workflow or compute is unavailable, keep that build pending. Record the missing capacity or workflow. Changing providers or upgrading the plan requires a separate decision. Use the GitHub Apple workflow instructions in earlier runbooks only when reviewing historical evidence.
 

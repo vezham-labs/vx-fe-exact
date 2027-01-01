@@ -17,9 +17,10 @@ On 31 December 2026 the [Go upgrade and rollback](./service-recovery.md) passed 
 A second [CRM verification](./connected-crm.md#contract-and-retry-verification) used Go `04cbfb0`. The recovery check now requires both reviewed schemas. Web and macOS passed with the shared generated types. The [CRM mobile rerun](./connected-crm.md#connected-mobile-rerun) passed on the same Go revision using short-lived grants.
 
 For v1.0, build twice from the same reviewed commit and pinned toolchains.
-Compare normalized manifests, dependencies and unsigned payloads. Record
-cold start, large-list scrolling, editor input latency, peak memory and
-offline catch-up against agreed budgets on each supported platform.
+Compare normalized manifests, dependencies and unsigned payloads.
+[Internal product qualification](./qualification.md) defers performance.
+Keep cold start, scrolling, editor input latency, peak memory and offline
+catch-up budgets for the later performance review.
 Rehearse a rollback to a known-good build with an upgraded local database
 and an unsent edit. Verify the edit survives and cannot sync twice.
 Hold the first cohort until the owner has accepted the evidence, the

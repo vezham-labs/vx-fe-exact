@@ -4,7 +4,7 @@ Use this verifier for web and Android on a reviewed `timeline` commit.
 The GitHub entries for Apple are for historical checks. Follow the
 [build provider policy](./stable.md#build-providers). For Xcode Cloud use the [Mac](./exact/mac-release.md#compare-with-xcode-cloud)
 or [combined Mac and iOS](./exact/mac-release.md#compare-mac-and-ios-together-on-apple-silicon)
-verifier. Keep both samples from one provider.
+verifier. Keep both samples from one provider. For the full [v1.0 comparison](./qualification.md#evidence-rules), use `@vx:verify:stable-builds`. It checks all three Apple products and re-fetches the GitHub evidence.
 
 The reviewer needs Node 24, pnpm, Python 3 and GitHub CLI with read access to
 the repository's Actions runs, artifacts and logs. Use a trusted local
@@ -15,14 +15,14 @@ checkout for the verifier. The command does not build, deploy or sign apps.
 | `web`     | [Pilot reproducibility](../../../.github/workflows/pilot-compare.yml)             | Select `web` for Todos, Notes and CRM      |
 | `macos`   | [Exact 3 Mac releases](../../../.github/workflows/exact3-mac-compare.yml)         | Select `both` for unsigned Todos and Notes |
 | `ios`     | [Unsigned iOS archives](../../../.github/workflows/exact3-ios-rehearsal.yml)      | Compare Todos and Notes on two Macs        |
-| `android` | [Exact 3 Android payloads](../../../.github/workflows/exact3-android-compare.yml) | Compare both release builds                |
+| `android` | [Exact 3 Android payloads](../../../.github/workflows/exact3-android-compare.yml) | Compare all three release builds           |
 
 ## Collect and verify
 
 Check out the reviewed commit. Set `VX_RELEASE_RUN` and `VX_RELEASE_ATTEMPT`
 to the numeric run ID and attempt for that commit. Use a fresh output
 directory for each comparison. The web command expects three products.
-For older two-product runs, use the verifier at that run's revision.
+For Android, export `VX_STABLE_COHORT=1` and set `VX_RELEASE_PLATFORM=android`. For older two-product runs, use the verifier at the original revision.
 
 ```sh
 export VX_RELEASE_PLATFORM=web

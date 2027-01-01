@@ -1,6 +1,6 @@
 # Vezham Native
 
-Vezham Native uses Exact 3. Start with the [RC.6 framework lock and product review](./rc6-review.md). Read the [release plan](./stable.md), [product registry and platform jobs](./registry.md), [compatibility matrix](./compatibility.md), [RC.6 verification](./rc6.md#verified-candidate) and [earlier candidate evidence](./v1-builds.md) before admitting a product. See the [rollout record](./rollout.md) for recovery exercises and measurement methodology.
+Vezham Native uses Exact 3. Start with [v1.0 product qualification](./qualification.md) and the [RC.6 framework lock](./rc6-review.md). Read the [release plan](./stable.md), [product registry and platform jobs](./registry.md), [compatibility matrix](./compatibility.md), [RC.6 verification](./rc6.md#verified-candidate) and [earlier candidate evidence](./v1-builds.md) before admitting a product. See the [rollout record](./rollout.md) for recovery exercises and measurement methodology.
 
 ## Start here
 

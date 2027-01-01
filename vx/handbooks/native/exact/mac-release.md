@@ -154,8 +154,8 @@ inside it. The repository connection can read the rest of that repository.
    Leave the second variable unset for Mac-only builds.
 3. Start both actions in one build. Each [pre-build script](../../../tools/native/xcode-cloud/ci_scripts/ci_pre_xcodebuild.sh)
    checks for an Apple silicon Mac and the iPhoneOS SDK, prepares Exact
-   once and builds both Mac apps. The optional step runs the same
-   [unsigned iPhone and iPad archive checks](./ios-archive.md) for both
+   once and builds Todos, Notes and registered offline CRM for Mac. The optional step runs the same
+   [unsigned iPhone and iPad archive checks](./ios-archive.md) for all three
    products in private directories. It uses Exact’s worker in rehearsal mode.
    Xcode packages the Mac Todos app. Only checksums and build metadata from
    the device archives go into the action log.
@@ -165,16 +165,22 @@ inside it. The repository connection can read the rest of that repository.
    the new build, workflow, product, revision and logs. Run
 
 ```sh
-pnpm nx run @vx:verify:xcode-cloud:apple --skipNxCache
+VX_STABLE_COHORT=1 pnpm nx run @vx:verify:xcode-cloud:apple --skipNxCache
 ```
 
 Require both `digests` for macOS and `iosDigests` for iOS. Each must contain
-Todos and Notes. The verifier checks eight distinct compilation IDs,
+Todos, Notes and CRM. The verifier checks twelve distinct compilation IDs,
 one reviewed commit, both scheme identities and the same pinned tools
 across the two actions. It compares each app to its counterpart on the
 same platform. Keep the inputs, UUIDs, permissions and bytes of every app
 file in the comparison. Missing iOS reports, mixed Apple builds and
 GitHub runner records cannot satisfy this check.
+
+Every iOS build in the combined workflow now requests compact Objective-C selector stubs.
+The worker checks the table layout and branch instructions before emitting a
+report. All executable bytes still participate in the comparison. Keep
+[earlier mismatches](../rc6.md#rejected-apple-comparison) with their original
+workflows. For the historical two-product logs, omit `VX_STABLE_COHORT`.
 
 **Combined verification on 30 December 2026.** Build 4 compiled both
 apps, but the local verifier rejected different Todos iOS executable

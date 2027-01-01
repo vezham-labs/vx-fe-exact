@@ -8,16 +8,16 @@ Use CRM to try the shared controls in a larger directory before adopting them in
 
 Run these from the workspace root with the [pinned Exact 3 checkout](./exact/migration.md). The CRM projects are already generated and registered.
 
-| Task                                                       | Nx target                                                                  |
-| ---------------------------------------------------------- | -------------------------------------------------------------------------- |
-| Develop the React app on port 3008                         | `pnpm nx run crm:dev`                                                      |
-| Preview Contract with Native Go for Mac                    | `pnpm nx run crm-native:dev`                                               |
-| Build and open the standalone Mac app                      | `pnpm nx run crm-native:mac`                                               |
-| Test the shared rules                                      | `pnpm nx run @vx/crm:test`                                                 |
-| Run the three Contract scenarios in the engine and browser | `pnpm nx run crm-native:test-web`                                          |
-| Run the standalone AppKit script                           | `pnpm nx run crm-native:test-mac`                                          |
-| Run the platform engine checks                             | `pnpm nx run-many -p crm-native -t test-ios test-android --parallel=1`     |
-| Verify the React app                                       | `NODE_ENV=production V_IS_DEBUG=false pnpm nx run crm-e2e:e2e --retries=0` |
+| Task                                                      | Nx target                                                                  |
+| --------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Develop the React app on port 3008                        | `pnpm nx run crm:dev`                                                      |
+| Preview Contract with Native Go for Mac                   | `pnpm nx run crm-native:dev`                                               |
+| Build and open the standalone Mac app                     | `pnpm nx run crm-native:mac`                                               |
+| Test the shared rules                                     | `pnpm nx run @vx/crm:test`                                                 |
+| Run the four Contract scenarios in the engine and browser | `pnpm nx run crm-native:test-web`                                          |
+| Run the standalone AppKit script                          | `pnpm nx run crm-native:test-mac`                                          |
+| Run the platform engine checks                            | `pnpm nx run-many -p crm-native -t test-ios test-android --parallel=1`     |
+| Verify the React app                                      | `NODE_ENV=production V_IS_DEBUG=false pnpm nx run crm-e2e:e2e --retries=0` |
 
 The browser target builds the React app before starting a private Vite preview on localhost port 8088. Run the build and preview with matching production settings so React loads the same JSX runtime for both. Playwright owns the server and closes it when the tests finish. Keep the production flags on that one command. For React unit tests, run `pnpm nx run crm:test` in the normal test environment so the test library can use React’s `act` helper.
 
@@ -43,7 +43,21 @@ For device-level interaction checks, [prepare the test payload and verify the re
 
 The pilot uses an editor workspace and a viewer workspace. A role here exercises UI and rule behavior. Real membership and authorization still belong on the server. The simulated sync action never transmits a note. A text attachment is a snapshot of a note. The activity list shows the latest 12 actions for that contact.
 
-React keeps edits for the browser tab in session storage. Native Go keeps them only in the current preview session. Changing a workspace clears unsaved form input. Changing the preview resets the native session. Device-level URL handling, native file sharing, OS locale selection, durable offline storage and reconciliation with a live service need separate checks before shipping these capabilities.
+React keeps edits for the browser tab in session storage. Native Go retains drafts during navigation within a preview and resets them on project change. Device-level links, native file sharing, automatic locale selection and reconciliation with a live service need separate checks.
+
+## Offline drafts
+
+[Standalone CRM](../../../apps/crm-native/vezham.json) uses `app.vezham.crm`. The [stager](../../tools/native-kit/exact3-stage.mjs) enables two Exact settings slots for this identity. They hold the saved contact snapshot and up to 16 unsent drafts of 240 characters each, keyed by workspace and contact. Save commits that contact’s note. Discard removes only its draft. A full list blocks another draft without evicting any existing one. A size check rejects an oversized snapshot and leaves the prior save and newer draft intact.
+
+Use synthetic data on a private device or browser profile. Exact settings belong to that profile. Anyone using it can reopen the editor. The workspace switch demonstrates isolation in the UI and grants no server access. Keep the two slot names and types stable across upgrades. Treat a change to either as a migration.
+
+Run the [browser recovery test](../../../apps/crm-native/lab/draft-restore.mjs) from a full clone with the pinned Exact executable and Chromium.
+
+```sh
+pnpm nx run crm-native:test-restore-web --skipNxCache
+```
+
+The test reconstructs the previous client from `277d5f36`, checks the paths and SHA-256 of all seven inputs before compiling and verifies the file manifest before serving it on loopback. A shallow checkout can supply that same site through `CRM_RESTORE_WEB`. The old client cannot read drafts. Its temporary edits disappear after reopening. The new client must recover the original saved note and the newer draft after returning from the old one. Verify native relaunch separately before admitting those clients.
 
 ## Verification on 31 December 2026
 
