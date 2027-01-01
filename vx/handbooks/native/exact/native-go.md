@@ -65,13 +65,13 @@ VX_LAB_REGISTERED=reminders pnpm nx run-many -p native-go -t test-exact3-ios tes
 
 Both checks compile the five source variants and pass all seven updates through authenticated loopback pairing. Android checks the plan and bytecode sizes, providers and capabilities. The Swift decoder accepts 14 payloads and rejects 119 invalid ones. These checks do not boot a simulator or verify UI.
 
-For a cross-platform lab run, keep the extracted `ios/` and `android/` kits in one private directory. Verify each downloaded ZIP against the GitHub artifact digest first. Set `VX_LAB_KITS` to the absolute directory, `VX_LAB_COMMIT` to the full reviewed commit and `VX_IOS_RECEIPT_SHA256` and `VX_ANDROID_RECEIPT_SHA256` to the independent receipt digests printed by the respective build jobs. Use the workflow logs as the source of both expected digests.
+For a cross-platform lab run, keep the extracted `ios/` and `android/` kits in one private directory. Verify the [Apple export and output](./native-go-ios.md#xcode-cloud-upgrade-kit) and the Android artifact digest first. For Xcode Cloud supply `VX_XCODE_BUILD_ID` from Apple and unset any private-mini variables. Set `VX_LAB_KITS` to the absolute directory, `VX_LAB_COMMIT` to the full reviewed commit and `VX_IOS_RECEIPT_SHA256` and `VX_ANDROID_RECEIPT_SHA256` to the independent receipt digests printed by the respective build jobs. Use the workflow logs as the source of both expected digests.
 
 ```sh
 pnpm nx run native-go:check-lab-kits
 ```
 
-This uncached check verifies each archive or APK against its receipt and requires two different run IDs for one reviewed revision. It prints the build identities. The mini still checks the installed app and produces the UI evidence.
+This uncached check verifies each archive or APK against its receipt and requires a common reviewed revision. It pairs an Apple build UUID with an Android run ID or checks two distinct GitHub run IDs for historical kits. It prints the build identities. The mini still checks the installed app and produces the UI evidence.
 
 The standard sequence exercises live Contract and shared TypeScript edits in Todos. The extended sequence inserts the registered project at generation 6, immediately after returning to empty Todos. For Reminders require both `Reminders` and `0 left`. For another project require its expected heading. Generation 7 must return to empty Notes. A pass requires all eight observations in one process and session, both commands exiting successfully and confirmed shutdown. It demonstrates switching. Use product-specific tests for editing, persistence and account flows.
 
@@ -99,9 +99,9 @@ This tests a lost response in one running lab session. A restart of either proce
 ## What the test verifies
 
 The worker and the Mac adapter pair on loopback after compilation. The adapter checks
-the response and places the selected plan and Ibex bytecode beside the private Unix
+the response and places the selected plan, source locations and Ibex bytecode beside the private Unix
 control socket. Native Go checks the file, digest, project, protocol, engine and sequence.
-The Mac extension prepares the next view before it retires the previous session.
+The Mac extension verifies the `app.sites` checksum and matches its plan digest against the decoded plan. It installs the table on the new view and prepares that view before retiring the previous session. Test missing, damaged and cross-plan tables with `native-go:test-mac`.
 
 The [test](../../../../apps-internals/native-go/tools/exact3/verify.mjs) edits only
 staged source copies. It checks the original Todos list, a changed Contract heading,

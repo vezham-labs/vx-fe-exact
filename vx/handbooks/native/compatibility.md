@@ -2,14 +2,16 @@
 
 **Internal stable, 1 January 2027.** The [v1.0 approval](./qualification.md#internal-approval) applies to Todos, Notes and offline CRM on the tested configurations. Distribution and physical-device coverage remain outside this approval. A shared package version does not establish compatibility with a different Exact revision, host binary or preview protocol.
 
-The [default Exact 3 implementation](./exact/defaults.md) uses a separate checkout
+The [v1.1 candidate](./upgrades.md) uses `55ff8f57f04f6047f1d2c2ddbf90c2621808eca9`. Its checks apply only to the revisions listed there. The matrix below records the v1.0 baseline.
+
+The [v1.0 Exact 3 implementation](./exact/defaults.md) uses a separate checkout
 at `c4ad19469dad4a860ec2389223e894a86c683187` and separate app IDs.
 The [Native Go Mac pilot](./exact/native-go.md) uses `app.vezham.native.go.exact3`
 and preview protocol 3 over loopback. The [Android emulator check](./exact/native-go-android.md)
 uses the same isolated ID and protocol 3 with the Android target. Its development APK
 requires the pinned lab link for automated verification.
 The [iOS simulator check](./exact/native-go-ios.md) uses the same ID with
-target `aarch64-apple-ios-sim` and an isolated XCTest observer. Use an [iOS simulator kit](./exact/native-go-ios.md) from GitHub Actions or the [private Xcode 27 build](./exact/native-go-ios.md#private-xcode-27-comparison-on-the-mini). [Run 52420593479](./exact/native-go-ios.md#live-preview-results-on-29-december-2026)
+target `aarch64-apple-ios-sim` and an isolated XCTest observer. Use [Xcode Cloud](./exact/native-go-ios.md#xcode-cloud-upgrade-kit) for the upgrade. The older GitHub and private Xcode builds below retain their original results. [Run 52420593479](./exact/native-go-ios.md#live-preview-results-on-29-december-2026)
 passed six preview updates each on iPhone 17 Pro, iPad Pro and Duo with
 `3cb34ce2`. Two iPad reruns passed after a timeout. Use the same revision for
 the bridge and host because the new iOS packet includes node locations.

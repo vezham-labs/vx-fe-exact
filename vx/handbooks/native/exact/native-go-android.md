@@ -7,7 +7,7 @@ SDK tools, the existing API 36 AVD and Node 24. It needs no project dependencies
 or Rust toolchain.
 
 The test uses `app.vezham.native.go.exact3` with the pinned Exact revision
-`c4ad19469dad4a860ec2389223e894a86c683187`. The older Native Go app,
+`55ff8f57f04f6047f1d2c2ddbf90c2621808eca9`. The older Native Go app,
 the standalone clients and the Apple simulator builds have independent IDs
 and verification results.
 
@@ -19,7 +19,8 @@ and verification results.
    With a [registered product](./native-go.md#verify-another-project-on-mobile),
    require seven loopback packets and the expected product key in the output.
 2. Dispatch [the Android workflow](../../../../.github/workflows/exact3-native-go.yml)
-   manually at a reviewed `timeline` SHA. Use the full commit as the `commit` input.
+   manually at the reviewed `upgrade/exact3-2027-01` SHA during this review.
+   Use the full commit as the `commit` input. Require the same SHA as the Apple kit.
    The hosted runner applies the overlay only to its disposable checkout and uses
    Exact’s development engine. It verifies the APK signature, platform, minimum
    SDK, launch assets and manifest before uploading the kit for three days.

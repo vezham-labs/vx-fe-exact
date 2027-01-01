@@ -125,20 +125,20 @@ The [Todos port](../../../../apps/todos-native/exact3/app.contract) uses
 Preview and build commands now use `exact3/`. Distribution is a separate step. The production React app keeps
 its own UI and CSS.
 
-Use a separate, clean checkout of [Exact 3 at the audited revision](https://github.com/expo/exact/commit/c4ad19469dad4a860ec2389223e894a86c683187).
+Use a separate, clean checkout of [Exact 3 at the audited revision](https://github.com/expo/exact/commit/55ff8f57f04f6047f1d2c2ddbf90c2621808eca9).
 Start at the frontend root. The following checkout commands are for a
-machine without an `exact3` sibling.
+machine without an `exact3` sibling. If that folder already holds the v1.0 engine, keep it intact and use a separate destination such as `../exact3-upgrade` for the clone, checkout and `EXACT3` below. Verify the pin with `native-go:check-upgrade` before building.
 
 ```sh
 git clone --no-checkout --filter=blob:none https://github.com/expo/exact.git ../exact3
-git -C ../exact3 switch --detach c4ad19469dad4a860ec2389223e894a86c683187
+git -C ../exact3 switch --detach 55ff8f57f04f6047f1d2c2ddbf90c2621808eca9
 ```
 
 Use Node 24 and the workspace pnpm for Nx. Use Rust 1.100.1, Bun 1.4.5
 and Xcode for the pinned host. Use the Git revision for compatibility
 checks. The CLI at this revision reports an internal version of `0.1.0`.
 Follow the checkout's
-[TypeScript tool setup](https://github.com/expo/exact/blob/c4ad19469dad4a860ec2389223e894a86c683187/docs/site/pages/start.md#typescript-tools)
+[TypeScript tool setup](https://github.com/expo/exact/blob/55ff8f57f04f6047f1d2c2ddbf90c2621808eca9/docs/site/pages/start.md#typescript-tools)
 for esbuild 0.28.2 and the native TypeScript 7.0.2 checker. The runner
 also accepts `EXACT_TS_TOOLS_DIR` pointing to a directory with
 `bin/esbuild` and `lib/tsc` and its standard library files.

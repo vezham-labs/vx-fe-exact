@@ -51,7 +51,7 @@ React keeps edits for the browser tab in session storage. Native Go retains draf
 
 Use synthetic data on a private device or browser profile. Exact settings belong to that profile. Anyone using it can reopen the editor. The workspace switch demonstrates isolation in the UI and grants no server access. Keep the two slot names and types stable across upgrades. Treat a change to either as a migration.
 
-Run the [browser recovery test](../../../apps/crm-native/lab/draft-restore.mjs) from a full clone with the pinned Exact executable and Chromium.
+Run the [browser recovery test](../../../apps/crm-native/lab/draft-restore.mjs) from a full clone with Chromium. On the upgrade branch set `EXACT3` to the candidate and `CRM_RESTORE_EXACT3` to the separate v1.0 checkout built at `c4ad19469dad4a860ec2389223e894a86c683187`. The test checks both original manifest digests before opening either historical site. For archived builds supply `CRM_STABLE_WEB` for the durable v1.0 client and `CRM_RESTORE_WEB` for the older client instead. Supplying only the older site exercises only that rollback.
 
 ```sh
 pnpm nx run crm-native:test-restore-web --skipNxCache
