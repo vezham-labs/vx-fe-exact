@@ -3,5 +3,19 @@
   "$schema": "../../../node_modules/nx/schemas/project-schema.json",
   "projectType": "library",
   "tags": ["category:tooling"],
-  "targets": {}
+  "targets": {
+    "test-review-mac": {
+      "command": "node --test vx/tools/native-kit/mac-review/review.test.mjs",
+      "cache": false
+    },
+    "review-mac": {
+      "description": "Build a registered product or Playground on the lab mini and review it with React in Ark",
+      "executor": "nx:run-commands",
+      "cache": false,
+      "parallelism": false,
+      "options": {
+        "command": "node vx/tools/native-kit/mac-review/review.mjs"
+      }
+    }
+  }
 }
