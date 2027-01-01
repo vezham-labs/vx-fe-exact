@@ -17,6 +17,7 @@
     "inventory": "node tools/exact3/inventory.mjs",
     "link-cli": "node tools/link-cli.mjs",
     "mac": "node tools/exact3/dev.mjs",
+    "prepare-playground": "node ../../vx/tools/native/prepare-interactions.mjs --interactions --playground",
     "release-records": "node tools/exact3/inventory.mjs releases",
     "setup-cli": "node tools/setup-cli.mjs",
     "test-android": "node tools/exact3/android.mjs",
@@ -29,8 +30,10 @@
     "test-launchers": "node --test ../../vx/tools/native/exact3-launch.test.mjs",
     "test-mac": "node tools/exact3/verify.mjs",
     "test-paired-generator": "node ../../vx/tools/native/verify-exact3-generator.mjs --mac",
+    "test-playground-mac": "node tools/exact3/playground-mac.mjs",
     "verify-exact3-android": "node tools/exact3/android.mjs --serve",
-    "verify-exact3-ios": "node tools/exact3/ios-link.mjs"
+    "verify-exact3-ios": "node tools/exact3/ios-link.mjs",
+    "verify-playground": "node ../../apps/crm-native/lab/verify.mjs --interactions --playground"
   },
   "nx": {
     "tags": [
@@ -44,6 +47,12 @@
       "crm-native"
     ],
     "targets": {
+      "prepare-playground": {
+        "cache": false
+      },
+      "verify-playground": {
+        "cache": false
+      },
       "build-android-ci": {
         "cache": false
       },
@@ -157,6 +166,9 @@
         "cache": false
       },
       "test-launchers": {
+        "cache": false
+      },
+      "test-playground-mac": {
         "cache": false
       },
       "test-mac": {

@@ -51,26 +51,44 @@ test('each staged Contract dependency matches a real view or local Exact module'
   }
 })
 
-test('the CRM lab kit resolves all test imports without a developer checkout', t => {
-  const kit = mkdtempSync(join(tmpdir(), 'vx-portable-lab-'))
-  t.after(() => rmSync(kit, { recursive: true, force: true }))
-  stageLab(kit)
-  const files = new Set(readdirSync(kit, { recursive: true }))
-  for (const file of files) {
-    if (!file.endsWith('.mjs')) continue
-    const path = join(kit, file)
-    for (const [, spec] of text(path).matchAll(
-      /(?:from\s+|import\(\s*)['"](\.[^'"]+\.mjs)['"]/g
-    )) {
-      const target = relative(kit, resolve(dirname(path), spec))
-      assert(files.has(target), file + ' needs ' + target)
-      if (file.startsWith('apps/crm-native/'))
-        assert(!target.startsWith('apps-internals/'), target)
+for (const key of ['crm', 'playground'])
+  test(
+    key + ' lab kit resolves all test imports without a developer checkout',
+    async t => {
+      const kit = mkdtempSync(join(tmpdir(), 'vx-portable-lab-'))
+      t.after(() => rmSync(kit, { recursive: true, force: true }))
+      assert.throws(() => stageLab(kit, undefined, '../other'))
+      stageLab(kit, undefined, key)
+      const observer = text(
+        join(kit, 'vx/tools/native/ios-draft/Observe.swift')
+      )
+      assert.equal(observer.includes('VX_PLAYGROUND '), key === 'playground')
+      for (const host of ['ios', 'android']) {
+        const lab = await import(
+          join(kit, 'apps', key + '-native', 'lab', host + '.mjs')
+        )
+        await assert.rejects(
+          lab.exercise({ status: { project: 'other', generation: 1 } }),
+          assert.AssertionError
+        )
+      }
+      const files = new Set(readdirSync(kit, { recursive: true }))
+      for (const file of files) {
+        if (!file.endsWith('.mjs')) continue
+        const path = join(kit, file)
+        for (const [, spec] of text(path).matchAll(
+          /(?:from\s+|import\(\s*)['"](\.[^'"]+\.mjs)['"]/g
+        )) {
+          const target = relative(kit, resolve(dirname(path), spec))
+          assert(files.has(target), file + ' needs ' + target)
+          if (file.startsWith('apps/' + key + '-native/'))
+            assert(!target.startsWith('apps-internals/'), target)
+        }
+      }
+      for (const name of ['LICENSE', 'hinge_helper.m', 'duo.mjs'])
+        assert(files.has('vx/tools/native-kit/testing/duo/' + name), name)
     }
-  }
-  for (const name of ['LICENSE', 'hinge_helper.m', 'duo.mjs'])
-    assert(files.has('vx/tools/native-kit/testing/duo/' + name), name)
-})
+  )
 
 test('build workflows and project launchers cannot select the retired engine', () => {
   const workflows = join(root, '.github/workflows')

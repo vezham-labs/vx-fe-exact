@@ -1,8 +1,10 @@
-use Canvas, PageTitle, Toolbar, Item, Collection, SectionTitle, Supporting, Surface, PrimaryAction, QuietAction, DangerAction, EmptyState, LiveCount, SearchField, TextField, DateField, FilterAction, Selection, Notice, Problem, AccountRow, ConnectionState, ListEntry, ConfirmAction, DetailTable, Detail from "./index.contract"
+use Canvas, PageTitle, Toolbar, Item, Collection, SectionTitle, Supporting, Surface, PrimaryAction, QuietAction, DangerAction, EmptyState, LiveCount, SearchField, TextField, DateField, FilterAction, Selection, Notice, Problem, AccountRow, ConnectionState, ListEntry, ConfirmAction from "./index.contract"
 use ExampleTab, SegmentOption, StatusChip, FieldLabel, FeedbackPanel from "./patterns.contract"
 
 type Viewport = { width: number, accessibilityTextSize: bool }
 type SavedTask = { title: string }
+type Feedback = { title: string, detail: string, actionLabel: string }
+type Option = { id: string, label: string }
 type Person = { id: number, name: string, role: string }
 
 style Title:
@@ -31,6 +33,13 @@ component Playground:
   state query = ""
   state picked = ""
   state reversed = false
+  derive examples = [Option(id="form", label=(ta ? "படிவம்" : "Form")), Option(id="people", label=(ta ? "நபர்கள்" : "People")), Option(id="states", label=(ta ? "நிலை" : "States")), Option(id="profile", label=(ta ? "கணக்கு" : "Account"))]
+  derive states = [Option(id="loading", label=(ta ? "ஏற்றம்" : "Loading")), Option(id="empty", label=(ta ? "காலி" : "Empty")), Option(id="error", label=(ta ? "பிழை" : "Error")), Option(id="success", label=(ta ? "சேமிப்பு" : "Saved"))]
+  derive loadingState = Feedback(title=(ta ? "பணிகள் ஏற்றப்படுகின்றன" : "Loading tasks"), detail=(ta ? "பட்டியலைப் பெறுகிறோம்…" : "Getting the latest list…"), actionLabel=(ta ? "நிறைவு செய்" : "Finish loading"))
+  derive emptyState = Feedback(title=(ta ? "பணிகள் இல்லை" : "No tasks yet"), detail=(ta ? "முதல் பணியை உருவாக்குக." : "Create your first task to get started."), actionLabel=(ta ? "பணி உருவாக்கு" : "Create task"))
+  derive errorState = Feedback(title=(ta ? "சேமிக்க இயலவில்லை" : "Could not save"), detail=(ta ? "வரைவு பாதுகாப்பாக உள்ளது. மீண்டும் முயல்க." : "Your draft is safe. Try saving again."), actionLabel=(ta ? "மீண்டும் முயல்க" : "Retry"))
+  derive savedState = Feedback(title=(ta ? "புதுப்பிக்கப்பட்டது" : "Up to date"), detail=(ta ? "அனைத்து மாற்றங்களும் சேமிக்கப்பட்டன." : "All changes are saved."), actionLabel=(ta ? "மீண்டும்" : "Start over"))
+  derive feedback = mode == "loading" ? loadingState : (mode == "empty" ? emptyState : (mode == "error" ? errorState : savedState))
   derive wide = viewport.width >= 800 && !viewport.accessibilityTextSize
   derive name = draft.trim()
   derive invalid = (draft != "" && name == "") || name.length > 96
@@ -100,20 +109,10 @@ component Playground:
             if wide:
               text (ta ? "வேழம் நேட்டிவ்  /  கூறுகளின் தொகுப்பு" : "Vezham Native  /  Component library") class=Supporting
           QuietAction(identifier="locale", label=(ta ? "English" : "தமிழ்"), disabled=false, perform=language)
-        if !wide:
-          row gap=4 align-items="center" flex-wrap="wrap" testId="compact" role="tablist" aria-label=(ta ? "கூறுகள்" : "Components"):
-            ExampleTab(identifier="form", label=(ta ? "படிவம்" : "Form"), chosen=(section == "form"), choose=choose("form"))
-            ExampleTab(identifier="people", label=(ta ? "நபர்கள்" : "People"), chosen=(section == "people"), choose=choose("people"))
-            ExampleTab(identifier="states", label=(ta ? "நிலை" : "States"), chosen=(section == "states"), choose=choose("states"))
-            ExampleTab(identifier="profile", label=(ta ? "கணக்கு" : "Account"), chosen=(section == "profile"), choose=choose("profile"))
-        row flex=1 min-width=0 min-height=0 gap=(wide ? 36 : 0):
-          if wide:
-            column width="11rem" gap=6 testId="rail" role="tablist" aria-label=(ta ? "கூறுகள்" : "Components") overflow-y="auto":
-              text (ta ? "எடுத்துக்காட்டுகள்" : "Examples") class=Supporting padding="8px 12px"
-              ExampleTab(identifier="form", label=(ta ? "படிவம்" : "Form"), chosen=(section == "form"), choose=choose("form"))
-              ExampleTab(identifier="people", label=(ta ? "நபர்கள்" : "People"), chosen=(section == "people"), choose=choose("people"))
-              ExampleTab(identifier="states", label=(ta ? "நிலை" : "States"), chosen=(section == "states"), choose=choose("states"))
-              ExampleTab(identifier="profile", label=(ta ? "கணக்கு" : "Account"), chosen=(section == "profile"), choose=choose("profile"))
+        column flex=1 min-width=0 min-height=0 flex-direction=(wide ? "row" : "column") gap=(wide ? 36 : 14):
+          column width=(wide ? "11rem" : "100%") gap=4 flex-direction=(wide ? "column" : "row") flex-wrap="wrap" testId=(wide ? "rail" : "compact") role="tablist" aria-label=(ta ? "கூறுகள்" : "Components"):
+            for option in examples key=option.id:
+              ExampleTab(identifier=option.id, label=option.label, chosen=(section == option.id), choose=choose(option.id))
           column class=Collection flex=1 min-width=0 gap=16 testId="examples" role="tabpanel" id="example-panel" aria-label=(ta ? "எடுத்துக்காட்டு" : "Example"):
             if section == "form":
               column gap=6:
@@ -157,7 +156,8 @@ component Playground:
                   text (ta ? "பெயர் வரிசை" : "Sort by name") class=Supporting
                   FilterAction(identifier="reverse", label=(reversed ? "Z – A" : "A – Z"), selected=reversed, choose=sort)
                 if matches.length == 0:
-                  FeedbackPanel(identifier="no-contacts", title=(ta ? "பொருத்தம் இல்லை" : "No matches"), detail=(ta ? "வேறு பெயரை முயலவும்." : "Try a shorter name or clear the search."), kind="empty", actionLabel=(ta ? "தேடலை அழி" : "Clear search"), recover=resetSearch)
+                  EmptyState(identifier="no-contacts", message=(ta ? "பொருத்தம் இல்லை" : "No matches"))
+                  QuietAction(identifier="no-contacts-action", label=(ta ? "தேடலை அழி" : "Clear search"), disabled=false, perform=resetSearch)
                 elif wide:
                   table testId="people-table":
                     thead:
@@ -184,18 +184,9 @@ component Playground:
               text (ta ? "பின்னூட்டம்" : "Feedback") class=Title role="heading" aria-level=2
               column class=Surface gap=20:
                 row gap=6 flex-wrap="wrap":
-                  SegmentOption(identifier="loading", label=(ta ? "ஏற்றம்" : "Loading"), chosen=(mode == "loading"), choose=illustrate("loading"))
-                  SegmentOption(identifier="empty", label=(ta ? "காலி" : "Empty"), chosen=(mode == "empty"), choose=illustrate("empty"))
-                  SegmentOption(identifier="error", label=(ta ? "பிழை" : "Error"), chosen=(mode == "error"), choose=illustrate("error"))
-                  SegmentOption(identifier="success", label=(ta ? "சேமிப்பு" : "Saved"), chosen=(mode == "success"), choose=illustrate("success"))
-                if mode == "loading":
-                  FeedbackPanel(identifier="feedback", title=(ta ? "பணிகள் ஏற்றப்படுகின்றன" : "Loading tasks"), detail=(ta ? "பட்டியலைப் பெறுகிறோம்…" : "Getting the latest list…"), kind=mode, actionLabel=(ta ? "நிறைவு செய்" : "Finish loading"), recover=recover)
-                elif mode == "empty":
-                  FeedbackPanel(identifier="feedback", title=(ta ? "பணிகள் இல்லை" : "No tasks yet"), detail=(ta ? "முதல் பணியை உருவாக்குக." : "Create your first task to get started."), kind=mode, actionLabel=(ta ? "பணி உருவாக்கு" : "Create task"), recover=recover)
-                elif mode == "error":
-                  FeedbackPanel(identifier="feedback", title=(ta ? "சேமிக்க இயலவில்லை" : "Could not save"), detail=(ta ? "வரைவு பாதுகாப்பாக உள்ளது. மீண்டும் முயல்க." : "Your draft is safe. Try saving again."), kind=mode, actionLabel=(ta ? "மீண்டும் முயல்க" : "Retry"), recover=recover)
-                else:
-                  FeedbackPanel(identifier="feedback", title=(ta ? "புதுப்பிக்கப்பட்டது" : "Up to date"), detail=(ta ? "அனைத்து மாற்றங்களும் சேமிக்கப்பட்டன." : "All changes are saved."), kind=mode, actionLabel=(ta ? "மீண்டும்" : "Start over"), recover=recover)
+                  for option in states key=option.id:
+                    SegmentOption(identifier=option.id, label=option.label, chosen=(mode == option.id), choose=illustrate(option.id))
+                FeedbackPanel(identifier="feedback", title=feedback.title, detail=feedback.detail, kind=mode, actionLabel=feedback.actionLabel, recover=recover)
             else:
               text (ta ? "பணியிடம்" : "Workspace") class=Title role="heading" aria-level=2
               column class=Surface:
@@ -204,10 +195,7 @@ component Playground:
                   row class=Toolbar:
                     StatusChip(identifier="scope", label=(ta ? "மாதிரி கணக்கு" : "Demo account"), positive=false)
                     ConnectionState(identifier="connection", label=(offline ? (ta ? "இணைப்பில்லை" : "Offline") : (ta ? "இணைக்கப்பட்டது" : "Connected")), offline=offline)
-                  if wide:
-                    DetailTable(identifier="details", first=(ta ? "பண்பு" : "Property"), second=(ta ? "மதிப்பு" : "Value"), rows=[Detail(label=(ta ? "பங்கு" : "Role"), value=(ta ? "ஆசிரியர்" : "Editor")), Detail(label=(ta ? "தரவு" : "Data"), value=(ta ? "உள்ளூர் மட்டும்" : "Local only"))])
-                  else:
-                    text (ta ? "ஆசிரியர் · உள்ளூர் மட்டும்" : "Editor · Local only") class=Supporting
+                  text (ta ? "ஆசிரியர் · உள்ளூர் மட்டும்" : "Editor · Local only") class=Supporting
                   row class=Toolbar:
                     QuietAction(identifier="network", label=(offline ? (ta ? "மீண்டும் இணை" : "Reconnect") : (ta ? "இணைப்பைத் துண்டி" : "Go offline")), disabled=false, perform=network)
                     DangerAction(identifier="forget", label=(ta ? "வரைவை அழி" : "Clear draft"), name=(ta ? "வரைவை அழி" : "Clear draft"), disabled=(draft == ""), perform=clear)

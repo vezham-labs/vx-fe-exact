@@ -20,6 +20,28 @@ test('match the entire ADB serial and wait for offline transports to disappear',
   )
 })
 
+test('require an explicit Playground selection and a clean return to Notes', () => {
+  const data = {
+    project: 'playground',
+    packets: [{ project: 'playground' }, { project: 'notes' }]
+  }
+  const bytes = Buffer.from(JSON.stringify(data))
+  assert.deepEqual(readPackets(bytes, 'playground'), data.packets)
+  assert.throws(() => readPackets(bytes), assert.AssertionError)
+  assert.throws(() => readPackets(bytes, 'other'), assert.AssertionError)
+  for (const [index, project] of [
+    [0, 'crm'],
+    [1, 'playground']
+  ]) {
+    const changed = structuredClone(data)
+    changed.packets[index].project = project
+    assert.throws(
+      () => readPackets(Buffer.from(JSON.stringify(changed)), 'playground'),
+      assert.AssertionError
+    )
+  }
+})
+
 test('require a CRM interaction packet followed by a return to Notes', () => {
   const crm = { project: 'crm' }
   const notes = { project: 'notes' }

@@ -6,7 +6,12 @@ import { sha } from '../../../vx/tools/native-kit/testing/android-probe.mjs'
 
 // vx-bot/NOTE: Only test sources travel with the two compiler outputs.
 // Source checkouts, TLS keys, app binaries and account data stay separate.
-export const stageLab = (out, driver) => {
+export const stageLab = (out, driver, key = 'crm') => {
+  assert(['crm', 'playground'].includes(key))
+  const lab =
+    key === 'crm'
+      ? 'apps/crm-native/lab/'
+      : 'apps-internals/native-go/playground/'
   const root = resolve(import.meta.dirname, '../../..')
   const tools = 'apps-internals/native-go/tools/'
   const project = 'vx/tools/native/ios-draft/'
@@ -31,13 +36,16 @@ export const stageLab = (out, driver) => {
   copy('vx/tools/native-kit/testing/jobs.mjs')
   for (const f of ['android-accessibility', 'exact3-payload'])
     copy('vx/tools/native-kit/' + f + '.mjs')
-  for (const f of ['ios', 'android']) copy('apps/crm-native/lab/' + f + '.mjs')
+  for (const f of ['ios', 'android']) {
+    copy('vx/tools/native-kit/testing/interaction-' + f + '.mjs')
+    copy(lab + f + '.mjs', 'apps/' + key + '-native/lab/' + f + '.mjs')
+  }
   for (const f of [
     'project.pbxproj',
     'xcshareddata/xcschemes/Observe.xcscheme'
   ])
     copy(project + 'Observe.xcodeproj/' + f)
-  copy('apps/crm-native/lab/Observe.swift', project + 'Observe.swift')
+  copy(lab + 'Observe.swift', project + 'Observe.swift')
   {
     const bytes = readFileSync(
       driver || join(root, 'vx/tools/native-kit/testing/duo/hinge_helper.m')

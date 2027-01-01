@@ -14,7 +14,8 @@ export const transportState = (listing, serial) => {
   return state
 }
 
-export const readPackets = bytes => {
+export const readPackets = (bytes, project = 'crm') => {
+  assert(['crm', 'playground'].includes(project))
   let data
   try {
     data = JSON.parse(bytes.toString('utf8'))
@@ -25,8 +26,8 @@ export const readPackets = bytes => {
     Array.isArray(data?.packets) && data.packets.length === 2,
     'Expected two CRM interaction packets'
   )
-  assert.equal(data.project, 'crm')
-  assert.equal(data.packets[0]?.project, 'crm')
+  assert.equal(data.project, project)
+  assert.equal(data.packets[0]?.project, project)
   assert.equal(data.packets[1]?.project, 'notes')
   return data.packets
 }

@@ -23,11 +23,14 @@ const receipts = {
   duo: env.VX_DUO_RECEIPT_SHA256,
   android: env.VX_ANDROID_RECEIPT_SHA256
 }
-const phases = ['directory', 'conflict', 'resolved', 'returned']
+const lab = process.argv[3] === '--playground'
+const phases = lab
+  ? ['editor', 'people', 'feedback', 'returned']
+  : ['directory', 'conflict', 'resolved', 'returned']
 assert.equal(process.argv[2], '--interactions')
-assert.equal(registered, 'crm')
+assert.equal(registered, lab ? 'playground' : 'crm')
 const reports = env.VX_INTERACTION_REPORTS
-const families = process.argv.slice(3)
+const families = process.argv.slice(lab ? 4 : 3)
 for (const family of families.length ? families : Object.keys(receipts)) {
   assert(Object.hasOwn(receipts, family))
   const report = JSON.parse(
@@ -45,7 +48,7 @@ for (const family of families.length ? families : Object.keys(receipts)) {
   const platform = android ? target : iosTarget
   const bytes = readFileSync(join(env.VX_INTERACTION_DIR, platform + '.json'))
   assert.equal(report.fixture, sha(bytes))
-  const packets = readPackets(bytes)
+  const packets = readPackets(bytes, registered)
   assert.equal(final.project, 'notes')
   assert.equal(final.generation, 2)
   assert.equal(final.state, 'ready')
@@ -104,6 +107,7 @@ for (const family of families.length ? families : Object.keys(receipts)) {
     'PASS',
     family,
     checks.length,
-    'CRM phases, screenshots and return to Notes'
+    registered,
+    'phases, screenshots and return to Notes'
   )
 }

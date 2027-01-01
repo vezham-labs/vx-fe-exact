@@ -8,6 +8,7 @@ import {
   compileMobile,
   overlayTools
 } from '../../../apps-internals/native-go/tools/exact3/mobile.mjs'
+import { playground } from '../../../apps-internals/native-go/tools/exact3/playground.mjs'
 import { stageLab } from '../../../apps/crm-native/lab/stage.mjs'
 import { invoke } from '../native-kit/exact3.mjs'
 import {
@@ -21,15 +22,19 @@ import {
 import { iosTarget } from '../native-kit/testing/ios-probe.mjs'
 
 assert.equal(process.argv[2], '--interactions')
-assert.equal(registered, 'crm')
+const lab = process.argv[3] === '--playground'
+assert.equal(registered, lab ? 'playground' : 'crm')
 const output = resolve(process.env.VX_INTERACTION_DIR)
-const base = mkdtempSync(join(tmpdir(), 'vx-crm-'))
+const base = mkdtempSync(join(tmpdir(), 'vx-' + registered + '-'))
 try {
   overlayTools(base)
   for (const host of ['ios', 'android']) {
     const platform = host === 'ios' ? iosTarget : target
     const packets = updates.map((edit, i) => {
-      const { files, project } = mobileStep(host, edit)
+      const { files, project } =
+        lab && edit === 'registered'
+          ? { files: playground(host), project: registered }
+          : mobileStep(host, edit)
       const { dir, plan, ibc, sites } = compileMobile(
         base,
         host + '-' + edit,
@@ -50,7 +55,7 @@ try {
       }
       if (sites) packet.sites = readFileSync(sites, 'base64')
 
-      packetFor(
+      const { payload } = packetFor(
         packet,
         {
           state: 'ready',
@@ -58,6 +63,12 @@ try {
           session: '00000000-0000-0000-0000-000000000000'
         },
         platform
+      )
+      console.log(
+        host,
+        project,
+        'packet bytes',
+        Buffer.byteLength(payload, 'base64')
       )
       return packet
     })
@@ -68,7 +79,7 @@ try {
     })
     console.log(platform, sha(file))
   }
-  stageLab(output, process.env.VX_DUO_HELPER)
+  stageLab(output, process.env.VX_DUO_HELPER, registered)
 } finally {
   rmSync(base, { recursive: true, force: true })
 }
