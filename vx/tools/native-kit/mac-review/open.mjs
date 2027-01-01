@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { join } from 'node:path'
+import { mkdtempSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 
 import { workspace } from './inputs.mjs'
 import { serve } from './site.mjs'
@@ -14,9 +15,33 @@ export const buildReact = react => {
   )
 }
 
-export const review = async (app, react) => {
+// vx-bot/NOTE: The connected Todos module needs an existing v2 database. Scope its demo identity and offline store to one verified review.
+export const launchArgs = async (app, row) => {
+  const args = ['-n', app]
+  if (row.adapter !== 'workspace') return args
+  assert.equal(row.applicationId, 'app.vezham.todos.exact3.connected')
+  const { writeDatabase } = await import(
+    join(workspace, row.path, 'exact3/connected/migrate.mjs')
+  )
+  const file = join(mkdtempSync(join(dirname(app), 'fixture-')), 'todos.db')
+  writeDatabase(file, [])
+  return [
+    ...args,
+    '--env',
+    'VX_TODO_REFERENCE=1',
+    '--env',
+    'VX_TODO_DATABASE=' + file,
+    '--env',
+    'VX_TODO_PORT='
+  ]
+}
+
+export const launchMac = async (app, row) =>
+  execFileSync('/usr/bin/open', await launchArgs(app, row))
+
+export const review = async (app, react, row) => {
   if (!react) {
-    execFileSync('/usr/bin/open', ['-n', app])
+    await launchMac(app, row)
     return
   }
   buildReact(react)
@@ -31,7 +56,7 @@ export const review = async (app, react) => {
     )
     console.log('React in Ark', url)
     execFileSync('/usr/bin/open', ['-b', 'app.vezham.ark', url])
-    execFileSync('/usr/bin/open', ['-n', app])
+    await launchMac(app, row)
   } catch (error) {
     server.close()
     throw error

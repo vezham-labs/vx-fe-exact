@@ -8,6 +8,7 @@ import { test } from 'node:test'
 import { revision } from '../exact3-runtime.mjs'
 import { registry } from '../registry.mjs'
 import { digest, inputs, pair, workspace } from './inputs.mjs'
+import { launchArgs } from './open.mjs'
 import { serve } from './site.mjs'
 import { address, bootCommand, checkNetwork } from './transfer.mjs'
 import { receive } from './verify.mjs'
@@ -55,6 +56,31 @@ for (const name of [
     }
   )
 }
+
+test('only Connected Todos opens with an isolated reference database and no sync port', async t => {
+  const dir = temp(t)
+  const app = join(dir, 'Review.app')
+  const { row } = pair('todos')
+  const { readDatabase } = await import(
+    join(workspace, row.path, 'exact3/connected/migrate.mjs')
+  )
+  const first = await launchArgs(app, row)
+  const second = await launchArgs(app, row)
+  const file = args =>
+    args
+      .find(v => v.startsWith('VX_TODO_DATABASE='))
+      .slice('VX_TODO_DATABASE='.length)
+  assert.notEqual(file(first), file(second))
+  assert(file(first).startsWith(dir + '/fixture-'))
+  const store = readDatabase(file(first))
+  assert.equal(store.version, 2)
+  assert.deepEqual(store.entries, [])
+  assert(
+    first.includes('VX_TODO_REFERENCE=1') && first.includes('VX_TODO_PORT=')
+  )
+  assert.deepEqual(await launchArgs(app, pair('notes').row), ['-n', app])
+  await assert.rejects(launchArgs(app, { ...row, applicationId: 'app.other' }))
+})
 
 test('only registered keys and private interfaces can start a review', () => {
   for (const arg of [

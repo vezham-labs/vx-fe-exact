@@ -50,6 +50,6 @@ if (values.plan) {
   clean()
   if (!values['verify-only']) {
     const { review } = await import('./open.mjs')
-    await review(app, react)
+    await review(app, react, row)
   }
 }
