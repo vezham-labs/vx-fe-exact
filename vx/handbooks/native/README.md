@@ -17,6 +17,8 @@ Start with the [v1.0 record](./v1.0-internal.json), [release plan](./stable.md),
 
 ## Project layout and Nx commands
 
+Use [Vx React CLI for every web app](../cli-template-baseline.md#web-apps-in-vx-fe-exact). The paired native generator delegates the web project to that CLI. The [side-by-side Playgrounds](./playground.md#compare-react-and-native-playground) show how one TypeScript package serves both views. Use Exact's browser renderer only to inspect and test Contract.
+
 Keep `apps/<product>` and `apps/<product>-native` adjacent. For grouped apps, preserve the [category rules](../application-categories.md). Keep shared TypeScript in `packages/vx/products/<product>` as `@vx/<product>`. Use `pnpm nx run <product>:dev` for web and `pnpm nx run <product>-native:dev` after preview registration. Use `pnpm nx run <product>-native:mac` for standalone development.
 
 | Reference                                                       | Exercise                                                                                                 |

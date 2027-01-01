@@ -163,6 +163,8 @@ tsconfig.tsbuildinfo
 CHANGELOG.md
 
 # Vx metadata generates these pages on each product build
+apps-internals/react-playground/public/404.html
+apps-internals/react-playground/public/offline.html
 apps/crm/public/404.html
 apps/crm/public/offline.html
 apps/notes/public/404.html

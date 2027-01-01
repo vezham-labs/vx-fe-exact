@@ -265,13 +265,12 @@
     }
   },
   "generators": {
-    "@nx/react": {
+    "@vx-cli/react": {
       "application": {
-        "babel": true,
-        "style": "css",
-        "linter": "eslint",
-        "bundler": "vite"
-      },
+        "cdnHost": "self"
+      }
+    },
+    "@nx/react": {
       "component": {
         "style": "css"
       },
@@ -279,12 +278,6 @@
         "style": "css",
         "linter": "eslint",
         "unitTestRunner": "vitest"
-      }
-    },
-    "@nx/next": {
-      "application": {
-        "style": "css",
-        "linter": "eslint"
       }
     }
   },

@@ -56,7 +56,36 @@ Use the existing [native controls](./controls.md) in an internal, disposable com
 
 [HeroUI Native dialogs](https://heroui.com/en/docs/native/components/dialog), [HeroUI Pro Segment](https://heroui.pro/docs/react/components/segment), [DataGrid](https://heroui.pro/docs/react/components/data-grid) and [EmptyState](https://heroui.pro/docs/react/components/empty-state) inform the interaction design. Keep control behavior in Contract and use the platform controls supplied by Exact. No Pro source, production identity, runtime grants or customer records belong in the showcase.
 
-### Use the Playground
+### Compare React and Native Playground
+
+The [React Playground](../../../apps-internals/react-playground) is the web client. It was generated with `@vx-cli/react:app` in the internal category. It uses TanStack Start, `AppFrame` from `@vezham/react`, the workspace stylesheet and [local CSS](../../../apps-internals/react-playground/src/pages/home/playground.css). The Native Playground is a Contract fixture. Its browser renderer is a way to inspect native behavior alongside React. It has no web deployment target.
+
+```sh
+pnpm nx run react-playground:dev
+```
+
+For a comparison, first follow the [Exact 3 setup](./exact/migration.md#run-the-local-pilot). The review target builds both clients and serves a snapshot on loopback. Open [the paired review](http://127.0.0.1:8099/review) for two independent panes. Use the header links for full-size views. Restart the target after source edits. Stop it with Ctrl+C.
+
+```sh
+pnpm nx run react-playground:review
+```
+
+Both panes use the same [TypeScript examples](../../../packages/vx/playground/src/index.ts) and [save function](../../../packages/vx/playground/src/save.ts) from private `@vx/playground`. The [staging adapter](../../../packages/vx/native/exact3/playground/inputs.mjs) prepares fixtures and the mutation for the Contract compiler and Native Go. Change the shared source once. React owns its DOM and keyboard handling. Contract owns native presentation and event handling. Keep independent, temporary sessions so trying an example in one pane cannot change the other.
+
+- **Form** rejects blank and overlong names. Save a task with repeated spaces, a date and a pin, then cancel and confirm clearing it.
+- **People** filters and sorts three synthetic contacts. Select Maya, switch languages and resize.
+- **States** shows loading, empty, failure and success. Retry an error and try creating a task from the empty state.
+- **Account** simulates going offline and signing out. Return to Form to check the draft. Reload to clear temporary data.
+
+```sh
+pnpm nx run-many -t lint typecheck test -p @vx/playground react-playground react-playground-e2e
+pnpm nx run react-playground-e2e:e2e --skipNxCache
+pnpm nx run react-playground:test-pair --skipNxCache
+```
+
+The paired test uses an ephemeral port and writes captures under `apps-internals/react-playground/test-output/review/`. It exercises both builds at 1,040 and 375 pixels per pane in Chromium, including English, Tamil, separate drafts and automated accessibility checks. Browser evidence and AppKit evidence are separate from the earlier simulator runs.
+
+### Use the Native Playground on its own
 
 Open `dist/native-playground/index.html` after running the preview target. No server, account or product registration is required. Reload to clear the examples. Use the Form to validate, pin and save a task. Sort People and select a row. Use States to recover from an error. Switch Account offline, change the language and return to the Form to check that the task survived. Reset clears the example.
 

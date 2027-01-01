@@ -14,6 +14,20 @@ current Nx build and start commands use the full workspace installation. A Next
 app deployed with a production-only installation must declare `next` as its own
 runtime dependency.
 
+## Web apps in vx-fe-exact
+
+Use `@vx-cli/react:app` as the sole generator for web applications in this workspace. Use `@vezham/react` for the shell, TanStack Start for routing, and app-local CSS imported from `src/app/global.css` alongside the workspace stylesheet. Keep the generated Playwright project. The workspace defaults new React apps to self-hosted assets.
+
+For a standalone web app, preview the files and repeat without `--dry-run` after checking the project name and location.
+
+```sh
+pnpm nx g @vx-cli/react:app expenses --category=app --no-interactive --dry-run
+```
+
+For a new paired product, use [Vx Native CLI with `--withWeb`](./native/exact/generator.md#select-a-template) once. That option calls the same React generator. Skip it when the web app already exists. Keep shared product rules in `packages/vx/products/<product>`. Exact's static web output is a Contract test fixture. Never ship it as the web client.
+
+Run `pnpm nx run @vx:check:web-flow` to check the generator defaults, React shell, local styles, metadata, routing and matching Playwright project. The release suite runs the same check. It validates repository structure. Git does not record the command used to create a directory. See [React and Native Playground](./native/playground.md#compare-react-and-native-playground) for a working example.
+
 ## Agreed boundaries
 
 - Keep static shell navigation and toolbar settings in `vx.nav.yaml`; see the

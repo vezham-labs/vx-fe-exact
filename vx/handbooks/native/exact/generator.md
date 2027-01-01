@@ -8,7 +8,7 @@ checks them. Generators support only Exact 3.
 
 ## Select a template
 
-The default `--template=local` generates a Contract screen with `@vx/native` controls, a shared TypeScript model, test drivers and schema 2 release metadata. Pass `--withWeb` for the React app, its local CSS and browser test. Use `--owner=finance` to assign the product team. The default owner is `vezham-native`.
+The default `--template=local` generates a Contract screen with `@vx/native` controls, a shared TypeScript model, test drivers and schema 2 release metadata. Pass `--withWeb` to delegate the React app and browser test to `@vx-cli/react:app`. Keep `@vezham/react` and local CSS in that app. Follow the [web creation policy](../../cli-template-baseline.md#web-apps-in-vx-fe-exact). Use `--owner=finance` to assign the product team. The default owner is `vezham-native`.
 
 For a new model, `--template=connected` also generates a typed storage and sync interface and a replay test. Run `pnpm nx run @vx/expenses:test` after installing workspace dependencies. The sample screen stays local until the team wires the host. A template cannot authorize network, identity or production storage. Review a standalone adapter separately. Existing models must opt in through a reviewed integration.
 
