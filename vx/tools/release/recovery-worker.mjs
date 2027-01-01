@@ -30,6 +30,7 @@ import {
   withBuildMask
 } from '../native-kit/exact3-work.mjs'
 import { cli, env, prepareAndroidTools } from '../native-kit/exact3.mjs'
+import { certificateDigest } from '../native/android-fixture/signer.mjs'
 import { offlineBuilder, offlineDigest } from './exact3-android-offline.mjs'
 import { verifyApp } from './exact3-mac-inputs.mjs'
 import { verifySymbols } from './exact3-symbols.mjs'
@@ -85,12 +86,9 @@ const android = (root, source, product, output, inputs) => {
     profile
   )
   if (product !== 'crm') verifySqlite(source, output, inputs)
-  const signers = execute('apksigner', 'verify', '--print-certs', output)
-    .split('\n')
-    .filter(line => /^Signer #\d+ certificate SHA-256 digest:/.test(line))
-  assert.equal(signers.length, 1)
-  const signer = signers[0].split(': ').at(-1)
-  assert.match(signer, /^[0-9a-f]{64}$/)
+  const signer = certificateDigest(
+    execute('apksigner', 'verify', '--verbose', '--print-certs', output)
+  )
   return { signer }
 }
 const mac = (root, source, product, output) => {
