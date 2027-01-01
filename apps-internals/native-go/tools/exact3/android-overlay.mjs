@@ -3,6 +3,16 @@ import { join } from 'node:path'
 
 import { edit } from './source.mjs'
 
+// vx-bot/NOTE: Kotlin installs a library only for apps with compiled app code.
+// If the Rust loader waits for one on a TS-only host, the initial readNotes
+// call stays queued forever. Keep dynamic plan loading for all preview edits.
+export const matchAndroidLibraries = script =>
+  edit(
+    script,
+    'if [ "$has_app_code" = 1 ] || [ "$dev_host" = 1 ]; then\n    host_app_code=1',
+    'if [ "$has_app_code" = 1 ]; then\n    host_app_code=1'
+  )
+
 // vx-bot/NOTE: Patch only the isolated Android host in a disposable checkout.
 // Keep upstream's dynamic development engine, manifest and APK verification.
 export const patchAndroid = root => {
@@ -18,6 +28,8 @@ export const patchAndroid = root => {
     join(host, 'VxPreview.kt'),
     constants.COPYFILE_EXCL
   )
+  const builder = join(root, 'build.sh')
+  writeFileSync(builder, matchAndroidLibraries(readFileSync(builder, 'utf8')))
   patch('DeliveryStub.kt', [
     'open(assets.open("app.plan")',
     'open(vxRelease.plan ?: assets.open("app.plan")',

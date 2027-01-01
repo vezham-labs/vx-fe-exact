@@ -162,6 +162,7 @@ const hosted = dir => {
   )
   const names = run('unzip', '-Z1', apk).split('\n')
   assert.equal(new Set(names).size, names.length)
+  assert(!names.some(name => name.endsWith('/libexact_app_code.so')))
   for (const name of [
     'assets/app.plan',
     'assets/app.ibc',

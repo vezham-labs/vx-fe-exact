@@ -32,9 +32,12 @@ const hooks = [
   ],
   [
     'android',
-    ['DeliveryStub.kt', 'ibex/ExactIbexBoot.kt', 'ExactActivity.kt'].map(
-      name => android + name
-    ),
+    [
+      'android/hybrid/build.sh',
+      android + 'DeliveryStub.kt',
+      android + 'ibex/ExactIbexBoot.kt',
+      android + 'ExactActivity.kt'
+    ],
     root => patchAndroid(join(root, 'android/hybrid'))
   ]
 ]

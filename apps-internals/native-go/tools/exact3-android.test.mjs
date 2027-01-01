@@ -21,7 +21,31 @@ import {
 } from '../../../vx/tools/native-kit/testing/android-probe.mjs'
 import { liveSequence, mobileStep } from './exact3/android-link.mjs'
 import { finishAndroid, readAppTree } from './exact3/android-observe.mjs'
+import { matchAndroidLibraries } from './exact3/android-overlay.mjs'
 import { androidClient, listenExact3 } from './pairing.mjs'
+
+test('Android uses the same app library selector as Kotlin and refuses drift', () => {
+  const upstream = [
+    'host_app_code=0',
+    'if [ "$has_app_code" = 1 ] || [ "$dev_host" = 1 ]; then',
+    '    host_app_code=1',
+    '    rustflags="--cfg exact_app_library $rustflags"',
+    'fi'
+  ]
+  const script = upstream.join('\n')
+  const matched = matchAndroidLibraries(script)
+  const expected = upstream.slice()
+  expected[1] = 'if [ "$has_app_code" = 1 ]; then'
+  assert.equal(matched, expected.join('\n'))
+  assert.throws(
+    () => matchAndroidLibraries(matched),
+    /Unexpected preview source/
+  )
+  assert.throws(
+    () => matchAndroidLibraries(script + script),
+    /Unexpected preview source/
+  )
+})
 
 const initial = {
   version: 3,
