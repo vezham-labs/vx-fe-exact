@@ -64,14 +64,14 @@ export const stageNativeUI = (dir, target) => {
 export const stageCrm = (dir, target) => {
   assert(['macos', 'ios', 'android', 'web'].includes(target))
   const row = resolveProduct(workspace, 'crm')
-  assert.equal(row.adapter, 'isolated')
+  assert.equal(row.adapter, 'local-drafts')
   assert.equal(row.applicationId, 'app.vezham.crm')
   assert.equal(row.androidApplicationId, row.applicationId)
   const { identity, storage, transport, capabilities, grants, runtimeGrants } =
     buildAdapter(row, target)
   assert.deepEqual(
     [identity, storage, transport, capabilities, grants, runtimeGrants],
-    ['none', 'memory', 'none', [], [], []]
+    ['none', 'settings', 'none', ['storage'], ['storage.persist'], []]
   )
   const source = join(workspace, row.path, 'exact3')
   const config = JSON.parse(readFileSync(join(source, 'app.json'), 'utf8'))
@@ -86,7 +86,19 @@ export const stageCrm = (dir, target) => {
     JSON.stringify({ ...config, host: { [target]: config.host[target] } }),
     { flag: 'wx' }
   )
-  copyFileSync(join(source, 'app.contract'), join(dir, 'app.contract'))
+  // vx-bot/NOTE: Enable the two reviewed slots only in the standalone product.
+  // Native Go reads the original session-only Contract.
+  let view = readFileSync(join(source, 'app.contract'), 'utf8')
+  assert(!/\bpersist\b/.test(view))
+  for (const slot of [
+    'state snapshot = ""',
+    'state drafts: LocalDraft[16] = []'
+  ]) {
+    const line = '  ' + slot + '\n'
+    assert.equal(view.split(line).length, 2, 'Missing or repeated CRM slot')
+    view = view.replace(line, '  ' + slot + ' persist\n')
+  }
+  writeFileSync(join(dir, 'app.contract'), view, { flag: 'wx' })
   const ts = readFileSync(join(source, 'app.ts'), 'utf8')
   const code = ts.replaceAll("from '@vx/crm'", "from './rules/index'")
   assert.notEqual(code, ts)

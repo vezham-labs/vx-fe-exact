@@ -3,7 +3,8 @@ use Canvas, Screen, Toolbar, PageTitle, Surface, Collection, SectionTitle, Suppo
 type Row = { id: number, name: string, company: string, lead: bool, link: string }
 type Page = { rows: Row[], count: number, more: bool }
 type Detail = { name: string, company: string, link: string, note: string, pending: bool, writable: bool, remote: string, attachment: string, activity: string, history: string[] }
-type Result = { snapshot: string, saved: bool }
+type Result = { snapshot: string, saved: bool, full: bool }
+type LocalDraft = { space: string, contact: number, body: string }
 type Viewport = { width: number, accessibilityTextSize: bool }
 
 component Directory:
@@ -14,13 +15,19 @@ component Directory:
   state descending = false
   state start = 0
   state selected = 0
-  state draft = ""
+  state drafts: LocalDraft[16] = []
+  state full = false
+  state submitting = false
+  state tooLong = false
   state es = false
   state failed = false
   resource viewport = exactViewport() as shape Viewport
   resource page = contacts(space, query, leads, descending, start) as shape Page
   resource item = detail(snapshot, space, selected, es) as shape Detail
   mutation changed as shape Result then applyChange
+  derive current = drafts.find(d => d.space == space && d.contact == selected) ?? LocalDraft(space="", contact=0, body="")
+  derive draft = current.body
+  derive atLimit = drafts.length >= 16 && current.contact == 0
   derive busy = pending(changed)
   derive wide = viewport.width >= 800 && !viewport.accessibilityTextSize
   action applyChange:
@@ -28,14 +35,17 @@ component Directory:
       some(result):
         failed = !result.saved
         snapshot = result.snapshot
+        full = result.full
         if result.saved:
-          draft = ""
+          if submitting:
+            discard()
       none:
         failed = true
   action select(id: number):
     if !busy:
       selected = id
-      draft = ""
+      full = false
+      tooLong = false
       failed = false
   action switchSpace:
     if !busy:
@@ -60,10 +70,26 @@ component Directory:
     start = start - 8
   action nextPage:
     start = start + 8
+  action discard:
+    drafts = drafts.filter(d => d.space != space || d.contact != selected)
+    tooLong = false
+    full = false
+    failed = false
   action edit(value: string):
-    draft = value
+    if !busy && item.writable && !atLimit:
+      tooLong = value.length > 240
+      if value.length <= 240:
+        let entry = LocalDraft(space=space, contact=selected, body=value)
+        if value == "":
+          discard()
+        else:
+          if current.contact == selected:
+            drafts = drafts.map(d => (d.space == space && d.contact == selected) ? entry : d)
+          else:
+            drafts = drafts.concat([entry])
   action save(kind: string):
     if !busy && item.writable:
+      submitting = kind == "edit"
       send changed = revise(snapshot, space, selected, kind, draft)
   view:
     main class=Canvas:
@@ -124,15 +150,23 @@ component Directory:
                     QuietAction(identifier="theirs", label=(es ? "Remoto" : "Use remote"), disabled=busy, perform=save("theirs"))
                 else:
                   if item.writable:
-                    TextField(identifier="draft", label=(es ? "Nota" : "New note"), value=draft, disabled=busy, update=edit)
+                    TextField(identifier="draft", label=(es ? "Nota" : "New note"), value=draft, disabled=(busy || atLimit), update=edit)
+                    if atLimit:
+                      Problem(identifier="limit", message=(es ? "Guarda o descarta uno de los 16 borradores" : "Save or discard one of your 16 drafts first"))
+                    if tooLong:
+                      Problem(identifier="too-long", message=(es ? "Máximo 240 caracteres por nota" : "Keep notes to 240 characters or fewer"))
+                    if draft != "":
+                      QuietAction(identifier="discard", label=(es ? "Descartar borrador" : "Discard draft"), disabled=busy, perform=discard)
                     row class=Toolbar:
-                      PrimaryAction(identifier="save", label=(es ? "Guardar" : "Save offline"), disabled=(busy || draft.trim() == ""), perform=save("edit"))
+                      PrimaryAction(identifier="save", label=(es ? "Guardar" : "Save offline"), disabled=(busy || tooLong || draft.trim() == ""), perform=save("edit"))
                       QuietAction(identifier="attach", label=(es ? "Adjuntar" : "Attach .txt"), disabled=(busy || item.note == "" || item.attachment == item.note), perform=save("attach"))
                     if item.pending:
                       row class=Toolbar:
                         QuietAction(identifier="sync", label=(es ? "Sincronizar" : "Sync"), disabled=busy, perform=save("sync"))
                         QuietAction(identifier="conflict", label=(es ? "Conflicto" : "Test conflict"), disabled=busy, perform=save("conflict"))
-                if failed:
+                if full:
+                  Problem(identifier="storage-full", message=(es ? "No se guardó el cambio. Conserva una copia del borrador." : "Storage limit reached. Keep a copy of your draft."))
+                if failed && !full:
                   Problem(identifier="invalid", message=(es ? "Revise la nota" : "Enter a different note of up to 240 characters"))
                 if item.attachment != "":
                   text "brief.txt" class=SectionTitle

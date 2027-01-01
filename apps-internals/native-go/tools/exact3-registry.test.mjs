@@ -56,6 +56,9 @@ test('discover 60 grouped products with no workflow or shared code change', t =>
     const path = 'apps-internals/lab/cohort/' + key + '-native/'
     const manifest = read('apps/crm-native/vezham.json')
     const config = read('apps/crm-native/exact3/app.json')
+    manifest.adapter = 'isolated'
+    manifest.capabilities = []
+    manifest.grants = []
     manifest.name = key
     manifest.shared = '@vx/' + key
     manifest.applicationId = config.app.id = 'app.vezham.' + key
@@ -129,6 +132,9 @@ test('release metadata binds both approval and rollback to a complete set of pla
     { sdk: { min: 1, max: 2 } },
     { sdk: { min: 3, max: '3' } },
     { grants: ['auth.redirect'] },
+    { grants: [] },
+    { grants: ['storage.persist', 'auth.redirect'] },
+    { capabilities: [] },
     { runtimeGrants: ['clock'] },
     { capabilities: ['network'] },
     { preview: 'adapter' },
@@ -162,7 +168,17 @@ test('preview, lab and deployment adapters cannot inherit one another’s privil
       assert.equal(preview.storage, 'memory')
       assert.equal(preview.transport, 'none')
       const lab = buildAdapter(row, platform)
-      assert.deepEqual(lab.grants, [])
+      if (row.name === 'crm') {
+        assert.equal(row.adapter, 'local-drafts')
+        assert.equal(lab.storage, 'settings')
+        assert.equal(lab.identity, 'none')
+        assert.equal(lab.transport, 'none')
+        assert.deepEqual(lab.capabilities, ['storage'])
+      }
+      assert.deepEqual(
+        lab.grants,
+        row.name === 'crm' ? ['storage.persist'] : []
+      )
       if (row.name !== 'todos' || platform === 'web')
         assert.throws(() => buildAdapter(row, platform, 'deployment'))
       else {

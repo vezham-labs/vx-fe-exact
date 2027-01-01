@@ -159,6 +159,12 @@ export const productDefinition = (root, name) => {
     },
     'Unsupported Mac host configuration'
   )
+  // vx-bot/NOTE: Only the reviewed offline CRM identity can opt into device drafts.
+  // Generated apps and the connected lab cannot claim this adapter through JSON.
+  const localDrafts =
+    name === 'crm' &&
+    applicationId === 'app.vezham.crm' &&
+    definition.schema === 2
   const expected = {
     name,
     shared: '@vx/' + name,
@@ -166,7 +172,7 @@ export const productDefinition = (root, name) => {
     applicationId,
     androidApplicationId,
     preview: adapter ? 'adapter' : 'isolated',
-    capabilities: adapter?.capabilities ?? []
+    capabilities: adapter?.capabilities ?? (localDrafts ? ['storage'] : [])
   }
   // vx-bot/NOTE: Older generated records with schema 1 may only create isolated, unapproved projects.
   if (definition.schema === 1 && !adapter) {
@@ -185,8 +191,13 @@ export const productDefinition = (root, name) => {
       ...expected,
       owner,
       sdk: range,
-      adapter: adapter?.adapter ?? 'isolated',
-      grants: adapter?.adapter === 'workspace' ? ['auth.redirect'] : [],
+      adapter: adapter?.adapter ?? (localDrafts ? 'local-drafts' : 'isolated'),
+      grants:
+        adapter?.adapter === 'workspace'
+          ? ['auth.redirect']
+          : localDrafts
+            ? ['storage.persist']
+            : [],
       runtimeGrants: adapter?.adapter === 'workspace' ? ['clock'] : [],
       release: record
     },
@@ -304,15 +315,19 @@ export const buildAdapter = (row, platform, mode = 'check') => {
     )
   const workspace = row.adapter === 'workspace' && !preview
   const signed = standalone && platform !== 'android'
-  const grants = mode === 'deployment' && signed ? row.grants : []
+  const localDrafts = !preview && row.adapter === 'local-drafts'
+  const grants =
+    localDrafts || (mode === 'deployment' && signed) ? row.grants : []
   const capabilities = preview ? [] : row.capabilities
   return {
     identity: workspace ? (standalone ? 'oidc' : 'fixture') : 'none',
-    storage: capabilities.includes('storage')
-      ? platform === 'web'
-        ? 'browser'
-        : 'sqlite'
-      : 'memory',
+    storage: localDrafts
+      ? 'settings'
+      : capabilities.includes('storage')
+        ? platform === 'web'
+          ? 'browser'
+          : 'sqlite'
+        : 'memory',
     transport: workspace ? (standalone ? 'https' : 'loopback') : 'none',
     environment: preview
       ? 'preview'

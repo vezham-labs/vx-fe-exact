@@ -66,3 +66,35 @@ test "workspace and locale changes preserve the editor's note":
   clock data
   expect text "note" == "My draft"
   expect tree missing "sync"
+
+test "a draft belongs to one editor and can be discarded":
+  tap "open-1"
+  clock data
+  type "draft" "First unsent"
+  expect tree has "discard"
+  tap "back"
+  clock data
+  tap "open-2"
+  clock data
+  expect tree missing "discard"
+  type "draft" "Second unsent"
+  tap "workspace"
+  clock data
+  tap "open-1"
+  clock data
+  expect tree missing "draft"
+  tap "workspace"
+  clock data
+  tap "open-1"
+  clock data
+  tap "save"
+  clock data
+  expect text "note" == "First unsent"
+  expect tree missing "discard"
+  tap "back"
+  clock data
+  tap "open-2"
+  clock data
+  expect tree has "discard"
+  tap "discard"
+  expect tree missing "discard"

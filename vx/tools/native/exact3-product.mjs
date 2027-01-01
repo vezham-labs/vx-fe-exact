@@ -154,8 +154,19 @@ const mac = dir => {
 
 const dir = mkdtempSync(join(tmpdir(), 'vx-product-'))
 try {
-  stage(dir)
-  if (pkg.dependencies['@vx/native'] === 'workspace:*') {
+  if (row.adapter === 'local-drafts') {
+    const { stageCrm } = await import('../native-kit/exact3-stage.mjs')
+    assert.equal(key, 'crm')
+    stageCrm(dir, target)
+    writeFileSync(
+      join(dir, 'app.test.contract'),
+      read(join(source, 'app.test.contract'))
+    )
+  } else stage(dir)
+  if (
+    row.adapter !== 'local-drafts' &&
+    pkg.dependencies['@vx/native'] === 'workspace:*'
+  ) {
     const { stageNativeUI } = await import('../native-kit/exact3-stage.mjs')
     stageNativeUI(dir, target)
   }

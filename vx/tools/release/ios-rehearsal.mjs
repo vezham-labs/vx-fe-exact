@@ -34,7 +34,7 @@ export const verifyWorkerPlans = (product, device, direct) => {
     assert.equal(device.host?.target, 'aarch64-apple-ios')
     assert.equal(device.module_link, false)
     assert.deepEqual(device.info_plist, {})
-    assert.deepEqual(device.grants, [])
+    assert.deepEqual(device.grants, ['storage.persist'])
     assert.match(device.plan_digest, /^[a-f0-9]{64}$/)
   } else verifyNotesDevicePlan(device)
   assert.equal(device.host.engine, 'core')

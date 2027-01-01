@@ -24,6 +24,7 @@
     "test-exact3-web": "node ../../vx/tools/native/exact3-product.mjs web",
     "test-ios": "node ../../vx/tools/native/exact3-product.mjs ios",
     "test-mac": "node ../../vx/tools/native/exact3-product.mjs macos",
+    "test-restore-web": "node lab/draft-restore.mjs",
     "test-web": "node ../../vx/tools/native/exact3-product.mjs web",
     "verify-interactions": "node lab/verify.mjs --interactions"
   },
@@ -69,6 +70,9 @@
         "cache": false
       },
       "check-android": {
+        "cache": false
+      },
+      "test-restore-web": {
         "cache": false
       },
       "test-exact3-web": {

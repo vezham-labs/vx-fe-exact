@@ -40,4 +40,11 @@ export const revise = (
   id: number,
   action: string,
   value: string
-) => change(snapshot, space, id, action, value)
+) => {
+  const result = change(snapshot, space, id, action, value)
+  // vx-bot/NOTE: Bound the JSON-encoded settings slot before the host writes it.
+  // Three bytes per UTF-16 unit also covers surrogate pairs and escaped controls.
+  if (result.saved && JSON.stringify(result.snapshot).length * 3 > 60 * 1024)
+    return { snapshot, saved: false, full: true }
+  return { ...result, full: false }
+}

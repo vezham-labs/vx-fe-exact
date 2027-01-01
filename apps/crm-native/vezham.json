@@ -6,14 +6,14 @@
   "applicationId": "app.vezham.crm",
   "androidApplicationId": "app.vezham.crm",
   "preview": "isolated",
-  "capabilities": [],
+  "capabilities": ["storage"],
   "owner": "vezham-native",
   "sdk": {
     "min": 3,
     "max": 3
   },
-  "adapter": "isolated",
-  "grants": [],
+  "adapter": "local-drafts",
+  "grants": ["storage.persist"],
   "release": {
     "channel": "internal",
     "approved": null,
