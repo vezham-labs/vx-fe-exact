@@ -31,9 +31,11 @@ final class Observe: XCTestCase {
   }
 
   @MainActor private func type(_ app: XCUIApplication, _ key: String, _ name: String, _ value: String) {
-    let field = item(app, key, name)
+    let field = app.textFields.matching(identifier: key).firstMatch
     XCTAssertTrue(field.waitForExistence(timeout: 6), key)
-    field.tap()
+    XCTAssertEqual(field.placeholderValue, name)
+    XCTAssertTrue(field.isHittable)
+    field.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
     field.typeText(value)
     XCTAssertEqual(field.value as? String, value)
   }
@@ -65,8 +67,8 @@ final class Observe: XCTestCase {
   @MainActor func testEditor() throws {
     let app = active()
     see(app, "Task editor")
-    type(app, "title", "Add a task name", "Review notes")
     press(app, "select", "Pin task")
+    type(app, "title", "Add a task name", "Review notes")
     press(app, "save", "Save task")
     see(app, "Saved")
     see(app, "Pinned")
