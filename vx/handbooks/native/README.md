@@ -7,7 +7,7 @@ Vezham Native uses Exact 3. Start with [v1.0 product qualification](./qualificat
 1. Set up the [pinned engine](./exact/migration.md#run-the-local-pilot) and [Vx Native CLI](./exact/generator.md#generate-a-pair). A new machine uses `pnpm nx run native-go:setup-cli`. Run `pnpm nx run native-go:doctor` and `pnpm nx run native-go:inventory` from the workspace root.
 2. Use the [daily Nx commands](./exact/defaults.md) for React, Contract and the standalone Mac app. Check the [control catalog](./controls.md) and [shared product rules](../cli-template-baseline.md#products-with-a-react-site-and-an-exact-app).
 3. Use [Native Go on Mac](./exact/native-go.md), the [iOS and Duo simulator guide](./exact/native-go-ios.md) and [Android emulator guide](./exact/native-go-android.md) for isolated edits. [Standalone lab builds](./exact/mobile-lab.md) verify persistent data. Matching compiler targets alone do not verify an installation.
-4. Compare [the web apps](./web-release.md), [Mac builds](./exact/mac-release.md), [iOS archives](./exact/ios-archive.md) and [Android artifacts](./exact/android-compare.md). Verify the [hosted reports](./hosted-builds.md) and [Go recovery procedure](./service-recovery.md).
+4. Compare [the web apps](./web-release.md), [Mac builds](./exact/mac-release.md), [iOS archives](./exact/ios-archive.md) and [Android artifacts](./exact/android-compare.md). Verify the [hosted reports](./hosted-builds.md), [Go recovery procedure](./service-recovery.md) and [native rollback kits](./native-recovery.md).
 
 ## Project layout and Nx commands
 

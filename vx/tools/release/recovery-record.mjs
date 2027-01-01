@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { lstatSync, readFileSync, readdirSync } from 'node:fs'
-import { join } from 'node:path'
+import { isAbsolute, join } from 'node:path'
 
 import { digest, releaseApps } from '../native-kit/exact3-payload.mjs'
 import { revision } from '../native-kit/exact3-runtime.mjs'
@@ -135,3 +135,58 @@ export const checkRecovery = (dir, identity) => {
   assert.deepEqual(readdirSync(dir).sort(), entries.sort())
   return data
 }
+
+// vx-bot/NOTE: Use a digest from the provider log or the reviewed record.
+// Never accept a digest, executable, or command supplied by the extracted kit.
+export const reviewRecovery = env => {
+  const {
+    VX_RECOVERY_DIR: dir,
+    VX_RECOVERY_INDEX: expected,
+    VX_RECOVERY_SOURCE: commit,
+    VX_RECOVERY_TARGET: target
+  } = env
+  assert(
+    isAbsolute(dir) && lstatSync(dir).isDirectory(),
+    'Use the private extracted kit directory'
+  )
+  assert.match(commit, /^[a-f0-9]{40}$/)
+  assert.match(expected, sha)
+  assert(['android', 'macos', 'ios'].includes(target))
+  const index = join(dir, 'recovery.json')
+  const info = lstatSync(index)
+  assert(info.isFile() && info.size < 256 * 1024)
+  assert.equal(
+    digest(index),
+    expected,
+    'Receipt differs from the trusted build log'
+  )
+  const { identity } = JSON.parse(readFileSync(index, 'utf8'))
+  assert.equal(identity.commit, commit)
+  assert.equal(identity.target, target)
+  if (target === 'android') {
+    assert.equal(identity.provider, 'github')
+    assert.equal(identity.repository, 'vezham-labs/vx-native-builds')
+    assert.match(identity.workflowRevision, /^[a-f0-9]{40}$/)
+    for (const id of [identity.run, identity.attempt])
+      assert.match(id, /^[1-9]\d*$/)
+  } else {
+    assert.equal(identity.provider, 'xcode-cloud')
+    assert.equal(
+      identity.scheme,
+      target === 'ios' ? 'ExactMacSecond' : 'ExactMacFirst'
+    )
+    for (const id of [identity.product, identity.workflow, identity.build])
+      assert.match(id, /^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i)
+  }
+  const { packages } = checkRecovery(dir, identity)
+  assert.equal(digest(index), expected, 'Receipt changed during review')
+  return {
+    provider: identity.provider,
+    target,
+    commit,
+    receipt: expected,
+    verifiedFiles: packages.length
+  }
+}
+
+if (import.meta.main) console.log(JSON.stringify(reviewRecovery(process.env)))

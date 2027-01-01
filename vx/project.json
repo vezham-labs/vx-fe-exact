@@ -268,6 +268,14 @@
         }
       }
     },
+    "verify:native-recovery": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "node vx/tools/release/recovery-record.mjs",
+        "forwardAllArgs": false
+      }
+    },
     "verify:stable-builds": {
       "executor": "nx:run-commands",
       "cache": false,

@@ -8,7 +8,11 @@ import { hash, releaseApps } from '../native-kit/exact3-payload.mjs'
 import { revision } from '../native-kit/exact3-runtime.mjs'
 import { scratch } from './exact3-mac-fixtures.mjs'
 import { earlier, restoreInputs } from './recovery-inputs.mjs'
-import { checkRecovery, workerIdentity } from './recovery-record.mjs'
+import {
+  checkRecovery,
+  reviewRecovery,
+  workerIdentity
+} from './recovery-record.mjs'
 
 const commit = 'a'.repeat(40)
 const uuid = '60734d73-2711-4e1b-a1b4-7f379163073a'
@@ -140,6 +144,22 @@ for (const [target, env] of [
         return checkRecovery(dir, identity)
       }
       assert.deepEqual(verify(), data)
+      const review = {
+        VX_RECOVERY_DIR: dir,
+        VX_RECOVERY_INDEX: hash(JSON.stringify(data)),
+        VX_RECOVERY_TARGET: target,
+        VX_RECOVERY_SOURCE: commit
+      }
+      assert.equal(reviewRecovery(review).verifiedFiles, 6)
+      for (const mismatch of [
+        { VX_RECOVERY_SOURCE: gh.GITHUB_SHA },
+        { VX_RECOVERY_INDEX: hash('different') },
+        { VX_RECOVERY_TARGET: target === 'ios' ? 'android' : 'ios' }
+      ])
+        assert.throws(() => reviewRecovery({ ...review, ...mismatch }))
+      writeFileSync(join(dir, packages[0].file), 'changed')
+      assert.throws(() => reviewRecovery(review))
+      writeFileSync(join(dir, packages[0].file), packages[0].file)
       for (const change of [
         { identity: { ...identity, commit: gh.GITHUB_SHA } },
         { distributable: true },

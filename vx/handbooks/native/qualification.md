@@ -83,6 +83,8 @@ The target requires Xcode Cloud and all three native products. Use the old RC ta
 
 ## What remains before approval
 
+Use [the private native recovery procedure](./native-recovery.md) for client round trips. Keep each product on `internal` while its evidence is under review.
+
 | Host           | Available evidence                                           | Next check for the owner                                                                                                                                                 |
 | -------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Exact web      | Three current and three earlier sites with verified recovery | Review privacy, localization and accessibility on the retained clients.                                                                                                  |

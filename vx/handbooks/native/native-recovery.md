@@ -1,0 +1,48 @@
+# Rehearse a native rollback
+
+Use these kits only for the three [internal pilots](./qualification.md#scope). `vezham-native` owns recovery. The maintainer decides whether the evidence is sufficient for each product. The owner keeps the private kits and their independent checksums until a replacement passes the same restore exercise and has been retrieved from private storage.
+
+## What the kits establish
+
+Each kit contains `recovery.json` and six files. Each product has two builds with the same registered ID. The current build uses the frontend revision in the receipt. The previous build uses [pinned client inputs](../../tools/release/recovery-inputs.mjs) with the reviewed Exact 3 compiler and current host bindings.
+
+| Product | Previous client inputs       | Recovery check                                                                                            |
+| ------- | ---------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Todos   | `fbbe3428` view and adapter  | Preserve the queue, add a second task in the older client, then sync both exactly once.                   |
+| Notes   | `b4b17a26` view and controls | Read the first local note, write another through the older client, then see both on return.               |
+| CRM     | `277d5f36` view and adapter  | Recover the saved note and unsent draft after returning. Discard only the draft and check the saved note. |
+
+These pairs test client compatibility. They cannot establish the behavior of an original historical binary, an older host runtime, a production signing identity or a physical device. Keep the [four-platform build comparison](./qualification.md) and [service recovery](./service-recovery.md) as separate evidence.
+
+**CRM has a limited fallback.** Its earlier client runs in memory. It cannot show the current client's saved note or draft. Any edits made there disappear when that process ends. If a rollback becomes necessary, stop editing, preserve the app's data and restore the durable client before resuming work. A successful round trip proves that the earlier client leaves that data intact. Treat the durable version as the first candidate for a writable fallback.
+
+## Build and collect
+
+1. Start the manual **Exact 3 private native recovery** workflow in Xcode Cloud on the reviewed `timeline` revision. Set `VX_REVIEWED_COMMIT` to its full hash and `VX_XCODE_RECOVERY=1`. Leave `VX_XCODE_INCLUDE_IOS` unset. The two build actions use the ConnectedTodos project. `ExactMacFirst` exports macOS apps. `ExactMacSecond` exports arm64 simulator apps. Both use the macOS build action and neither archives for distribution.
+2. Download each action's Build Products and Logs. Take `Release/NativeRecovery.zip` from the matching product. Its SHA-256 must match both `VX_KIT_ARCHIVE` and `VX_RECOVERY_OUTPUT`. Confirm the build, workflow, scheme and commit. Keep the two archives distinct.
+3. For Android, review and pin the full frontend revision in the private **Private Android recovery** workflow. Dispatch from `main`. Retrieve the matching run and attempt before expiry and verify the original ZIP against GitHub's artifact digest. Keep all six APKs from that one job. The job uses one temporary emulator signing key. A new job creates a different key. Do not export the key or mix jobs.
+4. Compare all six `VX_KIT_FILE` digests and `VX_KIT_INDEX` with the provider output. Retain the original archives with their provider identities and hashes in private storage. Download them again and compare bytes before relying on them. Keep signing keys, test databases, account details and unfiltered logs out of releases and Git.
+
+## Check a retained kit
+
+Verify the archive digest against the retained independent record before extracting it into a new private folder. For Apple, use the inner `recovery` folder. For Android, use the extraction root. Supply the full frontend hash, the target (`macos`, `ios` or `android`) and the index hash from the provider record. Never take the expected values from the file being checked.
+
+```sh
+export VX_RECOVERY_DIR="$absolute_directory_containing_recovery_json"
+export VX_RECOVERY_TARGET="$target"
+export VX_RECOVERY_SOURCE="$reviewed_frontend_commit"
+export VX_RECOVERY_INDEX="$trusted_index_sha256"
+pnpm nx run @vx:verify:native-recovery --skipNxCache
+```
+
+Expect `verifiedFiles` to equal six. The uncached task reads the receipt and checks the pinned compiler, provider, target, revision, client references, application IDs, file set and digests. It runs no package code from the kit. Inspect actual bundle IDs, platform, modules, permissions and signatures before launch. Stop on any mismatch.
+
+## Exercise the pair
+
+Use a fresh isolated profile with synthetic records. Check each installed payload against its receipt. Launch current, write a pending edit and close. Replace the client in place with previous. Never uninstall or clear storage between versions. Check the earlier behavior in the table, close, reinstall current and verify the restored data.
+
+- On macOS keep the original archives unchanged. Use disposable copies, a private settings directory and the same SQLite path across launches. If a local ad hoc signature is required, check the executable UUID before and after. Keep the original unsigned hashes.
+- On an Apple simulator verify the app ID and bundle contents after each install. For SQLite clients compare the closed database across replacement. On Duo check the restored draft through closed, intermediate, fully open and closed states in one process.
+- On Android use a disposable arm64 emulator. Verify the certificate on all APKs, check installed APK hashes and use `adb install -r` on the selected emulator for both replacements. Check that registered CRM requests no permissions.
+
+Keep a separate result for each host, OS, product and pair, including any failed attempts. A missing client, a fresh data container, an unexpected permission, a lost edit or a duplicate write blocks acceptance. Preserve the failure and repeat the affected exercise with a checked replacement. A build receipt alone cannot approve a rollout.
