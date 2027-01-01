@@ -51,11 +51,35 @@ The grouped React comparison digest is `26a78e232e460f7137988e602ac9415631c53339
 - Both actions in Xcode Cloud build 13 rejected `VezhamCRM` because the symbol verifier only recognized two executable names. It now checks the registered executable for each product, including its UUID and debug sections. Builds 12 and 14 were canceled and supply no passing evidence.
 - Xcode Cloud build 15 finished both actions on [`04a91a93`](https://github.com/vezham-labs/vx-fe-exact/commit/04a91a93454412b84a72be1a6f7d21cb80ad3dfd). The verifier rejected it because the Todos iOS executable and its UUID differed. The section comparison identified only `__TEXT,__stubs` and `__TEXT,__objc_stubs` in Todos. All Mac builds and the Notes and CRM iOS payloads matched. The combined worker now requests compact selector stubs for every unsigned iOS build. It checks the stride and the branch instruction in each stub and still compares the entire application. The local Swift fixture produced matching bytes and matching debug UUIDs for all three pairs.
 
-### Mac recovery and remaining native checks
+### Earlier Mac checks
 
-The Apple Build Products download contains Connected Todos. We verified all five payload files, their modes, the application ID and the executable UUID against the original Apple reports for builds 15 and 16. Each separate local rehearsal used a disposable ad hoc copy and a saved development client. The test passed 166 steps across 30 launches per build, including interrupted SQLite migration, sign-out, a lost reply and replay by the original owner. Both unsigned originals remained unchanged. The older recovery client uses a lab identity. This rehearsal leaves the same-ID rollback decision open.
+The downloads from builds 15 and 16 contained Connected Todos. We verified all five payload files, their modes, the application ID and the executable UUID against the original Apple reports for builds 15 and 16. Each separate local rehearsal used a disposable ad hoc copy and a saved development client. The test passed 166 steps across 30 launches per build, including interrupted SQLite migration, sign-out, a lost reply and replay by the original owner. Both unsigned originals remained unchanged. The older recovery client uses a lab identity. This rehearsal leaves the same-ID rollback decision open.
 
-Retained Mac clients from `fbbe3428` passed 166 Todos steps across 30 launches and 73 Notes steps across 12 launches. Those results apply to the original clients. For each registered product, retrieve the current and rollback Mac, iOS and Android artifacts. Rehearse a pending edit through restart, downgrade and upgrade with the same application ID. Keep the original provider evidence with the results. An unsigned comparison, a previous kit, a Native Go session or the connected CRM lab cannot establish this recovery.
+Retained Mac clients from `fbbe3428` passed 166 Todos steps across 30 launches and 73 Notes steps across 12 launches. Those results apply to the original clients.
+
+### Native recovery pairs
+
+[The recovery workflow](./native-recovery.md) packages a current and earlier client under each registered ID. The pinned older views and adapters run against the current host bindings. This exercise covers a client rollback on the same platform. The independent build comparison above remains tied to `a6f67b36`.
+
+The first Apple export failed in the Xcode build sandbox after compilation. Build 18 passed both actions on [`a0194f6c`](https://github.com/vezham-labs/vx-fe-exact/commit/a0194f6cf0eaffc5570fec17a7d2645b052785dc) after the project declared the archive paths. The first Android attempt stopped at the SDK signer check. The private retry on [`7a86727d`](https://github.com/vezham-labs/vx-fe-exact/commit/7a86727db72cfdc1e9d51620b1e72af26286f2e7) verified one temporary signing certificate across all six packages. These recovery revisions change the build tooling and keep the pilot sources unchanged.
+
+The [Nx verification command](https://github.com/vezham-labs/vx-fe-exact/actions/runs/53080575361) passed QA. All 18 retained files matched the provider receipts. The owner retains the original ZIPs on the restricted prerelease `native-recovery-a0194f6c` through the next verified replacement. All three downloads matched the originals byte for byte. Verify the archive and index separately before use.
+
+| Private archive | ZIP SHA-256                                                        | Provider index SHA-256                                             |
+| --------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| `macos.zip`     | `23b6bc8be9db8ef6992f8f648062d33bc752d3bf176f92fda1b2b00419cd5099` | `c8a5f039e1720162415b214ae971375584f138cd3391a9938a98c46a4e15b731` |
+| `ios.zip`       | `5f061b2954a3dd24b850ed3aca55d3408a9f03fafdab57cc24e4fdfaa6906a20` | `5edfc651ace5ace9da2c8199baf9587763c302bff4034b16987369e267a9a68b` |
+| `android.zip`   | `3e4311f9844b4edc34e456a119feabec983a22365469c3ffaeb05fca7505c880` | `d6364b2f4a65847f4ad9451c1354b65b25ab38bc8008ace99417e4a9780b6a0a` |
+
+### Same-ID Mac rehearsal
+
+On macOS, 16 launches and 81 scripted steps passed across three separate profiles. Each pair shared one data location through current, previous and current again. Only disposable copies received a local ad hoc signature. Their executable UUIDs and app IDs matched the original build. The retained ZIPs stayed unchanged.
+
+| Product | Launches | Steps | Observed behavior                                                                                                                                                                              |
+| ------- | -------- | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Todos   | 6        | 26    | The earlier client read the queued task and added a second one. After a lost reply the restored client retried against a disposable Go service. Two unique operations produced two receipts.   |
+| Notes   | 4        | 24    | The earlier client read the first note and saved another. Both titles and bodies returned in the current client. SQLite held two notes at revision 2.                                          |
+| CRM     | 6        | 31    | The saved note and pending text survived the earlier in-memory client. Its temporary edit disappeared. Discarding the draft persisted across a further restart and left the saved note intact. |
 
 ### Retained evidence
 
@@ -85,12 +109,12 @@ The target requires Xcode Cloud and all three native products. Use the old RC ta
 
 Use [the private native recovery procedure](./native-recovery.md) for client round trips. Keep each product on `internal` while its evidence is under review.
 
-| Host           | Available evidence                                           | Next check for the owner                                                                                                                                                 |
-| -------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Exact web      | Three current and three earlier sites with verified recovery | Review privacy, localization and accessibility on the retained clients.                                                                                                  |
-| macOS          | Three matching builds. The downloadable product is Todos.    | Export Notes and CRM from Xcode Cloud as separate build products. Rehearse each registered app with a distinct compatible previous build under the same app ID.          |
-| iOS and iPadOS | Reproducible unsigned device payloads                        | Produce retrievable simulator kits in Xcode Cloud. Verify the previous and current builds on the dedicated iPhone, iPad and Duo, including draft recovery while folding. |
-| Android        | Reproducible build reports. The runners discard their APKs.  | Retain compatible emulator kits and verify the pending edit through an in-place version change. Keep offline CRM free of network permissions.                            |
+| Host           | Available evidence                                           | Next check for the owner                                                                      |
+| -------------- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| Exact web      | Three current and three earlier sites with verified recovery | Review privacy, localization and accessibility on the retained clients.                       |
+| macOS          | All three native client pairs passed recovery                | Review the older CRM client’s read and write limitations before selecting a durable fallback. |
+| iOS and iPadOS | Six verified simulator packages                              | Check in-place replacements on iPhone, iPad and Duo, including the draft while folding.       |
+| Android        | Six verified APKs from one private job                       | Verify replacements in a disposable emulator, including the offline CRM permission check.     |
 
 Keep simulator data in disposable profiles. Replacing a package with a different ID or erasing its data cannot prove an upgrade. If a release has no earlier durable client, explicitly review and retain the first restorable baseline before expanding the rollout.
 
