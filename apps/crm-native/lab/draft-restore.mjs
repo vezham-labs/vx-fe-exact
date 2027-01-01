@@ -19,13 +19,20 @@ import { cli, env } from '../../../vx/tools/native-kit/exact3.mjs'
 
 process.umask(0o077)
 const folder = mkdtempSync(join(tmpdir(), 'vx-crm-drafts-'))
-const candidate = join(folder, 'dist')
 // vx-bot/NOTE: Rebuild the seven original files from the reviewed commit in a full clone.
 // A shallow clone can supply the original artifact instead. Verify either output before loading it.
+const compileSite = dir => {
+  const output = join(dir, 'dist')
+  execFileSync(cli, ['--static-web', 'build', '.', '--out', output], {
+    env,
+    cwd: dir,
+    stdio: 'inherit'
+  })
+  return output
+}
 const previousSite = () => {
   if (process.env.CRM_RESTORE_WEB) return resolve(process.env.CRM_RESTORE_WEB)
   const dir = join(folder, 'legacy')
-  const output = join(dir, 'dist')
   const rev = '277d5f36d5ff8593be9b85f4bc983fb23944b451'
   const source = name =>
     execFileSync('git', ['show', rev + ':' + name], {
@@ -51,12 +58,13 @@ const previousSite = () => {
     'rules/index.ts': source('packages/vx/products/crm/src/index.ts')
   }))
     writeFileSync(join(dir, name), text, { flag: 'wx' })
-  execFileSync(cli, ['--static-web', 'build', '.', '--out', output], {
-    env,
-    cwd: dir,
-    stdio: 'inherit'
-  })
-  return output
+  const inputs = manifest(dir).map(({ file, sha256 }) => [file, sha256])
+  assert.equal(
+    hash(JSON.stringify(inputs)),
+    'd699d644e6621742cde1fa608eb9443228073d715197cbfd8fd11e7a30fd296c',
+    'Restore the original seven CRM sources before compiling'
+  )
+  return compileSite(dir)
 }
 const load = dir => {
   const files = manifest(dir)
@@ -74,12 +82,7 @@ const load = dir => {
 let browser, server
 try {
   stageCrm(folder, 'web')
-  execFileSync(cli, ['--static-web', 'build', '.', '--out', candidate], {
-    env,
-    cwd: folder,
-    stdio: 'inherit'
-  })
-  const next = load(candidate)
+  const next = load(compileSite(folder))
   const old = load(previousSite())
   assert.equal(
     old.digest,
