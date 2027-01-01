@@ -74,7 +74,12 @@ const sample = (product, folder, commit) => {
       force: true
     })
   const binary = verifyApp(product, report.result.bundle)
-  const symbolUuid = verifySymbols(binary, report.result.dsym_archive, folder)
+  const symbolUuid = verifySymbols(
+    product,
+    binary,
+    report.result.dsym_archive,
+    folder
+  )
   assert.equal(revision(workspace), commit)
   assert.equal(revision(exact), toolchain.exact)
   const proof = { product, commit, toolchain, inputs, payload }

@@ -3,6 +3,8 @@ import { execFileSync } from 'node:child_process'
 import { closeSync, linkSync, mkdtempSync, openSync, rmSync } from 'node:fs'
 import { basename, join } from 'node:path'
 
+import { releaseApps } from '../native-kit/exact3-payload.mjs'
+
 const uuid = file => {
   const text = execFileSync('/usr/bin/dwarfdump', ['--uuid', file], {
     encoding: 'utf8'
@@ -16,12 +18,15 @@ const uuid = file => {
 }
 
 // vx-bot/NOTE: Exact packages the dSYM before stripping the executable. Check the archived bytes against the final binary.
-export const verifySymbols = (binary, archive, scratch) => {
-  const name = basename(binary)
-  assert.match(name, /^(ConnectedTodos|VezhamNotes)$/)
-  const stem = basename(archive, '.dSYM.zip')
-  assert.match(stem, /^(ConnectedTodos|VezhamNotes)-[0-9a-f]{12}$/)
-  assert.equal(stem.slice(0, -13), name)
+export const verifySymbols = (product, binary, archive, scratch) => {
+  assert(Object.hasOwn(releaseApps, product), 'Unknown release product')
+  const { executable: name } = releaseApps[product]
+  assert.match(name, /^[A-Za-z][A-Za-z0-9]*$/)
+  assert.equal(basename(binary), name, 'Unexpected product executable')
+  const file = basename(archive)
+  assert.match(file, /^[A-Za-z][A-Za-z0-9]*-[0-9a-f]{12}\.dSYM\.zip$/)
+  const stem = basename(file, '.dSYM.zip')
+  assert.equal(stem.slice(0, -13), name, 'Unexpected product symbols')
   const member = stem + '.app.dSYM/Contents/Resources/DWARF/' + name
   const dir = mkdtempSync(join(scratch, 'symbols-'))
   try {
