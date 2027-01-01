@@ -4,7 +4,20 @@ import { withPreview } from './session.mjs'
 import { edit, sources } from './source.mjs'
 
 const report = await withPreview(
-  async ({ first, initial, publish, build, reject, send, waitFor }) => {
+  async ({
+    first,
+    initial,
+    publish,
+    build,
+    reject: expectRejection,
+    send,
+    waitFor
+  }) => {
+    let refusals = 0
+    const reject = async (...args) => {
+      await expectRejection(...args)
+      refusals++
+    }
     const type = (testId, text) => send('type', { testId, text })
     const press = testId => send('press', { testId })
     const empty = async heading => {
@@ -36,7 +49,9 @@ const report = await withPreview(
     await reject(next, 'todos', '0'.repeat(64))
     await waitFor(['My tasks', '1 item left', 'Desk'])
     console.log(
-      'PASS Rejected six incompatible updates with the existing task intact'
+      'PASS Rejected',
+      refusals,
+      'incompatible updates with the existing task intact'
     )
 
     assert.throws(
@@ -112,7 +127,8 @@ const report = await withPreview(
     console.log(
       'PASS Returned to fresh Todos and Notes sessions in the same window'
     )
-    return { refusals: 10, compileErrors: 1 }
+    assert.equal(refusals, 10)
+    return { refusals, compileErrors: 1 }
   }
 )
 assert.equal(report.generation, 6)

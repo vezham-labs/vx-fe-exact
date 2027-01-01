@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 
 import {
   releaseApps as apps,
+  hash,
   iosNames,
   verifyAppleAccountModules,
   verifyNativeModules
@@ -20,6 +21,16 @@ export const rehearsalSettings = Object.freeze({
   prefix: 'TESTTEAM01'
 })
 
+// vx-bot/NOTE: Pin both plan outputs from Exact 55ff8f57. Development includes
+// the image reader. A blocked release has no template and only grant-derived reasons.
+const privacy = {
+  development:
+    'c708a6cff73398fee755667344f6450544304b8f40720144511735196ae0e550',
+  localModule:
+    'de7c8e573d21cc8e7bdde7e42caa1f04580d6f7e4c2f2aaf9964d9e8f493fd65',
+  persistent: 'a02fa30f988e6c2422bcd238caa8ffcf2f222de8160932bb668da6a084ff3a1c'
+}
+
 // vx-bot/NOTE: Only the stock worker can supply the missing catalogue link. Never promote a blocked direct plan to a package.
 export const verifyWorkerPlans = (product, device, direct) => {
   assert(Object.hasOwn(iosNames, product))
@@ -32,7 +43,16 @@ export const verifyWorkerPlans = (product, device, direct) => {
     assert.equal(device.release, false)
     assert.equal(device.build_mode, 'local-xcode')
     assert.equal(device.host?.target, 'aarch64-apple-ios')
-    assert.equal(device.module_link, false)
+    // vx-bot/NOTE: Exact links the CRM app.ts runtime and custom data sources.
+    // This does not grant any local module or network capability.
+    assert.equal(device.module_link, true)
+    assert.equal(device.stampable, false)
+    assert.equal(device.distributable, false)
+    assert.equal(device.flavor, 'development')
+    assert.deepEqual(
+      device.native_reasons.map(r => r.kind),
+      ['ibex_runtime_unlinked', 'app_data_source']
+    )
     assert.deepEqual(device.info_plist, {})
     assert.deepEqual(device.grants, ['storage.persist'])
     assert.match(device.plan_digest, /^[a-f0-9]{64}$/)
@@ -57,12 +77,20 @@ export const verifyWorkerPlans = (product, device, direct) => {
     'build_mode',
     'info_plist',
     'grants',
-    'plan_digest',
-    'privacy_manifest'
+    'plan_digest'
   ]) {
     assert.deepEqual(direct[key], device[key], key)
   }
-  assert.match(direct.privacy_manifest, /<plist /)
+  assert.equal(
+    hash(device.privacy_manifest),
+    privacy.development,
+    'development privacy manifest'
+  )
+  assert.equal(
+    hash(direct.privacy_manifest),
+    product === 'crm' ? privacy.persistent : privacy.localModule,
+    'release privacy manifest'
+  )
   assert.match(direct.entitlements, /<plist /)
 }
 

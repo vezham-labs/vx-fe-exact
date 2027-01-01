@@ -36,7 +36,11 @@ At the pinned revision the [direct release command](../connected-todos.md#prepar
 returns a blocked plan with exit code zero. The preflight accepts only the
 specific request for a per-app catalogue link. It checks the development
 plan against the release plan, including their Contract digests, Swift module,
-public settings and generated privacy manifests. The
+public settings and generated privacy manifests. In [the upgrade engine](https://github.com/expo/exact/blob/55ff8f57f04f6047f1d2c2ddbf90c2621808eca9/apple/stamp/src/plist.rs#L1234-L1292), the development image reader adds file timestamp and system boot time reasons. The blocked release plan has no host template. In that plan Todos and Notes declare no accessed API categories and offline CRM declares the file timestamp reason for persistent storage. The [verifier](../../../tools/release/ios-rehearsal.mjs) pins the exact output for each profile and product. These are unsigned test inputs. Any distribution needs separate review of the final linked app and dependencies.
+
+For the offline CRM development plan, `module_link` covers the TypeScript runtime and custom data sources. Require only those two link reasons and the single `storage.persist` grant. The direct release plan must still be blocked on the catalogue link.
+
+The
 [worker checks](../../../tools/release/ios-worker.py) confirm the opaque
 1024-pixel icon, app-only Keychain request and unsigned Xcode project
 settings for iOS 17 and both device families. The preflight produces

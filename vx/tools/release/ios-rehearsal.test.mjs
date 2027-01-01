@@ -16,6 +16,11 @@ import {
   verifyWorkerPlans
 } from './ios-rehearsal.mjs'
 
+const manifest = name =>
+  readFileSync(
+    new URL('./ios-plans/' + name + '.plist', import.meta.url),
+    'utf8'
+  )
 const device = {
   target: 'ios',
   sdk: 'device',
@@ -28,10 +33,11 @@ const device = {
   host: { engine: 'core', target: 'aarch64-apple-ios' },
   grants: ['module.local/todo-store'],
   plan_digest: 'a'.repeat(64),
-  privacy_manifest: '<plist version="1.0"/>'
+  privacy_manifest: manifest('development')
 }
 const direct = {
   ...device,
+  privacy_manifest: manifest('module-release'),
   state: 'blocked',
   distributable: false,
   module_link: false,
@@ -78,6 +84,74 @@ test('only a missing catalogue link qualifies for a worker rehearsal', () => {
   assert.throws(() =>
     verifyWorkerPlans('todos', { ...device, module_link: false }, direct)
   )
+})
+
+test('iOS plan privacy reasons follow the host and the product grants independently', () => {
+  const crm = {
+    info_plist: {},
+    grants: ['storage.persist'],
+    module_link: false
+  }
+  const release = {
+    ...direct,
+    ...crm,
+    privacy_manifest: manifest('storage-release')
+  }
+  const local = {
+    ...device,
+    ...crm,
+    module_link: true,
+    stampable: false,
+    distributable: false,
+    native_reasons: [
+      { kind: 'ibex_runtime_unlinked' },
+      { kind: 'app_data_source' }
+    ]
+  }
+  for (const patch of [
+    { module_link: false },
+    {
+      native_reasons: [...local.native_reasons, { kind: 'native_module_dir' }]
+    },
+    { grants: ['storage.persist', 'auth.redirect'] },
+    { distributable: true }
+  ]) {
+    assert.throws(() =>
+      verifyWorkerPlans('crm', { ...local, ...patch }, release)
+    )
+  }
+  verifyWorkerPlans('crm', local, release)
+  for (const [product, dev, blocked] of [
+    ['crm', local, release],
+    ['todos', device, direct]
+  ]) {
+    const check = (a, b) =>
+      verifyWorkerPlans(
+        product,
+        { ...dev, privacy_manifest: a },
+        { ...blocked, privacy_manifest: b }
+      )
+    const a = dev.privacy_manifest,
+      b = blocked.privacy_manifest
+    assert.throws(() => check(a, a), /release privacy/)
+    assert.throws(() => check(b, b), /development privacy/)
+    assert.throws(
+      () => check(a.replace('35F9.1', 'changed'), b),
+      /development privacy/
+    )
+    assert.throws(
+      () => check(a, b.replace('<false/>', '<true/>')),
+      /release privacy/
+    )
+    assert.throws(
+      () =>
+        check(
+          a,
+          product === 'crm' ? direct.privacy_manifest : release.privacy_manifest
+        ),
+      /release privacy/
+    )
+  }
 })
 
 test('Notes allows only its local module on both iOS plans', () => {
