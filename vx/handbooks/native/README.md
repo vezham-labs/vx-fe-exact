@@ -4,6 +4,8 @@
 
 Start with the [v1.0 record](./v1.0-internal.json), [release plan](./stable.md), [product registry](./registry.md) and [compatibility matrix](./compatibility.md). The [RC.6 framework lock](./rc6-review.md) preserves the engineering baseline. The [rollout record](./rollout.md) covers recovery exercises and measurement methodology.
 
+Read [the Exact upgrade procedure](./upgrades.md) before changing the engine pin.
+
 ## Start here
 
 1. Set up the [pinned engine](./exact/migration.md#run-the-local-pilot) and [Vx Native CLI](./exact/generator.md#generate-a-pair). A new machine uses `pnpm nx run native-go:setup-cli`. Run `pnpm nx run native-go:doctor` and `pnpm nx run native-go:inventory` from the workspace root.

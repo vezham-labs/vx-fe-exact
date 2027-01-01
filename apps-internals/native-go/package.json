@@ -10,6 +10,7 @@
     "check-ios": "node tools/exact3/ios.mjs",
     "check-lab-kits": "node tools/exact3/kit-check.mjs",
     "check-native": "node ../../vx/tools/native/exact3-primary.mjs native-go check",
+    "check-upgrade": "node tools/exact3/check-upgrade.mjs",
     "dev": "node tools/exact3/dev.mjs",
     "dev-exact3-mac": "node tools/exact3/dev.mjs",
     "doctor": "node tools/exact3/doctor.mjs",
@@ -53,6 +54,9 @@
         "cache": false
       },
       "build-plan": {
+        "cache": false
+      },
+      "check-upgrade": {
         "cache": false
       },
       "check-android": {
