@@ -1,0 +1,9 @@
+{
+  "name": "react-playground-e2e",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "sourceRoot": "apps-internals/react-playground-e2e/src",
+  "tags": ["category:internal", "e2e"],
+  "implicitDependencies": ["react-playground"],
+  "targets": { "e2e": { "dependsOn": ["^build"] } }
+}

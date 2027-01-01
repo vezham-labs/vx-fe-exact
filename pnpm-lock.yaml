@@ -660,6 +660,14 @@ importers:
 
   apps-internals/native-go: {}
 
+  apps-internals/react-playground:
+    dependencies:
+      '@vx/playground':
+        specifier: workspace:*
+        version: link:../../packages/vx/playground
+
+  apps-internals/react-playground-e2e: {}
+
   apps/crm:
     dependencies:
       '@vx/crm':

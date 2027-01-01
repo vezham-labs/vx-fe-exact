@@ -40,6 +40,15 @@
     },
     {
       "path": "./packages/vx/products/crm"
+    },
+    {
+      "path": "./packages/vx/playground"
+    },
+    {
+      "path": "./apps-internals/react-playground"
+    },
+    {
+      "path": "./apps-internals/react-playground-e2e"
     }
   ],
   "compilerOptions": {

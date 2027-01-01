@@ -1,0 +1,75 @@
+# yaml-language-server: $schema=../../vx/schemas/vx.app.json
+framework: tanstack
+core:
+  id: vezham-react-playground
+  name: Vezham React Playground
+  shortName: React Playground
+  version: 27.0.0
+  description: Try accessible Vezham React examples in English and Tamil.
+  publisher:
+    name: Vezham Technologies Private Limited
+    url: https://vezham.com
+  url: https://react-playground.vezham.app
+routes:
+  - path: /api/**
+    source: routes
+branding:
+  assetHost: self
+  themeColor: '#000000'
+  backgroundColor: '#ffffff'
+pwa:
+  display: standalone
+  orientation: any
+  scope: .
+  startUrl: /
+  categories:
+    - productivity
+    - personalization
+    - utilities
+  icons:
+    path: icons/icon-{size}x{size}.png
+    sizes:
+      - 48
+      - 72
+      - 96
+      - 128
+      - 192
+      - 384
+      - 512
+      - 1024
+    type: image/png
+  shortcuts:
+    - name: Home
+      shortName: Home
+      url: /
+      icons:
+        - src: icons/icon-192x192.png
+          sizes: 192x192
+          type: image/png
+  screenshots: []
+metadata:
+  title: Vezham React Playground
+  keywords:
+    - Vezham React Playground
+  theme:
+    lightColor: white
+    darkColor: black
+    lightBackgroundColor: white
+    darkBackgroundColor: black
+  platforms:
+    apple:
+      mobileWebAppCapable: true
+      webAppCapable: true
+      touchIcon: icons/icon-512x512.png
+      startupImages: []
+    microsoft:
+      startUrl: /
+  social:
+    openGraph:
+      type: website
+      image: /og/image.png
+    twitter:
+      creator: '@vezham'
+      site: '@vezham'
+      card: summary_large_image
+      image: /og/image.png

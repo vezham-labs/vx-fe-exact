@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>React and Native Playgrounds · Vezham</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        font:
+          600 0.875rem system-ui,
+          sans-serif;
+      }
+      body {
+        margin: 0;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1px;
+        background: light-dark(#dce3ef, #373d4b);
+      }
+      section {
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr);
+        height: 100dvh;
+        background: light-dark(#fff, #22252c);
+      }
+      a {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 44px;
+        padding: 0 16px;
+        color: light-dark(#35318e, #d5cfff);
+        text-decoration: none;
+        border-bottom: 1px solid light-dark(#dce3ef, #373d4b);
+      }
+      a:hover {
+        text-decoration: underline;
+      }
+      a:focus-visible {
+        outline-offset: -3px;
+      }
+      small {
+        font-size: 0.9em;
+        font-weight: 500;
+        color: light-dark(#4b566d, #c1cadd);
+      }
+      iframe {
+        display: block;
+        width: 100%;
+        height: 100%;
+        border: none;
+      }
+      @media (width < 700px) {
+        body {
+          grid-template-columns: 100%;
+        }
+        section {
+          height: max(42rem, 90dvh);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <section>
+      <a href="/" target="_blank" rel="noopener"
+        >React · Web <small>Open full size ↗</small></a
+      >
+      <iframe title="React Playground" src="/"></iframe>
+    </section>
+    <section>
+      <a href="/native" target="_blank" rel="noopener"
+        >Native · Exact 3 browser preview <small>Open full size ↗</small></a
+      >
+      <iframe title="Native Playground" src="/native"></iframe>
+    </section>
+  </body>
+</html>

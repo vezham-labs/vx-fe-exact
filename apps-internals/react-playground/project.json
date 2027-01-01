@@ -1,0 +1,50 @@
+{
+  "name": "react-playground",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "sourceRoot": "apps-internals/react-playground/src",
+  "targets": {
+    "build": {
+      "options": {
+        "env": {
+          "NODE_ENV": "production",
+          "V_IS_DEBUG": "false"
+        }
+      },
+      "dependsOn": ["metadata:generate", "deploy:generate", "^build"],
+      "outputs": ["{projectRoot}/.output"]
+    },
+    "dev": {
+      "dependsOn": ["metadata:watch"]
+    },
+    "hosts:setup": {},
+    "deploy:generate": {},
+    "metadata:generate": {},
+    "metadata:watch": {},
+    "routes:tanstack": {},
+    "review": {
+      "cache": false,
+      "dependsOn": [
+        "build",
+        {
+          "target": "preview-playground",
+          "projects": ["@vx/native"]
+        }
+      ],
+      "continuous": true,
+      "command": "node apps-internals/react-playground/tools/review.mjs"
+    },
+    "test-pair": {
+      "cache": false,
+      "dependsOn": [
+        "build",
+        {
+          "target": "preview-playground",
+          "projects": ["@vx/native"]
+        }
+      ],
+      "command": "node apps-internals/react-playground/tools/review.mjs --check"
+    }
+  },
+  "tags": ["category:internal"]
+}
