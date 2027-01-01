@@ -61,3 +61,25 @@ Use a fresh isolated profile with synthetic records. Check each installed payloa
 - On Android use a disposable arm64 emulator. Verify the certificate on all APKs, check installed APK hashes and use `adb install -r` on the selected emulator for both replacements. Check that registered CRM requests no permissions.
 
 Keep a separate result for each host, OS, product and pair, including any failed attempts. A missing client, a fresh data container, an unexpected permission, a lost edit or a duplicate write blocks acceptance. Preserve the failure and repeat the affected exercise with a checked replacement. A build receipt alone cannot approve a rollout.
+
+## Verify a mobile trial
+
+Run the receipt check above first and keep its four exports. From the lab collect the original `passed.json` and the SHA-256 printed by the test runner. For the outer kit digest, use the Apple `VX_KIT_ARCHIVE` line or the private GitHub artifact digest. Use the digest of the complete ZIP, independently of the inner `recovery.json` digest.
+
+```sh
+export VX_TRIAL_FAMILY=iphone  # iphone, ipad, duo or android
+export VX_TRIAL_REPORT="$absolute_path_to_passed_json"
+export VX_TRIAL_SHA256="$trusted_runner_report_sha256"
+export VX_RECOVERY_ARCHIVE_SHA256="$trusted_provider_archive_sha256"
+pnpm nx run @vx:verify:native-trial --skipNxCache
+```
+
+This target verifies the files again, then checks the device family, provider, source, archive, launch order and package digest on every observation. Use the standalone runner's report. A Native Go interaction report covers a different application and cannot qualify a standalone install.
+
+| Target           | Distinct launches |  Checks | Extra observations                                                                                                             |
+| ---------------- | ----------------: | ------: | ------------------------------------------------------------------------------------------------------------------------------ |
+| iPhone and iPad  |           10 each | 11 each | Discard the CRM draft and check that it stays gone after reopening.                                                            |
+| Duo              |                10 |      14 | Check the same CRM process at 0°, 130°, 180° and 0°. Both open widths must exceed the closed width.                            |
+| Android emulator |                 9 |       9 | Verify all replacements in place, including the saved CRM note and its newer draft. Android checks discard in the same launch. |
+
+Review the original installation and UI observations as well. The report check can detect a swapped kit, an omitted phase or inconsistent observations. Its result alone cannot demonstrate behavior on an untested device.

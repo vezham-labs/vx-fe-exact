@@ -2,6 +2,8 @@
 
 Use the private [`@vx/native` package](../../../packages/vx/native/package.json) for shared Contract views. Start with [the catalog](../../../packages/vx/native/exact3/catalog/app.contract) and run `pnpm nx run @vx/native:test-catalog` from the workspace root. On an Apple silicon Mac, `pnpm nx run @vx/native:test-catalog-mac` also builds and probes a temporary AppKit catalog. Use the [Exact 3 toolchain](./exact/defaults.md) and the workspace Chromium installation. The catalog uses sample data and needs no account, network service or simulator. See the [v0.9.5 results](./stabilization.md#initial-design-system-review-on-31-december-2026) for the full product and lab checks.
 
+For an interactive example, run `pnpm nx run @vx/native:preview-playground` and open `dist/native-playground/index.html`. The [Native Playground](./playground.md#use-the-playground) combines the same controls with a task editor, contact selection, error recovery, workspace actions and English and Tamil labels. Use its [interaction checks](./playground.md#repeat-the-mobile-checks) when changing the shared patterns.
+
 ## What belongs in a product
 
 - [Todos](../../../apps/todos-native/exact3/app.contract) supplies task titles, counts, completion and rename actions. Its [connected view](../../../apps/todos-native/exact3/connected/app.contract) owns workspace switching, conflict resolution and sync decisions.
