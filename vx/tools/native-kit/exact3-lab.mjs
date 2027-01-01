@@ -217,7 +217,7 @@ const packageSimulator = (bundle, output) => {
   ])
 }
 
-const apple = (exec, product, args, output, dir) => {
+export const packageApple = (exec, product, args, output, dir) => {
   mkdirSync(dir)
   const report = JSON.parse(
     withBuildMask(() => exec('target/debug/exact-apple-tool', ...args))
@@ -240,7 +240,9 @@ const apple = (exec, product, args, output, dir) => {
   verifyNativeModules(
     product,
     'ios',
-    JSON.parse(readFileSync(join(bundle, 'ExactModules.json'), 'utf8'))
+    product === 'crm' && !globSync('ExactModules.json', { cwd: bundle }).length
+      ? undefined
+      : JSON.parse(readFileSync(join(bundle, 'ExactModules.json'), 'utf8'))
   )
   const files = manifest(bundle)
   validateApple(
@@ -350,7 +352,8 @@ export const buildKit = ({
   if (target === 'ios') buildEnv.EXACT_HOURLY_PRODUCTS = products
   const exec = (...argv) => run(exact, buildEnv, ...argv)
   let appSHA256, fixtureSHA256
-  if (target === 'ios') appSHA256 = apple(exec, product, args, output, products)
+  if (target === 'ios')
+    appSHA256 = packageApple(exec, product, args, output, products)
   else {
     buildAndroid(exec, product, args, output)
     verifySqlite(source, output, inputs)

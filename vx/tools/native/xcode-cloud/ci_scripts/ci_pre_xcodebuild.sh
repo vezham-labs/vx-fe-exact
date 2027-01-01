@@ -14,6 +14,7 @@ reject() { echo "Xcode Cloud check failed: $1" >&2; exit 1; }
 [[ "$CI_XCODE_SCHEME" == ExactMacFirst || "$CI_XCODE_SCHEME" == ExactMacSecond ]] || reject "CI_XCODE_SCHEME"
 [[ "$CI_COMMIT" =~ ^[a-f0-9]{40}$ && "$CI_COMMIT" == "$VX_REVIEWED_COMMIT" ]] || reject "CI_COMMIT"
 [[ -z "${VX_XCODE_INCLUDE_IOS+x}" || "${VX_XCODE_INCLUDE_IOS:-}" == 1 ]] || reject "VX_XCODE_INCLUDE_IOS"
+[[ -z "${VX_XCODE_RECOVERY+x}" || ( "${VX_XCODE_RECOVERY:-}" == 1 && -z "${VX_XCODE_INCLUDE_IOS+x}" ) ]] || reject "VX_XCODE_RECOVERY"
 [[ "${GITHUB_ACTIONS:-}" != true ]] || reject "provider"
 [[ "$(uname -sm)" == "Darwin arm64" ]] || reject "Apple silicon host"
 if [[ "${VX_XCODE_INCLUDE_IOS:-}" == 1 ]]; then
@@ -23,7 +24,7 @@ cd "$CI_PRIMARY_REPOSITORY_PATH"
 [[ "$(git rev-parse HEAD)" == "$CI_COMMIT" && -z "$(git status --porcelain)" ]] || reject "clean reviewed checkout"
 root="$PWD"
 work="$root/vx/tools/native/xcode-cloud/.pilot"
-mkdir -m 700 "$work"
+mkdir -m 700 "$work" "$work/export"
 cd "$work"
 
 fetch() {
@@ -52,12 +53,23 @@ git -C "$EXACT3" checkout -q --detach "$revision"
 (
   cd "$EXACT3"
   RUNNER_TEMP="$work" bash "$root/vx/tools/native/prepare-exact3-mac.sh"
+  if [[ "${VX_XCODE_RECOVERY:-}" == 1 && "$CI_XCODE_SCHEME" == ExactMacSecond ]]; then
+    xcrun --sdk iphonesimulator --show-sdk-build-version
+    rustup target add --toolchain "$RUSTUP_TOOLCHAIN" aarch64-apple-ios-sim
+    cargo fetch --locked --target aarch64-apple-ios-sim
+    CARGO_PROFILE_DEV_DEBUG=0 cargo build --locked --offline --config 'profile.dev.package."*".opt-level=0' -p exact-apple-tool --bin exact-apple-tool
+  fi
   if [[ "${VX_XCODE_INCLUDE_IOS:-}" == 1 ]]; then
     rustup target add --toolchain "$RUSTUP_TOOLCHAIN" aarch64-apple-ios
     cargo fetch --locked --target aarch64-apple-ios
   fi
 )
 cd "$root"
+if [[ "${VX_XCODE_RECOVERY:-}" == 1 ]]; then
+  VX_MAC_REPORT="$work/todos.json" node vx/tools/release/exact3-mac.mjs todos >"$work/todos.log"
+  node vx/tools/release/recovery-worker.mjs
+  exit 0
+fi
 for product in todos notes crm; do
   VX_MAC_REPORT="$work/$product.json" node vx/tools/release/exact3-mac.mjs "$product" >"$work/$product.log"
 done

@@ -4,10 +4,17 @@ set -euo pipefail
 # Used by manually dispatched lab and comparison workflows. Keep both checkouts independent.
 test "${GITHUB_ACTIONS:-}" = true
 test "$GITHUB_EVENT_NAME" = workflow_dispatch
-test "$GITHUB_REF" = refs/heads/timeline
-test "$GITHUB_REPOSITORY" = vezham-labs/vx-fe-exact
-test "$GITHUB_SHA" = "$VX_COMMIT"
-test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+if [[ "$GITHUB_REPOSITORY" == vezham-labs/vx-native-builds ]]; then
+  test "$GITHUB_REF" = refs/heads/main
+  test "$VX_REPO_VISIBILITY" = private
+  test "$VX_TARGET" = android
+  test "$RUNNER_ENVIRONMENT" = github-hosted
+else
+  test "$GITHUB_REF" = refs/heads/timeline
+  test "$GITHUB_REPOSITORY" = vezham-labs/vx-fe-exact
+  test "$GITHUB_SHA" = "$VX_COMMIT"
+fi
+test "$(git rev-parse HEAD)" = "$VX_COMMIT"
 
 case "$VX_TARGET" in
   ios|ios-device)
