@@ -38,7 +38,7 @@ const compile = (base, name, project, files) => {
   assert.equal(tool('exact-android-tool', 'event-streams', plan, dir), '')
   assert.equal(
     tool('exact-android-tool', 'ibex-features', ibc, dir),
-    'app_http=0\napp_upload=0\napp_download=0\napp_secrets=0'
+    'app_http=0\napp_upload=0\napp_download=0\napp_secrets=0\napp_direct=0\nmodule_streams=0'
   )
   const surface = tool(
     'exact-android-tool',
