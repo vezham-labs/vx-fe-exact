@@ -6,7 +6,7 @@ The original review branch was [`upgrade/exact3-2027-01`](https://github.com/vez
 
 ### Merge review
 
-Use one reviewed `timeline` commit for each new pair of Native Go kits. The public Android jobs require a manual dispatch and check the workflow identity and revision. The manual Xcode Cloud job checks the same revision on `timeline` and rejects mixed preview, recovery and device modes. Refresh the Apple workflow’s reviewed SHA for each new build. Historical receipts stay tied to the original build revision.
+Use one reviewed `timeline` commit for each new pair of Native Go kits. The public Android jobs require a manual dispatch and check the workflow identity and revision. The manual Xcode Cloud job checks the same revision on `timeline` and rejects mixed preview, recovery and device modes. Refresh the Apple workflow’s reviewed SHA for each new build. The [Nx launchers](./exact/defaults.md#mobile-builds) print the required Apple settings and leave a manual start pending. Only Android submits a GitHub build. QA exercises both routes. Historical receipts stay tied to the original build revision.
 
 The merge review covers the SDK pin, registered apps, preview isolation, platform overlays, build inputs, Android permissions, Apple privacy declarations, web recovery and the two provider receipts. The final fixes change which CI jobs may run and require both previous clients in the CRM restore test. They leave the hosts, product sources, protocol and identifiers at the [tested build revision](https://github.com/vezham-labs/vx-fe-exact/commit/97ff1224108621d9c2352f396aab6e94382b6a36). Use the [live results](#live-previews-on-the-lab-mac) only for that build.
 

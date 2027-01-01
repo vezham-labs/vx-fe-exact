@@ -10,21 +10,41 @@ export const dispatch = (project, platform, commit) => {
   assert(['native-go', 'todos', 'notes'].includes(project))
   assert.match(commit, /^[a-f0-9]{40}$/)
   const host = project === 'native-go'
-  const workflow = host
-    ? 'exact3-native-go' + (platform === 'ios' ? '-ios' : '') + '.yml'
-    : 'exact3-mobile-lab.yml'
-  return [
-    'workflow',
-    'run',
-    workflow,
-    '--repo',
-    repo,
-    '--ref',
-    'timeline',
-    '-f',
-    'commit=' + commit,
-    ...(host ? [] : ['-f', 'product=' + project, '-f', 'target=' + platform])
-  ]
+  if (platform === 'ios') {
+    // vx-bot/NOTE: The manual ConnectedTodos workflow must bind the reviewed SHA.
+    return {
+      provider: 'xcode-cloud',
+      status: 'manual-start-required',
+      project: 'ConnectedTodos',
+      branch: 'timeline',
+      workflow: host
+        ? 'Vezham Native Go unsigned upgrade'
+        : 'Exact 3 private native recovery',
+      environment: {
+        VX_REVIEWED_COMMIT: commit,
+        [host ? 'VX_XCODE_NATIVE_GO' : 'VX_XCODE_RECOVERY']: '1'
+      },
+      unset: [
+        'VX_XCODE_INCLUDE_IOS',
+        host ? 'VX_XCODE_RECOVERY' : 'VX_XCODE_NATIVE_GO'
+      ]
+    }
+  }
+  return {
+    provider: 'github',
+    args: [
+      'workflow',
+      'run',
+      host ? 'exact3-native-go.yml' : 'exact3-mobile-lab.yml',
+      '--repo',
+      repo,
+      '--ref',
+      'timeline',
+      '-f',
+      'commit=' + commit,
+      ...(host ? [] : ['-f', 'product=' + project, '-f', 'target=android'])
+    ]
+  }
 }
 
 if (import.meta.main) {
@@ -33,7 +53,7 @@ if (import.meta.main) {
   const read = (cmd, ...args) =>
     execFileSync(cmd, args, { cwd: workspace, encoding: 'utf8' }).trim()
   const commit = read('git', 'rev-parse', 'HEAD')
-  const args = dispatch(project, platform, commit)
+  const plan = dispatch(project, platform, commit)
   assert.equal(
     read('git', 'status', '--porcelain'),
     '',
@@ -50,5 +70,11 @@ if (import.meta.main) {
     commit,
     'Publish this revision to timeline before building'
   )
-  execFileSync('gh', args, { cwd: workspace, stdio: 'inherit' })
+  if (plan.provider === 'xcode-cloud') {
+    console.error(
+      'Start this build manually in Xcode Cloud. No build was submitted.'
+    )
+    console.error(JSON.stringify(plan, null, 2))
+    process.exitCode = 1
+  } else execFileSync('gh', plan.args, { cwd: workspace, stdio: 'inherit' })
 }

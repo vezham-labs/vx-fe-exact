@@ -99,7 +99,7 @@ Use the [three-product qualification procedure](./qualification.md) for internal
 
 Use Xcode Cloud for this project's Apple builds until the maintainer changes this decision. Keep GitHub Actions for QA, web and Android. The lab Mac runs the simulator kits. Keep local development and recovery checks on the developer Mac.
 
-The [combined unsigned workflow](./exact/mac-release.md#compare-mac-and-ios-together-on-apple-silicon) covers macOS and iOS device archives for Todos, Notes and registered offline CRM. It produces comparison reports. It cannot supply a signed app or a Native Go simulator kit. Reuse verified simulator kits within their tested scope. Use the [private Xcode Cloud recovery workflow](./native-recovery.md#build-and-collect) for replacement standalone Mac and simulator kits.
+The [combined unsigned workflow](./exact/mac-release.md#compare-mac-and-ios-together-on-apple-silicon) covers macOS and iOS device archives for Todos, Notes and registered offline CRM. It produces comparison reports. It cannot supply a signed app or a Native Go simulator kit. Reuse verified simulator kits within their tested scope. Use the [dedicated Native Go workflow](./exact/native-go-ios.md#xcode-cloud-upgrade-kit) for new preview kits. Use the [private Xcode Cloud recovery workflow](./native-recovery.md#build-and-collect) for replacement standalone Mac and simulator kits.
 
 If the required workflow or compute is unavailable, keep that build pending. Record the missing capacity or workflow. Changing providers or upgrading the plan requires a separate decision. Use the GitHub Apple workflow instructions in earlier runbooks only when reviewing historical evidence.
 

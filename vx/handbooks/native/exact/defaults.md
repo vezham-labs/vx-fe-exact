@@ -65,17 +65,12 @@ and Notes restores an empty Reminders preview.
 
 ## Mobile builds
 
-Review and publish the frontend commit to `timeline` first. From a clean
-checkout use `native-go:build-ios-ci` or `native-go:build-android-ci` for a
-simulator or emulator kit. The same commands on Todos and Notes select the
-standalone [mobile lab](./mobile-lab.md). Dispatch checks the remote commit
-before submitting a manual build. A dispatch alone never counts as a pass.
+Use a clean checkout whose commit matches the published `timeline` revision. The launchers check that revision against GitHub first. Keep the Apple and Android receipts tied to that same commit.
 
-Follow the [iPhone, iPad and Duo](./native-go-ios.md) or [Android](./native-go-android.md)
-procedure to match the kit, supply private pairing settings and run the paired
-observer. The two mobile readers currently accept the verified Todos and Notes
-sequence. Arbitrary generated projects remain Mac previews. Production identity,
-signing, physical devices and distribution require separate qualification.
+- For Apple, `pnpm nx run native-go:build-ios-ci` prints the [manual Xcode Cloud settings](./native-go-ios.md#xcode-cloud-upgrade-kit). The Todos and Notes targets select the [standalone recovery workflow](../native-recovery.md#build-and-collect). The command exits with status 1 because a manual start is still required. In ConnectedTodos select the printed workflow and branch, set the listed variables, remove the variables under `unset` and start the two actions. No GitHub Mac job is submitted.
+- For Android, `pnpm nx run native-go:build-android-ci` submits the [emulator job](./native-go-android.md) to GitHub Actions. The corresponding Todos and Notes targets submit the [standalone mobile job](./mobile-lab.md). Check the actual result before using a kit.
+
+[Verify the paired receipts](./native-go.md#verify-another-project-on-mobile) before installing. The mobile check switches between Notes, Todos and one registered project. The [v1.1 lab run](../upgrades.md#live-previews-on-the-lab-mac) verified the registered CRM heading. Product interactions, production identity, signing, physical devices and distribution require separate evidence.
 
 ## Recovery
 

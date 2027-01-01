@@ -64,24 +64,53 @@ for (const key of ['todos', 'notes', 'reminders', 'native-go']) {
     }
   )
 }
-test('mobile dispatch pins the product, workflow and commit without signing', () => {
-  for (const platform of ['android', 'ios']) {
-    for (const key of ['todos', 'notes', 'native-go']) {
-      const args = dispatch(key, platform, head)
-      assert.equal(
-        args[2],
-        key === 'native-go'
-          ? platform === 'ios'
-            ? 'exact3-native-go-ios.yml'
-            : 'exact3-native-go.yml'
-          : 'exact3-mobile-lab.yml'
-      )
-      assert(args.includes('commit=' + head))
-      if (key !== 'native-go') {
-        assert(args.includes('product=' + key))
-        assert(args.includes('target=' + platform))
-      }
-    }
+test('iOS launchers prepare a manual Xcode Cloud build without a GitHub dispatch', () => {
+  for (const key of ['todos', 'notes', 'native-go']) {
+    const plan = dispatch(key, 'ios', head)
+    const host = key === 'native-go'
+    assert.equal(plan.provider, 'xcode-cloud')
+    assert.equal(plan.status, 'manual-start-required')
+    assert.equal(plan.project, 'ConnectedTodos')
+    assert.equal(plan.branch, 'timeline')
+    assert.equal(
+      plan.workflow,
+      host
+        ? 'Vezham Native Go unsigned upgrade'
+        : 'Exact 3 private native recovery'
+    )
+    assert.deepEqual(plan.environment, {
+      VX_REVIEWED_COMMIT: head,
+      ...(host ? { VX_XCODE_NATIVE_GO: '1' } : { VX_XCODE_RECOVERY: '1' })
+    })
+    assert.deepEqual(plan.unset, [
+      'VX_XCODE_INCLUDE_IOS',
+      host ? 'VX_XCODE_RECOVERY' : 'VX_XCODE_NATIVE_GO'
+    ])
+    assert(!Object.hasOwn(plan, 'args'))
+  }
+})
+
+test('Android dispatch pins the product, workflow and commit without signing', () => {
+  for (const key of ['todos', 'notes', 'native-go']) {
+    const { provider, args } = dispatch(key, 'android', head)
+    assert.equal(provider, 'github')
+    assert.deepEqual(args.slice(0, 9), [
+      'workflow',
+      'run',
+      key === 'native-go' ? 'exact3-native-go.yml' : 'exact3-mobile-lab.yml',
+      '--repo',
+      'vezham-labs/vx-fe-exact',
+      '--ref',
+      'timeline',
+      '-f',
+      'commit=' + head
+    ])
+    assert.deepEqual(
+      args.slice(9),
+      key === 'native-go'
+        ? []
+        : ['-f', 'product=' + key, '-f', 'target=android']
+    )
   }
   for (const bad of [
     ['todos', 'device', head],

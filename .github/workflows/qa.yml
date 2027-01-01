@@ -199,6 +199,7 @@ jobs:
           pnpm nx run native-go:build-plan --skipNxCache
           pnpm nx run native-go:release-records --skipNxCache
           pnpm nx run native-go:test-host --skipNxCache
+          pnpm nx run native-go:test-launchers --skipNxCache
           VX_LAB_REGISTERED=reminders node --test apps-internals/native-go/tools/exact3-{android,ios}.test.mjs
           pnpm nx run @vx:test:release
           pnpm nx run-many -t test --passWithNoTests --exclude=${{ env.VX_SKIP }}
