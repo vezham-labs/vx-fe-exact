@@ -6,12 +6,8 @@ use std::{env, path::Path};
 #[path = "exact/apple/src/guards.rs"]
 mod guards;
 
-// vx-bot/NOTE: calls.rs also defines the host's view pump. No view hooks or pump are used by these storage-only providers.
-const NAVIGATION_ITEM_HOOK: &str = "";
-const NATIVE_VIEW_HOOKS: &str = "";
-const HATCH_HOOKS: &str = "";
+// The harness stages only the pinned storage adapter and its type helpers.
 #[allow(dead_code)]
-#[path = "exact/apple/tool/src/build/native_views/calls.rs"]
 mod calls;
 
 fn main() -> Result<(), String> {

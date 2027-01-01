@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path'
 import { revision } from '../../../../vx/tools/native-kit/exact3-runtime.mjs'
 import { env } from '../../../../vx/tools/native-kit/exact3.mjs'
 import { digest } from '../../../../vx/tools/native-kit/testing/ios-artifact.mjs'
-import { cloudContext } from '../../../../vx/tools/release/xcode-cloud.mjs'
+import { cloudContext } from '../../../../vx/tools/native-kit/xcode-context.mjs'
 import { sources } from './source.mjs'
 
 // vx-bot/NOTE: Use only the manual, unsigned build actions of ConnectedTodos.

@@ -5,6 +5,7 @@ import {
   globSync,
   lstatSync,
   mkdirSync,
+  readFileSync,
   realpathSync,
   rmSync,
   symlinkSync,
@@ -12,12 +13,43 @@ import {
 } from 'node:fs'
 import { join } from 'node:path'
 
-import { apps } from '../../native-kit/exact3-payload.mjs'
+import { apps, hash } from '../../native-kit/exact3-payload.mjs'
 import { env } from '../../native-kit/exact3.mjs'
 
 const here = import.meta.dirname
 const exact = env.EXACT_ROOT
 const providers = { todos: 'TodoStore', notes: 'Notebook' }
+
+// vx-bot/NOTE: The SDK's view, delivery and session code now imports the full
+// Apple host. Stage the storage call generator alone. Match the entire upstream
+// source before selecting its functions and adjusting visibility and includes.
+const stageCalls = dir => {
+  const path = join(exact, 'apple/tool/src/build/native_views/calls.rs')
+  const text = readFileSync(path, 'utf8')
+  assert.equal(
+    hash(text),
+    'c08809008403c4fd3154342dc84a504ed1b3d31283badc7fd2348f5625ca6ef0',
+    'Review the pinned Swift provider generator'
+  )
+  const start = text.indexOf('fn record(')
+  const end = text.indexOf("/// The compiler's errors", start)
+  assert(start > 0 && end > start)
+  const code = text
+    .slice(start, end)
+    .replace('pub(in crate::build) fn adapter(', 'pub(super) fn adapter(')
+    .replaceAll('../../../../native-views/', 'exact/apple/native-views/')
+  const imports = text
+    .split('\n')
+    .filter(
+      line =>
+        line.startsWith('use exact_module_schema::') ||
+        line === 'use std::fmt::Write;'
+    )
+  assert.equal(imports.length, 2)
+  writeFileSync(join(dir, 'calls.rs'), [...imports, code].join('\n'), {
+    flag: 'wx'
+  })
+}
 
 // vx-bot/NOTE: Use Exact's locked schema crate and Apple call generator without building the whole host.
 const compiler = dir => {
@@ -59,6 +91,7 @@ const compiler = dir => {
   )
   assert(deps.length, 'Missing compiler dependencies')
   symlinkSync(exact, join(dir, 'exact'))
+  stageCalls(dir)
   copyFileSync(join(here, 'bindings.rs'), join(dir, 'bindings.rs'))
   const tool = join(dir, 'bindings')
   execFileSync(
