@@ -8,13 +8,13 @@ pnpm nx run @vx/native-kit:review-mac --product=playground --output-style=stream
 
 Leave Nx running during the review. It prints the path to the verified Mac app and a local React URL. Ctrl+C stops the React site. The Mac app remains available. Edit code and rerun to take a new snapshot.
 
-| Key          | Mac app                                   | React project in Ark                     |
-| ------------ | ----------------------------------------- | ---------------------------------------- |
-| `playground` | Native Playground                         | `react-playground`                       |
-| `todos`      | Connected Todos with the fixture identity | `todos`                                  |
-| `notes`      | Notes with SQLite                         | `notes`                                  |
-| `crm`        | Registered offline CRM with draft storage | `crm`                                    |
-| `reminders`  | Reminders                                 | Native only until a React sibling exists |
+| Key          | Mac app                                             | React project in Ark                     |
+| ------------ | --------------------------------------------------- | ---------------------------------------- |
+| `playground` | Native Playground                                   | `react-playground`                       |
+| `todos`      | Connected Todos with a disposable offline workspace | `todos`                                  |
+| `notes`      | Notes with SQLite                                   | `notes`                                  |
+| `crm`        | Registered offline CRM with draft storage           | `crm`                                    |
+| `reminders`  | Reminders                                           | Native only until a React sibling exists |
 
 The target uses the existing [registry](../../tools/native-kit/registry.mjs). For a new product, register its native project and create the sibling React app through `@vx-cli/react`. Preserve the category and subdirectory. For example, `apps/<key>-native` pairs with `apps/<key>` using Nx project `<key>`. Use the existing Vezham React packages and app-local CSS. Native-only products open just the Mac app. Playground is the paired fixture. A new native adapter needs explicit macOS staging and a Contract suite.
 
@@ -30,6 +30,17 @@ pnpm nx run @vx/native-kit:test-review-mac
 - `--verify-only` runs the remote build and verifies the return without starting React or opening windows.
 - `test-review-mac` exercises the registry, fixture, local site, LAN selection, archive validation and mismatched returns. It does not need a mini.
 
+### Compare Notes and Todos
+
+```sh
+pnpm nx run @vx/native-kit:review-mac --product=notes --output-style=stream
+pnpm nx run @vx/native-kit:review-mac --product=todos --output-style=stream
+```
+
+Run one review at a time on the mini. To keep both web pages open, leave the first Nx process running and start the second in another terminal once the first app has returned. For a built-in display review, open a separate Ark window there. If automatic placement skips a window, verify the printed loopback URL, move only the review windows using **Window → Move to Built-in Retina Display**, then place Ark on the left and AppKit on the right.
+
+Notes uses its local notebook. Cancel the test draft to leave existing notes untouched. For Todos, the launcher creates a fresh SQLite store under the verified review folder and supplies the fixture identity with the sync port disabled. Reopening the bare app from Finder skips that setup. Run the target for a fresh workspace. The React root keeps its own list. Native edits remain queued in the disposable store, including deletes. This comparison covers local interactions only.
+
 ## Workstation and lab setup
 
 Use a trusted private network where the mini can reach this Mac. On the review Mac, use the normal workspace dependencies, Node 24, Python 3.9 or later, macOS command line tools, Ark and Rex. Keep the remote session connected and allow the invoking terminal to automate Rex if your team permits it.
@@ -41,7 +52,7 @@ Use a trusted private network where the mini can reach this Mac. On the review M
 | `VX_MAC_REVIEW_HOSTNAME` | `lab-vezham`                                              | Mini’s macOS LocalHostName. The shell checks this before fetching inputs        |
 | `VX_MAC_REVIEW_ADDRESS`  | Private IPv4 address of en0 or the sole private interface | This Mac’s reachable LAN address when Wi-Fi, Ethernet or VPN interfaces overlap |
 
-The Apple silicon mini uses Xcode, Node 24 and its existing private Vezham Rust installation under `~/.local/share/vezham/toolchains/exact3-*`. The worker expects one installation with Rust 1.100.1, esbuild 0.28.2 and TypeScript 7.0.2. The first build for an SDK pin fetches that Exact revision, the Rust Wasm target and locked Cargo dependencies. Keep `~/.local/share/vezham/mac-review/<revision>` for subsequent builds. One review holds the shared `mac-review/active` lock at a time. Check the active Rex tab before treating an interrupted job’s lock as stale.
+The Apple silicon mini uses Xcode, Node 24 and its existing private Vezham Rust installation under `~/.local/share/vezham/toolchains/exact3-*`. The worker expects one installation with Rust 1.100.1, esbuild 0.28.2 and TypeScript 7.0.2. The first build for an SDK pin fetches that Exact revision, the Rust Wasm target and locked Cargo dependencies. Keep `~/.local/share/vezham/mac-review/<revision>` for subsequent builds. One review holds the shared `mac-review/active` lock at a time. After a reboot, verify that no review worker is running and the lock predates startup. Only then remove the empty lock directory with `rmdir`. Leave an active or ambiguous lock alone.
 
 ## What moves between Macs
 
@@ -58,12 +69,14 @@ The Apple silicon mini uses Xcode, Node 24 and its existing private Vezham Rust 
 
 ## Verification on 2 January 2027
 
-| Product    | macOS review                                                                                               | React review                                                                       |
-| ---------- | ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| Playground | Returned from the mini. Three cases passed. Verified the new process beside Ark with an earlier copy open. | Matched the form in Ark and passed the existing browser comparison at both widths. |
-| CRM        | Returned from the mini. Four cases passed.                                                                 | Built locally and fetched the page and its linked assets.                          |
-| Reminders  | Returned from the mini. Two cases passed.                                                                  | No React sibling.                                                                  |
-| Notes      | Strict check and one engine case passed. The LAN changed during the mini build. No verified return.        | Built locally and fetched the page and its linked assets.                          |
-| Todos      | Strict check and one local engine case passed. The mini run is pending.                                    | Built locally and fetched the page and its linked assets.                          |
+| Product    | macOS review                                                                                               | React review                                                                                                  |
+| ---------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Playground | Returned from the mini. Three cases passed. Verified the new process beside Ark with an earlier copy open. | Matched the form in Ark and passed the existing browser comparison at both widths.                            |
+| CRM        | Returned from the mini. Four cases passed.                                                                 | Built locally and fetched the page and its linked assets.                                                     |
+| Reminders  | Returned from the mini. Two cases passed.                                                                  | No React sibling.                                                                                             |
+| Notes      | Returned from the mini. Strict check, draft-resize Contract case and bundle verification passed.           | Verified blank-title validation, Save enablement and cancellation beside AppKit. Both libraries stayed empty. |
+| Todos      | Returned from the mini. Strict check, row-version Contract case and bundle verification passed.            | Verified add, complete, reopen and delete beside AppKit. Both displayed 0 → 1 → 0 → 1 → 0 remaining.          |
 
-The ten local review tests cover all five input sets and failure handling. A successful engine test alone does not qualify a returned Mac bundle.
+Both retries used the Nx target over Rex. The Notes input digest begins with `b7acce0f60be` and the Todos digest with `1ae101fdc145`. After automatic placement skipped Notes, we used the macOS Window menu for both pairs on the built-in display. For Todos we ran `--verify-only` first, then used the target’s launch and React serving functions with the returned bundle. Four test operations remained queued locally after the sample task was removed. No live sign-in or backend sync was exercised.
+
+The eleven local review tests cover all five input sets, database isolation and failure handling. A successful engine test alone does not qualify a returned Mac bundle.
