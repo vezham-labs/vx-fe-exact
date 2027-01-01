@@ -1,23 +1,20 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import {
-  cpSync,
-  lstatSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
   readdirSync,
   realpathSync,
-  rmSync,
-  writeFileSync
+  rmSync
 } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { basename, join, resolve } from 'node:path'
+import { basename, join } from 'node:path'
 
 import { invoke, prepareAndroidTools } from '../native-kit/exact3.mjs'
 import { productDefinition, validateRegistry } from '../native-kit/registry.mjs'
+import { stageProduct } from '../native-kit/stage-product.mjs'
 
-const workspace = resolve(import.meta.dirname, '../../..')
 const project = process.cwd()
 const source = join(project, 'exact3')
 const read = path => readFileSync(path, 'utf8')
@@ -34,39 +31,6 @@ assert.match(pkg.name, /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*-native$/)
 const key = pkg.name.slice(0, -'-native'.length)
 const [row] = validateRegistry([productDefinition(project, key)])
 assert.equal(row.preview, 'isolated')
-const alias = row.shared
-const root = join(workspace, 'packages/vx/products', key)
-assert.equal(realpathSync(root), root)
-assert.equal(json(join(root, 'package.json')).name, alias)
-assert.equal(pkg.dependencies[alias], 'workspace:*')
-const config = json(join(source, 'app.json'))
-assert(Object.hasOwn(config.host, target), 'Missing host ' + target)
-
-// vx-bot/NOTE: Exact only bundles relative sources. Stage the live product rules without editing the web or native checkout.
-const stage = dir => {
-  for (const file of ['app.contract', 'app.test.contract'])
-    writeFileSync(join(dir, file), read(join(source, file)))
-  writeFileSync(
-    join(dir, 'app.json'),
-    JSON.stringify({ ...config, host: { [target]: config.host[target] } })
-  )
-  const code = read(join(source, 'app.ts'))
-  const staged = code
-    .replaceAll(`from '${alias}'`, "from './rules/index'")
-    .replaceAll(`from "${alias}"`, 'from "./rules/index"')
-  if (code !== staged) {
-    cpSync(join(root, 'src'), join(dir, 'rules'), {
-      recursive: true,
-      filter: path => {
-        const info = lstatSync(path)
-        assert(!info.isSymbolicLink(), 'Expected regular product sources')
-        return info.isDirectory() || (info.isFile() && path.endsWith('.ts'))
-      }
-    })
-  }
-  writeFileSync(join(dir, 'app.ts'), staged)
-}
-
 const test = (dir, browser = false) => {
   const suite = 'app.test.contract'
   const names = Array.from(
@@ -96,7 +60,7 @@ const test = (dir, browser = false) => {
   }
 }
 
-const mac = dir => {
+const mac = (dir, config) => {
   invoke(dir, 'build', 'build', 'macos')
   const output = join(dir, '.exact/build/macos')
   const apps = readdirSync(output).filter(name => name.endsWith('.app'))
@@ -154,22 +118,7 @@ const mac = dir => {
 
 const dir = mkdtempSync(join(tmpdir(), 'vx-product-'))
 try {
-  if (row.adapter === 'local-drafts') {
-    const { stageCrm } = await import('../native-kit/exact3-stage.mjs')
-    assert.equal(key, 'crm')
-    stageCrm(dir, target)
-    writeFileSync(
-      join(dir, 'app.test.contract'),
-      read(join(source, 'app.test.contract'))
-    )
-  } else stage(dir)
-  if (
-    row.adapter !== 'local-drafts' &&
-    pkg.dependencies['@vx/native'] === 'workspace:*'
-  ) {
-    const { stageNativeUI } = await import('../native-kit/exact3-stage.mjs')
-    stageNativeUI(dir, target)
-  }
+  const config = stageProduct(dir, row, target, project)
   if (target === 'android') prepareAndroidTools(dir)
   const { result } = invoke(dir, 'check', 'check', target, '--strict')
   assert.equal(result.ok, true)
@@ -179,7 +128,7 @@ try {
     test(dir)
     if (target === 'web') test(dir, true)
   }
-  if (target === 'macos' && action !== 'check') mac(dir)
+  if (target === 'macos' && action !== 'check') mac(dir, config)
   if (action === 'check') console.log('PASS Exact 3 strict check', key, target)
 } finally {
   rmSync(dir, { recursive: true, force: true })
