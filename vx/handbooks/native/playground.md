@@ -58,7 +58,11 @@ Use the existing [native controls](./controls.md) in an internal, disposable com
 
 ### Compare React and Native Playground
 
-The [React Playground](../../../apps-internals/react-playground) is the web client. It was generated with `@vx-cli/react:app` in the internal category. It uses TanStack Start, `AppFrame` from `@vezham/react`, the workspace stylesheet and [local CSS](../../../apps-internals/react-playground/src/pages/home/playground.css). The Native Playground is a Contract fixture. Its browser renderer is a way to inspect native behavior alongside React. It has no web deployment target.
+The [React Playground](../../../apps-internals/react-playground) is the web client. It was generated with `@vx-cli/react:app` in the internal category. It uses TanStack Start, `AppFrame` from `@vezham/react`, the workspace stylesheet and [local CSS](../../../apps-internals/react-playground/src/pages/home/playground.css).
+
+Use the [web component conventions](../cli-template-baseline.md) when extending the examples. The page composes `@vezham/react-v3` tabs, fields, buttons, checkbox, confirmation dialog, search, table, cards and alerts. Feedback uses `Segment` from Vezham React Pro (`@vezham/react-pro-v3/segment` here). Keep layout and branding local. Add a custom control only if the shared packages lack the required behavior.
+
+The Native Playground is a Contract fixture. Its browser renderer is a way to inspect native behavior alongside React. It has no web deployment target.
 
 ```sh
 pnpm nx run react-playground:dev
@@ -70,7 +74,7 @@ For a comparison, first follow the [Exact 3 setup](./exact/migration.md#run-the-
 pnpm nx run react-playground:review
 ```
 
-Both panes use the same [TypeScript examples](../../../packages/vx/playground/src/index.ts) and [save function](../../../packages/vx/playground/src/save.ts) from private `@vx/playground`. The [staging adapter](../../../packages/vx/native/exact3/playground/inputs.mjs) prepares fixtures and the mutation for the Contract compiler and Native Go. Change the shared source once. React owns its DOM and keyboard handling. Contract owns native presentation and event handling. Keep independent, temporary sessions so trying an example in one pane cannot change the other.
+Both panes use the same [TypeScript examples](../../../packages/vx/playground/src/index.ts) and [save function](../../../packages/vx/playground/src/save.ts) from private `@vx/playground`. The [staging adapter](../../../packages/vx/native/exact3/playground/inputs.mjs) prepares fixtures and the mutation for the Contract compiler and Native Go. Change the shared source once. The React controls handle keyboard navigation and focus. As in Todos, wait for TanStack hydration before accepting input so the initial render cannot overwrite an early edit. Contract owns native presentation and event handling. Keep independent, temporary sessions so trying an example in one pane cannot change the other.
 
 - **Form** rejects blank and overlong names. Save a task with repeated spaces, a date and a pin, then cancel and confirm clearing it.
 - **People** filters and sorts three synthetic contacts. Select Maya, switch languages and resize.

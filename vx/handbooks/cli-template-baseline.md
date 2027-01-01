@@ -116,6 +116,11 @@ The app stylesheet imports the workspace foundation and then the page's CSS.
 Keep `@vezham/react` for Vezham's own components. Import the React and style
 primitives through `@vezham/react-v3` and `@vezham/styles-v3` so the workspace
 can switch both aliases from HeroUI to Vezham's OSS forks without editing apps.
+For Pro components, use the workspace's Vezham React Pro alias
+(`@vezham/react-pro-v3` in this checkout). Compose these packages first.
+Use app-local CSS for layout, responsive spacing and branding. Build a
+custom control only when the packages cannot meet a specific interaction
+or accessibility need. Explain that gap in the change.
 Link the product package to the web app with pnpm's `workspace:*` protocol.
 
 For Todos and Notes, `branding.assetHost: self` in the app YAML selects

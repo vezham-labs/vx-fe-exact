@@ -25,9 +25,12 @@
 ## CLI template baseline
 
 In vx-fe-exact, create web apps only with `@vx-cli/react:app`. Paired
-`@vx-cli/native:app --withWeb` calls the same generator. Use `@vezham/react`
-and app-local CSS. Reserve Exact's web renderer for Contract checks and
-previews. Run `pnpm nx run @vx:check:web-flow` for new web projects.
+`@vx-cli/native:app --withWeb` calls the same generator. Prefer components from
+`@vezham/react`, `@vezham/react-v3` and Vezham React Pro (installed here
+as `@vezham/react-pro-v3`). Compose those controls with app-local CSS for
+layout. Add a custom control only for a requirement those packages cannot
+meet. Reserve Exact's web renderer for Contract checks and previews.
+Run `pnpm nx run @vx:check:web-flow` for new web projects.
 
 Read `vx/handbooks/cli-template-baseline.md` before reviewing, migrating, or
 optimizing `apps/demo` or `apps/school-os`, or when changing conventions for

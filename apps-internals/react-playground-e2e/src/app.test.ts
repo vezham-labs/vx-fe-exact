@@ -16,7 +16,8 @@ test('edit, save, resize, search, recover and clear a local task', async ({
   }
   await input.fill(' Plan   review ')
   await id('due').fill('2027-02-18')
-  await id('select').check()
+  await id('select').click()
+  await expect(page.getByRole('checkbox', { name: 'Pin task' })).toBeChecked()
   await id('save').click()
   await expect(id('saved')).toHaveText('Plan review')
   await expect(id('pinned')).toBeVisible()

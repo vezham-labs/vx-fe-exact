@@ -1,89 +1,120 @@
 import { useState } from 'react'
 
+import {
+  Button,
+  Card,
+  Chip,
+  EmptyState,
+  SearchField,
+  Table,
+  ToggleButton
+} from '@vezham/react-v3'
+
 import { type Locale, people } from '@vx/playground'
+
+import { translate } from './localize'
 
 export const Directory = ({ locale }: { locale: Locale }) => {
   const [query, setQuery] = useState('')
   const [reversed, setReversed] = useState(false)
   const [picked, setPicked] = useState('')
-  const ta = locale === 'ta'
+  const t = translate(locale)
   const matches = people.filter(person =>
     person.name.toLowerCase().includes(query.trim().toLowerCase())
   )
   if (reversed) matches.reverse()
   const count = matches.length
-  const search = ta ? 'தேடுக' : 'Find a person'
+  const search = t('Find a person', 'தேடுக')
 
   return (
     <>
       <div className="pg-row pg-between">
-        <h2>{ta ? 'நபர்கள்' : 'People'}</h2>
-        <strong role="status" data-testid="count">
-          {ta ? count + ' பேர்' : count === 1 ? '1 person' : count + ' people'}
-        </strong>
+        <h2>{t('People', 'நபர்கள்')}</h2>
+        <Chip role="status" data-testid="count">
+          {t(count === 1 ? '1 person' : count + ' people', count + ' பேர்')}
+        </Chip>
       </div>
-      <div className="pg-card">
-        <input
-          autoComplete="off"
-          type="search"
-          data-testid="search"
+      <Card>
+        <SearchField
+          variant="secondary"
           aria-label={search}
-          placeholder={search}
           value={query}
-          onChange={event => {
-            setQuery(event.target.value)
+          onChange={value => {
+            setQuery(value)
             setPicked('')
-          }}
-        />
-        <div className="pg-row">
-          <p>{ta ? 'பெயர் வரிசை' : 'Sort by name'}</p>
-          <button
+          }}>
+          <SearchField.Group>
+            <SearchField.SearchIcon />
+            <SearchField.Input
+              autoComplete="off"
+              data-testid="search"
+              placeholder={search}
+            />
+            <SearchField.ClearButton
+              aria-label={t('Clear search', 'தேடலை அழி')}
+            />
+          </SearchField.Group>
+        </SearchField>
+        <div className="pg-row pg-between">
+          <p>{t('Sort by name', 'பெயர் வரிசை')}</p>
+          <ToggleButton
             data-testid="reverse"
-            aria-pressed={reversed}
-            onClick={() => setReversed(!reversed)}>
+            isSelected={reversed}
+            onChange={setReversed}>
             {reversed ? 'Z – A' : 'A – Z'}
-          </button>
+          </ToggleButton>
         </div>
         {count === 0 ? (
-          <>
+          <EmptyState>
             <p data-testid="no-contacts">
-              {ta ? 'பொருத்தம் இல்லை' : 'No matches'}
+              {t('No matches', 'பொருத்தம் இல்லை')}
             </p>
-            <button
+            <Button
               data-testid="no-contacts-action"
-              onClick={() => setQuery('')}>
-              {ta ? 'தேடலை அழி' : 'Clear search'}
-            </button>
-          </>
+              onPress={() => setQuery('')}>
+              {t('Clear search', 'தேடலை அழி')}
+            </Button>
+          </EmptyState>
         ) : (
-          <table data-testid="people-table">
-            <thead>
-              <tr>
-                <th scope="col">{ta ? 'பெயர்' : 'Name'}</th>
-                <th scope="col">{ta ? 'பங்கு' : 'Role'}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {matches.map(person => (
-                <tr key={person.id}>
-                  <td>
-                    <button
-                      data-testid={'person-' + person.id}
-                      aria-pressed={picked === person.name}
-                      onClick={() => setPicked(person.name)}>
-                      {person.name}
-                    </button>
-                  </td>
-                  <td>{person.role[locale]}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <Table>
+            <Table.ScrollContainer>
+              <Table.Content
+                aria-label={t('People', 'நபர்கள்')}
+                data-testid="people-table">
+                <Table.Header>
+                  <Table.Column isRowHeader>{t('Name', 'பெயர்')}</Table.Column>
+                  <Table.Column>{t('Role', 'பங்கு')}</Table.Column>
+                </Table.Header>
+                <Table.Body>
+                  {matches.map(person => (
+                    <Table.Row
+                      key={person.id}
+                      id={person.id}
+                      textValue={person.name}>
+                      <Table.Cell>
+                        <Button
+                          data-testid={'person-' + person.id}
+                          variant={
+                            picked === person.name ? 'secondary' : 'ghost'
+                          }
+                          onPress={() => setPicked(person.name)}>
+                          {person.name}
+                        </Button>
+                      </Table.Cell>
+                      <Table.Cell>{person.role[locale]}</Table.Cell>
+                    </Table.Row>
+                  ))}
+                </Table.Body>
+              </Table.Content>
+            </Table.ScrollContainer>
+          </Table>
         )}
-      </div>
+      </Card>
       {picked && (
         <div role="status" className="pg-row">
-          <span className="pg-chip">{ta ? 'தேர்வு' : 'Selected'}</span>
+          <Chip color="success" variant="soft">
+            {t('Selected', 'தேர்வு')}
+          </Chip>
           <span data-testid="picked">{picked}</span>
         </div>
       )}
