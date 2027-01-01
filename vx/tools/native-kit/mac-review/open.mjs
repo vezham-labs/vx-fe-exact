@@ -40,13 +40,15 @@ export const review = async (app, react) => {
     execFileSync(
       '/usr/bin/osascript',
       [join(import.meta.dirname, 'tile.applescript'), app, url],
-      { timeout: 22000, stdio: 'pipe' }
+      { timeout: 35000, stdio: 'pipe' }
     )
     console.log('Ark on the left, AppKit on the right.')
   } catch (error) {
     console.warn(
       'Automatic placement unavailable. Use Window → Move & Resize → Left in Ark and Right in the Mac app.',
-      error.stderr?.toString().trim().slice(0, 260)
+      error.stderr?.toString().trim().slice(0, 260) ||
+        error.code ||
+        error.signal
     )
   }
   console.log(
