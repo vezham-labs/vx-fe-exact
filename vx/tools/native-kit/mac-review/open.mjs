@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
+import { execFile, execFileSync } from 'node:child_process'
 import { mkdtempSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { promisify } from 'node:util'
 
 import { workspace } from './inputs.mjs'
 import { serve } from './site.mjs'
@@ -55,25 +56,26 @@ export const review = async (app, react, row) => {
       'Missing React shell'
     )
     console.log('React in Ark', url)
-    execFileSync('/usr/bin/open', ['-b', 'app.vezham.ark', url])
     await launchMac(app, row)
   } catch (error) {
     server.close()
     throw error
   }
+  // vx-bot/NOTE: Keep serving the React shell while Ark opens and the helper verifies both windows.
   try {
-    execFileSync(
-      '/usr/bin/osascript',
-      [join(import.meta.dirname, 'tile.applescript'), app, url],
-      { timeout: 35000, stdio: 'pipe' }
+    const { stdout } = await promisify(execFile)(
+      '/usr/bin/swift',
+      [join(import.meta.dirname, 'tile.swift'), app, url],
+      { timeout: 60000 }
     )
-    console.log('Ark on the left, AppKit on the right.')
+    console.log(stdout.trim())
   } catch (error) {
     console.warn(
-      'Automatic placement unavailable. Use Window → Move & Resize → Left in Ark and Right in the Mac app.',
-      error.stderr?.toString().trim().slice(0, 260) ||
-        error.code ||
-        error.signal
+      'Automatic placement unavailable.',
+      error.stderr?.trim().slice(-480) || error.code || error.signal
+    )
+    console.warn(
+      'Open the printed URL in Ark and use Window → Move & Resize on the built-in display.'
     )
   }
   console.log(

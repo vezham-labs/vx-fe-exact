@@ -13,6 +13,27 @@ import { serve } from './site.mjs'
 import { address, bootCommand, checkNetwork } from './transfer.mjs'
 import { receive } from './verify.mjs'
 
+test(
+  'built-in review layout accounts for display offsets, safe area, odd widths and overlap',
+  { skip: process.platform !== 'darwin' },
+  () => {
+    const script = join(import.meta.dirname, 'tile.swift')
+    const result = execFileSync(
+      '/usr/bin/swift',
+      ['-D', 'REVIEW_LAYOUT_TESTS', script],
+      { encoding: 'utf8' }
+    )
+    assert.match(result, /Verified Mac review layouts/)
+    const invalid = spawnSync(
+      '/usr/bin/swift',
+      [script, '/missing.app', 'http://127.0.0.1:7777/other', '--inspect'],
+      { encoding: 'utf8' }
+    )
+    assert.equal(invalid.status, 1)
+    assert.match(invalid.stderr, /loopback review root/)
+  }
+)
+
 const temp = t => {
   const root = mkdtempSync(join(tmpdir(), 'vx-review-test-'))
   t.after(() => rmSync(root, { recursive: true, force: true }))
