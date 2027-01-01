@@ -168,7 +168,7 @@ test('Xcode exports the checked sibling archive and rejects a mismatched product
   const root = scratch(t)
   const project = resolve(import.meta.dirname, '../native/xcode-cloud')
   const work = join(root, 'vx/tools/native/xcode-cloud/.pilot/export')
-  const output = join(root, 'Build/Products/Release/NativeRecovery')
+  const output = join(root, 'Build/Products/Release')
   const script = JSON.parse(
     readFileSync(
       join(project, 'ConnectedTodos.xcodeproj/project.pbxproj'),
@@ -183,11 +183,18 @@ test('Xcode exports the checked sibling archive and rejects a mismatched product
     CI_XCODEBUILD_EXIT_CODE: '0',
     ACTION: 'build',
     CODE_SIGNING_ALLOWED: 'NO',
-    SCRIPT_INPUT_FILE_5: work,
+    SCRIPT_INPUT_FILE_5: join(work, 'NativeRecovery.zip'),
     SCRIPT_OUTPUT_FILE_5: join(root, 'resources'),
-    SCRIPT_OUTPUT_FILE_6: output
+    SCRIPT_OUTPUT_FILE_6: join(output, 'NativeRecovery.zip')
   }
   mkdirSync(work, { recursive: true })
+  mkdirSync(output, { recursive: true })
+  const config = readFileSync(
+    join(project, 'ConnectedTodos.xcodeproj/project.pbxproj'),
+    'utf8'
+  )
+  assert(config.includes('$(SRCROOT)/.pilot/export/NativeRecovery.zip"'))
+  assert(config.includes('$(TARGET_BUILD_DIR)/NativeRecovery.zip"'))
   for (let i = 0; i < 5; i++) {
     env['SCRIPT_INPUT_FILE_' + i] = join(root, 'in' + i)
     env['SCRIPT_OUTPUT_FILE_' + i] = join(root, 'out' + i)

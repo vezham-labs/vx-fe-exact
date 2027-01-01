@@ -7,7 +7,7 @@ reject() { echo "Xcode Cloud check failed: $1" >&2; exit 1; }
 cd "$CI_PRIMARY_REPOSITORY_PATH"
 work=vx/tools/native/xcode-cloud/.pilot
 if [[ "${VX_XCODE_RECOVERY:-}" == 1 ]]; then
-  archive="$CI_DERIVED_DATA_PATH/Build/Products/Release/NativeRecovery/NativeRecovery.zip"
+  archive="$CI_DERIVED_DATA_PATH/Build/Products/Release/NativeRecovery.zip"
   [[ -s "$archive" ]] || reject "missing native recovery kit"
   cmp "$work/export/NativeRecovery.zip" "$archive"
   echo "VX_RECOVERY_OUTPUT $(shasum -a 256 < "$archive" | cut -d' ' -f1)"

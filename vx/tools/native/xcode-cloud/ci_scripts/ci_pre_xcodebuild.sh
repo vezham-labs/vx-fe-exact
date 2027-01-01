@@ -25,6 +25,10 @@ cd "$CI_PRIMARY_REPOSITORY_PATH"
 root="$PWD"
 work="$root/vx/tools/native/xcode-cloud/.pilot"
 mkdir -m 700 "$work" "$work/export"
+# Xcode's build sandbox grants access to the declared file, not every child of a directory.
+if [[ "${VX_XCODE_RECOVERY:-}" != 1 ]]; then
+  : > "$work/export/NativeRecovery.zip"
+fi
 cd "$work"
 
 fetch() {
