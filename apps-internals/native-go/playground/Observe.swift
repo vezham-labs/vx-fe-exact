@@ -36,7 +36,8 @@ final class Observe: XCTestCase {
     XCTAssertEqual(field.placeholderValue, name)
     XCTAssertTrue(field.isHittable)
     field.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
-    field.typeText(value)
+    // Finish single-line editing before reaching for controls below the keyboard.
+    field.typeText(value + "\n")
     XCTAssertEqual(field.value as? String, value)
   }
 
