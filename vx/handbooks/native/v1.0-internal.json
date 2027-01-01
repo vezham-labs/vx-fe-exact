@@ -1,0 +1,109 @@
+{
+  "framework": "Vezham Native",
+  "version": "1.0.0",
+  "status": "internal-stable",
+  "approvedOn": "2027-01-01",
+  "reviewer": "Vezham Native maintainer",
+  "owner": "vezham-native",
+  "performance": "deferred",
+  "distributionApproved": false,
+  "frameworkLock": {
+    "file": "rc6-baseline.json",
+    "sha256": "1443e44b8efd5a6b6090c45ec332f231504ee6c9195773f6abadb83a0b88b80f"
+  },
+  "qualification": {
+    "file": "qualification.md",
+    "reviewedCommit": "a752ff9fa32ce20a15311225323133da9e9459ea",
+    "reviewedSha256": "dc04471cb8d12c96d955fd94b837c0e4365e71b3c02cea14a6009974bae29632",
+    "comparisonCommit": "a6f67b364d416e152cba05bb4b59211af6aa61f5",
+    "comparisonSha256": "aedb37073e7b0e8ed098b545cf92dd68623f5b7fb04b859cd0a1118d5c9ce895"
+  },
+  "recovery": {
+    "currentSource": {
+      "web": "a6f67b364d416e152cba05bb4b59211af6aa61f5",
+      "macos": "a0194f6cf0eaffc5570fec17a7d2645b052785dc",
+      "ios": "a0194f6cf0eaffc5570fec17a7d2645b052785dc",
+      "android": "7a86727db72cfdc1e9d51620b1e72af26286f2e7"
+    },
+    "previousNativeClients": "Earlier client inputs rebuilt with current host bindings",
+    "webArchive": "qualification-a6f67b36",
+    "nativeArchive": "native-recovery-a0194f6c",
+    "nativeEvidenceSha256": "7e62f3c19f43ee72b34667dff0b9b6e89e78a35f0c4908b4aacdcb1f95c8ea92",
+    "retention": "Through the next verified replacement"
+  },
+  "admittedProducts": ["todos", "notes", "crm"],
+  "products": {
+    "todos": {
+      "applicationId": "app.vezham.todos.exact3.connected",
+      "manifestSha256": "37169a6aab8d3a9ec0d268575b3f19e3014c7cc5027c09b77db73691b6787a89",
+      "previousClient": "fbbe3428c0c0b0819ad08b382ce7b969d2e13c41",
+      "condition": "Use the local issuer and test workspaces. Preserve the queue and replay the original operation once.",
+      "recoverySha256": {
+        "web": {
+          "current": "e8256eb7cee333126a8353aa2bc122e4d9ba568802ea0c2855f96764c423c61e",
+          "previous": "e9af21f2c43cef0bc302b1693621310289ad78892b6e36e4ec1d71bc790f9bd9"
+        },
+        "macos": {
+          "current": "8cafe09f506cb6f8d960d09102f387fab62b96cbf6c8b926c4d347e8656e937c",
+          "previous": "4f150b26c93f156a5a5f5cb23372db3e22e3084ea8980bce6dd8bb1dd286fa54"
+        },
+        "ios": {
+          "current": "a9eaed90b00b2486c12db99dae981621bdedc870d98d897be3020e64a335df86",
+          "previous": "4473acb548abdccd0da8a67c307a3e91ba8b2683ffd8e2f52b50de30df8ed48e"
+        },
+        "android": {
+          "current": "7caca2380ca0c118448071e8069b46183bf2f21c3af2375210d134ed201d9b2b",
+          "previous": "63226b5c5a1692b7abde542b4fd459ce9ba44f10b5182c0e61090cb21b9a90a8"
+        }
+      }
+    },
+    "notes": {
+      "applicationId": "app.vezham.notes.exact3",
+      "manifestSha256": "d3dece4c4ce8a3753cf7d21b053cc72b206646d377196cd7dbc879ae0b723c38",
+      "previousClient": "b4b17a26d8a3fda28b0e9bf0555154224128d9dc",
+      "condition": "Save edits before changing versions. Unsaved editor text is outside the notebook.",
+      "recoverySha256": {
+        "web": {
+          "current": "79fcb93080df0fb44971b3fefed0f869436e0bdf6729d9cb97817494df9cf98d",
+          "previous": "7d13d2e7c67fa4cecd37641c9fc1732d7377fb71e4ff8147fcaeaf40d592dc72"
+        },
+        "macos": {
+          "current": "79c41709cba45211f127736bfff502b516d375f2065795746e7a4bde4b39c3ed",
+          "previous": "f5ae9114709bb6204e08d5517ec5a14c9ef0b5470277a0e36a30049ee2a75704"
+        },
+        "ios": {
+          "current": "f94bc757fbcfb78024df1e905aae83f3b320c808e4197122e966f6ca581034df",
+          "previous": "dda65abd05072f577e52cadfb46dc0513fef6148e339fc2bc9817f3823a988b8"
+        },
+        "android": {
+          "current": "c19c974c45641105a2783aae3876aca28c29cf3982d425341a3763cca0d15549",
+          "previous": "1376a97449a36ad8b65613b4f0374c2c9f7c4088f9cad3761cba86a9f81a174f"
+        }
+      }
+    },
+    "crm": {
+      "applicationId": "app.vezham.crm",
+      "manifestSha256": "291f0ef3f485ac15ab87510df49577c53ad1cb55901f2684be417b72bbc57d49",
+      "previousClient": "277d5f36d5ff8593be9b85f4bc983fb23944b451",
+      "condition": "Offline only. Pause edits, preserve local data and restore the durable client before editing resumes. The previous client loses its edits on exit.",
+      "recoverySha256": {
+        "web": {
+          "current": "841e15ff148d5d74c40db084703927c115c9979c1ee62b426a6682b746648b61",
+          "previous": "ca55861435d10d718ac4d58767105188580dad9f97c530ffb08b0ead8ad32022"
+        },
+        "macos": {
+          "current": "7ea7bae422823efb363638a0d1fec327c91e8f28210329ddf0e1d647e4cd96fd",
+          "previous": "d038fffe9c576a018e3232c1cf79a8b8b73a3d47b895c4d09795e9809284592e"
+        },
+        "ios": {
+          "current": "54390e51b60d1394927fcb493eff7dbd9e2c3f0ae5672c15ba17f9efbd605308",
+          "previous": "492957def60111aba3a8d5849dd5ba9108c5e0e1144f36a72c530392423c4a7f"
+        },
+        "android": {
+          "current": "a996261786e99f8a7d46dd964c0b236103ee843dc0e326a662d20a3115bd18e7",
+          "previous": "5f2897cf6533e891ad2703aa746ebe76c50b45d3ae6a10871bc27e96e92e63f4"
+        }
+      }
+    }
+  }
+}

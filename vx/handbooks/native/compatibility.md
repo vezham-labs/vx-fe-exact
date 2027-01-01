@@ -1,9 +1,6 @@
-# Vezham Native pilot compatibility
+# Vezham Native compatibility
 
-**Internal development only, reviewed 31 December 2026.** This is the set
-of inputs used or configured for the pilot. Release approval is still open.
-A shared package version does not establish compatibility with a different
-Exact revision, host binary or preview protocol.
+**Internal stable, 1 January 2027.** The [v1.0 approval](./qualification.md#internal-approval) applies to Todos, Notes and offline CRM on the tested configurations. Distribution and physical-device coverage remain outside this approval. A shared package version does not establish compatibility with a different Exact revision, host binary or preview protocol.
 
 The [default Exact 3 implementation](./exact/defaults.md) uses a separate checkout
 at `c4ad19469dad4a860ec2389223e894a86c683187` and separate app IDs.
@@ -104,26 +101,26 @@ artifacts and installed kits.
 These local results use the Go proof branch in `27-vx-be`. Upgrade the
 service before the browser. Restore the browser before reverting Go.
 
-| Client                            | Go revision | Verified scope                                                                                                                                                                                            |
-| --------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| React `9a4e5324`                  | `b7f656f`   | [Initial browser sign-in](./connected-todos.md#local-openid-connect-results-on-29-december-2026) with an isolated issuer. This client lacks a read-only view.                                             |
-| React `9bb5b8d8`                  | `5c7cff5`   | [Reader access and rollback](./connected-todos.md#rehearse-a-go-and-browser-rollback). The browser requires the server's workspace role.                                                                  |
-| React `e5d8315a`                  | `f4cd990`   | [Signed provider logout](./connected-todos.md#verify-provider-logout) on one server with a synthetic issuer. Preserve the session recheck header and the private logout database.                         |
-| Exact `c4ad1946` on web and macOS | `f4cd990`   | [Local ticket and recovery checks](./exact/connected-todos.md#go-service-compatibility-on-29-december-2026) with the development Mac app.                                                                 |
-| Apple probe `98d88c1a`            | `76808d1`   | [System sign-in adapter](./connected-todos.md#check-the-standalone-apple-sign-in-adapter) linked for both Apple targets. A macOS process exercised synthetic login, revocation, expiry and queued replay. |
-| React `e5d8315a`                  | `76808d1`   | The existing [sign-in](./connected-todos.md#verify-the-go-sign-in-flow), [logout](./connected-todos.md#verify-provider-logout) and browser rollback suites passed with native routes disabled.            |
-| Apple screen `bacf5124`           | `76808d1`   | [Contract workspace sign-in](./connected-todos.md#exercise-the-apple-workspace-screen) passed on AppKit with a synthetic callback. Both targets passed Contract checks.                                   |
-| Apple credentials `01c78e13`      | `76808d1`   | [Private Keychain adapter](./connected-todos.md#verify-apple-credential-storage) linked for macOS and iOS Simulator. AppKit and simulated storage failures passed at `832771e5`.                          |
-| Apple stores `0cc33389`           | `76808d1`   | [Scoped databases](./connected-todos.md#verify-standalone-apple-databases) and AppKit replay passed with a test root. Recovery tests at `c35c69d3`.                                                       |
-| Android provider `064b1c4a`       | `11edaa0`   | [Standalone Android sign-in](./connected-todos.md#verify-standalone-android-sign-in) passed two Contract cases and JVM recovery at `3d452169` with a simulated browser and key.                           |
-| Concurrent first login `3d452169` | `11edaa0`   | [Private account bindings](./connected-todos.md#concurrent-first-sign-in) passed the Apple and Android provider checks. Use storage with hard link support and preserve the original owner files.         |
-| Three clients `554e5e0e`          | `1e56b85`   | [Shared workspace](./connected-todos.md#verify-one-workspace-across-web-apple-and-android) passed with Chromium, Swift on macOS and Kotlin on the JVM using two public client IDs.                        |
-| Apple packaging `a5445a2f`        | Offline     | [System host](./connected-todos.md#prepare-a-standalone-apple-account-build) verified on one unsigned Mac build. iOS development plan passed. Direct iOS release is blocked.                              |
-| iOS preflight `e2fa7a38`          | Offline     | [Archive inputs](./exact/ios-archive.md#local-checks-on-29-december-2026) passed. The account host uses test origins for unsigned build comparisons.                                                      |
-| iOS worker `6e3806cc`             | Offline     | [Two unsigned archives](./exact/ios-archive.md#matching-files-in-separate-runs-on-29-december-2026) matched across separate runs. These were diagnostic only.                                             |
-| iOS worker `918fe437`             | Offline     | [Two builds in one attempt](./exact/ios-archive.md#verified-ios-comparison-on-30-december-2026) matched all ten files and the executable UUID on separate Intel Macs.                                     |
-| iOS pilots `d49f2264`             | Offline     | [Todos and Notes](./exact/ios-archive.md#verified-todos-and-notes-comparison-on-30-december-2026) matched across two Intel Macs. Both apps targeted arm64 iPhone and iPad.                                |
-| Android preflight `e0572a4d`      | `1e56b85`   | [Standalone inputs](./exact/android-compare.md#local-checks-on-30-december-2026) matched twice for both products. Host recovery passed on the JVM. The new APK comparison is pending.                     |
+| Client                            | Go revision | Verified scope                                                                                                                                                                                                                     |
+| --------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| React `9a4e5324`                  | `b7f656f`   | [Initial browser sign-in](./connected-todos.md#local-openid-connect-results-on-29-december-2026) with an isolated issuer. This client lacks a read-only view.                                                                      |
+| React `9bb5b8d8`                  | `5c7cff5`   | [Reader access and rollback](./connected-todos.md#rehearse-a-go-and-browser-rollback). The browser requires the server's workspace role.                                                                                           |
+| React `e5d8315a`                  | `f4cd990`   | [Signed provider logout](./connected-todos.md#verify-provider-logout) on one server with a synthetic issuer. Preserve the session recheck header and the private logout database.                                                  |
+| Exact `c4ad1946` on web and macOS | `f4cd990`   | [Local ticket and recovery checks](./exact/connected-todos.md#go-service-compatibility-on-29-december-2026) with the development Mac app.                                                                                          |
+| Apple probe `98d88c1a`            | `76808d1`   | [System sign-in adapter](./connected-todos.md#check-the-standalone-apple-sign-in-adapter) linked for both Apple targets. A macOS process exercised synthetic login, revocation, expiry and queued replay.                          |
+| React `e5d8315a`                  | `76808d1`   | The existing [sign-in](./connected-todos.md#verify-the-go-sign-in-flow), [logout](./connected-todos.md#verify-provider-logout) and browser rollback suites passed with native routes disabled.                                     |
+| Apple screen `bacf5124`           | `76808d1`   | [Contract workspace sign-in](./connected-todos.md#exercise-the-apple-workspace-screen) passed on AppKit with a synthetic callback. Both targets passed Contract checks.                                                            |
+| Apple credentials `01c78e13`      | `76808d1`   | [Private Keychain adapter](./connected-todos.md#verify-apple-credential-storage) linked for macOS and iOS Simulator. AppKit and simulated storage failures passed at `832771e5`.                                                   |
+| Apple stores `0cc33389`           | `76808d1`   | [Scoped databases](./connected-todos.md#verify-standalone-apple-databases) and AppKit replay passed with a test root. Recovery tests at `c35c69d3`.                                                                                |
+| Android provider `064b1c4a`       | `11edaa0`   | [Standalone Android sign-in](./connected-todos.md#verify-standalone-android-sign-in) passed two Contract cases and JVM recovery at `3d452169` with a simulated browser and key.                                                    |
+| Concurrent first login `3d452169` | `11edaa0`   | [Private account bindings](./connected-todos.md#concurrent-first-sign-in) passed the Apple and Android provider checks. Use storage with hard link support and preserve the original owner files.                                  |
+| Three clients `554e5e0e`          | `1e56b85`   | [Shared workspace](./connected-todos.md#verify-one-workspace-across-web-apple-and-android) passed with Chromium, Swift on macOS and Kotlin on the JVM using two public client IDs.                                                 |
+| Apple packaging `a5445a2f`        | Offline     | [System host](./connected-todos.md#prepare-a-standalone-apple-account-build) verified on one unsigned Mac build. iOS development plan passed. Direct iOS release is blocked.                                                       |
+| iOS preflight `e2fa7a38`          | Offline     | [Archive inputs](./exact/ios-archive.md#local-checks-on-29-december-2026) passed. The account host uses test origins for unsigned build comparisons.                                                                               |
+| iOS worker `6e3806cc`             | Offline     | [Two unsigned archives](./exact/ios-archive.md#matching-files-in-separate-runs-on-29-december-2026) matched across separate runs. These were diagnostic only.                                                                      |
+| iOS worker `918fe437`             | Offline     | [Two builds in one attempt](./exact/ios-archive.md#verified-ios-comparison-on-30-december-2026) matched all ten files and the executable UUID on separate Intel Macs.                                                              |
+| iOS pilots `d49f2264`             | Offline     | [Todos and Notes](./exact/ios-archive.md#verified-todos-and-notes-comparison-on-30-december-2026) matched across two Intel Macs. Both apps targeted arm64 iPhone and iPad.                                                         |
+| Android preflight `e0572a4d`      | `1e56b85`   | [Standalone inputs](./exact/android-compare.md#local-checks-on-30-december-2026) matched twice for both products. Host recovery passed on the JVM. See the [later Android comparison](./qualification.md#build-and-access-checks). |
 
 Real tenant delivery, provisioned Keychain access, Android Auth Tab,
 system Keystore and the current mobile pairing remain open. Keep account credentials out of Native Go.
@@ -152,18 +149,18 @@ The maintainer approved the internal review scope on 31 December 2026. Use Exact
 
 ## Product checks and recovery
 
-Use the [Exact 3 standalone reports](./exact/mobile-lab.md#hosted-recovery-totals) for Todos and Notes. For CRM, see the [four connected mobile results](./connected-crm.md#connected-mobile-rerun) and the separate [web and macOS retry check](./connected-crm.md#lost-acknowledgement-with-another-editor). The [Go rollback](./service-recovery.md) covers the two local service versions and their different policy formats.
+The [recovery exercises](./qualification.md#recovery-on-1-january-2027) covered Chromium, macOS on Apple silicon, iPhone 17 Pro and iPad Pro M5 simulators on 26.3, Duo on 27.3 and the arm64 Android emulator on API 36. The [v1.0 record](./v1.0-internal.json) pins each client pair. The [Go rollback](./service-recovery.md) covers the two local service versions.
 
-The Exact 3 catalog on 31 December 2026 contained four registered products. These IDs identify standalone configurations. During previews all four run in the Native Go host. A registration alone does not establish release readiness.
+The registry contains four products. Only the three listed in the approval qualify for internal stable use. All four previews run in the Native Go host.
 
-| Nx product         | Standalone application ID           | Shared logic and preview                 | Recovery evidence                                                                                                                              |
-| ------------------ | ----------------------------------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `todos-native`     | `app.vezham.todos.exact3.connected` | `@vx/todos` with a session adapter       | [SQLite handoff and queued edits](./exact/connected-todos.md)                                                                                  |
-| `notes-native`     | `app.vezham.notes.exact3`           | `@vx/notes` with a session adapter       | [Notes storage and recovery](./exact/notes.md)                                                                                                 |
-| `reminders-native` | `app.vezham.reminders.exact3`       | `@vx/reminders` with an isolated preview | [Preview checks](./stabilization.md). No paired React app or approved restore build.                                                           |
-| `crm-native`       | `app.vezham.crm`                    | `@vx/crm` with an isolated directory     | [Connected note tests](./connected-crm.md#browser-session-isolation) use the separate `app.vezham.crm.exact3.lab` app with private lab grants. |
+| Nx product         | Standalone application ID           | Shared logic and preview                 | Recovery evidence                                                                                                  |
+| ------------------ | ----------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `todos-native`     | `app.vezham.todos.exact3.connected` | `@vx/todos` with a session adapter       | [SQLite handoff and queued edits](./exact/connected-todos.md)                                                      |
+| `notes-native`     | `app.vezham.notes.exact3`           | `@vx/notes` with a session adapter       | [Notes storage and recovery](./exact/notes.md)                                                                     |
+| `reminders-native` | `app.vezham.reminders.exact3`       | `@vx/reminders` with an isolated preview | [Preview checks](./stabilization.md). No paired React app or approved restore build.                               |
+| `crm-native`       | `app.vezham.crm`                    | `@vx/crm` with an isolated directory     | [Offline drafts](./crm.md#offline-drafts) survive a round trip. Stop editing until the durable client is restored. |
 
-Keep standalone permissions out of previews. Todos declares storage, network and identity, and Notes declares storage. Reminders and the CRM directory declare no standalone capabilities in their preview registrations. The connected CRM lab app runs separately.
+Keep standalone permissions out of previews. Todos declares storage, network and identity. Notes declares storage. Registered CRM declares storage with `storage.persist` limited to two reviewed settings. Reminders declares no standalone capabilities. The [connected CRM lab](./connected-crm.md) uses `app.vezham.crm.exact3.lab` and separate permissions.
 
 ## Check the product inventory
 
@@ -186,10 +183,10 @@ On 31 December 2026 the local inventory at `af25acc1` verified four registration
 
 ## Before admitting a product
 
-The platform team maintains the host and toolchain. Each product still needs
+The platform team maintains the host and toolchain. Each additional product needs
 a named release owner and approval for its restore build. Record those names
 with the app IDs, grants, exact revision, build run and attempt, artifact digest,
-server API version, device results and approved performance budgets.
+server API version and device results. Performance budgets remain deferred.
 
 Use the [lab workflow](./exact/native-go.md#verify-another-project-on-mobile)
 for shared previews. Use dedicated builds for persistence, network access or

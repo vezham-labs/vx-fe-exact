@@ -1,6 +1,8 @@
 # Rehearse a native rollback
 
-Use these kits only for the three [internal pilots](./qualification.md#scope). `vezham-native` owns recovery. The maintainer decides whether the evidence is sufficient for each product. The owner keeps the private kits and their independent checksums until a replacement passes the same restore exercise and has been retrieved from private storage.
+Use these kits only for the [three approved internal products](./qualification.md#internal-approval). `vezham-native` owns recovery. Keep the private kits and their independent checksums until a replacement passes the same restore exercise and has been retrieved from private storage.
+
+**Save Notes before switching versions.** Only saved entries belong to the notebook. Preserve the original operation IDs for queued Todos changes and confirm a single receipt per write after replay.
 
 ## What the kits establish
 
@@ -14,11 +16,11 @@ Each kit contains `recovery.json` and six files. Each product has two builds wit
 
 These pairs test client compatibility. They cannot establish the behavior of an original historical binary, an older host runtime, a production signing identity or a physical device. Keep the [four-platform build comparison](./qualification.md) and [service recovery](./service-recovery.md) as separate evidence.
 
-**CRM has a limited fallback.** Its earlier client runs in memory. It cannot show the current client's saved note or draft. Any edits made there disappear when that process ends. If a rollback becomes necessary, stop editing, preserve the app's data and restore the durable client before resuming work. A successful round trip proves that the earlier client leaves that data intact. Treat the durable version as the first candidate for a writable fallback.
+**CRM has a limited fallback.** Its earlier client runs in memory. It cannot show the current client's saved note or draft. Any edits made there disappear when that process ends. If a rollback becomes necessary, stop editing, preserve the app's data and restore the durable client before resuming work. A successful round trip proves that the earlier client leaves that data intact. The current client is the first approved durable baseline. Keep it available throughout the exercise.
 
 ## Match each pilot to its evidence
 
-For the [1 January review](./qualification.md#native-recovery-pairs), match the IDs in each product’s `vezham.json` to both versions on each of the four platforms. The three pilots have 24 distinct recovery artifacts. The six Exact web sites contain 30 files in total. Each of the 18 native packages has a matching Mac or mobile run. Use the individual product records below to trace a result back to its source.
+Use the [v1.0 record](./v1.0-internal.json) to select each product’s `recoverySha256` pair. The web values identify site file manifests. Each native value identifies one package inside a verified archive. To verify the [1 January results](./qualification.md#native-recovery-pairs), match the IDs in each product’s `vezham.json` to both versions on each of the four platforms. The three pilots have 24 distinct recovery artifacts. The six Exact web sites contain 30 files in total. Each of the 18 native packages has a matching Mac or mobile run. Use the individual product records below to trace a result back to its source.
 
 | Platform       | Frontend used for packaging | Where to find each version and digest                                                                                                                    |
 | -------------- | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |

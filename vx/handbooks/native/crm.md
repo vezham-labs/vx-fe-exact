@@ -57,7 +57,7 @@ Run the [browser recovery test](../../../apps/crm-native/lab/draft-restore.mjs) 
 pnpm nx run crm-native:test-restore-web --skipNxCache
 ```
 
-The test reconstructs the previous client from `277d5f36`, checks the paths and SHA-256 of all seven inputs before compiling and verifies the file manifest before serving it on loopback. A shallow checkout can supply that same site through `CRM_RESTORE_WEB`. The old client cannot read drafts. Its temporary edits disappear after reopening. The new client must recover the original saved note and the newer draft after returning from the old one. Verify native relaunch separately before admitting those clients.
+The test reconstructs the previous client from `277d5f36`, checks the paths and SHA-256 of all seven inputs before compiling and verifies the file manifest before serving it on loopback. A shallow checkout can supply that same site through `CRM_RESTORE_WEB`. The old client cannot read drafts. Its temporary edits disappear after reopening. The new client must recover the original saved note and the newer draft after returning from the old one. The [native recovery runs](./qualification.md#same-id-mac-rehearsal) verified relaunch. Under the [v1.0 internal approval](./qualification.md#internal-approval), pause edits during rollback and restore the durable client before resuming work.
 
 ## Verification on 31 December 2026
 

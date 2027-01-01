@@ -2,7 +2,7 @@
 
 Use one frontend commit for QA, the unsigned comparisons and the final recovery run. A comparison verifies the build. It cannot approve a product, a restore version or a release channel. Keep the older [pilot evidence](./v1-builds.md) attached to its original commits.
 
-See the [framework review](./rc6-review.md) and [frozen revisions and checksums](./rc6-baseline.json) before choosing the first internal products.
+The [framework review](./rc6-review.md) and [frozen revisions and checksums](./rc6-baseline.json) describe the RC.6 baseline. The [v1.0 decision](./qualification.md#internal-approval) records the later approval of Todos, Notes and offline CRM.
 
 ## Verified candidate
 
@@ -82,5 +82,7 @@ shasum -a 256 "$VX_RELEASE_REPORTS/comparison.json"
 The [verifier](../../tools/release/rc-builds.mjs) requires `VX_RC_QA`, `VX_RC_WEB`, `VX_RC_ANDROID` and the selected Apple inputs. It checks QA before and after collecting the provider reports. The GitHub verifier checks job provenance, source, attempts, archive hashes, reports and comparison logs. The Apple verifier checks distinct compilations, action identity and both products. Only a complete match writes `comparison.json`. Preserve it, its report directories, the original Apple logs if used and the recovery results in restricted team storage by commit. Record the reviewer, retention period and restore owner. Keep raw logs, binaries, credentials and customer data out of this repository.
 
 ## Before stable
+
+The maintainer completed the internal review on 1 January 2027. For any broader rollout, use the limits below.
 
 The platform owner reviews build and host compatibility. Product owners review recovery, access control, localized data and accessibility. Keep the comparison and these approvals separate. Existing simulator results describe their original kits. A compiler check cannot renew a simulator result. Older runtime coverage, hands-on VoiceOver and TalkBack checks, real tenants, signing, distribution, hardware and product promotion require separate evidence. Use [the rollout policy](./stable.md#support-boundaries) before extending the supported matrix.

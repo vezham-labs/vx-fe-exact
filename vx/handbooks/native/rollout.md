@@ -1,8 +1,6 @@
 # Vezham Native rollout
 
-Follow [RC.1 through internal 1.0](./stable.md) for current decisions, [release evidence](./v1-builds.md) for the previous candidate and [compatibility](./compatibility.md) for runtime pins. The measurement and recovery notes below are dated evidence. Recheck changed code before promoting a new revision.
-
-The [RC.6 framework lock](./rc6-review.md) covers internal engineering only. Performance work remains deferred. The measurements and budgets below apply to later rollout decisions.
+**[Vezham Native v1.0 is stable for internal use](./qualification.md#internal-approval)** with Todos, Notes and offline CRM. See the [release plan](./stable.md), [compatibility matrix](./compatibility.md) and [earlier candidate evidence](./v1-builds.md). The [RC.6 framework lock](./rc6-review.md) stays in effect. Performance work remains deferred. The measurements and budgets below apply to later rollout decisions.
 
 ## Exact 3 migration
 
@@ -16,24 +14,9 @@ On 31 December 2026 the [Go upgrade and rollback](./service-recovery.md) passed 
 
 A second [CRM verification](./connected-crm.md#contract-and-retry-verification) used Go `04cbfb0`. The recovery check now requires both reviewed schemas. Web and macOS passed with the shared generated types. The [CRM mobile rerun](./connected-crm.md#connected-mobile-rerun) passed on the same Go revision using short-lived grants.
 
-For v1.0, build twice from the same reviewed commit and pinned toolchains.
-Compare normalized manifests, dependencies and unsigned payloads.
-[Internal product qualification](./qualification.md) defers performance.
-Keep cold start, scrolling, editor input latency, peak memory and offline
-catch-up budgets for the later performance review.
-Rehearse a rollback to a known-good build with an upgraded local database
-and an unsent edit. Verify the edit survives and cannot sync twice.
-Hold the first cohort until the owner has accepted the evidence, the
-compatibility matrix and the restore procedure.
+On 1 January 2027 the maintainer accepted the [first three products](./v1.0-internal.json) and their recovery limits. Save Notes before a version change. During CRM rollback, pause edits and preserve the profile until the durable client is restored. Keep the connected CRM lab separate.
 
-Keep the [pilot compatibility matrix](./compatibility.md) current for Native Go,
-Vezham Native SDK, Exact, the CLI, renderer, UI packages and Apple and Android
-toolchains. Publish it with the approved builds. Inventory
-each product's owner, app IDs, native capabilities, required runtime, preview
-method, last verified build and rollback version. Start with Todos and the pilot,
-then onboard groups with similar capabilities. Leave specialized products on
-dedicated central builds where needed. Use the [release handbook](../release.md)
-for `canary`, `beta` and `stable` channels.
+For new clients, build twice from the same reviewed commit and pinned toolchains. Compare normalized manifests, dependencies and unsigned payloads. Rehearse rollback with an upgraded local database and a pending edit. Verify the edit survives and cannot sync twice. Update the [matrix](./compatibility.md) and record owner approval for each client and recovery pair. Follow the [release handbook](../release.md) for later distribution decisions.
 
 For each new product, map `apps/<product>-native` to its own
 `packages/vx/products/<product>` and include both in the Nx input graph.
@@ -115,8 +98,8 @@ count shared pages more than once.
 The private report index is
 `dist/release/2d87412beea098f47a9db5ffbd4995eb497e1bdb/current-service/summary.json`.
 Its SHA-256 is `3934ee9abf01d2af9d3031f7c107f1b33f77df7d796b9ba56e402696e8a06ced`.
-Independent builds, a real tenant, signed rollback and owner-approved
-performance budgets remain open. Keep the first cohort on hold.
+This measurement predates the [independent builds](./qualification.md#build-and-access-checks).
+A real tenant, signed rollback and performance budgets remain outside internal approval.
 
 The [CRM follow-up](./connected-crm.md#local-verification-on-31-december-2026)
 covers browser recovery, workspace changes during sign-in, the local

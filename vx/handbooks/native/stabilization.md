@@ -1,6 +1,6 @@
 # Vezham Native v0.9.5 stabilization
 
-**v0.9.5 functional review complete.** The goal was to register another product without editing the engine, host source or shared build workflows. The [Exact 3 default](./exact/migration.md), Reminders registration and the [private controls in Todos and Notes](./controls.md) now have local and lab evidence. The [v1.0 release checks](./rollout.md#10-release-and-roll-back-the-first-cohort) remain open.
+**v0.9.5 functional review complete.** The goal was to register another product without editing the engine, host source or shared build workflows. The [Exact 3 default](./exact/migration.md), Reminders registration and the [private controls in Todos and Notes](./controls.md) now have local and lab evidence. The later [v1.0 internal approval](./qualification.md#internal-approval) covers Todos, Notes and offline CRM.
 
 ## Architecture decisions
 
@@ -62,7 +62,7 @@ The following performance targets apply to later qualification on representative
 
 The [v0.9.8 CRM pilot](./crm.md) tests the shared controls with contacts, companies, search, filtering, sorting, 10,000 records, desktop tables, mobile lists, adaptive detail views, multiple workspaces, roles, attachments, activity history and offline conflict recovery. The [dedicated CRM interaction checks](./crm.md#crm-interaction-checks) passed on iPhone, iPad, Duo and Android with synthetic data, including both conflict choices and the four Duo hinge stops. Keep product-specific test drivers in the app and changes to shared lab tooling reusable. Keep product behavior out of the shared host and CI. Qualify deep links, file sharing and localization first. Add push, background sync, camera, scanning, biometrics, widgets and charts only for products that need them.
 
-**v1.0** requires a real non-production sign-in and API rehearsal, release signing and distribution, symbolicated diagnostics, accessibility and performance approval, an SDK upgrade rehearsal and verified restore. The [direct iOS route](./connected-todos.md#inspect-an-already-signed-app) still needs packaging qualification. Start with three products and expand in groups of five to ten after each owner approves the results. Keep physical beta feedback separate from internal simulator evidence.
+**Customer distribution** requires a real non-production sign-in and API rehearsal, release signing and distribution, symbolicated diagnostics, accessibility and performance approval, an SDK upgrade rehearsal and verified restore. The [direct iOS route](./connected-todos.md#inspect-an-already-signed-app) still needs packaging qualification. Review expansion separately after each product owner approves the results. Keep physical beta feedback separate from internal simulator evidence.
 
 ## Evidence
 

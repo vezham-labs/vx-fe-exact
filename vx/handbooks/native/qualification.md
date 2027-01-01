@@ -1,16 +1,26 @@
-# Internal v1.0 product qualification
+# Vezham Native v1.0 qualification
 
-The [RC.6 framework lock](./rc6-review.md) remains the reference. The maintainer confirmed `vezham-native` as acceptance and rollback owner for all three pilots and will review the evidence. Keep each manifest on `internal` with null approval and rollback records until review. Performance work is deferred.
+## Internal approval
 
-**Decision** — Todos, Notes and standalone CRM passed the four build comparisons and the client recovery exercises below. All three remain internal pending maintainer review. The CRM fallback has an additional limitation. It keeps new edits only while the older process runs.
+**On 1 January 2027 the Vezham Native maintainer approved Todos, Notes and offline CRM for internal stable use.** The maintainer accepted the limitations below for the [reviewed evidence](https://github.com/vezham-labs/vx-fe-exact/blob/a752ff9fa32ce20a15311225323133da9e9459ea/vx/handbooks/native/qualification.md). `vezham-native` owns acceptance and rollback for all three. Performance work remains deferred.
+
+| Product     | Conditions for internal use and recovery                                                                                                                                                                                                                                          |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Todos       | Use test workspaces and the local issuer with the Go API. Preserve pending changes and their operation IDs. Verify one receipt per operation after replay.                                                                                                                        |
+| Notes       | Choose **Save** before switching versions. The notebook preserves saved edits. Text still in the editor can be lost.                                                                                                                                                              |
+| Offline CRM | Treat the current client as the first durable baseline. Stop editing before rollback and preserve the profile. The older client cannot read stored drafts and loses its own edits on exit. Restore the durable client and verify the saved note and draft before editing resumes. |
+
+The [v1.0 acceptance record](./v1.0-internal.json) links the [RC.6 framework lock](./rc6-review.md) to the approved identities, source revisions and 24 recovery digests. The older native clients use earlier client inputs with **current host bindings**. This verifies client recovery on the tested hosts. It leaves historical host binaries and physical devices unverified.
+
+The three [manifests](./registry.md#manifest-contract) stay on `internal`. Their `approved` and `rollback` fields require individual builds from a single commit per record. The archive pairs span multiple packaging commits. This decision authorizes internal use only. It grants no signing, TestFlight, store or production approval.
 
 ## Scope
 
-| Product | Registered Apple and Android ID     | Exercise before admission                                                                                                                                                                                            |
-| ------- | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Todos   | `app.vezham.todos.exact3.connected` | Sign in, edit offline, switch workspace, revoke membership, restore the previous service and retry the same operation. Verify one receipt and no cross-account exposure.                                             |
-| Notes   | `app.vezham.notes.exact3`           | Save an unsent edit, reopen in the previous client and upgrade again. Protect future schemas. Exercise the SQLite path independently of browser storage.                                                             |
-| CRM     | `app.vezham.crm`                    | Verify [standalone draft storage](./crm.md#offline-drafts), navigation, conflict handling, viewer isolation, save and discard. Reopen a pending edit across a downgrade and re-upgrade. Keep Native Go session-only. |
+| Product | Registered Apple and Android ID     | Verified behavior                                                                                                                                        |
+| ------- | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Todos   | `app.vezham.todos.exact3.connected` | Sign-in, offline edits, workspace isolation, revocation and one receipt after service rollback and retry.                                                |
+| Notes   | `app.vezham.notes.exact3`           | Saved notes across downgrade and upgrade, future schema protection, browser storage and native SQLite.                                                   |
+| CRM     | `app.vezham.crm`                    | [Standalone drafts](./crm.md#offline-drafts), navigation, conflicts, viewer isolation, save, discard and recovery after returning to the durable client. |
 
 The [connected CRM lab](./connected-crm.md) uses `app.vezham.crm.exact3.lab`. Its service rollback and session coverage belong to a separate experiment. They cannot prove recovery of the registered app. Reminders stays outside this group.
 
@@ -53,7 +63,7 @@ The grouped React comparison digest is `26a78e232e460f7137988e602ac9415631c53339
 
 ### Earlier Mac checks
 
-The downloads from builds 15 and 16 contained Connected Todos. We verified all five payload files, their modes, the application ID and the executable UUID against the original Apple reports for builds 15 and 16. Each separate local rehearsal used a disposable ad hoc copy and a saved development client. The test passed 166 steps across 30 launches per build, including interrupted SQLite migration, sign-out, a lost reply and replay by the original owner. Both unsigned originals remained unchanged. The older recovery client uses a lab identity. This rehearsal leaves the same-ID rollback decision open.
+The downloads from builds 15 and 16 contained Connected Todos. We verified all five payload files, their modes, the application ID and the executable UUID against the original Apple reports for builds 15 and 16. Each separate local rehearsal used a disposable ad hoc copy and a saved development client. The test passed 166 steps across 30 launches per build, including interrupted SQLite migration, sign-out, a lost reply and replay by the original owner. Both unsigned originals remained unchanged. The older recovery client uses a lab identity. The [same-ID Mac rehearsal](#same-id-mac-rehearsal) below supplied the additional evidence for internal use.
 
 Retained Mac clients from `fbbe3428` passed 166 Todos steps across 30 launches and 73 Notes steps across 12 launches. Those results apply to the original clients.
 
@@ -123,25 +133,18 @@ pnpm nx run @vx:verify:stable-builds --skipNxCache
 
 The target requires Xcode Cloud and all three native products. Use the old RC target only for historical evidence. Keep failed comparisons alongside accepted ones. A grouped React digest cannot supply an individual Exact web artifact. The unsigned build reports cannot supply an installable rollback copy.
 
-## What remains before approval
+## Limits of the decision
 
-Use [the private native recovery procedure](./native-recovery.md) for client round trips. Keep each product on `internal` while its evidence is under review.
+The maintainer accepted the [tested matrix](./compatibility.md#product-checks-and-recovery). Mobile evidence covers the named simulators and emulator. Hands-on VoiceOver and TalkBack checks, older OS versions, a deployed identity tenant and physical-device testing remain open. Review privacy, localization and accessibility before expanding access. Keep performance work deferred until a separate review.
 
-| Host           | Available evidence                                           | Next check for the owner                                                                      |
-| -------------- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
-| Exact web      | Three current and three earlier sites with verified recovery | Review privacy, localization and accessibility on the retained clients.                       |
-| macOS          | All three native client pairs passed recovery                | Review the older CRM client’s read and write limitations before selecting a durable fallback. |
-| iOS and iPadOS | All three products passed on iPhone, iPad and Duo            | Review the fold readings, CRM cold launches and limits of simulator coverage.                 |
-| Android        | Three round trips on an arm64 emulator                       | Review the matching signer, exact APK hashes and permission boundary for offline CRM.         |
-
-Keep simulator data in disposable profiles. Replacing a package with a different ID or erasing its data cannot prove an upgrade. If a release has no earlier durable client, explicitly review and retain the first restorable baseline before expanding the rollout.
-
-Before promotion, review the current artifact and the earlier client per product. The independent comparisons, rebuilt compatibility pairs and service reversions have different source records. Preserve those distinctions. A rebuilt previous view cannot stand in for an original earlier release. If the team accepts CRM as a first durable baseline, document its recovery restriction and keep a verified writable version available before expanding access.
+Retrieve the [private recovery kits](./native-recovery.md) and use disposable profiles. Keep the current and earlier clients through the next verified replacement. Changing IDs or erasing the app’s data invalidates an upgrade test. Reopen review for any changed client, host or artifact.
 
 ## Rollout decision
 
+For any later rollout beyond these three internal clients, apply the following checks.
+
 1. The owner retrieves both versions of each [artifact](./registry.md#manifest-contract), verifies identity and SHA-256 against the original provider, and restores them with a pending edit in a disposable profile. Keep the kit, simulator model, OS and test revision together. Keep credentials, private reports and app data out of Git.
-2. The maintainer reviews recovery, capability changes, the [compatibility matrix](./compatibility.md) and accessibility exceptions per product. Record the evidence location, retention period, decision and reviewer. Keep an unresolved product internal.
-3. During canary and beta, `vezham-native` checks startup, pending edits, duplicate receipts and access after revocation. Stop expansion immediately on a crash, lost edit, duplicate write, unexpected capability or cross-workspace exposure. Preserve local data and the failed build, restore the verified previous version, replay once and verify isolation before resuming. Reopen review if the source or artifact changes.
+2. The maintainer reviews recovery, capability changes, the [compatibility matrix](./compatibility.md) and accessibility exceptions per product. Record the evidence location, retention period, decision and reviewer. Hold any product with unresolved evidence.
+3. During canary and beta, `vezham-native` checks startup, pending edits, duplicate receipts and access after revocation. Stop expansion immediately on a crash, lost edit, duplicate write, unexpected capability or cross-workspace exposure. Preserve local data and the failed build. Follow the [product recovery conditions](#internal-approval), then verify data and isolation before resuming.
 
 Production credentials, physical-device distribution and public release require separate decisions.

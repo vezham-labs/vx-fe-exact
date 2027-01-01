@@ -1,6 +1,8 @@
 # Vezham Native
 
-Vezham Native uses Exact 3. Start with [v1.0 product qualification](./qualification.md) and the [RC.6 framework lock](./rc6-review.md). Read the [release plan](./stable.md), [product registry and platform jobs](./registry.md), [compatibility matrix](./compatibility.md), [RC.6 verification](./rc6.md#verified-candidate) and [earlier candidate evidence](./v1-builds.md) before admitting a product. See the [rollout record](./rollout.md) for recovery exercises and measurement methodology.
+**Vezham Native v1.0 is stable for internal use with Todos, Notes and offline CRM.** The [maintainer’s decision](./qualification.md#internal-approval) covers the tested Exact 3 clients. Save Notes before switching versions. Pause CRM edits during rollback until the durable client is back. Performance work remains deferred.
+
+Start with the [v1.0 record](./v1.0-internal.json), [release plan](./stable.md), [product registry](./registry.md) and [compatibility matrix](./compatibility.md). The [RC.6 framework lock](./rc6-review.md) preserves the engineering baseline. The [rollout record](./rollout.md) covers recovery exercises and measurement methodology.
 
 ## Start here
 
@@ -13,12 +15,12 @@ Vezham Native uses Exact 3. Start with [v1.0 product qualification](./qualificat
 
 Keep `apps/<product>` and `apps/<product>-native` adjacent. For grouped apps, preserve the [category rules](../application-categories.md). Keep shared TypeScript in `packages/vx/products/<product>` as `@vx/<product>`. Use `pnpm nx run <product>:dev` for web and `pnpm nx run <product>-native:dev` after preview registration. Use `pnpm nx run <product>-native:mac` for standalone development.
 
-| Reference                                                       | Exercise                                                                                             |
-| --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| [Todos](../../../apps/todos/README.md)                          | Compare [React and Go](./connected-todos.md) with [Exact data recovery](./exact/connected-todos.md). |
-| [Notes](./exact/notes.md)                                       | Check local storage, draft retention and adaptive editing.                                           |
-| [Reminders](../../../apps/reminders-native/exact3/app.contract) | Check an independently registered, offline Contract.                                                 |
-| [CRM](./crm.md)                                                 | Run the [connected interaction and retry scenarios](./connected-crm.md) separately from previews.    |
+| Reference                                                       | Exercise                                                                                                 |
+| --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| [Todos](../../../apps/todos/README.md)                          | Compare [React and Go](./connected-todos.md) with [Exact data recovery](./exact/connected-todos.md).     |
+| [Notes](./exact/notes.md)                                       | Check saved notes, local storage and adaptive editing.                                                   |
+| [Reminders](../../../apps/reminders-native/exact3/app.contract) | Check an independently registered, offline Contract.                                                     |
+| [CRM](./crm.md)                                                 | Check [offline drafts](./crm.md#offline-drafts). Run the [connected lab](./connected-crm.md) separately. |
 
 ## Names and identifiers
 

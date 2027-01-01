@@ -1,6 +1,6 @@
 # RC.6 framework lock and product review
 
-**Use [`bdc15397`](https://github.com/vezham-labs/vx-fe-exact/commit/bdc1539747afa0fcdaba42c619c811a5503cf5ad) as the internal engineering baseline.** The [lock record](./rc6-baseline.json) fixes the frontend tree, CLI and engine revisions, registry manifests, Go versions, API schemas and report digests. The [approved matrix](./compatibility.md#rc6-review-scope) sets the limits of the [verification](./rc6.md#verified-candidate). All four products remain internal. None has an approved build or rollback record. Performance work stays deferred.
+**Use [`bdc15397`](https://github.com/vezham-labs/vx-fe-exact/commit/bdc1539747afa0fcdaba42c619c811a5503cf5ad) as the internal engineering baseline.** The [lock record](./rc6-baseline.json) fixes the frontend tree, CLI and engine revisions, registry manifests, Go versions, API schemas and report digests. The [approved matrix](./compatibility.md#rc6-review-scope) sets the limits of the [verification](./rc6.md#verified-candidate). The RC.6 freeze admitted no products. The subsequent [v1.0 decision](./qualification.md#internal-approval) covers three products and preserves this historical lock. Performance work stays deferred.
 
 ## What the review established
 
@@ -11,7 +11,7 @@
 
 ## First internal review group
 
-Review these three in order. Keep each product on hold until its owner accepts its own evidence.
+These were the review requirements at the freeze. The [v1.0 record](./v1.0-internal.json) identifies the accepted clients and their limits.
 
 | Product | Why review it                                         | Required before admission                                                                                                                                                            |
 | ------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -23,7 +23,7 @@ Keep Reminders in reserve for an offline review. It has no registered React proj
 
 ## Before admitting a product
 
-This section records the scope at the RC.6 freeze. Follow [v1.0 qualification](./qualification.md) for the current owners, three-product comparisons and remaining decisions.
+This section records the scope at the RC.6 freeze. Follow [v1.0 qualification](./qualification.md) for the current owners, three-product comparisons and accepted recovery limits.
 
 1. **Platform team** — Record the product list for each comparison. The [RC.6 verifier](../../tools/release/rc-builds.mjs) and [Apple job](../../tools/native/xcode-cloud/ci_scripts/ci_pre_xcodebuild.sh) cover Todos and Notes on native platforms. The normalized React comparison covers three sites together. Extend the workers and verifier for each additional identity. Use [Xcode Cloud for Apple builds](./stable.md#build-providers), including a dedicated workflow for new simulator kits.
 2. **Product team** — Replace the provisional owner and verify the actual [release and restore artifacts](./registry.md#manifest-contract) by ID, revision and digest. Keep the Exact web artifact separate from the grouped React comparison. Rehearse rollback with an unsent edit. Record simulator results against the tested kit, monitoring, stop conditions and who can restore service.

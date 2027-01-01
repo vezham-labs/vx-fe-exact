@@ -1,6 +1,8 @@
-# Vezham Native 1.0 release plan
+# Vezham Native v1.0 internal stable
 
-**[RC.6 passed the internal framework checks](./rc6.md#verified-candidate) on `bdc15397`.** The [framework lock](./rc6-review.md) is the baseline for [Todos, Notes and CRM qualification](./qualification.md). All products remain internal pending review and rollback proof. See the [candidate checklist](./rc6.md) and [shared services](./services.md). The framework is for internal development. Release approval belongs to the platform owner and the first product owners. [The earlier comparison](./v1-builds.md) is evidence for the revisions it names. A later commit needs its own evidence.
+On 1 January 2027 the maintainer approved **Todos, Notes and offline CRM** under the [internal operating limits](./qualification.md#internal-approval). The [acceptance record](./v1.0-internal.json) identifies the exact clients. `vezham-native` owns rollback. The [RC.6 framework lock](./rc6-review.md) remains unchanged. Performance work stays deferred.
+
+This decision covers the tested web, Mac, iOS simulator and Android emulator configurations. Keep Reminders and the connected CRM lab outside the approved group. New products and changed builds require their own [qualification](./qualification.md#evidence-rules). Customer distribution requires a separate review under the [support boundaries](#support-boundaries).
 
 ## Branch and recovery policy
 
@@ -83,7 +85,7 @@ Defer performance tuning and comparative benchmarks until the maintainer reopens
 | RC.4  | Extract reusable identity, storage, sync, permissions and typed API boundaries as consumers require them. Keep domain policy in the product.                                                                          | Test two products, independent accounts and organizations, downgraded roles, cancellation, logout, expired sessions, interrupted migration, conflicting edits, lost replies and previous API clients. Verify queue isolation and replay after upgrade and rollback.                        |
 | RC.5  | Add privacy-conscious diagnostics. Defer tuning until the framework is locked. Review localized strings, currencies, dates, time zones, RTL, input and accessibility.                                                 | Check for crashes and blocked flows. Exercise large text, focus, keyboard, reduced motion, contrast and assistive technologies. Cover the oldest supported and current OS or narrow the declared support. Record owners and exceptions.                                                    |
 | RC.6  | Freeze a candidate and rerun independent builds and recovery.                                                                                                                                                         | Match the two unsigned payloads on each platform for one revision, including UUIDs. Retain the Notes iOS link logs if the discrepancy recurs. Test the shared host, each affected client and rollback with an unsent edit. Require an approved compatibility matrix and portable evidence. |
-| 1.0   | Admit the first three to five internal products.                                                                                                                                                                      | Review product owners, monitoring, canary, beta and stable channels. Expand by capability group only after the first group passes. Pause promotion on a regression.                                                                                                                        |
+| 1.0   | Approved for internal use on 1 January 2027.                                                                                                                                                                          | [Todos, Notes and offline CRM](./qualification.md#internal-approval) passed the comparisons and recovery exercises. Review each additional product separately.                                                                                                                             |
 
 ## Acceptance product
 
@@ -95,7 +97,7 @@ Use the [three-product qualification procedure](./qualification.md) for internal
 
 Use Xcode Cloud for this project's Apple builds until the maintainer changes this decision. Keep GitHub Actions for QA, web and Android. The lab Mac runs the simulator kits. Keep local development and recovery checks on the developer Mac.
 
-The [combined unsigned workflow](./exact/mac-release.md#compare-mac-and-ios-together-on-apple-silicon) covers macOS and iOS device archives for Todos, Notes and registered offline CRM. It produces comparison reports. It cannot supply a signed app or a Native Go simulator kit. Reuse verified simulator kits within their tested scope. A new Apple simulator kit needs a dedicated Xcode Cloud workflow and a verified download path.
+The [combined unsigned workflow](./exact/mac-release.md#compare-mac-and-ios-together-on-apple-silicon) covers macOS and iOS device archives for Todos, Notes and registered offline CRM. It produces comparison reports. It cannot supply a signed app or a Native Go simulator kit. Reuse verified simulator kits within their tested scope. Use the [private Xcode Cloud recovery workflow](./native-recovery.md#build-and-collect) for replacement standalone Mac and simulator kits.
 
 If the required workflow or compute is unavailable, keep that build pending. Record the missing capacity or workflow. Changing providers or upgrading the plan requires a separate decision. Use the GitHub Apple workflow instructions in earlier runbooks only when reviewing historical evidence.
 
