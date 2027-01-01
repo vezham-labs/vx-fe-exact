@@ -57,23 +57,10 @@ export const validatePlan = (product, target, plan) => {
   assert.equal(plan.build_mode, 'local-android-sdk')
 }
 
-export const checkSampleRef = (env, target, commit) => {
-  if (env.GITHUB_REF === 'refs/heads/timeline') return
-  assert.equal(target, 'android')
-  assert.equal(env.GITHUB_REF, 'refs/heads/upgrade/exact3-2027-01')
-  assert.equal(env.GITHUB_EVENT_NAME, 'workflow_dispatch')
-  assert.equal(
-    env.GITHUB_WORKFLOW_REF,
-    'vezham-labs/vx-fe-exact/.github/workflows/exact3-android-compare.yml@' +
-      env.GITHUB_REF
-  )
-  assert.equal(env.GITHUB_WORKFLOW_SHA, commit)
-}
-
 export const labRun = (env, commit, product, target) => {
   assert.equal(env.GITHUB_ACTIONS, 'true')
   assert.equal(env.GITHUB_REPOSITORY, 'vezham-labs/vx-fe-exact')
-  checkSampleRef(env, target, commit)
+  assert.equal(env.GITHUB_REF, 'refs/heads/timeline')
   assert.equal(env.GITHUB_EVENT_NAME, 'workflow_dispatch')
   assert.match(commit, /^[a-f0-9]{40}$/)
   assert.equal(env.GITHUB_SHA, commit)

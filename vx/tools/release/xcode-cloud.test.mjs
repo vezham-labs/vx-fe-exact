@@ -226,6 +226,21 @@ test('build-only Apple products must match the reviewed project and authenticate
       env: values,
       stdio: 'pipe'
     })
+  const preview = { ...env, VX_XCODE_NATIVE_GO: '1', CI_BRANCH: 'timeline' }
+  preflight(preview)
+  assert.equal(cloudContext(preview).commit, env.CI_COMMIT)
+  for (const change of [
+    { CI_BRANCH: 'upgrade/exact3-2027-01' },
+    { CI_BRANCH: '' },
+    { CI_COMMIT: '2'.repeat(40) },
+    { VX_XCODE_NATIVE_GO: '0' },
+    { VX_XCODE_INCLUDE_IOS: '1' },
+    { VX_XCODE_RECOVERY: '1' }
+  ]) {
+    const invalid = { ...preview, ...change }
+    assert.throws(() => preflight(invalid))
+    assert.throws(() => cloudContext(invalid))
+  }
   for (const values of [
     env,
     { ...env, CI_BUNDLE_ID: apps.todos.id },

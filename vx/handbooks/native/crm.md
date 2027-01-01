@@ -51,13 +51,13 @@ React keeps edits for the browser tab in session storage. Native Go retains draf
 
 Use synthetic data on a private device or browser profile. Exact settings belong to that profile. Anyone using it can reopen the editor. The workspace switch demonstrates isolation in the UI and grants no server access. Keep the two slot names and types stable across upgrades. Treat a change to either as a migration.
 
-Run the [browser recovery test](../../../apps/crm-native/lab/draft-restore.mjs) from a full clone with Chromium. On the upgrade branch set `EXACT3` to the candidate and `CRM_RESTORE_EXACT3` to the separate v1.0 checkout built at `c4ad19469dad4a860ec2389223e894a86c683187`. The test checks both original manifest digests before opening either historical site. For archived builds supply `CRM_STABLE_WEB` for the durable v1.0 client and `CRM_RESTORE_WEB` for the older client instead. Supplying only the older site exercises only that rollback.
+Run the [browser recovery test](../../../apps/crm-native/lab/draft-restore.mjs) from a full clone with Chromium. On `timeline` set `EXACT3` to the [v1.1 SDK](./exact/migration.md#run-the-local-pilot) and `CRM_RESTORE_EXACT3` to the separate v1.0 checkout built at `c4ad19469dad4a860ec2389223e894a86c683187`. The test checks both original manifest digests before opening either historical site. For archived builds supply `CRM_STABLE_WEB` for the durable v1.0 client and `CRM_RESTORE_WEB` for the older client instead. Missing either archived site fails the check unless the original SDK can rebuild it.
 
 ```sh
 pnpm nx run crm-native:test-restore-web --skipNxCache
 ```
 
-The test reconstructs the previous client from `277d5f36`, checks the paths and SHA-256 of all seven inputs before compiling and verifies the file manifest before serving it on loopback. A shallow checkout can supply that same site through `CRM_RESTORE_WEB`. The old client cannot read drafts. Its temporary edits disappear after reopening. The new client must recover the original saved note and the newer draft after returning from the old one. The [native recovery runs](./qualification.md#same-id-mac-rehearsal) verified relaunch. Under the [v1.0 internal approval](./qualification.md#internal-approval), pause edits during rollback and restore the durable client before resuming work.
+The test reconstructs the previous client from `277d5f36`, checks the paths and SHA-256 of all seven inputs before compiling and verifies the file manifest before serving it on loopback. A shallow checkout should supply both archived sites. The old client cannot read drafts. Its temporary edits disappear after reopening. The new client must recover the original saved note and the newer draft after returning from the old one. The [native recovery runs](./qualification.md#same-id-mac-rehearsal) verified relaunch. Under the [v1.0 internal approval](./qualification.md#internal-approval), pause edits during rollback and restore the durable client before resuming work.
 
 ## Verification on 31 December 2026
 

@@ -4,7 +4,7 @@
 
 Start with the [v1.0 record](./v1.0-internal.json), [release plan](./stable.md), [product registry](./registry.md) and [compatibility matrix](./compatibility.md). The [RC.6 framework lock](./rc6-review.md) preserves the engineering baseline. The [rollout record](./rollout.md) covers recovery exercises and measurement methodology.
 
-**Upgrade branch.** [The v1.1 review](./upgrades.md) uses Exact `55ff8f57` in a separate checkout. Use `timeline` for the approved v1.0 clients. Keep their SDK, cached hosts and recovery files separate.
+**Development on `timeline`.** [Vezham Native v1.1](./upgrades.md) uses Exact `55ff8f57`, protocol 3 and Vx Native CLI 27.2.0. Use [the pinned v1.0 checkout](./upgrades.md#recover-v10) for the approved clients. Keep the two SDKs and host caches separate.
 
 ## Start here
 

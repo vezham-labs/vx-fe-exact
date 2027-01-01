@@ -1,12 +1,22 @@
 # Exact 3 upgrade review
 
-## v1.1 candidate
+## v1.1 development on timeline
 
-The review branch is [`upgrade/exact3-2027-01`](https://github.com/vezham-labs/vx-fe-exact/tree/upgrade/exact3-2027-01). Its [engine pin](https://github.com/expo/exact/commit/55ff8f57f04f6047f1d2c2ddbf90c2621808eca9) advances from `c4ad1946` to `55ff8f57`. Keep protocol 3, the registered application IDs and the existing Vx Native CLI. The engine SHA remains mandatory even when the protocol matches. Keep `timeline` on the approved v1.0 engine during review.
+The original review branch was [`upgrade/exact3-2027-01`](https://github.com/vezham-labs/vx-fe-exact/tree/upgrade/exact3-2027-01). Its [engine pin](https://github.com/expo/exact/commit/55ff8f57f04f6047f1d2c2ddbf90c2621808eca9) advances from `c4ad1946` to `55ff8f57`. Keep protocol 3, the registered application IDs and the existing Vx Native CLI. The engine SHA remains mandatory even when the protocol matches. Use the new pin on `timeline`. The [v1.0 acceptance](./qualification.md#internal-approval) still applies to the original clients and recovery kits.
+
+### Merge review
+
+Use one reviewed `timeline` commit for each new pair of Native Go kits. The public Android jobs require a manual dispatch and check the workflow identity and revision. The manual Xcode Cloud job checks the same revision on `timeline` and rejects mixed preview, recovery and device modes. Refresh the Apple workflow’s reviewed SHA for each new build. Historical receipts stay tied to the original build revision.
+
+The merge review covers the SDK pin, registered apps, preview isolation, platform overlays, build inputs, Android permissions, Apple privacy declarations, web recovery and the two provider receipts. The final fixes change which CI jobs may run and require both previous clients in the CRM restore test. They leave the hosts, product sources, protocol and identifiers at the [tested build revision](https://github.com/vezham-labs/vx-fe-exact/commit/97ff1224108621d9c2352f396aab6e94382b6a36). Use the [live results](#live-previews-on-the-lab-mac) only for that build.
+
+Before promotion, the local review passed 73 host tests and 225 release tests, all three web suites, the launcher checks and the SDK overlay check. The original kit receipts matched again. CRM retained a saved note and an unsent draft through both rollbacks. Supplying just the temporary client without the v1.0 SDK failed the recovery check as intended.
+
+For a future engine update, make an isolated branch and check the new SDK before changing the main pin. Review any branch-specific provider access separately and remove temporary exceptions before merging. Keep the existing release available until replacement clients have passed their own installation, data recovery and acceptance checks.
 
 ## v1.0.1 compatibility checks
 
-Start from [the approved v1.0 checkout](https://github.com/vezham-labs/vx-fe-exact/commit/15de1a104fc2e2b8d3c414e1759a065c4f4e93c7) and keep the [approval record](./v1.0-internal.json) and RC.6 lock unchanged. The first check covers the historical approval, its 24 distinct recovery digests and its framework lock. The second exercises the three Native Go source edits against an independent checkout. It reads committed files, applies the transforms in a disposable directory and never builds the candidate.
+For the original comparison we started from [the approved v1.0 checkout](https://github.com/vezham-labs/vx-fe-exact/commit/15de1a104fc2e2b8d3c414e1759a065c4f4e93c7) and kept the [approval record](./v1.0-internal.json) and RC.6 lock unchanged. The first check covers the historical approval, its 24 distinct recovery digests and its framework lock. The second exercises the three Native Go source edits against an independent checkout. It reads committed files, applies the transforms in a disposable directory and never builds the candidate.
 
 ```sh
 pnpm nx run native-go:test-host --skipNxCache
@@ -14,7 +24,7 @@ EXACT3="$candidate_checkout" VX_CANDIDATE="$reviewed_exact_sha" \
   pnpm nx run native-go:check-upgrade --skipNxCache
 ```
 
-Use a full 40-character revision. Without `VX_CANDIDATE` the check requires the workspace pin. Run it before installing or building an SDK. Keep all changes on the upgrade branch during review. A passing source check does not prove the host starts or retains work. Compare installed behavior and recovery under the new engine before approving a replacement. Performance tuning and distribution remain deferred.
+Use a full 40-character revision. Without `VX_CANDIDATE` the check requires the workspace pin. Run it before installing or building an SDK. A passing source check does not prove the host starts or retains work. Compare installed behavior and recovery under the new engine before approving a replacement. Performance tuning and distribution remain deferred.
 
 ## Host and packaging changes
 
@@ -25,7 +35,7 @@ Use a full 40-character revision. Without `VX_CANDIDATE` the check requires the 
 
 ## Verification procedure
 
-Use [the candidate checkout](./exact/migration.md#run-the-local-pilot) and the pins from this branch. Set up the [local Go fixture and Kotlin libraries](./exact/android-providers.md) before provider tests. Run on a clean revision.
+Use [the development checkout](./exact/migration.md#run-the-local-pilot) and the pins from this branch. Set up the [local Go fixture and Kotlin libraries](./exact/android-providers.md) before provider tests. Run on a clean revision.
 
 ```sh
 pnpm nx run-many -p native-go -t doctor inventory test-host test-launchers check-upgrade --skipNxCache
@@ -86,8 +96,22 @@ The Duo retained its task at 0°, 130°, 180° and back at 0°. Its measured win
 
 The local `upgrade-verified.zip` archive includes the provider receipts, Android comparison records, local check summary and four final observation reports. The `initial/` folder preserves the earlier Apple reports and first pair of kit receipts. The lab Mac retains the XCTest bundles and fold captures separately. Keep the archive private. Verify its SHA-256 against `acd6552522896b98c13505def79d1da7d67090a57d72e34a098ab266e7c09cb3` and `paired.json` against `409ed36d44ca17ed0ce0d1a92a1a3f0062ce2492bd378e041672b446e5ccecd8` before relying on the reports.
 
-The result covers the internal upgrade branch. The mobile CRM check covers its registered heading. Draft recovery ran in the browser. Standalone mobile installation and rollback, physical devices, distribution and performance remain outside this review. The [v1.0 decision](./qualification.md#internal-approval) and recovery artifacts remain in force.
+The lab results cover the internal Native Go builds at `97ff1224`. The mobile CRM check covers its registered heading. Draft recovery ran in the browser. Standalone mobile installation and rollback, physical devices, distribution and performance remain outside this review. The [v1.0 decision](./qualification.md#internal-approval) and recovery artifacts remain in force.
 
-## Back out the candidate
+## Recover v1.0
 
-Return to a clean `timeline` worktree and its original Exact checkout. Point `EXACT3` and any tool or template cache overrides back to the matching versions. Run `native-go:doctor` and `native-go:inventory`. Use only the [approved recovery kits](./qualification.md#internal-approval) for v1.0. Retain the original approval and recovery digests. No branch merge, distribution or replacement of the approved recovery kits is part of this review.
+Use a separate worktree at the [approved frontend commit](https://github.com/vezham-labs/vx-fe-exact/commit/15de1a104fc2e2b8d3c414e1759a065c4f4e93c7). A fresh checkout of `timeline` follows v1.1. From a full frontend clone, choose an unused path for the worktree and point `v10_sdk` at the separate v1.0 Exact checkout.
+
+```sh
+git worktree add --detach ../vx-fe-exact-v1.0 15de1a104fc2e2b8d3c414e1759a065c4f4e93c7
+cd ../vx-fe-exact-v1.0
+export EXACT3="$(cd "${v10_sdk:?Set the v1.0 Exact checkout}" && pwd)"
+test "$(git -C "$EXACT3" rev-parse HEAD)" = c4ad19469dad4a860ec2389223e894a86c683187 || exit 1
+unset VX_NATIVE_GO_CACHE EXACT_TS_TOOLS_DIR
+pnpm install --frozen-lockfile
+pnpm nx run native-go:setup-cli
+pnpm nx run native-go:doctor --skipNxCache
+pnpm nx run native-go:inventory --skipNxCache
+```
+
+Use the original SDK’s tool directory and the [approved recovery kits](./qualification.md#internal-approval). Check their recorded digests before use. Save Notes before switching and pause CRM edits until the durable client is restored. Leave the v1.1 worktree, v1.0 approval and archived kits intact. Performance work remains deferred.

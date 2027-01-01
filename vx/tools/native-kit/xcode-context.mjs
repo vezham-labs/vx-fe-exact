@@ -16,6 +16,12 @@ export const includeIos = env => {
 }
 
 export const cloudContext = env => {
+  if (env.VX_XCODE_NATIVE_GO !== undefined) {
+    assert.equal(env.VX_XCODE_NATIVE_GO, '1')
+    assert.equal(env.CI_BRANCH, 'timeline')
+    assert.equal(env.VX_XCODE_RECOVERY, undefined)
+    assert.equal(env.VX_XCODE_INCLUDE_IOS, undefined)
+  }
   includeIos(env)
   assert.notEqual(env.GITHUB_ACTIONS, 'true')
   assert.equal(env.CI_XCODE_CLOUD, 'TRUE')

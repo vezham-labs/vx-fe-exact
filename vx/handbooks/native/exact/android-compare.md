@@ -38,7 +38,7 @@ an authorized test tenant.
 
 ## Run the comparison
 
-1. For the engine review, start from a clean `upgrade/exact3-2027-01` checkout. Use `timeline` for the approved baseline. Run
+1. Start from a clean, reviewed `timeline` checkout with the [current SDK](./migration.md#run-the-local-pilot). Run
    `pnpm nx run @vx:test:release --skipNxCache`.
 2. Dispatch **Compare Exact 3 Android payloads** on GitHub Actions with that
    full commit. Wait for both samples and the comparison. If a run needs

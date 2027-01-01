@@ -25,7 +25,7 @@ After an engine update, check the actual count and the ability to create and sav
    With a [registered product](./native-go.md#verify-another-project-on-mobile),
    require seven loopback packets and the expected product key in the output.
 2. Dispatch [the Android workflow](../../../../.github/workflows/exact3-native-go.yml)
-   manually at the reviewed `upgrade/exact3-2027-01` SHA during this review.
+   manually from `timeline` at the reviewed SHA.
    Use the full commit as the `commit` input. Require the same SHA as the Apple kit.
    The hosted runner applies the overlay only to its disposable checkout and uses
    Exact’s development engine. It verifies the APK signature, platform, minimum

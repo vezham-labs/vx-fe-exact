@@ -107,29 +107,31 @@ const load = dir => {
 
 let browser, server
 try {
+  assert(
+    process.env.CRM_RESTORE_EXACT3 ||
+      (process.env.CRM_RESTORE_WEB && process.env.CRM_STABLE_WEB),
+    'CRM recovery requires both archived sites or the approved v1.0 SDK'
+  )
   stageCrm(folder, 'web')
   const next = load(compileSite(folder))
   const tools = process.env.CRM_RESTORE_EXACT3
     ? historicalCompiler()
     : undefined
   const old = load(previousSite(tools))
-  let stable
-  if (process.env.CRM_STABLE_WEB)
-    stable = load(resolve(process.env.CRM_STABLE_WEB))
-  else if (tools) {
+  const stableSite = () => {
+    if (process.env.CRM_STABLE_WEB) return resolve(process.env.CRM_STABLE_WEB)
     const dir = join(folder, 'stable')
     mkdirSync(dir)
     stageCrm(dir, 'web')
-    stable = load(compileSite(dir, tools))
+    return compileSite(dir, tools)
   }
-  if (stable) {
-    assert.equal(
-      stable.digest,
-      '841e15ff148d5d74c40db084703927c115c9979c1ee62b426a6682b746648b61',
-      'Use the approved durable v1.0 CRM site'
-    )
-    assert.notEqual(next.digest, stable.digest)
-  }
+  const stable = load(stableSite())
+  assert.equal(
+    stable.digest,
+    '841e15ff148d5d74c40db084703927c115c9979c1ee62b426a6682b746648b61',
+    'Use the approved durable v1.0 CRM site'
+  )
+  assert.notEqual(next.digest, stable.digest)
   assert.equal(
     old.digest,
     'ca55861435d10d718ac4d58767105188580dad9f97c530ffb08b0ead8ad32022',
@@ -207,19 +209,17 @@ try {
   console.log(
     'PASS saved offline note and newer unsaved draft survived a fresh page'
   )
-  if (stable) {
-    await reopen(stable)
-    await open(1)
-    await expect(id('note')).toHaveText(saved)
-    await expect(id('draft')).toHaveValue(pending)
-    await reopen(next)
-    await open(1)
-    await expect(id('note')).toHaveText(saved)
-    await expect(id('draft')).toHaveValue(pending)
-    console.log(
-      'PASS approved v1.0 rollback and candidate re-upgrade retained both CRM slots'
-    )
-  }
+  await reopen(stable)
+  await open(1)
+  await expect(id('note')).toHaveText(saved)
+  await expect(id('draft')).toHaveValue(pending)
+  await reopen(next)
+  await open(1)
+  await expect(id('note')).toHaveText(saved)
+  await expect(id('draft')).toHaveValue(pending)
+  console.log(
+    'PASS approved v1.0 rollback and candidate re-upgrade retained both CRM slots'
+  )
   await reopen(old)
   await open(1)
   await expect(id('note')).toHaveCount(0)

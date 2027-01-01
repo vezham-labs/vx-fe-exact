@@ -9,7 +9,7 @@ and Xcode. It needs no Rust toolchain, dependency install or device signing key.
 
 ## Xcode Cloud upgrade kit
 
-Use the manual **Vezham Native Go unsigned upgrade** workflow in ConnectedTodos for the [Exact upgrade](../upgrades.md). It is restricted to `upgrade/exact3-2027-01`. Set `VX_REVIEWED_COMMIT` to the full reviewed Git SHA and `VX_XCODE_NATIVE_GO=1`. Leave recovery and device archive flags unset. Select Xcode 27 and the two macOS build actions. Use the same commit as the Android emulator job.
+For new [Native Go kits](../upgrades.md), use the manual **Vezham Native Go unsigned upgrade** workflow in ConnectedTodos. Select `timeline` and replace the previous build’s `VX_REVIEWED_COMMIT` with the full reviewed SHA before starting. Set `VX_XCODE_NATIVE_GO=1`. Both the pre-build script and the worker check the branch, revision and build mode. Leave recovery and device archive flags unset. Select Xcode 27 and the two macOS build actions. Use the same commit as the Android emulator job.
 
 1. Check the revision and both action results in Xcode. Each action runs the clean unsigned Todos check before any simulator overlay. The first builds the Mac preview host and checks reuse for Notes. The second produces the arm64 simulator host and observer.
 2. For each action, match `NativeGo.zip` against both `VX_GO_EXPORT` in the pre-build log and `VX_GO_OUTPUT` in the post-build log. Check the scheme, commit and Apple build UUID. Keep the first action’s `mac.json` separate.

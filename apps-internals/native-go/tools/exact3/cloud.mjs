@@ -12,9 +12,7 @@ import { sources } from './source.mjs'
 // vx-bot/NOTE: Use only the manual, unsigned build actions of ConnectedTodos.
 // Preserve the Apple action identity across transfer to the lab.
 const action = cloudContext(env)
-assert.equal(env.CI_BRANCH, 'upgrade/exact3-2027-01')
 assert.equal(env.VX_XCODE_NATIVE_GO, '1')
-assert(!env.VX_XCODE_RECOVERY && !env.VX_XCODE_INCLUDE_IOS)
 assert.equal(process.platform, 'darwin')
 assert.equal(process.arch, 'arm64')
 const repo = realpathSync(resolve(import.meta.dirname, '../../../..'))

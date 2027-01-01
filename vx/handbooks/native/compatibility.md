@@ -2,9 +2,9 @@
 
 **Internal stable, 1 January 2027.** The [v1.0 approval](./qualification.md#internal-approval) applies to Todos, Notes and offline CRM on the tested configurations. Distribution and physical-device coverage remain outside this approval. A shared package version does not establish compatibility with a different Exact revision, host binary or preview protocol.
 
-The [v1.1 candidate](./upgrades.md) uses `55ff8f57f04f6047f1d2c2ddbf90c2621808eca9`. Its checks apply only to the revisions listed there. The matrix below records the v1.0 baseline.
+The [v1.1 development baseline](./upgrades.md) on `timeline` uses `55ff8f57f04f6047f1d2c2ddbf90c2621808eca9`. Its checks apply only to the revisions listed there. The matrix below records the v1.0 baseline.
 
-The [v1.0 Exact 3 implementation](./exact/defaults.md) uses a separate checkout
+The [v1.0 Exact 3 implementation](https://github.com/vezham-labs/vx-fe-exact/commit/15de1a104fc2e2b8d3c414e1759a065c4f4e93c7) uses a separate checkout
 at `c4ad19469dad4a860ec2389223e894a86c683187` and separate app IDs.
 The [Native Go Mac pilot](./exact/native-go.md) uses `app.vezham.native.go.exact3`
 and preview protocol 3 over loopback. The [Android emulator check](./exact/native-go-android.md)

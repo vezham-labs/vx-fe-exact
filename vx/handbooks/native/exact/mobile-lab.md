@@ -190,7 +190,7 @@ an Apple compatibility build when the primary queue is busy. This only
 changes the current run. Use the current SDK build for Duo fold coverage.
 
 1. Review the published `timeline` commit and the Exact 3 pin
-   `c4ad19469dad4a860ec2389223e894a86c683187`. Select **Build an Exact 3 simulator pilot**
+   `55ff8f57f04f6047f1d2c2ddbf90c2621808eca9`. Select **Build an Exact 3 simulator pilot**
    in Actions, select `timeline` and enter its full commit ID.
 2. Select `todos` and `ios` first. Repeat for `android`, then for
    `notes` on each platform. Each job stages fresh app sources and compares

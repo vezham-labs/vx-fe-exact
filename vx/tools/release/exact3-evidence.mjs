@@ -2,7 +2,6 @@ import assert from 'node:assert/strict'
 import { appendFileSync, readFileSync, statSync } from 'node:fs'
 
 import { crmInputs } from '../native-kit/cohort.mjs'
-import { checkSampleRef } from '../native-kit/exact3-lab.mjs'
 import {
   releaseApps as apps,
   hash,
@@ -28,7 +27,17 @@ const source = (id, attempt, slot) => {
 
 export const runInfo = (env, slot, commit, target) => {
   assert.equal(env.GITHUB_REPOSITORY, project)
-  checkSampleRef(env, target, commit)
+  assert.equal(env.GITHUB_REF, 'refs/heads/timeline')
+  if (target === 'android') {
+    assert.equal(env.GITHUB_EVENT_NAME, 'workflow_dispatch')
+    assert.equal(
+      env.GITHUB_WORKFLOW_REF,
+      project +
+        '/.github/workflows/exact3-android-compare.yml@' +
+        env.GITHUB_REF
+    )
+    assert.equal(env.GITHUB_WORKFLOW_SHA, commit)
+  }
   assert.equal(env.GITHUB_SHA, commit)
   return source(env.GITHUB_RUN_ID, env.GITHUB_RUN_ATTEMPT, slot)
 }

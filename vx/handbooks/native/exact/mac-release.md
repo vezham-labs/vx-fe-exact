@@ -69,7 +69,7 @@ attempts the first job ran zero build steps. The second job skipped
 and the comparison failed. The new ordering avoided a second request
 when no Mac was available. It cannot reserve a runner.
 
-At the pinned Exact revision, the [macOS target selector](https://github.com/expo/exact/blob/c4ad19469dad4a860ec2389223e894a86c683187/host/macos/src/select.rs#L678-L683)
+At the pinned Exact revision, the [macOS target selector](https://github.com/expo/exact/blob/55ff8f57f04f6047f1d2c2ddbf90c2621808eca9/host/macos/src/select.rs#L1012-L1016)
 uses the builder architecture. An Intel build cannot establish the
 Apple silicon result. Keep the [local recovery evidence](#fresh-builds-and-archive-replays-on-29-december-2026)
 and the hosted comparison separate.
@@ -944,7 +944,7 @@ launches. The local replay report SHA-256 was
 The [sampler](../../../tools/release/exact3-mac.mjs) stages the same
 [inputs](../../../tools/native-kit/exact3-stage.mjs) as the functional tests.
 It requests an offline, unsigned direct release and checks the app ID,
-version and architecture. On Apple silicon the [pinned linker settings](https://github.com/expo/exact/blob/c4ad19469dad4a860ec2389223e894a86c683187/apple/tool/src/build/swift_link/macos_release.rs#L69-L72)
+version and architecture. On Apple silicon the [pinned linker settings](https://github.com/expo/exact/blob/55ff8f57f04f6047f1d2c2ddbf90c2621808eca9/apple/tool/src/build/swift_link/macos_release.rs#L69-L72)
 keep an embedded ad hoc linker signature even with `--unsigned`. The
 sampler requires this stamp and rejects a team signature, a provisioned
 bundle or a separate signature over the app resources. The

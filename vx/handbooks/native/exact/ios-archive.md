@@ -28,7 +28,7 @@ discards its temporary directories after each check.
 Registered CRM requires the single plan grant `storage.persist`. It has no linked native module, sign-in grant or Keychain group. The worker packages the existing CRM icon as an opaque 1024-pixel PNG.
 
 Exact requests a private Keychain group for each app with a local module.
-The [pinned implementation](https://github.com/expo/exact/blob/c4ad19469dad4a860ec2389223e894a86c683187/apple/stamp/src/plist.rs#L874-L907)
+The [pinned implementation](https://github.com/expo/exact/blob/55ff8f57f04f6047f1d2c2ddbf90c2621808eca9/apple/stamp/src/plist.rs#L893-L936)
 explains why the group appears even for Notes. Reject shared groups and
 any identifier other than the app’s own prefixed bundle ID.
 
@@ -36,7 +36,7 @@ At the pinned revision the [direct release command](../connected-todos.md#prepar
 returns a blocked plan with exit code zero. The preflight accepts only the
 specific request for a per-app catalogue link. It checks the development
 plan against the release plan, including their Contract digests, Swift module,
-public settings and generated privacy manifests. In [the upgrade engine](https://github.com/expo/exact/blob/55ff8f57f04f6047f1d2c2ddbf90c2621808eca9/apple/stamp/src/plist.rs#L1234-L1292), the development image reader adds file timestamp and system boot time reasons. The blocked release plan has no host template. In that plan Todos and Notes declare no accessed API categories and offline CRM declares the file timestamp reason for persistent storage. The [verifier](../../../tools/release/ios-rehearsal.mjs) pins the exact output for each profile and product. These are unsigned test inputs. Any distribution needs separate review of the final linked app and dependencies.
+public settings and generated privacy manifests. In [the current engine](https://github.com/expo/exact/blob/55ff8f57f04f6047f1d2c2ddbf90c2621808eca9/apple/stamp/src/plist.rs#L1234-L1292), the development image reader adds file timestamp and system boot time reasons. The blocked release plan has no host template. In that plan Todos and Notes declare no accessed API categories and offline CRM declares the file timestamp reason for persistent storage. The [verifier](../../../tools/release/ios-rehearsal.mjs) pins the exact output for each profile and product. These are unsigned test inputs. Any distribution needs separate review of the final linked app and dependencies.
 
 For the offline CRM development plan, `module_link` covers the TypeScript runtime and custom data sources. Require only those two link reasons and the single `storage.persist` grant. The direct release plan must still be blocked on the catalogue link.
 
@@ -77,15 +77,15 @@ gh workflow run exact3-ios-rehearsal.yml --ref timeline \
 ```
 
 Each [job](../../../../.github/workflows/exact3-ios-sample.yml) runs
-[Exact's iOS worker](https://github.com/expo/exact/blob/c4ad19469dad4a860ec2389223e894a86c683187/toolchain/mobile_worker.py)
+[Exact's iOS worker](https://github.com/expo/exact/blob/55ff8f57f04f6047f1d2c2ddbf90c2621808eca9/toolchain/mobile_worker.py)
 in rehearsal mode. The worker links the app-specific catalogue for
 `aarch64-apple-ios`, packages the executable and icon with Xcode, and
 checks the dSYM against the executable UUID. It never receives signing
 credentials. The generated privacy manifest is a test input. Review
 the app and its dependencies separately before distribution.
 
-Keep the two plan digests separate. The [CLI](https://github.com/expo/exact/blob/c4ad19469dad4a860ec2389223e894a86c683187/apple/stamp/src/classify.rs#L244-L285)
-records `inputs.plan` before the [Apple linker](https://github.com/expo/exact/blob/c4ad19469dad4a860ec2389223e894a86c683187/apple/tool/src/build/origin.rs#L85-L110)
+Keep the two plan digests separate. The [CLI](https://github.com/expo/exact/blob/55ff8f57f04f6047f1d2c2ddbf90c2621808eca9/apple/stamp/src/classify.rs#L216-L232)
+records `inputs.plan` before the [Apple linker](https://github.com/expo/exact/blob/55ff8f57f04f6047f1d2c2ddbf90c2621808eca9/apple/tool/src/build/origin.rs#L146-L159)
 selects native scroll views. The worker checks the resulting `hello.plan`
 against the device compiler receipt. The verifier checks the sealed archive
 and the packaged file against `linkedPlan`. Each digest must match its

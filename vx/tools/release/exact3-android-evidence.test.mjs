@@ -9,7 +9,7 @@ import { parse } from 'yaml'
 
 import { crmInputs } from '../native-kit/cohort.mjs'
 import { kitRevision } from '../native-kit/exact3-kit.mjs'
-import { checkSampleRef, validateAndroid } from '../native-kit/exact3-lab.mjs'
+import { validateAndroid } from '../native-kit/exact3-lab.mjs'
 import { apps, hash } from '../native-kit/exact3-payload.mjs'
 import { accountBinding, verifyAccountDex } from './android-account.mjs'
 import { releaseArgs } from './exact3-android-build.mjs'
@@ -27,32 +27,14 @@ const sha = '1'.repeat(40)
 const env = {
   GITHUB_REPOSITORY: 'vezham-labs/vx-fe-exact',
   GITHUB_REF: 'refs/heads/timeline',
+  GITHUB_EVENT_NAME: 'workflow_dispatch',
+  GITHUB_WORKFLOW_REF:
+    'vezham-labs/vx-fe-exact/.github/workflows/exact3-android-compare.yml@refs/heads/timeline',
+  GITHUB_WORKFLOW_SHA: sha,
   GITHUB_RUN_ID: '123',
   GITHUB_RUN_ATTEMPT: '1',
   GITHUB_SHA: sha
 }
-test('only the pinned manual Android comparison may sample the upgrade branch', () => {
-  const branch = 'refs/heads/upgrade/exact3-2027-01'
-  const run = {
-    GITHUB_REF: branch,
-    GITHUB_EVENT_NAME: 'workflow_dispatch',
-    GITHUB_WORKFLOW_REF:
-      env.GITHUB_REPOSITORY +
-      '/.github/workflows/exact3-android-compare.yml@' +
-      branch,
-    GITHUB_WORKFLOW_SHA: sha
-  }
-  checkSampleRef(run, 'android', sha)
-  for (const delta of [
-    { GITHUB_REF: branch + '-other' },
-    { GITHUB_WORKFLOW_REF: 'other' },
-    { GITHUB_EVENT_NAME: 'push' },
-    { GITHUB_WORKFLOW_SHA: '2'.repeat(40) }
-  ])
-    assert.throws(() => checkSampleRef({ ...run, ...delta }, 'android', sha))
-  for (const target of ['ios', 'macos', 'web', undefined])
-    assert.throws(() => checkSampleRef(run, target, sha))
-})
 const members = [
   'AndroidManifest.xml',
   'resources.arsc',
@@ -233,6 +215,13 @@ test('both app payloads must match with four fresh builds and two independent ru
     notes: input[0].notes.digest
   })
   assert.deepEqual(compareAndroid(sha, input), compareAndroid(sha, input, env))
+  for (const delta of [
+    { GITHUB_REF: 'refs/heads/upgrade/exact3-2027-01' },
+    { GITHUB_WORKFLOW_REF: 'other' },
+    { GITHUB_EVENT_NAME: 'push' },
+    { GITHUB_WORKFLOW_SHA: '2'.repeat(40) }
+  ])
+    assert.throws(() => compareAndroid(sha, input, { ...env, ...delta }))
   for (const change of [
     p => delete p[1].notes,
     p => p.reverse(),
@@ -314,6 +303,10 @@ test('the manual Android comparison publishes only the six JSON reports', () => 
   assert.deepEqual(flow.jobs.compare.needs, ['first', 'second'])
   const job = read('sample')
   assert.deepEqual(job.permissions, { contents: 'read' })
+  assert.equal(
+    job.jobs.sample.if,
+    "github.repository == 'vezham-labs/vx-fe-exact' && github.ref == 'refs/heads/timeline' && github.sha == inputs.commit && github.event_name == 'workflow_dispatch' && (inputs.slot == 'first' || inputs.slot == 'second')"
+  )
   const { steps } = job.jobs.sample
   assert.equal(steps[1].with.ref, kitRevision)
   assert.equal(steps.at(-3).run, 'bash vx/tools/native/prepare-exact3-lab.sh')

@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       commit:
-        description: Full reviewed commit on the selected branch
+        description: Full reviewed timeline commit
         type: string
         required: true
 
@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   preview:
-    if: github.repository == 'vezham-labs/vx-fe-exact' && (github.ref == 'refs/heads/timeline' || github.ref == 'refs/heads/upgrade/exact3-2027-01') && github.sha == inputs.commit
+    if: github.repository == 'vezham-labs/vx-fe-exact' && github.ref == 'refs/heads/timeline' && github.sha == inputs.commit
     runs-on: ubuntu-24.04
     timeout-minutes: 110
     env:

@@ -60,6 +60,47 @@ test('the simulator lab accepts only a matching manual timeline run', () => {
   assert.throws(() => run(env, 'todos', 'device'))
 })
 
+test('public lab setup accepts reviewed Android workflows only on timeline', () => {
+  const script = read('vx/tools/native/prepare-exact3-lab.sh')
+  const end = script.indexOf('test "$(git rev-parse HEAD)"')
+  assert(end > 0)
+  const check = (workflow, changes = {}) =>
+    execFileSync('bash', ['-c', script.slice(0, end)], {
+      env: {
+        GITHUB_ACTIONS: 'true',
+        GITHUB_EVENT_NAME: 'workflow_dispatch',
+        GITHUB_REPOSITORY: 'vezham-labs/vx-fe-exact',
+        GITHUB_REF: 'refs/heads/timeline',
+        GITHUB_SHA: commit,
+        GITHUB_WORKFLOW_SHA: commit,
+        GITHUB_WORKFLOW_REF:
+          'vezham-labs/vx-fe-exact/.github/workflows/exact3-' +
+          workflow +
+          '.yml@refs/heads/timeline',
+        VX_COMMIT: commit,
+        VX_TARGET: 'android',
+        ...changes
+      },
+      stdio: 'pipe'
+    })
+  for (const workflow of [
+    'native-go',
+    'android-compare',
+    'mobile-lab',
+    'products'
+  ])
+    check(workflow)
+  assert.throws(() => check('other'))
+  for (const change of [
+    { GITHUB_REF: 'refs/heads/upgrade/exact3-2027-01' },
+    { GITHUB_REPOSITORY: 'fork/other' },
+    { GITHUB_EVENT_NAME: 'push' },
+    { GITHUB_WORKFLOW_SHA: '2'.repeat(40) },
+    { GITHUB_SHA: '2'.repeat(40) }
+  ])
+    assert.throws(() => check('native-go', change))
+})
+
 test('manual mobile workflow pins Exact 3 and limits output to one lab kit', () => {
   const text = read('.github/workflows/exact3-mobile-lab.yml')
   const w = parse(text)
@@ -387,7 +428,7 @@ test('Native Go on Exact 3 builds an isolated Android emulator APK only for a pi
   assert.equal(preview['runs-on'], 'ubuntu-24.04')
   assert.equal(
     preview.if,
-    "github.repository == 'vezham-labs/vx-fe-exact' && (github.ref == 'refs/heads/timeline' || github.ref == 'refs/heads/upgrade/exact3-2027-01') && github.sha == inputs.commit"
+    "github.repository == 'vezham-labs/vx-fe-exact' && github.ref == 'refs/heads/timeline' && github.sha == inputs.commit"
   )
   const prepare = read('vx/tools/native/prepare-exact3-lab.sh')
   assert(prepare.includes('test "$GITHUB_WORKFLOW_SHA" = "$VX_COMMIT"'))

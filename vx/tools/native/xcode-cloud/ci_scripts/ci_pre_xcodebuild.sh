@@ -16,7 +16,7 @@ reject() { echo "Xcode Cloud check failed: $1" >&2; exit 1; }
 [[ -z "${VX_XCODE_INCLUDE_IOS+x}" || "${VX_XCODE_INCLUDE_IOS:-}" == 1 ]] || reject "VX_XCODE_INCLUDE_IOS"
 [[ -z "${VX_XCODE_RECOVERY+x}" || ( "${VX_XCODE_RECOVERY:-}" == 1 && -z "${VX_XCODE_INCLUDE_IOS+x}" ) ]] || reject "VX_XCODE_RECOVERY"
 if [[ -n "${VX_XCODE_NATIVE_GO+x}" ]]; then
-  [[ "$VX_XCODE_NATIVE_GO" == 1 && "${CI_BRANCH:-}" == upgrade/exact3-2027-01 ]] || reject "Native Go branch"
+  [[ "$VX_XCODE_NATIVE_GO" == 1 && "${CI_BRANCH:-}" == timeline ]] || reject "Native Go branch"
   [[ -z "${VX_XCODE_INCLUDE_IOS+x}" && -z "${VX_XCODE_RECOVERY+x}" ]] || reject "Native Go build only"
 fi
 [[ "${GITHUB_ACTIONS:-}" != true ]] || reject "provider"
