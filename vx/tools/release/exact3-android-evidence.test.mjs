@@ -21,6 +21,7 @@ import {
   compareAndroid,
   compareSavedLabAndroid
 } from './exact3-android-evidence.mjs'
+import { offlineDigest } from './exact3-android-offline.mjs'
 
 const sha = '1'.repeat(40)
 const env = {
@@ -434,6 +435,7 @@ test('stable Android verification rejects an omitted, privileged or substituted 
     row.apk = hash('crm' + index)
     row.build.bundle = 'app.vezham.crm'
     row.build.inputs = crmInputs.map(file)
+    row.build.offlinePackager = offlineDigest
     row.build.entries = row.build.entries.filter(
       e =>
         !e.file.endsWith('libsqliteJni.so') &&
@@ -451,6 +453,12 @@ test('stable Android verification rejects an omitted, privileged or substituted 
     r => {
       r.build.account = {}
     },
+    r => {
+      delete r.build.offlinePackager
+    },
+    r => {
+      r.build.offlinePackager = hash('substitution')
+    },
     r => r.build.inputs.push(file('connected.ts')),
     r =>
       r.build.entries.push({
@@ -465,4 +473,32 @@ test('stable Android verification rejects an omitted, privileged or substituted 
     }
     assert.throws(() => compareAndroid(sha, edited, scope))
   }
+})
+
+test('offline CRM rejects any Android permission on either package surface', () => {
+  const badge =
+    "package: name='app.vezham.crm'\nminSdkVersion: '31'\ntargetSdkVersion: '36'\nnative-code: 'arm64-v8a'"
+  const files = members.filter(
+    file =>
+      !file.endsWith('libsqliteJni.so') && !file.endsWith('ExactModules.json')
+  )
+  const check = (xml, extra = '') =>
+    validateAndroid(
+      'crm',
+      badge + extra,
+      '<manifest>' + xml + '<application /></manifest>',
+      files,
+      'release'
+    )
+  check('')
+  for (const name of ['INTERNET', 'ACCESS_NETWORK_STATE', 'CAMERA']) {
+    const grant = 'android.permission.' + name
+    assert.throws(() =>
+      check('<uses-permission android:name="' + grant + '" />')
+    )
+    assert.throws(() => check('', "\nuses-permission: name='" + grant + "'"))
+  }
+  assert.throws(() =>
+    check('<uses-permission-sdk-23 android:name="vendor.custom" />')
+  )
 })

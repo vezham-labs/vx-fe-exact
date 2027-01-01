@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { crmInputs, pilots, selected } from '../native-kit/cohort.mjs'
 import { kitRevision } from '../native-kit/exact3-kit.mjs'
 import { releaseApps as apps, hash } from '../native-kit/exact3-payload.mjs'
+import { offlineDigest } from './exact3-android-offline.mjs'
 import { runInfo, serializeReport } from './exact3-evidence.mjs'
 
 const hex = /^[a-f0-9]{64}$/
@@ -143,6 +144,8 @@ const checkBuild = (report, product, commit, slot, savedLab) => {
       implementation: build.account.implementation
     })
   } else assert(!Object.hasOwn(build, 'account'))
+  if (product === 'crm') assert.equal(build.offlinePackager, offlineDigest)
+  else assert(!Object.hasOwn(build, 'offlinePackager'))
   const expectedInputs =
     product === 'crm'
       ? crmInputs

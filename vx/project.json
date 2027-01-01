@@ -344,7 +344,7 @@
       "cache": false
     },
     "check-exact3-android-release": {
-      "command": "node vx/tools/native/exact3-mobile.mjs todos android --release-check && node vx/tools/native/exact3-mobile.mjs notes android --release-check",
+      "command": "node vx/tools/native/exact3-mobile.mjs todos android --release-check && node vx/tools/native/exact3-mobile.mjs notes android --release-check && node vx/tools/native/exact3-mobile.mjs crm android --release-check",
       "cache": false,
       "parallelism": false
     },

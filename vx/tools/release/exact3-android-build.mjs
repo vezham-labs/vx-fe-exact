@@ -13,6 +13,7 @@ import {
 import { digest, hash, manifest } from '../native-kit/exact3-payload.mjs'
 import { accountBinding, verifyAccountDex } from './android-account.mjs'
 import { androidDigest, androidEntries } from './exact3-android-evidence.mjs'
+import { offlineBuilder, offlineDigest } from './exact3-android-offline.mjs'
 import { runInfo, serializeReport } from './exact3-evidence.mjs'
 
 const workspace = resolve(import.meta.dirname, '../../..')
@@ -26,6 +27,20 @@ export const releaseArgs = (source, output) => [
   '--core',
   '--steps'
 ]
+
+// vx-bot/NOTE: The checked arguments still go through buildAndroid. Use a private
+// temporary copy for CRM so neither the checkout nor the other two apps change.
+const offlineRunner =
+  ({ root, exact, bundle, source, output, exec }) =>
+  (tool, ...args) => {
+    if (tool !== 'android/hybrid/build.sh') return exec(tool, ...args)
+    assert.equal(bundle, 'app.vezham.crm')
+    assert.deepEqual([tool, ...args], releaseArgs(source, output))
+    const script = join(root, 'crm-offline.sh')
+    writeFileSync(script, offlineBuilder(exact), { flag: 'wx', mode: 0o600 })
+    assert.equal(digest(script), offlineDigest)
+    return exec('/bin/sh', script, ...args)
+  }
 
 // vx-bot/NOTE: Use the pinned builder's disposable local signer. Never upload an APK or keystore.
 export const compareBuild = ({ root, product, inputs, env, cli, account }) => {
@@ -110,7 +125,9 @@ export const compareBuild = ({ root, product, inputs, env, cli, account }) => {
   assert.deepEqual(manifest(source), inputs)
   const output = join(root, product + '.apk')
   const metadata = buildAndroid(
-    exec,
+    product === 'crm'
+      ? offlineRunner({ root, exact, bundle, source, output, exec })
+      : exec,
     product,
     releaseArgs(source, output),
     output,
@@ -136,6 +153,7 @@ export const compareBuild = ({ root, product, inputs, env, cli, account }) => {
     tools: toolchain,
     inputs,
     entries,
+    ...(product === 'crm' ? { offlinePackager: offlineDigest } : {}),
     ...(account ? { account } : {})
   }
   const report = {

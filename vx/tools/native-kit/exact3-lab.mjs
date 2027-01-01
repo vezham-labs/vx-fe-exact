@@ -134,7 +134,8 @@ export const validateAndroid = (
   else assert.doesNotMatch(application, /android:usesCleartextTraffic="true"/)
   if (product === 'crm') {
     assert.equal(profile, 'release')
-    assert.doesNotMatch(xml, /android\.permission\.INTERNET/)
+    assert.doesNotMatch(xml, /<uses-permission\b|android\.permission\./)
+    assert.doesNotMatch(badging, /^uses-permission\b/m)
     assert(!names.some(name => name.endsWith('/libsqliteJni.so')))
   }
   assert.equal(new Set(names).size, names.length)

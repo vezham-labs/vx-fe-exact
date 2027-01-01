@@ -99,6 +99,11 @@ try {
     const source = join(root, product)
     rehearsal.stageAndroidRelease(product, source)
     assert.deepEqual(manifest(source), inputs)
+    if (product === 'crm') {
+      const { offlineBuilder } =
+        await import('../release/exact3-android-offline.mjs')
+      offlineBuilder(env.EXACT_ROOT)
+    }
     if (mode === '--compare') {
       const { compareBuild } =
         await import('../release/exact3-android-build.mjs')
