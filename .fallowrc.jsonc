@@ -39,7 +39,7 @@
     "apps/*-native/exact3/{app.ts,connected/app.ts}",
     "apps*/**/exact.mjs",
     "apps-internals/native-go/tools/link-cli.mjs",
-    "apps-internals/native-go/tools/exact3/{android-mini,ios-mini,ios-hosted,ios-private}.mjs",
+    "apps-internals/native-go/tools/exact3/{android-mini,cloud,ios-mini,ios-hosted,ios-private}.mjs",
     "apps-internals/native-go/tools/**/*.test.mjs",
     // vx-bot/NOTE: The isolated CRM lab loads staged scenarios and the Mac runner by name.
     "apps/crm-native/lab/{android,connected-android,connected-ios,ios,mac,verify-connected}.mjs",

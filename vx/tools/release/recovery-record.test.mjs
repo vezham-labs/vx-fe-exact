@@ -205,7 +205,9 @@ test('Xcode exports the checked sibling archive and rejects a mismatched product
     CODE_SIGNING_ALLOWED: 'NO',
     SCRIPT_INPUT_FILE_5: join(work, 'NativeRecovery.zip'),
     SCRIPT_OUTPUT_FILE_5: join(root, 'resources'),
-    SCRIPT_OUTPUT_FILE_6: join(output, 'NativeRecovery.zip')
+    SCRIPT_OUTPUT_FILE_6: join(output, 'NativeRecovery.zip'),
+    SCRIPT_INPUT_FILE_6: join(work, 'NativeGo.zip'),
+    SCRIPT_OUTPUT_FILE_7: join(output, 'NativeGo.zip')
   }
   mkdirSync(work, { recursive: true })
   mkdirSync(output, { recursive: true })
@@ -237,5 +239,13 @@ test('Xcode exports the checked sibling archive and rejects a mismatched product
   if (process.platform === 'darwin') run(script)
   assert.equal(check(), 'VX_RECOVERY_OUTPUT ' + hash(contents))
   writeFileSync(join(output, 'NativeRecovery.zip'), 'edited')
+  assert.throws(check)
+  delete env.VX_XCODE_RECOVERY
+  env.VX_XCODE_NATIVE_GO = '1'
+  assert.throws(check)
+  writeFileSync(join(work, 'NativeGo.zip'), 'simulator')
+  run(portable)
+  assert.equal(check(), 'VX_GO_OUTPUT ' + hash('simulator'))
+  writeFileSync(join(output, 'NativeGo.zip'), 'changed')
   assert.throws(check)
 })

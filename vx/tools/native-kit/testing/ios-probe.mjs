@@ -43,7 +43,8 @@ export const checkProfile = (family, device) => {
   assert.equal(id, prefix + 'SimDeviceType.' + type)
 }
 
-export const verifyIosKit = (dir, receipt, local) => {
+export const verifyIosKit = (dir, receipt, local, cloud) => {
+  assert(!(local && cloud))
   assert.match(receipt, fingerprint)
   assert.deepEqual(readdirSync(dir).sort(), [
     'build.json',
@@ -68,10 +69,16 @@ export const verifyIosKit = (dir, receipt, local) => {
     attempt,
     ...meta
   } = data
-  if (local) {
-    assert.equal(commit, local.commit)
-    assert.equal(meta.inputs, local.inputs)
-    assert.match(meta.inputs, fingerprint)
+  if (local || cloud) {
+    assert.equal(commit, (local ?? cloud).commit)
+    if (local) {
+      assert.equal(meta.inputs, local.inputs)
+      assert.match(meta.inputs, fingerprint)
+    } else {
+      assert.equal(meta.build, cloud.build)
+      for (const id of [meta.build, meta.workflow, meta.product])
+        assert.match(id, /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i)
+    }
     assert.match(meta.sdk, /^27\.\d+(?:\.\d+)?$/)
     assert.match(meta.xcode, /^27[A-Z][a-zA-Z0-9]+$/)
     assert(!('runId' in data || 'attempt' in data))
@@ -79,6 +86,17 @@ export const verifyIosKit = (dir, receipt, local) => {
     for (const id of [runId, attempt]) assert.match(id, /^[1-9]\d*$/)
   }
   assert.deepEqual(meta, {
+    ...(cloud
+      ? {
+          provider: 'xcode-cloud',
+          build: cloud.build,
+          product: meta.product,
+          workflow: meta.workflow,
+          scheme: 'ExactMacSecond',
+          sdk: meta.sdk,
+          xcode: meta.xcode
+        }
+      : {}),
     ...(local
       ? {
           provider: 'private-mini',

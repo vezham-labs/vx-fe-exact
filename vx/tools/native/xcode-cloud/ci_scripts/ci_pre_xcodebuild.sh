@@ -15,6 +15,10 @@ reject() { echo "Xcode Cloud check failed: $1" >&2; exit 1; }
 [[ "$CI_COMMIT" =~ ^[a-f0-9]{40}$ && "$CI_COMMIT" == "$VX_REVIEWED_COMMIT" ]] || reject "CI_COMMIT"
 [[ -z "${VX_XCODE_INCLUDE_IOS+x}" || "${VX_XCODE_INCLUDE_IOS:-}" == 1 ]] || reject "VX_XCODE_INCLUDE_IOS"
 [[ -z "${VX_XCODE_RECOVERY+x}" || ( "${VX_XCODE_RECOVERY:-}" == 1 && -z "${VX_XCODE_INCLUDE_IOS+x}" ) ]] || reject "VX_XCODE_RECOVERY"
+if [[ -n "${VX_XCODE_NATIVE_GO+x}" ]]; then
+  [[ "$VX_XCODE_NATIVE_GO" == 1 && "${CI_BRANCH:-}" == upgrade/exact3-2027-01 ]] || reject "Native Go branch"
+  [[ -z "${VX_XCODE_INCLUDE_IOS+x}" && -z "${VX_XCODE_RECOVERY+x}" ]] || reject "Native Go build only"
+fi
 [[ "${GITHUB_ACTIONS:-}" != true ]] || reject "provider"
 [[ "$(uname -sm)" == "Darwin arm64" ]] || reject "Apple silicon host"
 if [[ "${VX_XCODE_INCLUDE_IOS:-}" == 1 ]]; then
@@ -28,6 +32,9 @@ mkdir -m 700 "$work" "$work/export"
 # Xcode's build sandbox grants access to the declared file, not every child of a directory.
 if [[ "${VX_XCODE_RECOVERY:-}" != 1 ]]; then
   : > "$work/export/NativeRecovery.zip"
+fi
+if [[ "${VX_XCODE_NATIVE_GO:-}" != 1 ]]; then
+  : > "$work/export/NativeGo.zip"
 fi
 cd "$work"
 
@@ -57,7 +64,7 @@ git -C "$EXACT3" checkout -q --detach "$revision"
 (
   cd "$EXACT3"
   RUNNER_TEMP="$work" bash "$root/vx/tools/native/prepare-exact3-mac.sh"
-  if [[ "${VX_XCODE_RECOVERY:-}" == 1 && "$CI_XCODE_SCHEME" == ExactMacSecond ]]; then
+  if [[ ( "${VX_XCODE_RECOVERY:-}" == 1 || "${VX_XCODE_NATIVE_GO:-}" == 1 ) && "$CI_XCODE_SCHEME" == ExactMacSecond ]]; then
     xcrun --sdk iphonesimulator --show-sdk-build-version
     rustup target add --toolchain "$RUSTUP_TOOLCHAIN" aarch64-apple-ios-sim
     cargo fetch --locked --target aarch64-apple-ios-sim
@@ -69,6 +76,11 @@ git -C "$EXACT3" checkout -q --detach "$revision"
   fi
 )
 cd "$root"
+if [[ "${VX_XCODE_NATIVE_GO:-}" == 1 ]]; then
+  node apps-internals/native-go/tools/exact3/cloud.mjs
+  VX_MAC_REPORT="$work/todos.json" node vx/tools/release/exact3-mac.mjs todos >"$work/todos.log"
+  exit 0
+fi
 if [[ "${VX_XCODE_RECOVERY:-}" == 1 ]]; then
   VX_MAC_REPORT="$work/todos.json" node vx/tools/release/exact3-mac.mjs todos >"$work/todos.log"
   node vx/tools/release/recovery-worker.mjs

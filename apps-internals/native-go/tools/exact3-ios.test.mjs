@@ -155,6 +155,36 @@ test('iOS simulator kit binds both archives and refuses unexpected contents', t 
     writeFileSync(join(dir, 'build.json'), text)
     return verifyIosKit(dir, sha(text), pin)
   }
+  const build = 'd5378f27-d25b-441e-8842-6a2e3359ec89'
+  const cloud = { build, commit: setup.commit }
+  const fromCloud = {
+    ...shared,
+    build,
+    product: 'afd08bd3-d25b-441e-8842-6a2e3359ec89',
+    workflow: 'defc197c-d25b-441e-8842-6a2e3359ec89',
+    provider: 'xcode-cloud',
+    scheme: 'ExactMacSecond',
+    sdk: '27.3',
+    xcode: '27C47'
+  }
+  const verify = (delta, origin = cloud) => {
+    const value = JSON.stringify({ ...fromCloud, ...delta })
+    writeFileSync(join(dir, 'build.json'), value)
+    return verifyIosKit(dir, sha(value), undefined, origin)
+  }
+  assert.deepEqual(verify({}), fromCloud)
+  for (const delta of [
+    { build: fromCloud.workflow },
+    { scheme: 'ExactMacFirst' },
+    { runId, attempt },
+    { commit: '0'.repeat(40) },
+    { sdk: '26.5' },
+    { workflow: 'unknown' },
+    { provider: 'private-mini' }
+  ])
+    assert.throws(() => verify(delta))
+  assert.throws(() => check(fromCloud, null))
+  assert.throws(() => check(fromCloud))
   assert.deepEqual(check(privateKit), privateKit)
   assert.throws(() => check(privateKit, null))
   assert.throws(() => check({ ...privateKit, runId, attempt }))

@@ -55,7 +55,14 @@ const receipt = env.VX_IOS_RECEIPT_SHA256
 const local = env.VX_PRIVATE_IOS_COMMIT
   ? { commit: env.VX_PRIVATE_IOS_COMMIT, inputs: env.VX_PRIVATE_IOS_INPUT }
   : undefined
-const kit = verifyIosKit(dir, receipt, local)
+const cloud =
+  env.VX_XCODE_BUILD_ID || env.VX_REVIEWED_COMMIT
+    ? { commit: env.VX_REVIEWED_COMMIT, build: env.VX_XCODE_BUILD_ID }
+    : undefined
+const kit = verifyIosKit(dir, receipt, local, cloud)
+const measureDuo = Boolean(
+  (local || cloud) && family === 'duo' && env.VX_LAB_FOLDS === '1'
+)
 if (local) assert(family === 'duo' && env.VX_LAB_FOLDS === '1')
 const { address, port } = labEndpoint(env.VX_LAB_ADDRESS, env.VX_LAB_PORT)
 const control = interactions
@@ -163,7 +170,7 @@ assert.match(
   run('/usr/bin/xcrun', 'vtool', '-show-build', join(app, 'Hello')),
   /^\s*platform\s+IOSSIMULATOR\s*$/m
 )
-if (local) {
+if (local || cloud) {
   for (const file of [join(app, 'Hello'), join(runner, observerBinary)]) {
     const info = run('/usr/bin/xcrun', 'vtool', '-show-build', file)
     assert.equal(info.match(/^\s*sdk\s+([\d.]+)\s*$/m)?.[1], kit.sdk)
@@ -249,7 +256,7 @@ try {
       timeout: 120000,
       env: {
         ...env,
-        SIMCTL_CHILD_VX_GO_DUO_LAYOUT: local ? '1' : '0',
+        SIMCTL_CHILD_VX_GO_DUO_LAYOUT: measureDuo ? '1' : '0',
         SIMCTL_CHILD_VX_GO_PROJECTS: ['todos', 'notes', registered]
           .filter(Boolean)
           .join(','),
@@ -324,7 +331,7 @@ try {
     })
     assertOwned()
     const sample = observation(stdout, method)
-    if (local && method === 'testPreserved') {
+    if (measureDuo && method === 'testPreserved') {
       const geometry = JSON.parse(
         readFileSync(join(folder, 'vx-layout.json'), 'utf8')
       )
@@ -398,7 +405,7 @@ try {
       receipt,
       initial,
       control: async (path, input) => {
-        if (local && input.row.status.generation === 1)
+        if (measureDuo && input.row.status.generation === 1)
           verifyDuoWidth(input.row.folds)
         return control(path, input)
       },
