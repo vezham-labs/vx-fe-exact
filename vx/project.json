@@ -268,6 +268,17 @@
         }
       }
     },
+    "test:recovery-web": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "dependsOn": [
+        { "projects": ["crm-native"], "target": "test-restore-web" }
+      ],
+      "options": {
+        "command": "node vx/tools/release/recovery-web.mjs",
+        "forwardAllArgs": false
+      }
+    },
     "check:recovery-sources": {
       "executor": "nx:run-commands",
       "cache": false,

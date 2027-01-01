@@ -109,6 +109,17 @@ export const stageCrm = (dir, target) => {
   )
 }
 
+// vx-bot/NOTE: Web uses explicit buttons for the actions available through native row swipes.
+export const hostView = (view, product, target) => {
+  const swipe =
+    product === 'todos'
+      ? ' delete=change(task.id, task.version, task.operation, true, task.done) disabled=(task.locked || busy)'
+      : ' delete=update(n, "trash") disabled=(locked || n.trashed)'
+  assert(['todos', 'notes'].includes(product))
+  assert.equal(view.split(swipe).length, 2)
+  return target === 'web' ? view.replace(swipe, '') : view
+}
+
 export const stageConnected = (
   dir,
   target = 'macos',
@@ -116,7 +127,6 @@ export const stageConnected = (
 ) => {
   assert(!macOnly || target === 'macos')
   assert(['web', 'macos', 'ios', 'android'].includes(target))
-  const web = target === 'web'
   const row = resolveProduct(workspace, 'todos')
   const settings = buildAdapter(row, target, mode)
   assert(
@@ -159,10 +169,7 @@ export const stageConnected = (
       (account ? 'Workspace ready' : 'Local workspace') +
       '" testId="ready"\n'
   ].join('')
-  const swipe =
-    ' delete=change(task.id, task.version, task.operation, true, task.done) disabled=(task.locked || busy)'
-  assert.equal(view.split(swipe).length, 2)
-  writeFileSync(join(dir, 'app.contract'), web ? view.replace(swipe, '') : view)
+  writeFileSync(join(dir, 'app.contract'), hostView(view, 'todos', target))
   const store = 'modules/todo-store'
   const copy = (name, destination = name) => {
     const file = join(dir, store, destination)
@@ -246,11 +253,8 @@ export const stageNotes = (dir, target = 'macos', env = process.env) => {
     'preview.contract',
     read(web ? 'preview.contract' : 'preview.macos.contract')
   )
-  // vx-bot/NOTE: The native hosts accept row swipes. Both hosts render a Move to Trash button.
-  const swipe = ' delete=update(n, "trash") disabled=(locked || n.trashed)'
   const view = read('storage.contract') + read('app.contract')
-  assert.equal(view.split(swipe).length, 2)
-  stage('app.contract', web ? view.replace(swipe, '') : view)
+  stage('app.contract', hostView(view, 'notes', target))
   if (target === 'android') {
     stage(
       'modules/notebook/module.contract',

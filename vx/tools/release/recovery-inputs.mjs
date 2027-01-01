@@ -5,6 +5,7 @@ import { join, resolve } from 'node:path'
 
 import { hash, manifest, releaseApps } from '../native-kit/exact3-payload.mjs'
 import {
+  hostView,
   stageConnected,
   stageCrm,
   stageNotes
@@ -96,7 +97,10 @@ const readInput = (commit, file) => {
 }
 export const stageRecovery = (dir, product, target, version) => {
   assert(Object.hasOwn(earlier, product))
-  assert(['macos', 'ios', 'android'].includes(target))
+  assert(
+    ['macos', 'ios', 'android'].includes(target) ||
+      (target === 'web' && product !== 'crm')
+  )
   assert(['previous', 'current'].includes(version))
   const stage = { todos: stageConnected, notes: stageNotes, crm: stageCrm }[
     product
@@ -107,7 +111,10 @@ export const stageRecovery = (dir, product, target, version) => {
   const path = join(dir, 'app.contract')
   if (version === 'previous') {
     const [view, extra] = restoreInputs(product, readInput)
-    writeFileSync(path, view)
+    writeFileSync(
+      path,
+      target === 'web' ? hostView(view, product, target) : view
+    )
     if (product === 'notes') {
       writeFileSync(join(dir, 'ui.contract'), extra)
       unlinkSync(join(dir, 'controls.contract'))
