@@ -2,7 +2,7 @@
 
 The [RC.6 framework lock](./rc6-review.md) remains the reference. The maintainer confirmed `vezham-native` as acceptance and rollback owner for all three pilots and will review the evidence. Keep each manifest on `internal` with null approval and rollback records until review. Performance work is deferred.
 
-**Decision** — The three products passed the four build comparisons and browser recovery. Keep them internal while the team verifies the native rollback pairs and reviews the results.
+**Decision** — Todos, Notes and standalone CRM passed the four build comparisons and the client recovery exercises below. All three remain internal pending maintainer review. The CRM fallback has an additional limitation. It keeps new edits only while the older process runs.
 
 ## Scope
 
@@ -81,6 +81,24 @@ On macOS, 16 launches and 81 scripted steps passed across three separate profile
 | Notes   | 4        | 24    | The earlier client read the first note and saved another. Both titles and bodies returned in the current client. SQLite held two notes at revision 2.                                          |
 | CRM     | 6        | 31    | The saved note and pending text survived the earlier in-memory client. Its temporary edit disappeared. Discarding the draft persisted across a further restart and left the saved note intact. |
 
+### Mobile recovery on 1 January 2027
+
+The lab Mac ran one dedicated target at a time. All three apps completed current → previous → current under the same ID on each target. We verified each installed payload against the private kit, preserved each profile through replacement and disposed of it after testing. The apps used synthetic data and a local Go service where applicable.
+
+| Lab target                        | Platform      | Launches | Checks | Result                                                                                                                                     |
+| --------------------------------- | ------------- | -------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Android emulator                  | API 36, arm64 | 9        | 9      | In-place APK replacement preserved both queued tasks, both notes and the saved CRM note and draft. Both CRM APKs requested no permissions. |
+| iPhone 17 Pro                     | iOS 26.3      | 9        | 10     | Three round trips and draft discard passed.                                                                                                |
+| iPhone 17 Pro, additional CRM run | iOS 26.3      | 4        | 5      | Closing and reopening after discard preserved the saved note and removed the pending draft.                                                |
+| iPad Pro 11-inch M5               | iPadOS 26.3   | 10       | 11     | Three round trips and the additional CRM restart passed.                                                                                   |
+| iPhone Duo                        | iOS 27.3      | 10       | 14     | Three round trips, the fold sequence and the additional CRM restart passed.                                                                |
+
+On Duo, one returning CRM process retained the saved note and unsent draft at 0° → 130° → 180° → 0°. The observed window widths were 466 → 951 → 951 → 466 points. A separate process verified the result of discarding the draft.
+
+The Android harness initially sent a mismatched HTTP host to the local account broker. We reproduced a 403 with mismatched ports and a 200 with matching ports. Keep the broker and emulator reverse mapping on loopback port `48786`. On iPhone, one workspace heading check and an early saved-note observation failed. The repeat used the existing workspace-ready indication, waited for the save action to finish and checked the synthetic values in preferences across replacement. A discard can update the screen before preferences reach disk. Check the closed store and relaunch. The app archives stayed unchanged through these retries.
+
+The private `native-recovery-a0194f6c` prerelease includes `recovery-evidence.zip` with SHA-256 `7e62f3c19f43ee72b34667dff0b9b6e89e78a35f0c4908b4aacdcb1f95c8ea92`. The reports cover 42 mobile launches and 49 checks plus the Mac rehearsal. They contain no app databases or signing keys. We downloaded the evidence and compared it byte for byte. Review the records together with the original provider receipts and the [recovery procedure](./native-recovery.md).
+
 ### Retained evidence
 
 Use the restricted GitHub prerelease `qualification-a6f67b36` in the team’s private build repository. Its tag belongs to the archive repository. The source revision is `a6f67b364d416e152cba05bb4b59211af6aa61f5` in the frontend. The owner, `vezham-native`, retains both ZIPs through the next verified replacement. Keep the original provider logs private. The comparison ZIP contains filtered records, recovery evidence and replay scripts. The other ZIP holds the six browser sites with synthetic test inputs. Both ZIPs were downloaded again, verified by SHA-256 and replayed.
@@ -113,10 +131,12 @@ Use [the private native recovery procedure](./native-recovery.md) for client rou
 | -------------- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
 | Exact web      | Three current and three earlier sites with verified recovery | Review privacy, localization and accessibility on the retained clients.                       |
 | macOS          | All three native client pairs passed recovery                | Review the older CRM client’s read and write limitations before selecting a durable fallback. |
-| iOS and iPadOS | Six verified simulator packages                              | Check in-place replacements on iPhone, iPad and Duo, including the draft while folding.       |
-| Android        | Six verified APKs from one private job                       | Verify replacements in a disposable emulator, including the offline CRM permission check.     |
+| iOS and iPadOS | All three products passed on iPhone, iPad and Duo            | Review the fold readings, CRM cold launches and limits of simulator coverage.                 |
+| Android        | Three round trips on an arm64 emulator                       | Review the matching signer, exact APK hashes and permission boundary for offline CRM.         |
 
 Keep simulator data in disposable profiles. Replacing a package with a different ID or erasing its data cannot prove an upgrade. If a release has no earlier durable client, explicitly review and retain the first restorable baseline before expanding the rollout.
+
+Before promotion, review the current artifact and the earlier client per product. The independent comparisons, rebuilt compatibility pairs and service reversions have different source records. Preserve those distinctions. A rebuilt previous view cannot stand in for an original earlier release. If the team accepts CRM as a first durable baseline, document its recovery restriction and keep a verified writable version available before expanding access.
 
 ## Rollout decision
 
