@@ -31,7 +31,7 @@ import {
 } from '../native-kit/exact3-work.mjs'
 import { cli, env, prepareAndroidTools } from '../native-kit/exact3.mjs'
 import { certificateDigest } from '../native/android-fixture/signer.mjs'
-import { offlineBuilder, offlineDigest } from './exact3-android-offline.mjs'
+import { verifyOfflineBuilder } from './exact3-android-offline.mjs'
 import { verifyApp } from './exact3-mac-inputs.mjs'
 import { verifySymbols } from './exact3-symbols.mjs'
 import { earlier, stageRecovery } from './recovery-inputs.mjs'
@@ -66,17 +66,10 @@ const out = apple
 clean()
 mkdirSync(out, { mode: 0o700 })
 // vx-bot/NOTE: Android uses one temporary debug key per private job. Never export it or request credentials from a developer.
-const android = (root, source, product, output, inputs) => {
-  const execute = (tool, ...args) => {
-    const settings = { ...env, EXACT_ANDROID_TOOLS: cli }
-    if (product === 'crm' && tool === 'android/hybrid/build.sh') {
-      const script = join(root, 'offline.sh')
-      writeFileSync(script, offlineBuilder(exact), { flag: 'wx', mode: 0o600 })
-      assert.equal(digest(script), offlineDigest)
-      return run(exact, settings, '/bin/sh', script, ...args)
-    }
-    return run(exact, settings, tool, ...args)
-  }
+const android = (_root, source, product, output, inputs) => {
+  if (product === 'crm') verifyOfflineBuilder(exact, releaseApps[product].id)
+  const settings = { ...env, EXACT_ANDROID_TOOLS: cli }
+  const execute = (tool, ...args) => run(exact, settings, tool, ...args)
   const profile = product === 'crm' ? 'release' : 'host-dev'
   buildAndroid(
     execute,

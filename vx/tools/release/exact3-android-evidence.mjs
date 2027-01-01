@@ -201,7 +201,9 @@ const compare = (commit, pair, hosted, savedLab, products = pilots) => {
       checkBuild(report, product, commit, slot, savedLab)
       assert.deepEqual(
         report.run,
-        hosted ? runInfo(hosted, slot, commit) : { ...base.run, slot }
+        hosted
+          ? runInfo(hosted, slot, commit, 'android')
+          : { ...base.run, slot }
       )
       assert.equal(report.runner, group.todos.runner)
       assert.deepEqual(

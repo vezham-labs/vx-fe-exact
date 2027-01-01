@@ -9,7 +9,7 @@ import { parse } from 'yaml'
 
 import { crmInputs } from '../native-kit/cohort.mjs'
 import { kitRevision } from '../native-kit/exact3-kit.mjs'
-import { validateAndroid } from '../native-kit/exact3-lab.mjs'
+import { checkSampleRef, validateAndroid } from '../native-kit/exact3-lab.mjs'
 import { apps, hash } from '../native-kit/exact3-payload.mjs'
 import { accountBinding, verifyAccountDex } from './android-account.mjs'
 import { releaseArgs } from './exact3-android-build.mjs'
@@ -31,6 +31,28 @@ const env = {
   GITHUB_RUN_ATTEMPT: '1',
   GITHUB_SHA: sha
 }
+test('only the pinned manual Android comparison may sample the upgrade branch', () => {
+  const branch = 'refs/heads/upgrade/exact3-2027-01'
+  const run = {
+    GITHUB_REF: branch,
+    GITHUB_EVENT_NAME: 'workflow_dispatch',
+    GITHUB_WORKFLOW_REF:
+      env.GITHUB_REPOSITORY +
+      '/.github/workflows/exact3-android-compare.yml@' +
+      branch,
+    GITHUB_WORKFLOW_SHA: sha
+  }
+  checkSampleRef(run, 'android', sha)
+  for (const delta of [
+    { GITHUB_REF: branch + '-other' },
+    { GITHUB_WORKFLOW_REF: 'other' },
+    { GITHUB_EVENT_NAME: 'push' },
+    { GITHUB_WORKFLOW_SHA: '2'.repeat(40) }
+  ])
+    assert.throws(() => checkSampleRef({ ...run, ...delta }, 'android', sha))
+  for (const target of ['ios', 'macos', 'web', undefined])
+    assert.throws(() => checkSampleRef(run, target, sha))
+})
 const members = [
   'AndroidManifest.xml',
   'resources.arsc',
@@ -125,7 +147,8 @@ const pair = () =>
     notes: sample(slot, 'notes')
   }))
 test('the release-profile APK has no lab network flag, debug attribute or local origin', () => {
-  assert.deepEqual(releaseArgs('source', 'output'), [
+  const args = releaseArgs('todos', 'source', 'output')
+  assert.deepEqual(args, [
     'android/hybrid/build.sh',
     'source',
     '--out',
@@ -133,7 +156,14 @@ test('the release-profile APK has no lab network flag, debug attribute or local 
     '--profile',
     'release',
     '--core',
-    '--steps'
+    '--steps',
+    '--abis',
+    'arm64-v8a'
+  ])
+  assert.deepEqual(releaseArgs('notes', 'source', 'output'), args)
+  assert.deepEqual(releaseArgs('crm', 'source', 'output'), [
+    ...args,
+    '--offline'
   ])
   for (const [name, app] of Object.entries(apps)) {
     const badging =

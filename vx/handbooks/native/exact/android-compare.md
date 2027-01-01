@@ -64,10 +64,10 @@ Android checks for each product. It verifies the APK
 signature, alignment, package ID, API levels and staged inputs.
 For Todos and Notes it verifies the module operations and arm64 SQLite bytes.
 For CRM the [offline packager](../../../tools/release/exact3-android-offline.mjs)
-checks both upstream scripts and creates a temporary build script in the
-worker's private directory. It removes the two default network permissions
-before Android links the manifest. It requires `app.vezham.crm` and cleartext
-disabled. The worker retains Exact's signing and verification steps, then
+checks the pinned upstream builder, offline policy and manifest packager.
+Both comparison and recovery use Exact’s `--offline` flag on the original
+builder. Only `app.vezham.crm` qualifies. The build rejects cleartext and
+requires a release profile for the registered CRM. The worker retains Exact's signing and verification steps, then
 rejects any permission in the packaged manifest or AAPT output. It also
 rejects the SQLite library. The comparison checks the packager digest on
 both reports. Review the three digests and the final manifest on each

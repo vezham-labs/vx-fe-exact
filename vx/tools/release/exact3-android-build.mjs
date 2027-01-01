@@ -7,40 +7,22 @@ import { join, resolve } from 'node:path'
 import { kitRevision } from '../native-kit/exact3-kit.mjs'
 import {
   buildAndroid,
+  buildArgs,
   labRun,
   verifySqlite
 } from '../native-kit/exact3-lab.mjs'
 import { digest, hash, manifest } from '../native-kit/exact3-payload.mjs'
 import { accountBinding, verifyAccountDex } from './android-account.mjs'
 import { androidDigest, androidEntries } from './exact3-android-evidence.mjs'
-import { offlineBuilder, offlineDigest } from './exact3-android-offline.mjs'
+import {
+  offlineDigest,
+  verifyOfflineBuilder
+} from './exact3-android-offline.mjs'
 import { runInfo, serializeReport } from './exact3-evidence.mjs'
 
 const workspace = resolve(import.meta.dirname, '../../..')
-export const releaseArgs = (source, output) => [
-  'android/hybrid/build.sh',
-  source,
-  '--out',
-  output,
-  '--profile',
-  'release',
-  '--core',
-  '--steps'
-]
-
-// vx-bot/NOTE: The checked arguments still go through buildAndroid. Use a private
-// temporary copy for CRM so neither the checkout nor the other two apps change.
-const offlineRunner =
-  ({ root, exact, bundle, source, output, exec }) =>
-  (tool, ...args) => {
-    if (tool !== 'android/hybrid/build.sh') return exec(tool, ...args)
-    assert.equal(bundle, 'app.vezham.crm')
-    assert.deepEqual([tool, ...args], releaseArgs(source, output))
-    const script = join(root, 'crm-offline.sh')
-    writeFileSync(script, offlineBuilder(exact), { flag: 'wx', mode: 0o600 })
-    assert.equal(digest(script), offlineDigest)
-    return exec('/bin/sh', script, ...args)
-  }
+export const releaseArgs = (product, source, output) =>
+  buildArgs(product, 'android', source, output, 'release')
 
 // vx-bot/NOTE: Use the pinned builder's disposable local signer. Never upload an APK or keystore.
 export const compareBuild = ({ root, product, inputs, env, cli, account }) => {
@@ -59,7 +41,7 @@ export const compareBuild = ({ root, product, inputs, env, cli, account }) => {
   assert(env.RUNNER_NAME)
   assert.equal(realpathSync(exact), join(env.GITHUB_WORKSPACE, 'exact3'))
   assert.equal(realpathSync(workspace), join(env.GITHUB_WORKSPACE, 'frontend'))
-  const run = runInfo(env, slot, commit)
+  const run = runInfo(env, slot, commit, 'android')
   const exec = (tool, ...args) =>
     execFileSync(tool, args, {
       cwd: exact,
@@ -124,12 +106,11 @@ export const compareBuild = ({ root, product, inputs, env, cli, account }) => {
   const source = join(root, product)
   assert.deepEqual(manifest(source), inputs)
   const output = join(root, product + '.apk')
+  if (product === 'crm') verifyOfflineBuilder(exact, bundle)
   const metadata = buildAndroid(
-    product === 'crm'
-      ? offlineRunner({ root, exact, bundle, source, output, exec })
-      : exec,
+    exec,
     product,
-    releaseArgs(source, output),
+    releaseArgs(product, source, output),
     output,
     'release'
   )

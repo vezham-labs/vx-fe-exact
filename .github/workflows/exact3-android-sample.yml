@@ -21,7 +21,7 @@ permissions:
 
 jobs:
   sample:
-    if: github.repository == 'vezham-labs/vx-fe-exact' && github.ref == 'refs/heads/timeline' && github.sha == inputs.commit && github.event_name == 'workflow_dispatch' && (inputs.slot == 'first' || inputs.slot == 'second')
+    if: github.repository == 'vezham-labs/vx-fe-exact' && (github.ref == 'refs/heads/timeline' || github.ref == 'refs/heads/upgrade/exact3-2027-01') && github.sha == inputs.commit && github.event_name == 'workflow_dispatch' && (inputs.slot == 'first' || inputs.slot == 'second')
     runs-on: ubuntu-24.04
     timeout-minutes: 105
     outputs:

@@ -4,40 +4,26 @@ import { join } from 'node:path'
 
 import { hash } from '../native-kit/exact3-payload.mjs'
 
-// vx-bot/NOTE: Both Exact inputs are pinned. Keep the original checkout, APK signing
-// and verification untouched. Only the CRM release worker uses this temporary script.
-const builder =
-  'ed418647f0a8b456aee6c938ff7f4196f69dc562e0de8240dfefe37aa7a90a43'
-const packager =
-  '2b9310c03dbc6054a821e0efaf68dc96a5cb8101dc09692ed595ccedc624c525'
-export const offlineDigest =
-  '3878dff4c86d0bb6baa4eaac56c4f78f1ae7000c0be8d70c62dc1336bcc6aeb7'
+// vx-bot/NOTE: The pinned Exact builder now enforces offline policy itself.
+// Bind the evidence to the reviewed builder, manifest and signed-APK checks.
+const files = {
+  'build.sh':
+    'ac75ddce05c78326b31872de8725cd69bab4b4c0959013741da851c9ce7b0e56',
+  'offline.sh':
+    'fc3d2cb91e5db322afa421fa5f2b831c6fc317b251318dc6dca0e543c444cb18',
+  'package-apk.sh':
+    '7ae4353f766b64b8ccc6417a5ec9caf6dac2697da65d4d1137ff821564e69091'
+}
+export const offlineDigest = hash(JSON.stringify({ flag: '--offline', files }))
 
-const policy = `if package != "app.vezham.crm" or cleartext != "0":
-    sys.exit("Offline packaging requires registered CRM and no cleartext")
-from xml.etree import ElementTree as ET
-permissions = ["INTERNET", "ACCESS_NETWORK_STATE"]
-for name in permissions:
-    grant = f'<uses-permission android:name="android.permission.{name}" />'
-    if xml.count(grant) != 1:
-        sys.exit("Unexpected Exact network manifest")
-    xml = xml.replace(grant, "")
-if any(node.tag.startswith("uses-permission") for node in ET.fromstring(xml)):
-    sys.exit("Unexpected CRM permission")`
-
-export const offlineBuilder = exact => {
-  const read = (file, sha) => {
-    const text = readFileSync(join(exact, 'android/hybrid', file), 'utf8')
-    assert.equal(hash(text), sha, 'Review the pinned Exact Android builder')
-    return text
+export const verifyOfflineBuilder = (exact, bundle) => {
+  assert.equal(bundle, 'app.vezham.crm')
+  for (const [name, expected] of Object.entries(files)) {
+    const bytes = readFileSync(join(exact, 'android/hybrid', name))
+    assert.equal(
+      hash(bytes),
+      expected,
+      'Review the pinned Exact Android script ' + name
+    )
   }
-  const xml = read('package-apk.sh', packager).replace(
-    'Path(output).write_text(',
-    () => policy + '\nPath(output).write_text('
-  )
-  const script = read('build.sh', builder)
-    .replace(/^root=\$\(CDPATH=.*$/m, 'root=$(pwd -P)')
-    .replace('. "$root/android/hybrid/package-apk.sh"', () => xml)
-  assert.equal(hash(script), offlineDigest, 'Review the offline CRM packager')
-  return script
 }

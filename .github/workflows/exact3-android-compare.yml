@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       commit:
-        description: Reviewed timeline SHA
+        description: Reviewed SHA on the selected branch
         type: string
         required: true
 

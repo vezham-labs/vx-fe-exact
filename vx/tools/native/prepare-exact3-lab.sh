@@ -12,7 +12,11 @@ if [[ "$GITHUB_REPOSITORY" == vezham-labs/vx-native-builds ]]; then
 else
   if [[ "$GITHUB_REF" == refs/heads/upgrade/exact3-2027-01 ]]; then
     test "$VX_TARGET" = android
-    test "$GITHUB_WORKFLOW_REF" = "$GITHUB_REPOSITORY/.github/workflows/exact3-native-go.yml@$GITHUB_REF"
+    case "$GITHUB_WORKFLOW_REF" in
+      "$GITHUB_REPOSITORY/.github/workflows/exact3-native-go.yml@$GITHUB_REF" | \
+      "$GITHUB_REPOSITORY/.github/workflows/exact3-android-compare.yml@$GITHUB_REF") ;;
+      *) exit 1 ;;
+    esac
     test "$GITHUB_WORKFLOW_SHA" = "$VX_COMMIT"
   else
     test "$GITHUB_REF" = refs/heads/timeline

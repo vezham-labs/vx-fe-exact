@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { appendFileSync, readFileSync, statSync } from 'node:fs'
 
 import { crmInputs } from '../native-kit/cohort.mjs'
+import { checkSampleRef } from '../native-kit/exact3-lab.mjs'
 import {
   releaseApps as apps,
   hash,
@@ -25,9 +26,9 @@ const source = (id, attempt, slot) => {
   return { repository: project, id, attempt, slot }
 }
 
-export const runInfo = (env, slot, commit) => {
+export const runInfo = (env, slot, commit, target) => {
   assert.equal(env.GITHUB_REPOSITORY, project)
-  assert.equal(env.GITHUB_REF, 'refs/heads/timeline')
+  checkSampleRef(env, target, commit)
   assert.equal(env.GITHUB_SHA, commit)
   return source(env.GITHUB_RUN_ID, env.GITHUB_RUN_ATTEMPT, slot)
 }

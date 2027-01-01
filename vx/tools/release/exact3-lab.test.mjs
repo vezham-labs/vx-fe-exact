@@ -514,6 +514,21 @@ test('Intel and Apple silicon hosts select their own tools and keep the arm64 si
 test('Android releases reject alternate commands, output paths and lab flags before execution', () => {
   const args = buildArgs('todos', 'android', 'src', 'out.apk', 'release')
   const calls = []
+  assert.throws(() => buildArgs('crm', 'android', 'src', 'out.apk'))
+  for (const flags of [
+    [],
+    ['--offline', '--allow-cleartext'],
+    ['--offline', '--all-features']
+  ])
+    assert.throws(() =>
+      buildAndroid(
+        (...argv) => calls.push(argv),
+        'crm',
+        [...args, ...flags],
+        'out.apk',
+        'release'
+      )
+    )
   for (const invalid of [
     args.with(0, 'other.sh'),
     args.with(3, 'other.apk'),
