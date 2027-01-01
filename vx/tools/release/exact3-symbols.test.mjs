@@ -186,19 +186,17 @@ test('iOS Cloud inputs use exclusive product roots and a stable build clock in e
   assert.equal(child.SWIFT_DETERMINISTIC_HASHING, '1')
   assert.equal(
     child.ADDITIONAL_SWIFT_DRIVER_FLAGS,
-    '-num-threads 1 -Xlinker -reproducible'
+    '-num-threads 1 -Xlinker -reproducible -Xlinker -objc_stubs_small'
   )
   assert.equal(parent.ADDITIONAL_SWIFT_DRIVER_FLAGS, undefined)
-  const notes = deviceEnvironment(
-    parent,
-    join(base, 'ios-notes'),
-    '1700000000',
-    'notes'
-  )
-  assert.equal(
-    notes.ADDITIONAL_SWIFT_DRIVER_FLAGS,
-    child.ADDITIONAL_SWIFT_DRIVER_FLAGS + ' -Xlinker -objc_stubs_small'
-  )
+  for (const dir of [join(base, 'ios-notes'), cloudDeviceRoot(base, 'crm')]) {
+    const sibling = deviceEnvironment(parent, dir, '1700000000')
+    assert.equal(
+      sibling.ADDITIONAL_SWIFT_DRIVER_FLAGS,
+      child.ADDITIONAL_SWIFT_DRIVER_FLAGS
+    )
+    assert.equal(sibling.TMPDIR, join(dir, 'tmp'))
+  }
   assert.equal(child.TMPDIR, join(root, 'tmp'))
   assert.equal(parent.TMPDIR, '/old')
   assert.throws(() => deviceEnvironment(parent, root, '1700000000'), /EEXIST/)
@@ -228,7 +226,7 @@ test('section diagnostics ignore empty sections and reject truncated executables
 })
 
 test(
-  'the device Swift driver links with reproducible mode and preserves its UUID',
+  'all three device builds link compact stubs and keep the executable and debug UUID in sync',
   {
     skip: process.platform !== 'darwin' || process.arch !== 'arm64'
   },
@@ -245,13 +243,12 @@ test(
       ['--sdk', 'iphoneos', '--show-sdk-path'],
       { encoding: 'utf8' }
     ).trim()
-    const outputs = ['todos', 'notes'].map((name, i) => {
-      const dir = cloudDeviceRoot(base, name)
+    const compile = (worker, name, i) => {
+      const dir = cloudDeviceRoot(worker, name)
       const env = deviceEnvironment(
         { ...process.env, SDKROOT: sdk, ZERO_AR_DATE: '1' },
         dir,
-        '1700000000',
-        'notes'
+        '1700000000'
       )
       const path = join(dir, 'Fixture')
       const args = [
@@ -292,7 +289,19 @@ test(
         verifyCompactStubs(Buffer.alloc(binary.length), layout)
       )
       return binary
+    }
+    // vx-bot/NOTE: Compare identical product paths on two workers. A different
+    // product directory length can change the executable's debug UUID.
+    const workers = ['first', 'other'].map(slot => {
+      const directory = join(base, slot)
+      mkdirSync(directory, { mode: 0o700 })
+      return directory
     })
-    assert(outputs[0].equals(outputs[1]), 'device executables differ')
+    for (const name of ['todos', 'notes', 'crm']) {
+      const [first, second] = workers.map((worker, i) =>
+        compile(worker, name, i)
+      )
+      assert(first.equals(second), name + ' device executables differ')
+    }
   }
 )

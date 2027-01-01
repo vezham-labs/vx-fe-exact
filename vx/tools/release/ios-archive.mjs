@@ -160,8 +160,7 @@ const compile = (product, root, job) => {
           '-s',
           '--format=%ct',
           job.commit
-        ),
-        product
+        )
       )
     : env
   const output = join(root, 'store-input')
@@ -263,7 +262,7 @@ const sample = (product, root, inputs, job) => {
       binary,
       command('xcrun', 'otool', '-l', path)
     )
-    if (product === 'notes') verifyCompactStubs(binary, sections)
+    verifyCompactStubs(binary, sections)
     for (const section of sections)
       console.log('VX_IOS_SECTION', product, JSON.stringify(section))
   }

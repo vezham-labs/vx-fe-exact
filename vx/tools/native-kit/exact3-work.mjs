@@ -39,7 +39,7 @@ export const cloudDeviceRoot = (base, product) => {
   return root
 }
 
-export const deviceEnvironment = (env, root, epoch, product) => {
+export const deviceEnvironment = (env, root, epoch) => {
   assert.match(epoch, /^[1-9][0-9]*$/)
   assert.equal(env.ZERO_AR_DATE, '1')
   const tmp = join(root, 'tmp')
@@ -53,8 +53,7 @@ export const deviceEnvironment = (env, root, epoch, product) => {
     SWIFT_DETERMINISTIC_HASHING: '1',
     // vx-bot/NOTE: Apply only to the child building the unsigned device host. Keep the linker's content-based UUID and dSYM.
     ADDITIONAL_SWIFT_DRIVER_FLAGS:
-      '-num-threads 1 -Xlinker -reproducible' +
-      (product === 'notes' ? ' -Xlinker -objc_stubs_small' : ''),
+      '-num-threads 1 -Xlinker -reproducible -Xlinker -objc_stubs_small',
     CLANG_MODULE_CACHE_PATH: join(root, 'clang-cache'),
     SWIFT_MODULECACHE_PATH: join(root, 'swift-cache')
   }
@@ -121,7 +120,7 @@ export const verifyCompactStubs = (binary, sections) => {
   )
   assert(
     stub && stub.size > 0 && stub.size % 12 === 0,
-    'Expected compact arm64 selector stubs for Notes'
+    'Expected compact arm64 selector stubs in the device executable'
   )
   for (let pos = stub.offset; pos < stub.offset + stub.size; pos += 12)
     assert.equal(
