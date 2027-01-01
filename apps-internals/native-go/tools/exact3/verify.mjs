@@ -28,6 +28,10 @@ const report = await withPreview(
     await reject({ ...next, engine: 'unreviewed' })
     await reject({ ...next, generation: 2 })
     await reject({ ...next, project: 'inventory' })
+    await reject({ ...next, sites: '' })
+    const damaged = Buffer.from(next.sites, 'base64')
+    damaged[damaged.length - 1] ^= 1
+    await reject({ ...next, sites: damaged.toString('base64') })
     await reject(next, 'notes')
     await reject(next, 'todos', '0'.repeat(64))
     await waitFor(['My tasks', '1 item left', 'Desk'])
@@ -58,6 +62,8 @@ const report = await withPreview(
     const label = build(renamed)
     assert.notEqual(label.data.plan, first.data.plan)
     assert.equal(label.data.ibc, first.data.ibc)
+    assert.notEqual(label.data.sites, next.sites)
+    await reject({ ...next, sites: label.data.sites })
     const old = await publish('todos', label)
     await empty('Review tasks')
     await todo('Desk')
@@ -106,7 +112,7 @@ const report = await withPreview(
     console.log(
       'PASS Returned to fresh Todos and Notes sessions in the same window'
     )
-    return { refusals: 7, compileErrors: 1 }
+    return { refusals: 10, compileErrors: 1 }
   }
 )
 assert.equal(report.generation, 6)

@@ -88,6 +88,32 @@ test('paired simulator kit summaries contain only public build identities', t =>
   )
 })
 
+test('pairing an Apple build with Android requires a common reviewed revision', t => {
+  const { ios, android, env } = fixture(t)
+  const build = '502ca3ce-149b-4d1c-a36b-c888d68ed6dc'
+  const pair = () => checkKits({ ...env(), VX_XCODE_BUILD_ID: build })
+  assert.throws(pair)
+  delete ios.runId
+  delete ios.attempt
+  Object.assign(ios, {
+    build,
+    scheme: 'ExactMacSecond',
+    provider: 'xcode-cloud',
+    workflow: 'a54aa9c9-cdb7-43f6-a43b-5e72896d0d91',
+    product: '7bb5890b-e162-404f-b41d-ec2de6ee3d5b',
+    xcode: '27C47',
+    sdk: '27.3'
+  })
+  assert.throws(() => checkKits(env()))
+  const record = pair()
+  assert.equal(record.ios.build, build)
+  assert.equal(record.ios.provider, 'xcode-cloud')
+  assert.equal(record.android.runId, android.runId)
+  assert(!('runId' in record.ios))
+  android.commit = 'b'.repeat(40)
+  assert.throws(pair, /reviewed commit/)
+})
+
 test('valid individual receipts cannot mix revisions or reuse one workflow', t => {
   const { ios, android, env, write } = fixture(t)
   android.commit = 'b'.repeat(40)

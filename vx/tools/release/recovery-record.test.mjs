@@ -241,6 +241,14 @@ test('Xcode exports the checked sibling archive and rejects a mismatched product
   writeFileSync(join(output, 'NativeRecovery.zip'), 'edited')
   assert.throws(check)
   delete env.VX_XCODE_RECOVERY
+  const pre = readFileSync(
+    join(project, 'ci_scripts/ci_pre_xcodebuild.sh'),
+    'utf8'
+  )
+  assert.match(
+    pre,
+    /if \[\[ "\$\{VX_XCODE_NATIVE_GO:-\}" == 1 \]\]; then\n[^]*?exact3-mac\.mjs todos [^\n]+\n {2}node apps-internals\/native-go\/tools\/exact3\/cloud\.mjs\n {2}exit 0/
+  )
   env.VX_XCODE_NATIVE_GO = '1'
   assert.throws(check)
   writeFileSync(join(work, 'NativeGo.zip'), 'simulator')

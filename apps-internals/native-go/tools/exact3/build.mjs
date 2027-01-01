@@ -187,13 +187,30 @@ const compiler = root => {
     const resources = join(app, 'Contents/Resources')
     assert.deepEqual(readdirSync(resources).sort(), [
       'app.ibc',
+      'app.sites',
       'plan.bin',
       'sounds.json'
     ])
     assert.deepEqual(get(join(resources, 'sounds.json')), [])
     const plan = readFileSync(join(resources, 'plan.bin'))
     const ibc = readFileSync(join(resources, 'app.ibc'))
+    const sites = readFileSync(join(resources, 'app.sites'))
     assert(plan.length > 0 && ibc.length > 0)
+    assert(
+      sites.length >= 69 && sites.subarray(0, 4).equals(Buffer.from('XST\x01'))
+    )
+    assert.equal(
+      sites.subarray(-32).toString('hex'),
+      digest(sites.subarray(0, -32))
+    )
+    if (plan.subarray(0, 4).toString() === 'EXPL') {
+      assert.equal(sites.subarray(4, 36).toString('hex'), digest(plan))
+    } else {
+      // vx-bot/NOTE: The Swift host verifies the uncompressed plan before replacing the session.
+      assert(
+        plan.length > 16 && plan.subarray(0, 8).equals(Buffer.from('EXACTZ1\0'))
+      )
+    }
     return {
       binary,
       template: key.executable,
@@ -202,6 +219,7 @@ const compiler = root => {
         version: 3,
         engine: previewClient.exact,
         plan: plan.toString('base64'),
+        sites: sites.toString('base64'),
         ibc: ibc.toString('base64')
       }
     }

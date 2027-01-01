@@ -30,6 +30,14 @@ export const overlay = root => {
       '    case "vx-preview": return preview(host, cmd)'
     ].join('\n')
   )
+  const loadSites =
+    'func loadMacSites(_ view: SessionView, _ session: UnsafeMutableRawPointer) -> Bool {'
+  code = edit(
+    code,
+    loadSites,
+    loadSites +
+      '\n  if let data = view.vxSites { return installMacSites(session, data) }'
+  )
   write(control, code + '\n' + asset('Preview.swift'))
   let view = edit(
     read(session),
@@ -40,6 +48,7 @@ export const overlay = root => {
     view,
     '  func presentRefusal(_ message: String) {',
     [
+      '  var vxSites: Data?',
       '  var preparingPreview = false, previewRefused = false',
       '  func presentRefusal(_ message: String) {',
       '    if preparingPreview { previewRefused = true; return }'

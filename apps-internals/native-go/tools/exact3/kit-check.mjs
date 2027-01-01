@@ -13,12 +13,14 @@ import { verifyIosKit } from '../../../../vx/tools/native-kit/testing/ios-probe.
 export const checkKits = ({
   VX_LAB_KITS: root,
   VX_LAB_COMMIT: commit,
+  VX_XCODE_BUILD_ID: build,
   VX_IOS_RECEIPT_SHA256: iosReceipt,
   VX_ANDROID_RECEIPT_SHA256: androidReceipt
 }) => {
   assert(root && isAbsolute(root), 'Use an absolute lab kit directory')
   assert.match(commit, /^[a-f0-9]{40}$/)
-  const ios = verifyIosKit(join(root, 'ios'), iosReceipt)
+  const cloud = build === undefined ? undefined : { build, commit }
+  const ios = verifyIosKit(join(root, 'ios'), iosReceipt, undefined, cloud)
   const android = verifyAndroidKit(join(root, 'android'), androidReceipt)
   for (const kit of [ios, android])
     assert.equal(kit.commit, commit, 'Kit does not match the reviewed commit')
@@ -30,7 +32,16 @@ export const checkKits = ({
     engine: exact,
     commit,
     ios: {
-      ...run(ios, iosReceipt),
+      ...(cloud
+        ? {
+            provider: ios.provider,
+            build: ios.build,
+            workflow: ios.workflow,
+            sdk: ios.sdk,
+            xcode: ios.xcode,
+            receipt: iosReceipt
+          }
+        : run(ios, iosReceipt)),
       executable: ios.executable,
       observer: ios.plugin
     },

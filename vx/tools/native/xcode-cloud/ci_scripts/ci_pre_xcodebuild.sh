@@ -77,8 +77,9 @@ git -C "$EXACT3" checkout -q --detach "$revision"
 )
 cd "$root"
 if [[ "${VX_XCODE_NATIVE_GO:-}" == 1 ]]; then
-  node apps-internals/native-go/tools/exact3/cloud.mjs
+  # vx-bot/NOTE: The simulator overlay changes only the disposable SDK. Verify the clean checkout first.
   VX_MAC_REPORT="$work/todos.json" node vx/tools/release/exact3-mac.mjs todos >"$work/todos.log"
+  node apps-internals/native-go/tools/exact3/cloud.mjs
   exit 0
 fi
 if [[ "${VX_XCODE_RECOVERY:-}" == 1 ]]; then

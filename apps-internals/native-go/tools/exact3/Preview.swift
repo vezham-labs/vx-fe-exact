@@ -28,6 +28,22 @@ private struct PreviewInput: Decodable {
   let generation: Int
   let plan: Data
   let ibc: Data
+  let sites: Data
+
+  func checkedPlan() -> Data? {
+    guard sites.count >= 69, sites.starts(with: [88, 83, 84, 1]),
+      sites.suffix(32).elementsEqual(SHA256.hash(data: sites.dropLast(32)))
+    else { return nil }
+    if plan.starts(with: "EXACTZ1\0".utf8) {
+      guard plan.count > 16,
+        plan.withUnsafeBytes({ UInt64(littleEndian: $0.loadUnaligned(fromByteOffset: 8, as: UInt64.self)) }) <= 4_194_304
+      else { return nil }
+    }
+    return withDecodedPlanBytes(plan) { bytes in
+      let decoded = Data(buffer: bytes)
+      return sites[4..<36].elementsEqual(SHA256.hash(data: decoded)) ? decoded : nil
+    }
+  }
 }
 
 extension MacControlServer {
@@ -70,18 +86,19 @@ extension MacControlServer {
       next.version == 3, next.engine == "55ff8f57f04f6047f1d2c2ddbf90c2621808eca9",
       next.project == (cmd["project"] as? String),
       macPreviewProjects.contains(next.project), next.generation == previewGeneration + 1,
-      !next.plan.isEmpty, !next.ibc.isEmpty, let handle = createMacExactApp(next.plan)
+      !next.ibc.isEmpty, let plan = next.checkedPlan(), let handle = createMacExactApp(plan)
     else { return Self.failure("Incompatible preview") }
 
-    let candidate = SessionView(planData: next.plan, startURL: "/", frame: old.bounds,
+    let candidate = SessionView(planData: plan, startURL: "/", frame: old.bounds,
       appHandle: handle, sessionId: 1, isPrimary: true, rooted: true)
     candidate.autoresizingMask = [.width, .height]
     let previous = app.macDeliveryIbc
     app.pinBytecode(next.ibc)
     // Prepare the next session offscreen. Keep the old view and worker until it can render.
+    candidate.vxSites = next.sites
     candidate.preparingPreview = true
     candidate.controlServerStorage = self
-    if startMacCalls(candidate, next.plan) { candidate.bootIfNeeded() }
+    if startMacCalls(candidate, plan) { candidate.bootIfNeeded() }
     candidate.preparingPreview = false
     guard candidate.session != nil, !candidate.previewRefused, candidate.snapshot != nil else {
       candidate.controlServerStorage = nil
@@ -95,7 +112,7 @@ extension MacControlServer {
     old.teardownForTermination()
     let discarded = app.appHandle
     app.appHandle = handle
-    app.planData = next.plan
+    app.planData = plan
     app.replacePrimarySession(candidate)
     host = candidate
     placeMacPage(window, candidate)
