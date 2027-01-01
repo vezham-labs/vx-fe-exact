@@ -98,7 +98,15 @@ const hosted = dir => {
   assert.equal(env.GITHUB_ACTIONS, 'true')
   assert.equal(env.GITHUB_EVENT_NAME, 'workflow_dispatch')
   assert.equal(env.GITHUB_REPOSITORY, 'vezham-labs/vx-fe-exact')
-  assert.equal(env.GITHUB_REF, 'refs/heads/timeline')
+  if (env.GITHUB_REF === 'refs/heads/upgrade/exact3-2027-01') {
+    assert.equal(
+      env.GITHUB_WORKFLOW_REF,
+      env.GITHUB_REPOSITORY +
+        '/.github/workflows/exact3-native-go.yml@' +
+        env.GITHUB_REF
+    )
+    assert.equal(env.GITHUB_WORKFLOW_SHA, commit)
+  } else assert.equal(env.GITHUB_REF, 'refs/heads/timeline')
   assert.equal(env.VX_TARGET, 'android')
   assert.match(runId, /^[1-9]\d*$/)
   assert.match(attempt, /^[1-9]\d*$/)
@@ -128,6 +136,8 @@ const hosted = dir => {
     join(dir, 'notes'),
     '--out',
     apk,
+    '--abis',
+    'arm64-v8a',
     '--profile',
     'host-dev',
     '--core',

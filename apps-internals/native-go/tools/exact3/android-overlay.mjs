@@ -20,7 +20,8 @@ export const patchAndroid = root => {
   )
   patch('DeliveryStub.kt', [
     'open(assets.open("app.plan")',
-    'open(vxRelease.plan ?: assets.open("app.plan")'
+    'open(vxRelease.plan ?: assets.open("app.plan")',
+    2
   ])
   patch('ibex/ExactIbexBoot.kt', [
     'val ibcBytes = context.releaseFiles()',
@@ -47,8 +48,12 @@ export const patchAndroid = root => {
     // vx-bot/NOTE: The default application caches its first plan. Instead each activity owns
     // one native app and retires it after closing its session on the owner queue.
     [
-      `                val ownApp = if (EVENT_STREAMS && appHost == null) Native.appCreate(plan) else null
-                val sharedApp = urlApp(plan, appHost?.sharedAppHandle(plan) ?: ownApp)`,
+      `                val sharedApp = when {
+                    EXACT_OPEN_URL -> urlApp(plan, appHost?.sharedAppHandle(plan))
+                    appHost != null -> appHost.sharedAppHandle(plan)
+                    OWNS_APP -> Native.appCreate(plan)
+                    else -> 0L
+                }`,
       `                val sharedApp = if (ROOT_SETTINGS) {
                     createApp(plan, getSharedPreferences("exact.state", android.content.Context.MODE_PRIVATE))
                 } else Native.appCreate(plan)

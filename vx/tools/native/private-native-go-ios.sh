@@ -57,7 +57,7 @@ idle
 export CARGO_HOME="$LAB/cargo" RUSTUP_HOME="$LAB/rustup" BUN_INSTALL="$LAB/bun-home" BUN_INSTALL_CACHE_DIR="$LAB/bun-cache"
 export PATH="$LAB/bun-darwin-aarch64:$CARGO_HOME/bin:$PATH"
 export RUSTUP_TOOLCHAIN=1.100.1 CARGO_INCREMENTAL=0 CARGO_BUILD_JOBS=3 EXACT_FEEDBACK=0 EXACT3="$LAB/exact3" EXACT_TS_TOOLS_DIR="$LAB/exact-tools" CARGO_PROFILE_DEV_DEBUG=0
-revision=c4ad19469dad4a860ec2389223e894a86c683187
+revision=55ff8f57f04f6047f1d2c2ddbf90c2621808eca9
 fetch() {
   if [[ ! -f $2 ]]; then
     curl --proto '=https' --proto-redir '=https' --retry 3 -fsSL "$1" -o "$2.part"

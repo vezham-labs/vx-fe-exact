@@ -50,7 +50,7 @@ export PATH="$work/node-v24.19.0-darwin-arm64/bin:$work/bun-darwin-aarch64:$CARG
 ./rustup-init -y --no-modify-path --default-toolchain none
 export RUSTUP_TOOLCHAIN=1.100.1 CARGO_INCREMENTAL=0 CARGO_BUILD_JOBS=3 EXACT_FEEDBACK=0
 export EXACT3="$work/exact3" EXACT_TS_TOOLS_DIR="$work/exact-tools"
-revision=c4ad19469dad4a860ec2389223e894a86c683187
+revision=55ff8f57f04f6047f1d2c2ddbf90c2621808eca9
 git init -q "$EXACT3"
 git -C "$EXACT3" fetch --no-tags --depth=1 https://github.com/expo/exact.git "$revision"
 git -C "$EXACT3" checkout -q --detach "$revision"

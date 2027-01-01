@@ -51,7 +51,7 @@
         fields.count == 9,
         let item = try? JSONDecoder().decode(Packet.self, from: payload),
         item.version == 3, item.target == "aarch64-apple-ios-sim",
-        item.engine == "c4ad19469dad4a860ec2389223e894a86c683187",
+        item.engine == "55ff8f57f04f6047f1d2c2ddbf90c2621808eca9",
         allowed.contains(item.project),
         item.session == session, item.generation == generation + 1,
         (32...32768).contains(item.plan.count), item.plan.starts(with: "EXPL".utf8),

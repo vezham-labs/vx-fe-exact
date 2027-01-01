@@ -387,8 +387,11 @@ test('Native Go on Exact 3 builds an isolated Android emulator APK only for a pi
   assert.equal(preview['runs-on'], 'ubuntu-24.04')
   assert.equal(
     preview.if,
-    "github.repository == 'vezham-labs/vx-fe-exact' && github.ref == 'refs/heads/timeline' && github.sha == inputs.commit"
+    "github.repository == 'vezham-labs/vx-fe-exact' && (github.ref == 'refs/heads/timeline' || github.ref == 'refs/heads/upgrade/exact3-2027-01') && github.sha == inputs.commit"
   )
+  const prepare = read('vx/tools/native/prepare-exact3-lab.sh')
+  assert(prepare.includes('test "$GITHUB_WORKFLOW_SHA" = "$VX_COMMIT"'))
+  assert(prepare.includes('exact3-native-go.yml@$GITHUB_REF'))
   assert.equal(preview.env.VX_TARGET, 'android')
   assert.deepEqual(preview.steps.slice(0, -2), base.steps.slice(0, -2))
   assert.equal(

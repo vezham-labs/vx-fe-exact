@@ -49,7 +49,7 @@ jobs:
         with:
           path: exact3
           repository: expo/exact
-          ref: c4ad19469dad4a860ec2389223e894a86c683187
+          ref: 55ff8f57f04f6047f1d2c2ddbf90c2621808eca9
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:

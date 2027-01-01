@@ -10,7 +10,13 @@ if [[ "$GITHUB_REPOSITORY" == vezham-labs/vx-native-builds ]]; then
   test "$VX_TARGET" = android
   test "$RUNNER_ENVIRONMENT" = github-hosted
 else
-  test "$GITHUB_REF" = refs/heads/timeline
+  if [[ "$GITHUB_REF" == refs/heads/upgrade/exact3-2027-01 ]]; then
+    test "$VX_TARGET" = android
+    test "$GITHUB_WORKFLOW_REF" = "$GITHUB_REPOSITORY/.github/workflows/exact3-native-go.yml@$GITHUB_REF"
+    test "$GITHUB_WORKFLOW_SHA" = "$VX_COMMIT"
+  else
+    test "$GITHUB_REF" = refs/heads/timeline
+  fi
   test "$GITHUB_REPOSITORY" = vezham-labs/vx-fe-exact
   test "$GITHUB_SHA" = "$VX_COMMIT"
 fi

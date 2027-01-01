@@ -33,8 +33,8 @@ export const overlay = root => {
   write(control, code + '\n' + asset('Preview.swift'))
   let view = edit(
     read(session),
-    'if isPrimaryWindow { startMacControlServerIfRequested(self) }',
-    'if isPrimaryWindow && controlServerStorage == nil { startMacControlServerIfRequested(self) }'
+    'if startControl { startMacControlServerIfRequested(self) }',
+    'if startControl && controlServerStorage == nil { startMacControlServerIfRequested(self) }'
   )
   view = edit(
     view,

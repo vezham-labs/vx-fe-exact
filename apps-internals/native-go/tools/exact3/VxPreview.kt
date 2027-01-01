@@ -57,7 +57,7 @@ internal object VxPreview {
         require(hash == digest)
         val packet = JSONObject(String(body, Charsets.UTF_8))
         require(packet.length() == 8 && packet.get("version") == 3)
-        require(packet.get("engine") == "c4ad19469dad4a860ec2389223e894a86c683187")
+        require(packet.get("engine") == "55ff8f57f04f6047f1d2c2ddbf90c2621808eca9")
         require(packet.get("target") == "aarch64-linux-android" && packet.get("session") == session)
         val project = packet.getString("project")
         require(project in projects)

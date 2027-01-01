@@ -73,7 +73,7 @@ export const iosEdits = apple => {
   code = edit(code, launch, launch + guard('vxReader = VxIosPreview(window)'))
   code = edit(code, close, close + guard('vxReader?.close(); vxReader = nil'))
   const load = 'func loadBundledPlan() throws -> Data {'
-  const table = '      let sites = try Data(contentsOf: table)'
+  const table = '        sites = try Data(contentsOf: table)'
   const mappedPlan = edit(
     read(plan),
     load,
@@ -88,7 +88,7 @@ export const iosEdits = apple => {
       table,
       [
         '      #if RESIDENT && targetEnvironment(simulator)',
-        '      let sites = try VxAssets.shared.read()?.sites ?? Data(contentsOf: table)',
+        '        sites = try VxAssets.shared.read()?.sites ?? Data(contentsOf: table)',
         '      #else',
         table,
         '      #endif'

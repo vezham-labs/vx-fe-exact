@@ -4,7 +4,7 @@ import { lstatSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 
 export const bundle = 'app.vezham.native.go.exact3'
-export const exact = 'c4ad19469dad4a860ec2389223e894a86c683187'
+export const exact = '55ff8f57f04f6047f1d2c2ddbf90c2621808eca9'
 export const target = 'aarch64-linux-android'
 export const sha = bytes => createHash('sha256').update(bytes).digest('hex')
 // vx-bot/NOTE: Both ends select the same optional project before starting the session.

@@ -56,7 +56,7 @@ const pairFor = t => {
   for (const name of ['todos', 'notes']) {
     const r = sampleReport(t, name)
     Object.assign(r.toolchain, {
-      exact: 'c4ad19469dad4a860ec2389223e894a86c683187',
+      exact: '55ff8f57f04f6047f1d2c2ddbf90c2621808eca9',
       node: 'v24.19.0',
       swift: 'Swift\nTarget: arm64-apple-macosx26.0',
       rust: 'rustc 1.100.1 (test)',

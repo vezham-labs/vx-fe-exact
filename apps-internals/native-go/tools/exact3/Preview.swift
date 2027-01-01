@@ -67,7 +67,7 @@ extension MacControlServer {
       let digest = cmd["digest"] as? String,
       SHA256.hash(data: data).map({ String(format: "%02x", $0) }).joined() == digest,
       let next = try? JSONDecoder().decode(PreviewInput.self, from: data),
-      next.version == 3, next.engine == "c4ad19469dad4a860ec2389223e894a86c683187",
+      next.version == 3, next.engine == "55ff8f57f04f6047f1d2c2ddbf90c2621808eca9",
       next.project == (cmd["project"] as? String),
       macPreviewProjects.contains(next.project), next.generation == previewGeneration + 1,
       !next.plan.isEmpty, !next.ibc.isEmpty, let handle = createMacExactApp(next.plan)

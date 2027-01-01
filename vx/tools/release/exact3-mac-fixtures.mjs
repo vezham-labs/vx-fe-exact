@@ -163,7 +163,7 @@ const iosBuild = (t, product) => {
       ...toolchain,
       hostArch: 'arm64',
       deviceSdk: '23A10',
-      exact: 'c4ad19469dad4a860ec2389223e894a86c683187'
+      exact: '55ff8f57f04f6047f1d2c2ddbf90c2621808eca9'
     },
     inputs: {
       source: hash(product + ' source'),

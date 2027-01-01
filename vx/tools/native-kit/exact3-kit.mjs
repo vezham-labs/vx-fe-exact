@@ -11,7 +11,7 @@ import {
 } from 'node:fs'
 import { join } from 'node:path'
 
-export const kitRevision = 'c4ad19469dad4a860ec2389223e894a86c683187'
+export const kitRevision = '55ff8f57f04f6047f1d2c2ddbf90c2621808eca9'
 const bundles = {
   todos: 'app.vezham.todos.exact3.connected',
   notes: 'app.vezham.notes.exact3'
