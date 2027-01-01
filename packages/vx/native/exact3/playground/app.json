@@ -1,0 +1,25 @@
+{
+  "name": "Vezham Native Playground",
+  "app": {
+    "id": "app.vezham.native.playground",
+    "name": "Vezham Native Playground"
+  },
+  "host": {
+    "macos": {
+      "minimumOS": "14.0",
+      "window": {
+        "width": 1040,
+        "height": 790
+      }
+    },
+    "web": {},
+    "ios": {
+      "minimumOS": "17.0",
+      "deviceFamily": ["iphone", "ipad"]
+    },
+    "android": {
+      "applicationId": "app.vezham.native.playground",
+      "minSdkVersion": 31
+    }
+  }
+}

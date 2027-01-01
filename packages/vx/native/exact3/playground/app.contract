@@ -1,0 +1,216 @@
+use Canvas, PageTitle, Toolbar, Item, Collection, SectionTitle, Supporting, Surface, PrimaryAction, QuietAction, DangerAction, EmptyState, LiveCount, SearchField, TextField, DateField, FilterAction, Selection, Notice, Problem, AccountRow, ConnectionState, ListEntry, ConfirmAction, DetailTable, Detail from "./index.contract"
+use ExampleTab, SegmentOption, StatusChip, FieldLabel, FeedbackPanel from "./patterns.contract"
+
+type Viewport = { width: number, accessibilityTextSize: bool }
+type SavedTask = { title: string }
+type Person = { id: number, name: string, role: string }
+
+style Title:
+  font-size=24 font-weight=700 min-width=0
+
+style Brand:
+  color="light-dark(#4239a7, #c5beff)" font-weight=600
+
+style Stack:
+  gap=10 min-width=0
+
+component Playground:
+  resource viewport = exactViewport() as shape Viewport
+  state section = "form"
+  state mode = "loading"
+  state ta = false
+  state offline = false
+  state signedIn = true
+  state draft = ""
+  state saved = ""
+  state change = 0
+  state saving = 0
+  mutation receipt as shape SavedTask then complete
+  state due = "2027-01-21"
+  state pinned = false
+  state query = ""
+  state picked = ""
+  state reversed = false
+  derive wide = viewport.width >= 800 && !viewport.accessibilityTextSize
+  derive name = draft.trim()
+  derive invalid = (draft != "" && name == "") || name.length > 96
+  derive ada = Person(id=1, name="Anika Lee", role=(ta ? "உரிமையாளர்" : "Owner"))
+  derive maya = Person(id=2, name="Maya Ravi", role=(ta ? "ஆசிரியர்" : "Editor"))
+  derive tom = Person(id=3, name="Sam Reed", role=(ta ? "பார்வையாளர்" : "Viewer"))
+  derive people = reversed ? [tom, maya, ada] : [ada, maya, tom]
+  derive matches = people.filter(p => p.name.toLowerCase().includes(query.trim().toLowerCase()))
+  action choose(key: string):
+    section = key
+  action language:
+    ta = !ta
+  action changeName(value: string):
+    draft = value
+    saved = ""
+    change = change + 1
+  action setDue(value: string):
+    due = value
+    saved = ""
+    change = change + 1
+  action pin(value: bool):
+    pinned = value
+    saved = ""
+    change = change + 1
+  action clear:
+    draft = ""
+    pinned = false
+    due = "2027-01-21"
+    saved = ""
+    change = change + 1
+  action save:
+    if !pending(receipt) && name != "" && !invalid:
+      saving = change
+      send receipt = saveExample(name)
+  action complete:
+    if saving == change:
+      saved = match receipt { case some(r) => r.title, case none => "" }
+  action search(value: string):
+    query = value
+    picked = ""
+  action resetSearch:
+    query = ""
+  action select(person: string):
+    picked = person
+  action sort:
+    reversed = !reversed
+  action illustrate(value: string):
+    mode = value
+  action recover:
+    if mode == "empty":
+      choose("form")
+    elif mode == "success":
+      mode = "loading"
+    else:
+      mode = "success"
+  action network:
+    offline = !offline
+  action session:
+    signedIn = !signedIn
+  view:
+    main class=Canvas lang=(ta ? "ta" : "en"):
+      column width="100%" height="100%" max-width=1096 margin-left="auto" margin-right="auto" box-sizing="border-box" padding=(wide ? 32 : 14) gap=(wide ? 26 : 14) min-width=0:
+        row align-items="center" gap=12:
+          text "V" font-weight=700 font-size=22 color="light-dark(#ffffff, #201846)" background-color="light-dark(#5346ce, #c4bdff)" padding="8px 13px" border-radius=13
+          column flex=1 min-width=0 gap=2:
+            text (ta ? "கூறுகளின் காட்சி" : "Native Playground") testId="heading" font-size=(wide ? 25 : 19) font-weight=700 role="heading" aria-level=1
+            if wide:
+              text (ta ? "வேழம் நேட்டிவ்  /  கூறுகளின் தொகுப்பு" : "Vezham Native  /  Component library") class=Supporting
+          QuietAction(identifier="locale", label=(ta ? "English" : "தமிழ்"), disabled=false, perform=language)
+        if !wide:
+          row gap=4 align-items="center" flex-wrap="wrap" testId="compact" role="tablist" aria-label=(ta ? "கூறுகள்" : "Components"):
+            ExampleTab(identifier="form", label=(ta ? "படிவம்" : "Form"), chosen=(section == "form"), choose=choose("form"))
+            ExampleTab(identifier="people", label=(ta ? "நபர்கள்" : "People"), chosen=(section == "people"), choose=choose("people"))
+            ExampleTab(identifier="states", label=(ta ? "நிலை" : "States"), chosen=(section == "states"), choose=choose("states"))
+            ExampleTab(identifier="profile", label=(ta ? "கணக்கு" : "Account"), chosen=(section == "profile"), choose=choose("profile"))
+        row flex=1 min-width=0 min-height=0 gap=(wide ? 36 : 0):
+          if wide:
+            column width="11rem" gap=6 testId="rail" role="tablist" aria-label=(ta ? "கூறுகள்" : "Components") overflow-y="auto":
+              text (ta ? "எடுத்துக்காட்டுகள்" : "Examples") class=Supporting padding="8px 12px"
+              ExampleTab(identifier="form", label=(ta ? "படிவம்" : "Form"), chosen=(section == "form"), choose=choose("form"))
+              ExampleTab(identifier="people", label=(ta ? "நபர்கள்" : "People"), chosen=(section == "people"), choose=choose("people"))
+              ExampleTab(identifier="states", label=(ta ? "நிலை" : "States"), chosen=(section == "states"), choose=choose("states"))
+              ExampleTab(identifier="profile", label=(ta ? "கணக்கு" : "Account"), chosen=(section == "profile"), choose=choose("profile"))
+          column class=Collection flex=1 min-width=0 gap=16 testId="examples" role="tabpanel" id="example-panel" aria-label=(ta ? "எடுத்துக்காட்டு" : "Example"):
+            if section == "form":
+              column gap=6:
+                text (ta ? "பணி திருத்தம்" : "Task editor") class=Title role="heading" aria-level=2
+                text (ta ? "உரை, தேதி, தேர்வு மற்றும் செயல்கள்" : "Text field, date picker, selection and actions") class=Supporting
+              column class=Surface gap=18 padding=(wide ? 24 : 16):
+                column class=Stack:
+                  FieldLabel(label=(ta ? "பணியின் பெயர்" : "Task name"), hint="")
+                  TextField(identifier="title", label=(ta ? "பணியின் பெயரை உள்ளிடுக" : "Add a task name"), value=draft, disabled=false, update=changeName)
+                  if invalid:
+                    Problem(identifier="invalid", message=(ta ? "1 முதல் 96 எழுத்துகள் வரை உள்ளிடுக." : "Enter a name of 1 to 96 characters."))
+                column class=Stack:
+                  FieldLabel(label=(ta ? "கடைசி தேதி" : "Due date"), hint="")
+                  DateField(identifier="due", label=(ta ? "கடைசி தேதி" : "Due date"), value=due, update=setDue)
+                row class=Item:
+                  Selection(identifier="select", label=(ta ? "பணியைப் பொருத்து" : "Pin task"), selected=pinned, disabled=false, update=pin)
+                  column gap=4 flex=1 min-width=0:
+                    text (ta ? "பணியைப் பொருத்து" : "Pin task") font-weight=600
+                    text (ta ? "பட்டியலில் இப்பணியை முதலில் காண்பி." : "Show this task first in your list.") class=Supporting
+                row class=Toolbar:
+                  PrimaryAction(identifier="save", label=(ta ? "சேமி" : "Save task"), disabled=(name == "" || invalid || pending(receipt)), perform=save)
+                  QuietAction(identifier="reset", label=(ta ? "மீட்டமை" : "Reset"), disabled=false, perform=clear)
+                  ConfirmAction(label=(ta ? "அழி" : "Clear"), prompt=(ta ? "பணியை அழிக்கவா?" : "Clear this task?"), message=(ta ? "இப்பணி எடுத்துக்காட்டிலிருந்து நீக்கப்படும்." : "This removes the task from this example."), cancel=(ta ? "ரத்து செய்" : "Cancel"), perform=clear)
+              if saved != "":
+                column class=Surface gap=10:
+                  row class=Toolbar:
+                    StatusChip(identifier="saved-badge", label=(ta ? "சேமித்தது" : "Saved"), positive=true)
+                    text due class=Supporting
+                    if pinned:
+                      text (ta ? "பொருத்தப்பட்டது" : "Pinned") class=Brand testId="pinned"
+                  Notice(identifier="saved", message=saved)
+              else:
+                text (ta ? "இவை தற்காலிகத் தரவுகள். மீண்டும் தொடங்கப் புதுப்பிக்கவும்." : "Examples use temporary data. Reload to start over.") class=Supporting
+            elif section == "people":
+              row class=Toolbar:
+                text (ta ? "நபர்கள்" : "People") class=Title flex=1 role="heading" aria-level=2
+                LiveCount(identifier="count", label=(ta ? `${matches.length} பேர்` : (matches.length == 1 ? "1 person" : `${matches.length} people`)))
+              column class=Surface gap=16:
+                SearchField(identifier="search", label=(ta ? "தேடுக" : "Find a person"), value=query, update=search)
+                row class=Toolbar:
+                  text (ta ? "பெயர் வரிசை" : "Sort by name") class=Supporting
+                  FilterAction(identifier="reverse", label=(reversed ? "Z – A" : "A – Z"), selected=reversed, choose=sort)
+                if matches.length == 0:
+                  FeedbackPanel(identifier="no-contacts", title=(ta ? "பொருத்தம் இல்லை" : "No matches"), detail=(ta ? "வேறு பெயரை முயலவும்." : "Try a shorter name or clear the search."), kind="empty", actionLabel=(ta ? "தேடலை அழி" : "Clear search"), recover=resetSearch)
+                elif wide:
+                  table testId="people-table":
+                    thead:
+                      tr:
+                        th scope="col" text-align="left":
+                          text (ta ? "பெயர்" : "Name")
+                        th scope="col" text-align="left":
+                          text (ta ? "பங்கு" : "Role")
+                    tbody:
+                      for person in matches key=person.id:
+                        tr:
+                          td:
+                            ListEntry(identifier=`person-${person.id}`, title=person.name, detail="", open=select(person.name))
+                          td:
+                            text person.role
+                else:
+                  for person in matches key=person.id:
+                    ListEntry(identifier=`person-${person.id}`, title=person.name, detail=person.role, open=select(person.name))
+              if picked != "":
+                row class=Toolbar:
+                  StatusChip(identifier="selection", label=(ta ? "தேர்வு" : "Selected"), positive=true)
+                  Notice(identifier="picked", message=picked)
+            elif section == "states":
+              text (ta ? "பின்னூட்டம்" : "Feedback") class=Title role="heading" aria-level=2
+              column class=Surface gap=20:
+                row gap=6 flex-wrap="wrap":
+                  SegmentOption(identifier="loading", label=(ta ? "ஏற்றம்" : "Loading"), chosen=(mode == "loading"), choose=illustrate("loading"))
+                  SegmentOption(identifier="empty", label=(ta ? "காலி" : "Empty"), chosen=(mode == "empty"), choose=illustrate("empty"))
+                  SegmentOption(identifier="error", label=(ta ? "பிழை" : "Error"), chosen=(mode == "error"), choose=illustrate("error"))
+                  SegmentOption(identifier="success", label=(ta ? "சேமிப்பு" : "Saved"), chosen=(mode == "success"), choose=illustrate("success"))
+                if mode == "loading":
+                  FeedbackPanel(identifier="feedback", title=(ta ? "பணிகள் ஏற்றப்படுகின்றன" : "Loading tasks"), detail=(ta ? "பட்டியலைப் பெறுகிறோம்…" : "Getting the latest list…"), kind=mode, actionLabel=(ta ? "நிறைவு செய்" : "Finish loading"), recover=recover)
+                elif mode == "empty":
+                  FeedbackPanel(identifier="feedback", title=(ta ? "பணிகள் இல்லை" : "No tasks yet"), detail=(ta ? "முதல் பணியை உருவாக்குக." : "Create your first task to get started."), kind=mode, actionLabel=(ta ? "பணி உருவாக்கு" : "Create task"), recover=recover)
+                elif mode == "error":
+                  FeedbackPanel(identifier="feedback", title=(ta ? "சேமிக்க இயலவில்லை" : "Could not save"), detail=(ta ? "வரைவு பாதுகாப்பாக உள்ளது. மீண்டும் முயல்க." : "Your draft is safe. Try saving again."), kind=mode, actionLabel=(ta ? "மீண்டும் முயல்க" : "Retry"), recover=recover)
+                else:
+                  FeedbackPanel(identifier="feedback", title=(ta ? "புதுப்பிக்கப்பட்டது" : "Up to date"), detail=(ta ? "அனைத்து மாற்றங்களும் சேமிக்கப்பட்டன." : "All changes are saved."), kind=mode, actionLabel=(ta ? "மீண்டும்" : "Start over"), recover=recover)
+            else:
+              text (ta ? "பணியிடம்" : "Workspace") class=Title role="heading" aria-level=2
+              column class=Surface:
+                if signedIn:
+                  AccountRow(name="Maya Ravi", label=(ta ? "வெளியேறு" : "Sign out"), disabled=false, leave=session)
+                  row class=Toolbar:
+                    StatusChip(identifier="scope", label=(ta ? "மாதிரி கணக்கு" : "Demo account"), positive=false)
+                    ConnectionState(identifier="connection", label=(offline ? (ta ? "இணைப்பில்லை" : "Offline") : (ta ? "இணைக்கப்பட்டது" : "Connected")), offline=offline)
+                  if wide:
+                    DetailTable(identifier="details", first=(ta ? "பண்பு" : "Property"), second=(ta ? "மதிப்பு" : "Value"), rows=[Detail(label=(ta ? "பங்கு" : "Role"), value=(ta ? "ஆசிரியர்" : "Editor")), Detail(label=(ta ? "தரவு" : "Data"), value=(ta ? "உள்ளூர் மட்டும்" : "Local only"))])
+                  else:
+                    text (ta ? "ஆசிரியர் · உள்ளூர் மட்டும்" : "Editor · Local only") class=Supporting
+                  row class=Toolbar:
+                    QuietAction(identifier="network", label=(offline ? (ta ? "மீண்டும் இணை" : "Reconnect") : (ta ? "இணைப்பைத் துண்டி" : "Go offline")), disabled=false, perform=network)
+                    DangerAction(identifier="forget", label=(ta ? "வரைவை அழி" : "Clear draft"), name=(ta ? "வரைவை அழி" : "Clear draft"), disabled=(draft == ""), perform=clear)
+                else:
+                  EmptyState(identifier="signed-out", message=(ta ? "மாதிரி கணக்கிலிருந்து வெளியேறினீர்கள்." : "Signed out of the example account."))
+                  PrimaryAction(identifier="sign-in", label=(ta ? "மாதிரி கணக்கு" : "Use demo account"), disabled=false, perform=session)

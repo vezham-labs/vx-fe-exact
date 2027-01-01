@@ -1,0 +1,68 @@
+test "save is guarded and discard confirmation respects cancel":
+  size 375x780
+  expect tree has "compact"
+  expect disabled "save"
+  type "title" "  "
+  expect tree has "invalid"
+  type "title" "Team review"
+  tap "select"
+  answer call "saveExample" with {"title":"Team review"}
+  tap "save"
+  clock data
+  expect sent saveExample.0 == "Team review"
+  expect text "saved" == "Team review"
+  tap "ask"
+  tap "dismiss"
+  expect text "title" == "Team review"
+  tap "ask"
+  tap "confirm-action"
+  expect text "title" == ""
+  expect disabled "save"
+  expect no failures
+
+test "search sort and choose a contact across folding and language changes":
+  size 1024x768
+  type "title" "My draft"
+  tap "people"
+  expect tree has "people-table"
+  tap "reverse"
+  type "search" "missing"
+  expect tree has "no-contacts"
+  tap "no-contacts-action"
+  resize 375x780
+  expect tree missing "people-table"
+  tap "person-2"
+  expect text "picked" == "Maya Ravi"
+  tap "locale"
+  expect text "heading" == "கூறுகளின் காட்சி"
+  resize 1024x768
+  expect tree has "people-table"
+  tap "form"
+  expect text "title" == "My draft"
+  answer call "saveExample" with {"title":"My draft"}
+  tap "save"
+  clock data
+  expect text "saved" == "My draft"
+  expect no failures
+
+test "feedback recovery and workspace changes stay independent":
+  size 950x740
+  prefer prefers-color-scheme dark
+  tap "states"
+  tap "loading"
+  expect tree has "feedback"
+  tap "empty"
+  tap "feedback-action"
+  expect tree has "title"
+  tap "states"
+  tap "error"
+  tap "feedback-action"
+  expect text "feedback" == "All changes are saved."
+  tap "profile"
+  tap "network"
+  expect text "connection" == "Offline"
+  tap "sign-out"
+  expect tree missing "account"
+  tap "sign-in"
+  expect tree has "account"
+  expect no failures

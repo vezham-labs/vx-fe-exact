@@ -1,0 +1,35 @@
+// vx-bot/NOTE: Keep labels and state in the caller. Each option exposes one pressed state and one action.
+use Supporting, SectionTitle, QuietAction, Problem, EmptyState, Notice from "./index.contract"
+
+component ExampleTab(identifier: string, label: string, chosen: bool, choose: action()):
+  view:
+    button label appearance="none" press=choose testId=identifier aria-label=label role="tab" aria-selected=chosen aria-controls="example-panel" min-height=44 min-width=44 font-weight=600 font-size=14 border-radius=12 padding="9px 13px" box-sizing="border-box" color=(chosen ? "light-dark(#373391, #dedbff)" : "light-dark(#51586c, #c1c6d7)") background-color=(chosen ? "light-dark(#e8e7ff, #3a376b)" : "transparent")
+
+component SegmentOption(identifier: string, label: string, chosen: bool, choose: action()):
+  view:
+    button label appearance="none" press=choose testId=identifier aria-label=label aria-pressed=chosen min-height=44 min-width=44 font-weight=600 font-size=14 border-radius=12 padding="9px 13px" box-sizing="border-box" color=(chosen ? "light-dark(#373391, #dedbff)" : "light-dark(#51586c, #c1c6d7)") background-color=(chosen ? "light-dark(#e8e7ff, #3a376b)" : "transparent")
+
+component StatusChip(identifier: string, label: string, positive: bool):
+  view:
+    text label testId=identifier font-size=13 font-weight=600 padding="6px 11px" border-radius=20 color=(positive ? "light-dark(#116147, #a4efcf)" : "light-dark(#50596b, #d7dfed)") background-color=(positive ? "light-dark(#dcf7ed, #123e34)" : "light-dark(#eceff5, #333945)")
+
+component FieldLabel(label: string, hint: string):
+  view:
+    column gap=4 min-width=0:
+      text label font-size=15 font-weight=600
+      if hint != "":
+        text hint class=Supporting
+
+component FeedbackPanel(identifier: string, title: string, detail: string, kind: string, actionLabel: string, recover: action()):
+  view:
+    column gap=12 min-width=0:
+      text title class=SectionTitle role="heading" aria-level=3
+      if kind == "error":
+        Problem(identifier=identifier, message=detail)
+      elif kind == "empty":
+        EmptyState(identifier=identifier, message=detail)
+      else:
+        Notice(identifier=identifier, message=detail)
+      if actionLabel != "":
+        row:
+          QuietAction(identifier=`${identifier}-action`, label=actionLabel, disabled=false, perform=recover)

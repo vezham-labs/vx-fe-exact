@@ -3,21 +3,31 @@
   "version": "27.0.0",
   "private": true,
   "exports": {
-    ".": "./exact3/index.contract"
+    ".": "./exact3/index.contract",
+    "./patterns": "./exact3/patterns.contract"
   },
   "files": [
     "exact3/index.contract",
+    "exact3/patterns.contract",
     "exact3/controls.contract",
     "exact3/controls.web.contract"
   ],
   "scripts": {
+    "preview-playground": "node exact3/playground/verify.mjs --preview",
     "test-catalog": "node exact3/catalog/verify.mjs",
     "test-catalog-mac": "node exact3/catalog/verify.mjs --macos",
     "test-mac": "node ../../../apps/notes-native/exact3/run.mjs macos",
+    "test-playground": "node exact3/playground/verify.mjs",
     "test-web": "node ../../../apps/notes-native/exact3/run.mjs web"
   },
   "nx": {
     "targets": {
+      "test-playground": {
+        "cache": false
+      },
+      "preview-playground": {
+        "cache": false
+      },
       "test-mac": {
         "cache": false
       },
