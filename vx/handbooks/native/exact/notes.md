@@ -5,6 +5,19 @@ The [Vezham Notes](../notes.md) compatibility pilot runs locally under
 The [connected Todos converter](./connected-todos.md) understands workspace
 snapshots and sync queues. Never use it with a Notes database.
 
+## What survives a rollback
+
+Use **Save** before switching clients. The [browser rehearsal](../qualification.md#browser-rollback)
+recovered a saved offline edit and a second edit made in the previous client.
+The notebook excluded text left in the editor without saving. Keeping that
+text visible during a resize tests the editor within a single running app.
+
+The [Mac rehearsal](../qualification.md#same-id-mac-rehearsal) recovered two
+titles and bodies in one SQLite notebook. The [mobile rehearsal](../qualification.md#mobile-recovery-on-1-january-2027)
+recovered both saved titles on iPhone, iPad, Duo and the Android emulator.
+The earlier view used current storage bindings. Use the separate [schema
+checks](#how-recovery-works) for evidence about earlier SQLite versions.
+
 ## Reproduce the checks
 
 Use the pinned [Exact 3 development setup](./migration.md#run-the-local-pilot).
@@ -50,7 +63,9 @@ starts a note at 390 points, opens the split layout at 1,024 points and
 returns to the narrow editor before saving. It checks that the title and
 body survive, the library reappears and the save happens once. The
 [iOS engine check](./migration.md#check-the-ios-controls-locally)
-uses fixture replies. Use the browser and Mac checks for persistence.
+uses fixture replies. Use the [standalone recovery kits](../native-recovery.md)
+to check installed apps and the browser and Mac procedures below to check
+the corresponding stores.
 
 On 28 December 2026 both local development targets passed at `b4b17a2`.
 The editor case passed on both hosts. Chromium completed four recovery
@@ -90,9 +105,10 @@ with earlier clients.
   leaves the editor open. The old client can reopen schema 1 and update
   the body, so a rollback keeps edits made after the upgrade.
 - **Scope** — These checks use synthetic notes. Do not point the override
-  at an installed notebook. This pilot has no account service, cloud sync,
-  mobile binaries or distribution approval. The original Native Go
-  adapter stays pinned.
+  at an installed notebook. This pilot has no account service or cloud sync.
+  The private mobile builds cover simulators and the Android emulator.
+  Distribution remains outside the review. The original Native Go adapter
+  stays pinned.
 
 ## Optimized Mac recovery
 

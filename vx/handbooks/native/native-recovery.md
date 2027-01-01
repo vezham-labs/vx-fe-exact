@@ -16,6 +16,19 @@ These pairs test client compatibility. They cannot establish the behavior of an 
 
 **CRM has a limited fallback.** Its earlier client runs in memory. It cannot show the current client's saved note or draft. Any edits made there disappear when that process ends. If a rollback becomes necessary, stop editing, preserve the app's data and restore the durable client before resuming work. A successful round trip proves that the earlier client leaves that data intact. Treat the durable version as the first candidate for a writable fallback.
 
+## Match each pilot to its evidence
+
+For the [1 January review](./qualification.md#native-recovery-pairs), match the IDs in each product’s `vezham.json` to both versions on each of the four platforms. The three pilots have 24 distinct recovery artifacts. The six Exact web sites contain 30 files in total. Each of the 18 native packages has a matching Mac or mobile run. Use the individual product records below to trace a result back to its source.
+
+| Platform       | Frontend used for packaging | Where to find each version and digest                                                                                                                    |
+| -------------- | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Exact web      | `a6f67b36`                  | In `sites.json`, select `apps[product]` and compare `candidate` and `restore`. Each `digest` covers the site’s file manifest.                            |
+| macOS          | `a0194f6c`                  | In `macos.zip`, match both entries in `recovery/recovery.json` to `macos/<product>.json` in the evidence archive by package SHA-256 and executable UUID. |
+| iOS and iPadOS | `a0194f6c`                  | In `ios.zip`, match both package hashes in `recovery/recovery.json` to the `seed`, `older` and `return` phases in the iPhone, iPad and Duo reports.      |
+| Android        | `7a86727d`                  | In `android.zip`, match the two APK hashes in `recovery.json` to the three phases in `mobile/android.json`. Check the signing certificate on each APK.   |
+
+For native pairs, `identity.commit` records the packaging checkout. Each package’s `client` records the revision supplying the client inputs. The pilot source directories, shared products and native components were unchanged across the three packaging revisions. Keep those revisions distinct when reviewing the [release records](./registry.md#manifest-contract). A handbook commit, the grouped React digest or an outer ZIP hash cannot identify an individual app build.
+
 ## Build and collect
 
 1. Start the manual **Exact 3 private native recovery** workflow in Xcode Cloud on the reviewed `timeline` revision. Set `VX_REVIEWED_COMMIT` to its full hash and `VX_XCODE_RECOVERY=1`. Leave `VX_XCODE_INCLUDE_IOS` unset. The two build actions use the ConnectedTodos project. `ExactMacFirst` exports macOS apps. `ExactMacSecond` exports arm64 simulator apps. Both use the macOS build action and neither archives for distribution.
