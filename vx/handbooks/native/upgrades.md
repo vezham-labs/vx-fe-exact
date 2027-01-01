@@ -37,7 +37,8 @@ pnpm nx run crm-native:test-restore-web --skipNxCache
 VX_LAB_REGISTERED=crm VX_LAB_TITLE="Vezham CRM" pnpm nx run-many -p native-go -t check-ios check-android --parallel=2 --skipNxCache
 pnpm nx run @vx:test:exact3-apple-providers --skipNxCache
 pnpm nx run @vx:test:exact3-providers --skipNxCache
-pnpm nx run @vx:check-exact3-android-release --skipNxCache
+VX_STABLE_COHORT=1 pnpm nx run @vx:check-exact3-ios-archive --skipNxCache
+VX_STABLE_COHORT=1 pnpm nx run @vx:check-exact3-android-release --skipNxCache
 ```
 
 Require [paired lab receipts](./exact/native-go.md#verify-another-project-on-mobile) from one revision. Check iPhone 17 Pro, iPad Pro, Duo with fold measurements and Android in distinct sessions. Record build results separately from live observations. The CRM preview checks registration and its heading. The standalone app owns persistent draft tests.
@@ -55,6 +56,37 @@ The [Android comparison](https://github.com/vezham-labs/vx-fe-exact/actions/runs
 | Offline CRM | `0bec4c8762631fc398e53146bbb18558ce8054fa4c3086b7ef4d8281f6ffee57` |
 
 Swift and Kotlin providers passed SQLite rollback, workspace isolation and revocation against the loopback Go service. All three products passed their local browser tests. The [CRM restore test](./crm.md#offline-drafts) caught a different historical site digest when compiled with the candidate. Rebuilding both earlier clients with the original v1.0 SDK reproduced the two [approved hashes](./v1.0-internal.json). The candidate site `969af93b7a43c83c6f841df100754ce3ce317de1e66b2ff8cb14026134939684` recovered both saved and unsent notes after visiting each earlier version.
+
+## Verified v1.1 upgrade candidate
+
+The [follow-up QA run](https://github.com/vezham-labs/vx-fe-exact/actions/runs/53136124268) passed on `dda23aad`. The [final QA run](https://github.com/vezham-labs/vx-fe-exact/actions/runs/53138701616) passed on [`97ff1224`](https://github.com/vezham-labs/vx-fe-exact/commit/97ff1224108621d9c2352f396aab6e94382b6a36). The final local run passed 73 host tests and 225 release tests. Todos, Notes, CRM and Reminders passed the four Nx checks for native, iOS, Android and web. Todos, Notes and offline CRM passed the Android release and iOS archive preflights. The iOS checks now compare the generated privacy declarations for each profile, including CRM's storage access.
+
+Xcode Cloud build **20** passed both actions on `791733da`. Build 19 exposed a missing per-session source table on Mac. Build 20 verified the corrected Mac template and exported the arm64 simulator host and XCTest observer with Xcode 27.3 (`27C47`) and the 27.3 SDK. The local AppKit test applied six changes in one window, refused ten invalid requests and kept the previous preview after a deliberate compilation error.
+
+The first [Android kit](https://github.com/vezham-labs/vx-fe-exact/actions/runs/53133001783) passed packaging but failed at startup. Three accessibility reads showed New note disabled and the Notes count missing. The development runtime had queued the TypeScript call while waiting for a compiled library. The [preview fix](./exact/native-go-android.md#typescript-preview-startup) aligns the Rust and Kotlin build conditions. All four combinations of development mode and library presence were checked. Only the TypeScript-only development case changed.
+
+Xcode Cloud build **21** and the [replacement Android kit](https://github.com/vezham-labs/vx-fe-exact/actions/runs/53138697568) used `97ff1224`. Both Apple actions passed. The Android host library changed, while the initial Notes plan and bytecode stayed identical. `native-go:check-lab-kits` matched both provider receipts to the new revision. The simulator app files matched build 20. The XCTest observer differed, so each Apple test ran again. The following results refer to build 21 and its matching Android kit.
+
+### Live previews on the lab Mac
+
+Each target opened Notes, loaded Todos, accepted a Contract edit and a shared TypeScript edit, switched to Notes and back to Todos, showed the registered CRM heading and returned to Notes. Each target stayed in one app process. Each rejected eight invalid updates including a replay. The bridge deliberately dropped the compiled TypeScript reply. Each target recovered its cached update in one retry. The Android runner confirmed that saving Note One changed the count to `1 note`.
+
+| Target                | Runtime     | TypeScript update in bytes | Observation report SHA-256                                         |
+| --------------------- | ----------- | -------------------------: | ------------------------------------------------------------------ |
+| iPhone 17 Pro         | iOS 26.3    |                      48854 | `c4970f33b9f14f6eb5343bcad2f82cae9a85eb60750605c6e6e302cf76fd6f47` |
+| iPad Pro 11-inch (M5) | iPadOS 26.3 |                      48854 | `6e31f0fa1986a3345e255880373ac983cb8807617ff5b3aa6a8342bf35182f3f` |
+| iPhone Duo            | iOS 27.3    |                      48854 | `cac13a7ffcfa0466639b38d0954a224954e1c2078ab7c8e9b5b81aa62641c721` |
+| Android Medium Phone  | API 36      |                      46699 | `7e26ec7e3a2cdefd5f12f8fd9142aeecda48a44e253995daa434e5f58a8e046d` |
+
+All 31 XCTest results passed with zero skips. The private copies include nine results each for iPhone and iPad and 13 for Duo. All four saved PNGs matched their reported SHA-256 digests.
+
+The Duo retained its task at 0°, 130°, 180° and back at 0°. Its measured window widths were 466, 951, 951 and 466 points. The content reached both safe edges. The four runs covered 32 observations and 28 live updates. All dedicated simulator and emulator sessions shut down after verification.
+
+### Evidence and scope
+
+The local `upgrade-verified.zip` archive includes the provider receipts, Android comparison records, local check summary and four final observation reports. The `initial/` folder preserves the earlier Apple reports and first pair of kit receipts. The lab Mac retains the XCTest bundles and fold captures separately. Keep the archive private. Verify its SHA-256 against `acd6552522896b98c13505def79d1da7d67090a57d72e34a098ab266e7c09cb3` and `paired.json` against `409ed36d44ca17ed0ce0d1a92a1a3f0062ce2492bd378e041672b446e5ccecd8` before relying on the reports.
+
+The result covers the internal upgrade branch. The mobile CRM check covers its registered heading. Draft recovery ran in the browser. Standalone mobile installation and rollback, physical devices, distribution and performance remain outside this review. The [v1.0 decision](./qualification.md#internal-approval) and recovery artifacts remain in force.
 
 ## Back out the candidate
 

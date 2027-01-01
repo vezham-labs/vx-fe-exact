@@ -11,6 +11,12 @@ The test uses `app.vezham.native.go.exact3` with the pinned Exact revision
 the standalone clients and the Apple simulator builds have independent IDs
 and verification results.
 
+## TypeScript preview startup
+
+The development build keeps the dynamic plan reader for changing projects. For a TypeScript-only APK the Kotlin host skips installation of compiled app libraries. The [Android overlay](../../../../apps-internals/native-go/tools/exact3/android-overlay.mjs) gives the Rust loader the same rule in the temporary SDK copy. With different rules, the loader waits for a library and the initial Notes query stays pending. The heading can appear while New note remains disabled.
+
+After an engine update, check the actual count and the ability to create and save a note. A rendered heading or a valid APK alone is insufficient. Keep the source transform strict so a changed upstream selector fails the check. Standalone builds use their own unmodified builder.
+
 ## Prepare a verified kit
 
 1. From the workspace, run `pnpm nx run native-go:test-exact3-android --skipNxCache`.

@@ -62,7 +62,7 @@ For a fold run, include the Duo module, license and Objective-C driver from the 
 
 For the [fold and reconnect checks](./native-go.md#fold-and-reconnect-checks), include `vx/tools/native-kit/testing/duo/duo.mjs` in the private transfer. Beside it in the temporary workspace place [the simulator hinge driver](../../../tools/native-kit/testing/duo/hinge_helper.m) as `hinge_helper.m`. Verify SHA-256 `7c060666e0d8436bc9497a491113f346c24d30deed75f2b9614bda81bf99a5ec`. The mini compiles the driver with Xcode for this simulator only. For the hosted path, keep both original binaries. Use the separate private procedure below when the build needs a newer SDK.
 
-Set `VX_LAB_FAMILY=duo` and `VX_LAB_FOLDS=1` on both Macs. Use a dedicated simulator. Expect 13 passing XCTest results with four extra preservation checks. Only enable the driver on Duo.
+Set `VX_LAB_FAMILY=duo` and `VX_LAB_FOLDS=1` on both Macs. Use a dedicated simulator. For the registered product sequence, expect 13 passing XCTest results with four extra preservation checks. Only enable the driver on Duo. For the Xcode Cloud 27.3 kit, set `VX_LAB_FULL_WIDTH=1` on the developer Mac. Keep the four PNGs and compare their digests to `rows[1].folds` in the report. The [upgrade record](../upgrades.md#live-previews-on-the-lab-mac) lists the measured widths.
 
 ## Private Xcode 27 comparison on the mini
 
