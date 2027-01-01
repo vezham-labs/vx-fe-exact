@@ -56,6 +56,14 @@ Use the existing [native controls](./controls.md) in an internal, disposable com
 
 [HeroUI Native dialogs](https://heroui.com/en/docs/native/components/dialog), [HeroUI Pro Segment](https://heroui.pro/docs/react/components/segment), [DataGrid](https://heroui.pro/docs/react/components/data-grid) and [EmptyState](https://heroui.pro/docs/react/components/empty-state) inform the interaction design. Keep control behavior in Contract and use the platform controls supplied by Exact. No Pro source, production identity, runtime grants or customer records belong in the showcase.
 
+### Compare React and the AppKit app
+
+```sh
+pnpm nx run @vx/native-kit:review-mac --product=playground --output-style=stream
+```
+
+The [Mac review target](./mac-review.md) sends the staged Playground to the mini through Rex. It verifies the returned app and opens it alongside React Playground in Ark. Leave Nx running for the local web page. No local Exact checkout is needed for this path.
+
 ### Compare React and Native Playground
 
 The [React Playground](../../../apps-internals/react-playground) is the web client. It was generated with `@vx-cli/react:app` in the internal category. It uses TanStack Start, `AppFrame` from `@vezham/react`, the workspace stylesheet and [local CSS](../../../apps-internals/react-playground/src/pages/home/playground.css).
