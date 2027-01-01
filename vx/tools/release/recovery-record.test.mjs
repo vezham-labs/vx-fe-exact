@@ -202,7 +202,12 @@ test('Xcode exports the checked sibling archive and rejects a mismatched product
       stdio: 'pipe'
     }).trim()
   assert.throws(check)
-  execFileSync('bash', ['-c', script], { env })
+  // vx-bot/NOTE: The synthetic files have no extended attributes. Only Darwin cp
+  // accepts -X. Keep the full Xcode command on macOS and test every copy on Linux.
+  const portable = script.replaceAll('/bin/cp -X ', '/bin/cp ')
+  const run = command => execFileSync('bash', ['-c', command], { env })
+  run(portable)
+  if (process.platform === 'darwin') run(script)
   assert.equal(check(), 'VX_RECOVERY_OUTPUT ' + hash(contents))
   writeFileSync(join(output, 'NativeRecovery.zip'), 'edited')
   assert.throws(check)
