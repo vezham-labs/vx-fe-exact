@@ -18,10 +18,50 @@ Use the [private Apple and Android kits](./native-recovery.md#build-and-collect)
 
 ### Results
 
-The local browser runs on `23dc41aa` passed `test-web` for Todos, Notes and CRM. With `CRM_RESTORE_EXACT3` set to the approved v1.0 SDK, `crm-native:test-restore-web` passed both rollback paths. The approved app and the earlier `277d5f36` client each preserved the two current slots on return. Standalone native qualification remains open.
+The local browser runs on `23dc41aa` passed `test-web` for Todos, Notes and CRM. With `CRM_RESTORE_EXACT3` set to the approved v1.0 SDK, `crm-native:test-restore-web` passed both rollback paths. The approved app and the earlier `277d5f36` client each preserved the two current slots on return.
+
+Run the paired browser checks with the verified [Go fixture](./service-recovery.md) in `VX_API_OUTPUT` and the approved SDK in `CRM_RESTORE_EXACT3`.
+
+```sh
+pnpm nx run @vx:test:recovery-web --skipNxCache
+pnpm nx run @vx:check:recovery-sources --skipNxCache
+```
+
+The browser rehearsal passed. Todos recovered one pending edit after a lost reply. Two identical submissions produced one change. Notes recovered saved edits in both directions, excluded unsaved text and left an unsupported future database intact. The source check verified all 18 product, platform and client combinations. It cannot attest to an installation.
 
 ## Native Playground
 
 Use the existing [native controls](./controls.md) in an internal, disposable component showcase. Include editing, validation, dates, selection, confirmation, lists, tables, status feedback and workspace controls. Use the host appearance, adapt to narrow and wide screens, and keep English and Tamil labels alongside the existing catalog's Arabic regression coverage. Test with synthetic records only.
 
 [HeroUI Native dialogs](https://heroui.com/en/docs/native/components/dialog), [HeroUI Pro Segment](https://heroui.pro/docs/react/components/segment), [DataGrid](https://heroui.pro/docs/react/components/data-grid) and [EmptyState](https://heroui.pro/docs/react/components/empty-state) inform the interaction design. Keep control behavior in Contract and use the platform controls supplied by Exact. No Pro source, production identity, runtime grants or customer records belong in the showcase.
+
+### Use the Playground
+
+Open `dist/native-playground/index.html` after running the preview target. No server, account or product registration is required. Reload to clear the examples. Use the Form to validate, pin and save a task. Sort People and select a row. Use States to recover from an error. Switch Account offline, change the language and return to the Form to check that the task survived. Reset clears the example.
+
+```sh
+pnpm nx run @vx/native:preview-playground
+pnpm nx run @vx/native:test-playground --skipNxCache
+pnpm nx run native-go:test-playground-mac --skipNxCache
+```
+
+The shared [Contract patterns](../../../packages/vx/native/exact3/patterns.contract) are `ExampleTab`, `SegmentOption`, `StatusChip`, `FieldLabel` and `FeedbackPanel`. The caller supplies labels, selection and actions. Keep product state, translation and data access outside these controls. The Playground is a test fixture with no separate app identity. It does not replace the component catalog.
+
+### Repeat the mobile checks
+
+Use the [isolated interaction procedure](./crm.md#repeat-the-interaction-checks) with these changes.
+
+1. Stage a new directory and preserve it for verification.
+
+   ```sh
+   export VX_LAB_REGISTERED=playground VX_LAB_TITLE='Native Playground'
+   export VX_INTERACTION_DIR="$(mktemp -d)"
+   pnpm nx run native-go:prepare-playground --skipNxCache
+   ```
+
+2. Compare the transferred archive checksum. On the lab Mac, repeat the export for the name and title, set `VX_LAB_ADDRESS=127.0.0.1` and `VX_LAB_PORT=49341`, and use `playground-derived` as the observer build directory. For Xcode Cloud kits set `VX_XCODE_BUILD_ID` and `VX_REVIEWED_COMMIT` from the trusted build. Keep both full-width and fold checks enabled on Duo. Run the matching Apple or Android runner with `--interactions` only when the lab is idle.
+3. Transfer each successful report and its four screenshots. Under `VX_INTERACTION_REPORTS` use `<family>.json` for the report and `<family>-<phase>.png` for each of `editor`, `people`, `feedback` and `returned`. Keep failures separately. On the original Mac, export the three trusted receipt hashes as `VX_IOS_RECEIPT_SHA256`, `VX_DUO_RECEIPT_SHA256` and `VX_ANDROID_RECEIPT_SHA256`. With the original directory and title still selected, run `pnpm nx run native-go:verify-playground --skipNxCache`. A pass requires the recorded interactions, matching screenshots and a fresh Notes preview in the same process.
+
+### Local results
+
+The Contract checks passed on all four compiler targets. Chromium passed the light and dark examples at 1024 and 375 pixels, keyboard and resize checks and eight automated accessibility scans. The macOS AppKit host passed editing, selection, Tamil labels, retry, workspace state, draft retention and reset. Automated accessibility results leave hands-on screen reader review open.
