@@ -9,7 +9,7 @@ import { revision } from '../exact3-runtime.mjs'
 import { registry } from '../registry.mjs'
 import { digest, inputs, pair, workspace } from './inputs.mjs'
 import { serve } from './site.mjs'
-import { address, bootCommand } from './transfer.mjs'
+import { address, bootCommand, checkNetwork } from './transfer.mjs'
 import { receive } from './verify.mjs'
 
 const temp = t => {
@@ -86,6 +86,16 @@ test('only registered keys and private interfaces can start a review', () => {
   assert(cmd.includes('--pinnedpubkey'))
   assert(cmd.indexOf('shasum') < cmd.indexOf('node job.mjs'))
   execFileSync('bash', ['-n', '-c', cmd])
+})
+
+test('a network change retires the old listener without silently switching peers', () => {
+  const ip = '192.168.2.2'
+  checkNetwork(ip, { en0: [{ address: ip }], en1: [{ address: '10.1.2.3' }] })
+  assert.throws(
+    () => checkNetwork(ip, { en0: [{ address: '10.1.2.3' }] }),
+    /changed networks/
+  )
+  assert.throws(() => checkNetwork(ip, {}), /changed networks/)
 })
 
 test('a mismatched receipt or damaged return stops before unpacking', t => {

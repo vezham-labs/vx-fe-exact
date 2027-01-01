@@ -38,6 +38,16 @@ export const address = (configured, interfaces = networkInterfaces()) => {
   )
   return entry.ip
 }
+export const checkNetwork = (ip, interfaces = networkInterfaces()) => {
+  const connected = Object.values(interfaces).some(entries =>
+    entries.some(entry => entry.address === ip && !entry.internal)
+  )
+  assert(
+    connected,
+    'This Mac changed networks. Reconnect both Macs to the same LAN and rerun after the Rex job exits.'
+  )
+}
+
 const startRex = (file, manual) => {
   if (!manual) {
     try {
@@ -133,6 +143,14 @@ export const exchange = async (job, dir, manual) => {
       ms
     )
   let timer = timeout(300000)
+  const network = setInterval(() => {
+    try {
+      checkNetwork(ip)
+    } catch (error) {
+      ready.reject(error)
+      server.closeAllConnections()
+    }
+  }, 5000)
   try {
     const worker =
       local('worker.mjs') +
@@ -221,6 +239,7 @@ export const exchange = async (job, dir, manual) => {
     return await ready.promise
   } finally {
     clearTimeout(timer)
+    clearInterval(network)
     server.close()
     server.closeIdleConnections()
     rmSync(boot, { force: true })
