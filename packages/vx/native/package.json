@@ -20,6 +20,9 @@
     "test-playground": "node exact3/playground/verify.mjs",
     "test-web": "node ../../../apps/notes-native/exact3/run.mjs web"
   },
+  "devDependencies": {
+    "@vx/playground": "workspace:*"
+  },
   "nx": {
     "targets": {
       "test-playground": {

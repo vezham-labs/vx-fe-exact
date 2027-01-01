@@ -37,7 +37,6 @@
     "**/content/**/*.mdx",
     // vx-bot/NOTE: Exact loads the entry module and HTML preview by path. CLI and CI use direct Node entry points.
     "apps/*-native/exact3/{app.ts,connected/app.ts}",
-    "packages/vx/native/exact3/playground/app.ts",
     "apps*/**/exact.mjs",
     "apps-internals/native-go/tools/link-cli.mjs",
     "apps-internals/native-go/playground/{android,ios}.mjs",

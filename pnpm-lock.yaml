@@ -732,7 +732,13 @@ importers:
         specifier: workspace:*
         version: link:../../packages/vx/products/todos
 
-  packages/vx/native: {}
+  packages/vx/native:
+    devDependencies:
+      '@vx/playground':
+        specifier: workspace:*
+        version: link:../playground
+
+  packages/vx/playground: {}
 
   packages/vx/products/crm: {}
 

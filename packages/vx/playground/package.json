@@ -1,0 +1,11 @@
+{
+  "name": "@vx/playground",
+  "version": "27.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./save": "./src/save.ts",
+    "./package.json": "./package.json"
+  }
+}

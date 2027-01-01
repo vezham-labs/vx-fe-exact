@@ -24,6 +24,7 @@ import {
   invoke,
   prepareAndroidTools
 } from '../../../../../vx/tools/native-kit/exact3.mjs'
+import { playgroundSources } from './inputs.mjs'
 
 const source = import.meta.dirname
 const out = resolve(source, '../../../../../dist/native-playground')
@@ -181,8 +182,12 @@ try {
   for (const host of preview ? ['web'] : ['ios', 'android', 'macos', 'web']) {
     const dir = join(staged, host)
     mkdirSync(dir)
-    for (const file of ['app.json', 'app.contract', 'app.ts'])
-      copyFileSync(join(source, file), join(dir, file))
+    copyFileSync(join(source, 'app.json'), join(dir, 'app.json'))
+    const inputs = playgroundSources(
+      readFileSync(join(source, 'app.contract'), 'utf8')
+    )
+    for (const [file, bytes] of Object.entries(inputs))
+      writeFileSync(join(dir, file), bytes)
     copyFileSync(
       join(source, '../patterns.contract'),
       join(dir, 'patterns.contract')

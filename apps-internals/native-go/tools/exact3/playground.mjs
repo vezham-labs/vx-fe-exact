@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { lstatSync, readFileSync, realpathSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
+import { playgroundSources } from '../../../../packages/vx/native/exact3/playground/inputs.mjs'
 import { compatibilityId } from '../../../../vx/tools/native-kit/exact3-runtime.mjs'
 
 // vx-bot/NOTE: Only the explicit lab tests use this source set. It cannot register or ship a product.
@@ -29,8 +30,7 @@ export const playground = host => {
       app: { id: compatibilityId, name: config.name },
       host: { [host]: settings }
     }),
-    'app.contract': read('playground/app.contract'),
-    'app.ts': read('playground/app.ts'),
+    ...playgroundSources(read('playground/app.contract')),
     'index.contract': read('index.contract'),
     'controls.contract': read('controls.contract'),
     'patterns.contract': read('patterns.contract')

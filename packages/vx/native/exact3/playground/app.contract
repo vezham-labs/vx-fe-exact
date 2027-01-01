@@ -28,25 +28,15 @@ component Playground:
   state change = 0
   state saving = 0
   mutation receipt as shape SavedTask then complete
-  state due = "2027-01-21"
+  state due = DEFAULT_DUE
   state pinned = false
   state query = ""
   state picked = ""
   state reversed = false
-  derive examples = [Option(id="form", label=(ta ? "படிவம்" : "Form")), Option(id="people", label=(ta ? "நபர்கள்" : "People")), Option(id="states", label=(ta ? "நிலை" : "States")), Option(id="profile", label=(ta ? "கணக்கு" : "Account"))]
-  derive states = [Option(id="loading", label=(ta ? "ஏற்றம்" : "Loading")), Option(id="empty", label=(ta ? "காலி" : "Empty")), Option(id="error", label=(ta ? "பிழை" : "Error")), Option(id="success", label=(ta ? "சேமிப்பு" : "Saved"))]
-  derive loadingState = Feedback(title=(ta ? "பணிகள் ஏற்றப்படுகின்றன" : "Loading tasks"), detail=(ta ? "பட்டியலைப் பெறுகிறோம்…" : "Getting the latest list…"), actionLabel=(ta ? "நிறைவு செய்" : "Finish loading"))
-  derive emptyState = Feedback(title=(ta ? "பணிகள் இல்லை" : "No tasks yet"), detail=(ta ? "முதல் பணியை உருவாக்குக." : "Create your first task to get started."), actionLabel=(ta ? "பணி உருவாக்கு" : "Create task"))
-  derive errorState = Feedback(title=(ta ? "சேமிக்க இயலவில்லை" : "Could not save"), detail=(ta ? "வரைவு பாதுகாப்பாக உள்ளது. மீண்டும் முயல்க." : "Your draft is safe. Try saving again."), actionLabel=(ta ? "மீண்டும் முயல்க" : "Retry"))
-  derive savedState = Feedback(title=(ta ? "புதுப்பிக்கப்பட்டது" : "Up to date"), detail=(ta ? "அனைத்து மாற்றங்களும் சேமிக்கப்பட்டன." : "All changes are saved."), actionLabel=(ta ? "மீண்டும்" : "Start over"))
-  derive feedback = mode == "loading" ? loadingState : (mode == "empty" ? emptyState : (mode == "error" ? errorState : savedState))
+  // @vx/playground examples
   derive wide = viewport.width >= 800 && !viewport.accessibilityTextSize
   derive name = draft.trim()
-  derive invalid = (draft != "" && name == "") || name.length > 96
-  derive ada = Person(id=1, name="Anika Lee", role=(ta ? "உரிமையாளர்" : "Owner"))
-  derive maya = Person(id=2, name="Maya Ravi", role=(ta ? "ஆசிரியர்" : "Editor"))
-  derive tom = Person(id=3, name="Sam Reed", role=(ta ? "பார்வையாளர்" : "Viewer"))
-  derive people = reversed ? [tom, maya, ada] : [ada, maya, tom]
+  derive invalid = (draft != "" && name == "") || name.length > TITLE_LIMIT
   derive matches = people.filter(p => p.name.toLowerCase().includes(query.trim().toLowerCase()))
   action choose(key: string):
     section = key
@@ -67,7 +57,7 @@ component Playground:
   action clear:
     draft = ""
     pinned = false
-    due = "2027-01-21"
+    due = DEFAULT_DUE
     saved = ""
     change = change + 1
   action save:
@@ -89,19 +79,17 @@ component Playground:
   action illustrate(value: string):
     mode = value
   action recover:
-    if mode == "empty":
+    if recovery == "form":
       choose("form")
-    elif mode == "success":
-      mode = "loading"
     else:
-      mode = "success"
+      mode = recovery
   action network:
     offline = !offline
   action session:
     signedIn = !signedIn
   view:
     main class=Canvas lang=(ta ? "ta" : "en"):
-      column width="100%" height="100%" max-width=1096 margin-left="auto" margin-right="auto" box-sizing="border-box" padding=(wide ? 32 : 14) gap=(wide ? 26 : 14) min-width=0:
+      column width="100%" height="100%" max-width=10TITLE_LIMIT margin-left="auto" margin-right="auto" box-sizing="border-box" padding=(wide ? 32 : 14) gap=(wide ? 26 : 14) min-width=0:
         row align-items="center" gap=12:
           text "V" font-weight=700 font-size=22 color="light-dark(#ffffff, #201846)" background-color="light-dark(#5346ce, #c4bdff)" padding="8px 13px" border-radius=13
           column flex=1 min-width=0 gap=2:
@@ -123,7 +111,7 @@ component Playground:
                   FieldLabel(label=(ta ? "பணியின் பெயர்" : "Task name"), hint="")
                   TextField(identifier="title", label=(ta ? "பணியின் பெயரை உள்ளிடுக" : "Add a task name"), value=draft, disabled=false, update=changeName)
                   if invalid:
-                    Problem(identifier="invalid", message=(ta ? "1 முதல் 96 எழுத்துகள் வரை உள்ளிடுக." : "Enter a name of 1 to 96 characters."))
+                    Problem(identifier="invalid", message=(ta ? "1 முதல் TITLE_LIMIT எழுத்துகள் வரை உள்ளிடுக." : "Enter a name of 1 to TITLE_LIMIT characters."))
                 column class=Stack:
                   FieldLabel(label=(ta ? "கடைசி தேதி" : "Due date"), hint="")
                   DateField(identifier="due", label=(ta ? "கடைசி தேதி" : "Due date"), value=due, update=setDue)
@@ -191,7 +179,7 @@ component Playground:
               text (ta ? "பணியிடம்" : "Workspace") class=Title role="heading" aria-level=2
               column class=Surface:
                 if signedIn:
-                  AccountRow(name="Maya Ravi", label=(ta ? "வெளியேறு" : "Sign out"), disabled=false, leave=session)
+                  AccountRow(name=ACCOUNT_NAME, label=(ta ? "வெளியேறு" : "Sign out"), disabled=false, leave=session)
                   row class=Toolbar:
                     StatusChip(identifier="scope", label=(ta ? "மாதிரி கணக்கு" : "Demo account"), positive=false)
                     ConnectionState(identifier="connection", label=(offline ? (ta ? "இணைப்பில்லை" : "Offline") : (ta ? "இணைக்கப்பட்டது" : "Connected")), offline=offline)
