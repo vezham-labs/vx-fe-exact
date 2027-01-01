@@ -4,8 +4,8 @@ export const exercise = androidInteraction(
   'playground',
   async ({ press, expect, capture, type }) => {
     expect('Native Playground', 'Task editor')
-    await type('title', 'Add a task name', 'Review notes')
     await press('select', 'Pin task')
+    await type('title', 'Add a task name', 'Review notes')
     await press('save', 'Save task', 'Saved')
     expect('Pinned', 'Review notes')
     capture('editor')
