@@ -37,7 +37,24 @@ pnpm nx run @vx/native-kit:review-mac --product=notes --output-style=stream
 pnpm nx run @vx/native-kit:review-mac --product=todos --output-style=stream
 ```
 
-Run one review at a time on the mini. To keep both web pages open, leave the first Nx process running and start the second in another terminal once the first app has returned. For a built-in display review, open a separate Ark window there. If automatic placement skips a window, verify the printed loopback URL, move only the review windows using **Window → Move to Built-in Retina Display**, then place Ark on the left and AppKit on the right.
+Run one build at a time on the mini. To keep both pairs available, leave the first Nx process running and start the second in another terminal after the first pair is verified.
+
+### Automatic window placement
+
+Keep the laptop open with its built-in display active. On the review Mac, the terminal or IDE running Nx needs access under **System Settings → Privacy & Security → Accessibility**. The helper runs with the local Swift command line tools. It uses Ark’s English **File → New Window** menu when Ark already has a window.
+
+For a paired review, Nx opens React in a separate Ark window on the left and the returned AppKit app on the right. It computes the two halves from the built-in display’s usable frame, accounting for the menu bar and Dock even when another monitor is primary. The local React server keeps responding during placement. Native-only launches, `--plan` and `--verify-only` bypass the tiler.
+
+Wait for **Verified built-in display**. This line includes the display ID, both sets of bounds in points (`x, y, width, height`) and the native process ID. The helper matches the selected loopback URL and the exact returned bundle path. It checks for page content and reads both frames repeatedly to catch delayed resizing. If a newly opened review stays blank, it can refresh once while that same URL is still selected in Ark’s main window. It stops managing the windows after verification.
+
+To check an open pair or restore its layout without another build, use the full app path and URL printed by the same Nx run. Keep that tab selected in exactly one Ark window. Set `APP` and `URL` to those two values in a second terminal.
+
+```sh
+swift vx/tools/native-kit/mac-review/tile.swift "$APP" "$URL" --inspect
+swift vx/tools/native-kit/mac-review/tile.swift "$APP" "$URL" --retile
+```
+
+`--inspect` only reads the layout. `--retile` raises and repositions the existing pair. Neither opens a new tab or starts a new server.
 
 Notes uses its local notebook. Cancel the test draft to leave existing notes untouched. For Todos, the launcher creates a fresh SQLite store under the verified review folder and supplies the fixture identity with the sync port disabled. Reopening the bare app from Finder skips that setup. Run the target for a fresh workspace. The React root keeps its own list. Native edits remain queued in the disposable store, including deletes. This comparison covers local interactions only.
 
@@ -65,7 +82,7 @@ The Apple silicon mini uses Xcode, Node 24 and its existing private Vezham Rust 
 
 - If Rex automation is unavailable, use `--manual --output-style=stream`. Read the one-line command from the private file printed by Nx and run it only in the trusted mini’s Rex tab before expiry. Keep it out of chat and logs.
 - If the mini never connects, check the host, session, local hostname and LAN address. Inspect the new tab for compiler errors. Keep both Macs on the same network through the return transfer. The local transfer stops when its address disappears. Wait for the mini job to exit and rerun on a shared network.
-- Automatic placement uses macOS window permissions and checks the Ark URL, the new app’s path and process ID first. It uses the screen containing the review tab and exits full-screen mode on that Ark window if needed. If unavailable, use **Window → Move & Resize → Left** in Ark and **Right** in the app.
+- **Automatic placement unavailable** means the layout was not verified. Check the displayed reason, the built-in display, Accessibility access and the exact URL in Ark. Dismiss open menus, select the review tab and retry with `--retile`. The helper skips ambiguous matches and never chooses an external monitor as a fallback. If a window’s minimum width exceeds half the usable screen, macOS may prevent the split. The served site remains available at the printed URL.
 
 ## Verification on 2 January 2027
 
@@ -77,6 +94,10 @@ The Apple silicon mini uses Xcode, Node 24 and its existing private Vezham Rust 
 | Notes      | Returned from the mini. Strict check, draft-resize Contract case and bundle verification passed.           | Verified blank-title validation, Save enablement and cancellation beside AppKit. Both libraries stayed empty. |
 | Todos      | Returned from the mini. Strict check, row-version Contract case and bundle verification passed.            | Verified add, complete, reopen and delete beside AppKit. Both displayed 0 → 1 → 0 → 1 → 0 remaining.          |
 
-Both retries used the Nx target over Rex. The Notes input digest begins with `b7acce0f60be` and the Todos digest with `1ae101fdc145`. After automatic placement skipped Notes, we used the macOS Window menu for both pairs on the built-in display. For Todos we ran `--verify-only` first, then used the target’s launch and React serving functions with the returned bundle. Four test operations remained queued locally after the sample task was removed. No live sign-in or backend sync was exercised.
+The first interaction checks used manual window placement. Four Todos operations remained queued in the disposable workspace after removing the sample task. No live sign-in or backend sync was exercised.
 
-The eleven local review tests cover all five input sets, database isolation and failure handling. A successful engine test alone does not qualify a returned Mac bundle.
+For the automatic placement check, we ran both `review-mac` commands through Rex. The Notes input digest began with `b7acce0f60be` and the Todos digest with `1ae101fdc145`. Each return passed the bundle and signature checks. We fetched the React pages and all five linked Notes assets and six linked Todos assets.
+
+After a separate retry lost the Rex session, we used those same returned apps and running Nx sites for the final Ark launch checks. Both pairs passed together on a built-in display 1,440 points wide. Ark started at x = 0 and AppKit at x = 720. Both windows were 720 points wide and started at y = 30, with no overlap. We confirmed the Notes search field and Todos input in Ark, then rechecked the original pairs with `--inspect` after closing the duplicate test windows.
+
+The twelve local review tests cover the five input sets, database isolation, failure handling and, on macOS, simulated monitor offsets, odd widths, safe areas, overlap and URL validation. The layout test does not open windows. Run a live review to verify placement on a workstation.

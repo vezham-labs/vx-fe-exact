@@ -77,12 +77,12 @@ func frame(_ window: Element) throws -> CGRect {
     else { throw ReviewError("Could not read the review window bounds.") }
     return CGRect(origin: p, size: s)
 }
-func isReview(_ window: Element, _ url: String) -> Bool {
+func isReview(_ window: Element, _ url: String, loaded: Bool = false) -> Bool {
     func same(_ raw: CFTypeRef?) -> Bool {
         if let u = raw as? URL { return u.absoluteString == url }
         return raw as? String == url
     }
-    if same(get(window, kAXDocumentAttribute)) { return true }
+    if !loaded && same(get(window, kAXDocumentAttribute)) { return true }
     // vx-bot/NOTE: Only check the selected page and browser chrome. Do not descend into site content or the tab list.
     var queue = [window]
     for _ in 0..<8 {
@@ -90,8 +90,10 @@ func isReview(_ window: Element, _ url: String) -> Bool {
         for view in queue.prefix(100) {
             switch get(view, kAXRoleAttribute) as? String {
             case "AXWebArea":
-                if same(get(view, "AXURL")) { return true }
-            case kAXButtonRole:
+                if same(get(view, "AXURL")) && (!loaded || !elements(view, kAXChildrenAttribute).isEmpty) {
+                    return true
+                }
+            case kAXButtonRole where !loaded:
                 if same(get(view, kAXValueAttribute)) { return true }
                 if get(view, kAXSelectedAttribute) as? Bool == true,
                     same(get(view, kAXTitleAttribute)) || same(get(view, kAXDescriptionAttribute))
@@ -124,6 +126,39 @@ func waitFor<T>(_ seconds: Double, _ description: String, _ check: () throws -> 
     throw ReviewError(description)
 }
 
+func pressMenu(_ root: Element, menu: String, item: String) throws {
+    guard let bar = get(root, kAXMenuBarAttribute), CFGetTypeID(bar) == AXUIElementGetTypeID(),
+        let entry = elements(bar as! Element, kAXChildrenAttribute).first(where: {
+            get($0, kAXTitleAttribute) as? String == menu
+        }),
+        let command = elements(entry, kAXChildrenAttribute).flatMap({ elements($0, kAXChildrenAttribute) })
+            .first(where: { get($0, kAXTitleAttribute) as? String == item }),
+        AXUIElementPerformAction(command, kAXPressAction as CFString) == .success
+    else { throw ReviewError("Could not use Ark’s \(menu) → \(item).") }
+    // vx-bot/NOTE: Ark can leave the menu tracking after an AX press, blocking navigation.
+    AXUIElementPerformAction(entry, kAXCancelAction as CFString)
+}
+
+func confirmPage(_ window: Element, _ url: String, launch: Bool) throws {
+    let retry = ProcessInfo.processInfo.systemUptime + 3
+    var refreshed = false
+    let _: Bool = try waitFor(
+        10, "Ark has the URL but no page content. Check the selected review and refresh it."
+    ) {
+        if isReview(window, url, loaded: true) { return true }
+        if launch && !refreshed && ProcessInfo.processInfo.systemUptime >= retry {
+            var pid: pid_t = 0
+            guard AXUIElementGetPid(window, &pid) == .success else { return nil }
+            let root = AXUIElementCreateApplication(pid)
+            guard let main = get(root, kAXMainWindowAttribute), CFEqual(main, window), isReview(window, url)
+            else { return nil }
+            refreshed = true
+            try pressMenu(root, menu: "View", item: "Refresh the Page")
+        }
+        return nil
+    }
+}
+
 func openArk(_ url: String) throws -> Element {
     // vx-bot/NOTE: Keep references to AX windows. Titles and indexes can change when another Ark space comes forward.
     let apps = NSRunningApplication.runningApplications(withBundleIdentifier: arkID)
@@ -132,19 +167,7 @@ func openArk(_ url: String) throws -> Element {
     let original = apps.first.map(windows) ?? []
     if let ark = apps.first, !original.isEmpty {
         let root = AXUIElementCreateApplication(ark.processIdentifier)
-        guard let bar = get(root, kAXMenuBarAttribute), CFGetTypeID(bar) == AXUIElementGetTypeID() else {
-            throw ReviewError("Cannot access Ark’s menu bar.")
-        }
-        let menus = elements(bar as! Element, kAXChildrenAttribute).flatMap {
-            elements($0, kAXChildrenAttribute)
-        }
-        let commands = menus.flatMap { elements($0, kAXChildrenAttribute) }
-        guard
-            let newWindow = commands.first(where: { get($0, kAXTitleAttribute) as? String == "New Window" }),
-            AXUIElementPerformAction(newWindow, kAXPressAction as CFString) == .success
-        else {
-            throw ReviewError("Cannot open a separate Ark review window.")
-        }
+        try pressMenu(root, menu: "File", item: "New Window")
         let created: Element = try waitFor(6, "Ark did not create a review window.") {
             let added = windows(ark).filter { w in !original.contains { CFEqual(w, $0) } }
             guard added.count <= 1 else { throw ReviewError("Multiple Ark windows opened at once.") }
@@ -240,6 +263,7 @@ func tile(_ path: String, _ url: String, mode: Mode) throws {
     }
     // vx-bot/NOTE: Allow AppKit's cross-screen resize and saved window restoration to finish. Verify through the initial resize animation.
     var stable = 0
+    var pageChecked = false
     var actual = ""
     for _ in 0..<(inspect ? 2 : 20) {
         try checkIdentity()
@@ -249,6 +273,18 @@ func tile(_ path: String, _ url: String, mode: Mode) throws {
         if layout.matches(a, b) {
             stable += 1
             if stable == (inspect ? 2 : 4) {
+                if !pageChecked {
+                    try confirmPage(web, url, launch: mode == .launch)
+                    pageChecked = true
+                }
+                try checkIdentity()
+                let finalWeb = try frame(web)
+                let finalNative = try frame(native)
+                actual = "React \(box(finalWeb)), AppKit \(box(finalNative))"
+                guard layout.matches(finalWeb, finalNative) else {
+                    stable = 0
+                    continue
+                }
                 print(
                     "Verified built-in display \(layout.display) in points: \(actual), PID \(app.processIdentifier)"
                 )
