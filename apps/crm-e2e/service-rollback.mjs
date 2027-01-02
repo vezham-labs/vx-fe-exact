@@ -1,8 +1,9 @@
 import { expect } from '@playwright/test'
 import assert from 'node:assert/strict'
 
+import { recoveryBinaries } from '../../vx/tools/release/recovery-binaries.mjs'
 import { startAPI } from '../crm-native/lab/go.mjs'
-import { receipt, recoveryBinaries } from './recovery.mjs'
+import { receipt } from './recovery.mjs'
 
 const draft = 'Call after the upgrade'
 const owner = 'vx.crm.1/alice/north/1'

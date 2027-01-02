@@ -6,13 +6,13 @@ import { mkdtempSync, renameSync, rmSync, symlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { recoveryBinaries } from '../../../apps/crm-e2e/recovery.mjs'
 import { serveNotes, stored } from '../../../apps/notes-e2e/tools/site.mjs'
 import { exactSite } from '../../../apps/notes-native/exact3/web-test.mjs'
 import { startLab } from '../../../apps/todos-native/exact3/connected/lab.mjs'
 import { exportWeb } from '../../../apps/todos-native/exact3/connected/web-copy.mjs'
 import { hash, manifest } from '../native-kit/exact3-payload.mjs'
 import { cli, env, invoke } from '../native-kit/exact3.mjs'
+import { recoveryBinaries } from './recovery-binaries.mjs'
 import { stageRecovery } from './recovery-inputs.mjs'
 
 // vx-bot/NOTE: Only the two SQLite products need a Go broker or a notebook fixture. The offline CRM uses its own settings rehearsal.

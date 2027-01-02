@@ -12,11 +12,12 @@ import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
+import { recoveryBinaries } from '../../vx/tools/release/recovery-binaries.mjs'
 import { freePort, startAPI } from '../crm-native/lab/go.mjs'
 import { save, sync, visitApp, wait } from '../crm-native/lab/mac-probe.mjs'
 import { oidcFixture } from '../todos-e2e/tools/oidc-provider.mjs'
 import { crmClient } from './native-session.mjs'
-import { bind, receipt, recoveryBinaries, setMembership } from './recovery.mjs'
+import { bind, receipt, setMembership } from './recovery.mjs'
 
 // vx-bot/NOTE: Disposable local issuer only. The launcher completes PKCE.
 // The actual Apple host must identify its owner and role through Go on each request.

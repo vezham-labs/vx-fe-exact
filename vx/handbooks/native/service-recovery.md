@@ -47,7 +47,7 @@ Keep the compatible policy with each service version. For this pair, pause CRM w
 Run the [browser rehearsal](../../../apps/crm-e2e/service-rollback.mjs)
 with Chromium installed. Keep `VX_API_OUTPUT` set to the trusted private
 directory from the previous step. Both the browser and Mac tests use the same
-[recovery checks](../../../apps/crm-e2e/recovery.mjs). They verify the
+[executable checks](../../tools/release/recovery-binaries.mjs). They verify the
 completed upgrade and restore, compare the Todos and CRM schemas with
 the frontend copies and check each executable's hash again before launch. Use
 only artifacts you built or independently reviewed.
