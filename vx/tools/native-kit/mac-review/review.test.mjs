@@ -4,6 +4,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  readdirSync,
   rmSync,
   symlinkSync,
   writeFileSync
@@ -185,13 +186,17 @@ with zipfile.ZipFile(sys.argv[1], 'w') as z:
   ]) {
     execFileSync('python3', ['-I', '-B', '-c', fixture, zip, path])
     const dest = temp(t)
-    const result = spawnSync('python3', ['-I', '-B', script, zip, dest])
+    const result = spawnSync('python3', ['-I', '-B', script], {
+      cwd: dest,
+      input: readFileSync(zip)
+    })
     if (path.endsWith('safe')) {
       assert.equal(result.status, 0)
       assert.equal(readFileSync(join(dest, path), 'utf8'), 'test')
     } else {
       assert.notEqual(result.status, 0)
       assert.match(String(result.stderr), /ValueError/)
+      assert.deepEqual(readdirSync(dest), [])
     }
   }
 })

@@ -95,17 +95,23 @@ const readInput = (commit, file) => {
     )
   }
 }
-export const stageRecovery = (dir, product, target, version) => {
+export const stageRecovery = (
+  dir,
+  product,
+  target,
+  version,
+  env = process.env
+) => {
   assert(Object.hasOwn(earlier, product))
   assert(
     ['macos', 'ios', 'android'].includes(target) ||
       (target === 'web' && product !== 'crm')
   )
   assert(['previous', 'current'].includes(version))
-  const stage = { todos: stageConnected, notes: stageNotes, crm: stageCrm }[
-    product
-  ]
-  stage(dir, target)
+  // vx-bot/NOTE: Notes needs the same resolved esbuild path as the Exact CLI on web.
+  if (product === 'notes') stageNotes(dir, target, env)
+  else if (product === 'todos') stageConnected(dir, target)
+  else stageCrm(dir, target)
   const id = JSON.parse(readFileSync(join(dir, 'app.json'), 'utf8')).app.id
   assert.equal(id, releaseApps[product].id)
   const path = join(dir, 'app.contract')

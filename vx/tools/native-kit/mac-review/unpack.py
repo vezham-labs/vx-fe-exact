@@ -1,13 +1,14 @@
+from io import BytesIO
 from pathlib import Path
 from stat import S_IFDIR, S_IFREG, S_IFMT
-from sys import argv
+from sys import stdin
 from zipfile import ZipFile
 from shutil import copyfileobj
 from unicodedata import normalize
 
 # vx-bot/NOTE: Validate all names before writing. Use the same ZIP parser for extraction.
-with ZipFile(argv[1]) as archive:
-    target = Path(argv[2])
+with ZipFile(BytesIO(stdin.buffer.read())) as archive:
+    target = Path.cwd()
     if any(target.iterdir()):
         raise ValueError("Expected an empty destination")
     entries = archive.infolist()

@@ -15,19 +15,25 @@ import { cli, env, invoke } from '../native-kit/exact3.mjs'
 import { recoveryBinaries } from './recovery-binaries.mjs'
 import { stageRecovery } from './recovery-inputs.mjs'
 
+// vx-bot/NOTE: The pinned CLI builds only within the disposable staging directory.
+// The output inventory is read afterwards and never supplies a command or arguments.
+const buildSite = dir => {
+  const { result } = invoke(dir, 'check', 'check', 'web', '--strict')
+  assert(result.ok && !result.errors && !result.holes.length)
+  execFileSync(cli, ['--static-web', 'build', '.', '--out', 'site'], {
+    cwd: dir,
+    env,
+    stdio: 'inherit'
+  })
+  return join(dir, 'site')
+}
+
 // vx-bot/NOTE: Only the two SQLite products need a Go broker or a notebook fixture. The offline CRM uses its own settings rehearsal.
 const buildPair = (root, product) => {
   const build = version => {
     const dir = join(root, product + '-' + version)
-    stageRecovery(dir, product, 'web', version)
-    const { result } = invoke(dir, 'check', 'check', 'web', '--strict')
-    assert(result.ok && !result.errors && !result.holes.length)
-    const site = join(dir, 'site')
-    execFileSync(cli, ['--static-web', 'build', '.', '--out', site], {
-      cwd: dir,
-      env,
-      stdio: 'inherit'
-    })
+    stageRecovery(dir, product, 'web', version, env)
+    const site = buildSite(dir)
     const digest = hash(JSON.stringify(manifest(site)))
     console.log('Site', product, version, digest)
     return { site, digest }

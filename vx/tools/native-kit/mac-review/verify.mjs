@@ -15,8 +15,9 @@ import { digest } from './inputs.mjs'
 
 export const receive = (dir, report, info) => {
   assert.deepEqual(report.info, info)
-  const archive = join(dir, 'review.zip')
-  assert.equal(digest(readFileSync(archive)), report.archive)
+  // vx-bot/NOTE: Pass the same verified bytes to the extractor. Never reopen the downloaded file.
+  const bytes = readFileSync(join(dir, 'review.zip'))
+  assert.equal(digest(bytes), report.archive)
   const root = join(
     homedir(),
     'Library/Application Support/Vezham/Mac Reviews',
@@ -25,13 +26,14 @@ export const receive = (dir, report, info) => {
   mkdirSync(root, { recursive: true, mode: 0o700 })
   const out = mkdtempSync(join(root, info.inputs.slice(0, 10) + '-'))
   try {
-    execFileSync('/usr/bin/python3', [
-      '-I',
-      '-B',
-      join(import.meta.dirname, 'unpack.py'),
-      archive,
-      out
-    ])
+    execFileSync(
+      '/usr/bin/python3',
+      ['-I', '-B', join(import.meta.dirname, 'unpack.py')],
+      {
+        cwd: out,
+        input: bytes
+      }
+    )
     const app = join(out, readdirSync(out)[0])
     const field = name =>
       execFileSync(
