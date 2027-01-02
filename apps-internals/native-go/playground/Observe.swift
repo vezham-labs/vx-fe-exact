@@ -36,9 +36,20 @@ final class Observe: XCTestCase {
     XCTAssertEqual(field.placeholderValue, name)
     XCTAssertTrue(field.isHittable)
     field.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
-    // Finish single-line editing before reaching for controls below the keyboard.
-    field.typeText(value + "\n")
+    field.typeText(value)
     XCTAssertEqual(field.value as? String, value)
+    // vx-bot/NOTE: A newline sent with text can leave the Duo keyboard over Save.
+    // Finish editing separately and wait for the software keyboard to leave the screen.
+    let keyboard = app.keyboards.firstMatch
+    let labels = ["Done", "Return", "return"] as NSArray
+    let done = keyboard.descendants(matching: .any).matching(NSPredicate(
+      format: "label IN %@ OR identifier IN %@", labels, labels)).firstMatch
+    if keyboard.exists && done.exists && done.isHittable {
+      done.tap()
+    } else {
+      field.typeText("\n")
+    }
+    XCTAssertTrue(keyboard.waitForNonExistence(timeout: 5), "Keyboard still covers the editor")
   }
 
   @MainActor private func finish(_ app: XCUIApplication, _ phase: String, _ name: String) throws {
