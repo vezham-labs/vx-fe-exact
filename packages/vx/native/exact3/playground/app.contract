@@ -35,6 +35,7 @@ component Playground:
   state reversed = false
   // @vx/playground examples
   derive wide = viewport.width >= 800 && !viewport.accessibilityTextSize
+  derive hasDraft = draft != "" || pinned || due != DEFAULT_DUE
   derive name = draft.trim()
   derive invalid = (draft != "" && name == "") || name.length > TITLE_LIMIT
   derive matches = people.filter(p => p.name.toLowerCase().includes(query.trim().toLowerCase()))
@@ -89,7 +90,7 @@ component Playground:
     signedIn = !signedIn
   view:
     main class=Canvas lang=(ta ? "ta" : "en"):
-      column width="100%" height="100%" max-width=10TITLE_LIMIT margin-left="auto" margin-right="auto" box-sizing="border-box" padding=(wide ? 32 : 14) gap=(wide ? 26 : 14) min-width=0:
+      column width="100%" height="100%" max-width=1096 margin-left="auto" margin-right="auto" box-sizing="border-box" padding=(wide ? 32 : 14) gap=(wide ? 26 : 14) min-width=0:
         row align-items="center" gap=12:
           text "V" font-weight=700 font-size=22 color="light-dark(#ffffff, #201846)" background-color="light-dark(#5346ce, #c4bdff)" padding="8px 13px" border-radius=13
           column flex=1 min-width=0 gap=2:
@@ -186,7 +187,7 @@ component Playground:
                   text (ta ? "ஆசிரியர் · உள்ளூர் மட்டும்" : "Editor · Local only") class=Supporting
                   row class=Toolbar:
                     QuietAction(identifier="network", label=(offline ? (ta ? "மீண்டும் இணை" : "Reconnect") : (ta ? "இணைப்பைத் துண்டி" : "Go offline")), disabled=false, perform=network)
-                    DangerAction(identifier="forget", label=(ta ? "வரைவை அழி" : "Clear draft"), name=(ta ? "வரைவை அழி" : "Clear draft"), disabled=(draft == ""), perform=clear)
+                    DangerAction(identifier="forget", label=(ta ? "வரைவை அழி" : "Clear draft"), name=(ta ? "வரைவை அழி" : "Clear draft"), disabled=(!hasDraft), perform=clear)
                 else:
                   EmptyState(identifier="signed-out", message=(ta ? "மாதிரி கணக்கிலிருந்து வெளியேறினீர்கள்." : "Signed out of the example account."))
                   PrimaryAction(identifier="sign-in", label=(ta ? "மாதிரி கணக்கு" : "Use demo account"), disabled=false, perform=session)

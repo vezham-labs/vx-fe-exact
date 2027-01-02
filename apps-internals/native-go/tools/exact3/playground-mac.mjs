@@ -15,6 +15,13 @@ try {
     const press = testId => send('press', { testId })
     const type = (testId, text) => send('type', { testId, text })
     await waitFor(['Native Playground', 'Task editor'])
+    // vx-bot/NOTE: The next save only shows Pinned if this titleless draft was cleared.
+    await press('select')
+    await press('profile')
+    await waitFor(['Workspace', 'Clear draft'])
+    await press('forget')
+    await press('form')
+    await waitFor(['Task editor'])
     await type('title', 'Review   notes')
     await press('select')
     await press('save')

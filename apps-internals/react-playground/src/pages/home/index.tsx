@@ -3,7 +3,7 @@ import { useState } from 'react'
 
 import { Button, Tabs } from '@vezham/react-v3'
 
-import { type Locale, type Section, sections } from '@vx/playground'
+import { type Locale, type Section, defaultDue, sections } from '@vx/playground'
 
 import { Directory } from './directory'
 import { Feedback } from './feedback'
@@ -25,7 +25,7 @@ const Playground = () => {
     profile: (
       <Workspace
         locale={locale}
-        hasDraft={Boolean(task.title)}
+        hasDraft={task.title !== '' || task.pinned || task.due !== defaultDue}
         clear={() => setTask(initialTask)}
       />
     )

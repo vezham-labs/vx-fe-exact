@@ -2,6 +2,12 @@ test "save is guarded and discard confirmation respects cancel":
   size 375x780
   expect tree has "compact"
   expect disabled "save"
+  tap "select"
+  tap "profile"
+  expect enabled "forget"
+  tap "forget"
+  expect disabled "forget"
+  tap "form"
   type "title" "  "
   expect tree has "invalid"
   type "title" "Team review"

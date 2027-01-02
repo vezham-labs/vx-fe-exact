@@ -4,6 +4,8 @@ import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { titleLimit } from '@vx/playground/save'
+
 const out = join(import.meta.dirname, '../test-output/review')
 const inspect = async frame => {
   const issues = await frame.evaluate(async () => {
@@ -52,7 +54,7 @@ export const compare = async url => {
           path: fileURLToPath(import.meta.resolve('axe-core/axe.min.js'))
         })
         const id = key => frame.getByTestId(key)
-        await id('title').fill('x'.repeat(97))
+        await id('title').fill('x'.repeat(titleLimit + 1))
         await expect(id('save')).toBeDisabled()
         await id('title').fill('Prepare   launch notes')
         await id('select').click()
@@ -88,6 +90,27 @@ export const compare = async url => {
         await inspect(frame)
       }
       await page.screenshot({ path: join(out, 'tamil-' + width + '.png') })
+      // vx-bot/NOTE: A task can have an unsaved due date or pin before the first keystroke.
+      for (const frame of frames) {
+        const id = key => frame.getByTestId(key)
+        await id('reset').click()
+        const original = await id('due').inputValue()
+        for (const field of ['due', 'select']) {
+          if (field === 'due') await id('due').fill('2028-02-29')
+          else await id('select').click()
+          await id('profile').click()
+          await expect(id('forget')).toBeEnabled()
+          await id('forget').click()
+          await expect(id('forget')).toBeDisabled()
+          await id('form').click()
+          await expect(id('due')).toHaveValue(original)
+          await id('title').fill('x'.repeat(titleLimit))
+          await id('save').click()
+          await expect(id('saved')).toHaveText('x'.repeat(titleLimit))
+          await expect(id('pinned')).toHaveCount(0)
+          await id('reset').click()
+        }
+      }
       assert.deepEqual(errors, [])
       console.log('PASS both Playgrounds', width, '10 accessibility scans')
       await page.close()

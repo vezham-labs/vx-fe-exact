@@ -44,7 +44,7 @@ export const playgroundSources = template => {
     'app.contract': template
       .replace(marker, () => fixtures)
       .replaceAll('DEFAULT_DUE', q(defaultDue))
-      .replaceAll('TITLE_LIMIT', String(titleLimit))
+      .replaceAll(/\bTITLE_LIMIT\b/g, String(titleLimit))
       .replaceAll('ACCOUNT_NAME', q(people[1].name)),
     // vx-bot/NOTE: Exact permits only the Contract's declared mutation as a public export.
     'app.ts': readFileSync(
