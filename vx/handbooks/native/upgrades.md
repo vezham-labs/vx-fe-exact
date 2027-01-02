@@ -1,6 +1,8 @@
 # Exact 3 upgrade review
 
-## v1.1 development on timeline
+## v1.1 engine upgrade
+
+The [v1.2 development lock](./playground.md#development-lock) retains this engine and host protocol. The results below describe the original upgrade.
 
 The original review branch was [`upgrade/exact3-2027-01`](https://github.com/vezham-labs/vx-fe-exact/tree/upgrade/exact3-2027-01). Its [engine pin](https://github.com/expo/exact/commit/55ff8f57f04f6047f1d2c2ddbf90c2621808eca9) advances from `c4ad1946` to `55ff8f57`. Keep protocol 3, the registered application IDs and the existing Vx Native CLI. The engine SHA remains mandatory even when the protocol matches. Use the new pin on `timeline`. The [v1.0 acceptance](./qualification.md#internal-approval) still applies to the original clients and recovery kits.
 
@@ -100,7 +102,7 @@ The lab results cover the internal Native Go builds at `97ff1224`. The mobile CR
 
 ## Recover v1.0
 
-Use a separate worktree at the [approved frontend commit](https://github.com/vezham-labs/vx-fe-exact/commit/15de1a104fc2e2b8d3c414e1759a065c4f4e93c7). A fresh checkout of `timeline` follows v1.1. From a full frontend clone, choose an unused path for the worktree and point `v10_sdk` at the separate v1.0 Exact checkout.
+Use a separate worktree at the [approved frontend commit](https://github.com/vezham-labs/vx-fe-exact/commit/15de1a104fc2e2b8d3c414e1759a065c4f4e93c7). The development branch uses the newer engine. From a full frontend clone, choose an unused path for the worktree and point `v10_sdk` at the separate v1.0 Exact checkout.
 
 ```sh
 git worktree add --detach ../vx-fe-exact-v1.0 15de1a104fc2e2b8d3c414e1759a065c4f4e93c7

@@ -1,6 +1,6 @@
 # Vezham Native v1.0 internal stable
 
-Use the [frozen frontend and SDK](./upgrades.md#recover-v10) to reproduce this decision. The [v1.1 development baseline](./upgrades.md) on `timeline` has separate build and simulator evidence.
+Use the [frozen frontend and SDK](./upgrades.md#recover-v10) to reproduce this decision. The [v1.2 development lock](./playground.md#development-lock) records its own checks and the earlier simulator evidence.
 
 On 1 January 2027 the maintainer approved **Todos, Notes and offline CRM** under the [internal operating limits](./qualification.md#internal-approval). The [acceptance record](./v1.0-internal.json) identifies the exact clients. `vezham-native` owns rollback. The [RC.6 framework lock](./rc6-review.md) remains unchanged. Performance work stays deferred.
 

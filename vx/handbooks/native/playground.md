@@ -2,6 +2,51 @@
 
 Two workstreams share the [v1.1 engine and host](./upgrades.md). Keep the [v1.0 acceptance record](./qualification.md) and its recovery kits available. Performance, production rollout, physical devices and the ExactBot experiment are outside this work.
 
+## Development lock
+
+**2 January 2027.** Use v1.2 for internal development and design review. The [lock record](./v1.2-development.json) pins the reviewed source commit, its Git tree, the engine, both generators and the tested inputs. The review covered all 25 commits in `23dc41aa..6c9a6971` and three fixes through `b03406a6`. The [v1.0 approval](./v1.0-internal.json) still governs Todos, Notes and offline CRM. No new product, distribution channel or production identity is approved. Performance remains deferred.
+
+- Generate every web app with `@vx-cli/react:app`, use the Vezham React packages and keep CSS local. The Exact browser preview is a Contract test surface.
+- Share the examples and save rules through `@vx/playground`. Each view owns its draft. Changing just the due date or the pin enables **Account → Clear draft**. Clearing restores the original date and removes the pin. The title limit no longer affects the native layout width.
+- Keep the React site for [Mac review](./mac-review.md) on loopback. Exclude hidden paths, symlinks and source maps from the snapshot. Expiry closes active transfers.
+- Keep the [Go build verifier](../../tools/release/recovery-binaries.mjs) in release tooling. Both CRM and the browser recovery rehearsal call it. This keeps the Nx project graph acyclic.
+
+### Check the lock
+
+Start from a full clone containing the lock record. Set `EXACT3` to the [development SDK](./exact/migration.md#run-the-local-pilot) and install the [pinned native generator](./exact/generator.md#generate-a-pair). Run the checks at the workspace root. The Git tree identifies the tested source before the handbook-only lock commit. Compare the digest printed by the Mac plan with `playground.macInputsSha256` in the record. This plan runs locally without connecting to the mini.
+
+```sh
+(
+  set -e
+  lock=./vx/handbooks/native/v1.2-development.json
+  rev=$(node -p "require('$lock').frontend.commit")
+  tree=$(node -p "require('$lock').frontend.tree")
+  test "$(git rev-parse "$rev^{tree}")" = "$tree"
+  git diff --exit-code "$rev" HEAD -- . ':(exclude)vx/handbooks/**'
+  pnpm nx run native-go:doctor --skipNxCache
+  pnpm nx run @vx/native-kit:review-mac --product=playground --plan --skipNxCache --output-style=static
+  pnpm nx run @vx/native-kit:test-review-mac --skipNxCache
+  pnpm nx run native-go:test-host --skipNxCache
+  pnpm nx run native-go:test-launchers --skipNxCache
+  pnpm nx run @vx:test:release --skipNxCache
+)
+```
+
+### Local verification on the locked source
+
+| Area               | Results                                                                                                                                                                                                                                                |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Project graph      | Native Go doctor passed with 11 workflows and eight Exact checkouts. Lint and type checks passed for the shared examples, React app and end-to-end tests.                                                                                              |
+| React and Contract | Two unit tests and seven browser tests passed. The paired checks covered both views in English and Tamil at 1,040 and 375 pixels per pane, including draft reset and both sides of the 96-character limit.                                             |
+| Native controls    | Three Contract cases passed on each of web, macOS, iOS and Android. The native browser preview passed eight automated accessibility scans. The paired review passed 20 more.                                                                           |
+| AppKit             | The native Mac app cleared an untitled pinned draft before the next save. Contact selection, Tamil labels, retry, sign-out, draft retention and reset passed.                                                                                          |
+| Mac review         | All 13 local review tests passed. The dry run selected React Playground and the expected native fixture. See [the earlier live tiling evidence](./mac-review.md) for Notes and Todos.                                                                  |
+| Recovery           | All 18 current and previous source checks passed across macOS, iOS and Android. The browser rehearsals recovered Todos, Notes and CRM. The [local Go rehearsal](./service-recovery.md) and separate CRM service test retained one receipt after retry. |
+| Framework          | All 74 host, eight launcher and 233 release tests passed.                                                                                                                                                                                              |
+| Mobile inputs      | Both preview packet sets compiled and passed staging checks. The [simulator and emulator results](#mobile-playground-results) apply to the 1 January sources.                                                                                          |
+
+To qualify a new mobile revision, repeat the [lab checks](#repeat-the-mobile-checks) on that revision. Physical devices, production sign-in, distribution and hands-on screen reader testing are still outside this lock.
+
 ## v1.1.1 standalone qualification
 
 Use the published frontend [23dc41aa](https://github.com/vezham-labs/vx-fe-exact/commit/23dc41aa7572263f380db124cbb9640a8ab1e754) and Exact 3 `55ff8f57`. Keep the three product identities and the connected CRM experiment separate. Verify network permissions, signed emulator APKs or simulator application identities and all six package digests per platform using [the recovery procedure](./native-recovery.md). Keep private build reports outside the source repository.
@@ -20,10 +65,12 @@ Use the [private Apple and Android kits](./native-recovery.md#build-and-collect)
 
 The local browser runs on `23dc41aa` passed `test-web` for Todos, Notes and CRM. With `CRM_RESTORE_EXACT3` set to the approved v1.0 SDK, `crm-native:test-restore-web` passed both rollback paths. The approved app and the earlier `277d5f36` client each preserved the two current slots on return.
 
-Run the paired browser checks with the verified [Go fixture](./service-recovery.md) in `VX_API_OUTPUT` and the approved SDK in `CRM_RESTORE_EXACT3`.
+Run the paired browser checks with the verified [Go fixture](./service-recovery.md) in `VX_API_OUTPUT` and the approved SDK in `CRM_RESTORE_EXACT3`. The source check also needs the [pinned Android libraries](./exact/android-providers.md). Prepare them once in an external cache.
 
 ```sh
 pnpm nx run @vx:test:recovery-web --skipNxCache
+export VX_EXACT3_LIBS="$HOME/Library/Caches/vezham/exact3-libs"
+pnpm nx run @vx:prepare:exact3-android
 pnpm nx run @vx:check:recovery-sources --skipNxCache
 ```
 
@@ -87,7 +134,7 @@ Both panes use the same [TypeScript examples](../../../packages/vx/playground/sr
 - **Form** rejects blank and overlong names. Save a task with repeated spaces, a date and a pin, then cancel and confirm clearing it.
 - **People** filters and sorts three synthetic contacts. Select Maya, switch languages and resize.
 - **States** shows loading, empty, failure and success. Retry an error and try creating a task from the empty state.
-- **Account** simulates going offline and signing out. Return to Form to check the draft. Reload to clear temporary data.
+- **Account** simulates going offline and signing out. Return to Form to check the draft. Try changing only the date or the pin, then use **Clear draft** in Account. Reload to clear temporary data.
 
 ```sh
 pnpm nx run-many -t lint typecheck test -p @vx/playground react-playground react-playground-e2e
@@ -124,7 +171,7 @@ Use the [isolated interaction procedure](./crm.md#repeat-the-interaction-checks)
 2. Compare the transferred archive checksum. On the lab Mac, repeat the export for the name and title, set `VX_LAB_ADDRESS=127.0.0.1` and `VX_LAB_PORT=49341`, and use `playground-derived` as the observer build directory. For Xcode Cloud kits set `VX_XCODE_BUILD_ID` and `VX_REVIEWED_COMMIT` from the trusted build. Keep both full-width and fold checks enabled on Duo. Run the matching Apple or Android runner with `--interactions` only when the lab is idle.
 3. Transfer each successful report and its four screenshots. Under `VX_INTERACTION_REPORTS` use `<family>.json` for the report and `<family>-<phase>.png` for each of `editor`, `people`, `feedback` and `returned`. Keep failures separately. On the original Mac, export the three trusted receipt hashes as `VX_IOS_RECEIPT_SHA256`, `VX_DUO_RECEIPT_SHA256` and `VX_ANDROID_RECEIPT_SHA256`. With the original directory and title still selected, run `pnpm nx run native-go:verify-playground --skipNxCache`. A pass requires the recorded interactions, matching screenshots and a fresh Notes preview in the same process.
 
-### Local results
+### Earlier local results
 
 The Contract checks passed on all four compiler targets. Chromium passed the light and dark examples at 1024 and 375 pixels, keyboard and resize checks and eight automated accessibility scans. The macOS AppKit host passed editing, selection, Tamil labels, retry, workspace state, draft retention and reset. Automated accessibility results leave hands-on screen reader review open.
 
