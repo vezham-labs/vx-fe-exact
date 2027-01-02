@@ -6,7 +6,7 @@ Start with the [v1.0 record](./v1.0-internal.json), [release plan](./stable.md),
 
 **Development baseline.** [Vezham Native v1.2](./playground.md#development-lock) locks the paired Playgrounds, web generator rules and Mac review workflow. The [v1.1 engine](./upgrades.md) stays at Exact `55ff8f57`, protocol 3 and Vx Native CLI 27.2.0. Use [the pinned v1.0 checkout](./upgrades.md#recover-v10) for the approved clients. Keep the two SDKs and host caches separate.
 
-**Internal verification.** The [lock record](./v1.2-development.json) identifies the exact source and test scope. See the [standalone recovery results](./playground.md#v111-standalone-qualification) and [earlier mobile Playground runs](./playground.md#mobile-playground-results) for the specific revisions tested on simulators and the Android emulator.
+**Internal verification.** The [lock record](./v1.2-development.json) identifies the exact source and test scope. The [v1.2 mobile Playground](./playground.md#mobile-playground-results) passed all 16 phases on the iPhone 17 Pro, iPad Pro, Duo and Android emulator. The [standalone recovery results](./playground.md#v111-standalone-qualification) cover earlier client revisions.
 
 ## Start here
 

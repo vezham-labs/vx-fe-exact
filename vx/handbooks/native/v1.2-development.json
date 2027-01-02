@@ -10,12 +10,13 @@
   "review": {
     "baseExclusive": "23dc41aa7572263f380db124cbb9640a8ab1e754",
     "headInclusive": "6c9a6971296a46cfeb4f28a912a33f8f2af8fa87",
-    "commits": 25
+    "commits": 25,
+    "initialDevelopmentCommit": "b03406a6536c83d0aef7516060f2971048d8e479"
   },
   "frontend": {
     "repository": "vezham-labs/vx-fe-exact",
-    "commit": "b03406a6536c83d0aef7516060f2971048d8e479",
-    "tree": "59d614682947b498062914957598978af288d82e",
+    "commit": "c2779a923842d57083ab8b468f5b1414ded704f8",
+    "tree": "79055ee0e32447ba556865a85947e88871dd85e0",
     "lockfileSha256": "a766bb7832d46f8219ada789e4dff46cb4aeebbb35408e794b7cf1a6c5294996"
   },
   "toolchain": {
@@ -49,10 +50,54 @@
   },
   "playground": {
     "macInputsSha256": "7b4366d59ee70d1069211cb6bec74f14c5b139a250298ea2d0867d521f1dd68a",
-    "mobileCoverage": "compiled-and-staged",
+    "mobileCoverage": "verified-simulators-and-emulator",
     "packetFilesSha256": {
       "aarch64-apple-ios-sim.json": "60e0906a69f805cee95e95f681feae75e39361020aa12e96739a646e386f2b26",
       "aarch64-linux-android.json": "b6b6dc3e2a8e5986f1f8ba42738445b8738c8de25e2e62e768cc4f4d9d17c8af"
+    },
+    "mobileEvidence": {
+      "date": "2027-01-02",
+      "project": "playground",
+      "hostCommit": "97ff1224108621d9c2352f396aab6e94382b6a36",
+      "xcodeCloudBuild": 21,
+      "androidActionsRun": "53138697568",
+      "pairedSha256": "409ed36d44ca17ed0ce0d1a92a1a3f0062ce2492bd378e041672b446e5ccecd8",
+      "appleObserverSha256": "1f7fb538170f8dc9355f2f8e84ba8a2d5c9990cd8638c18271ac2425b46d76b8",
+      "androidObserverSha256": "e26421a11bf014f7cd977100e3828540f827126d98761ca8173df57755063614",
+      "phases": ["editor", "people", "feedback", "returned"],
+      "returnedTo": "notes",
+      "duo": [
+        {
+          "angle": 0,
+          "width": 466,
+          "height": 678,
+          "split": false
+        },
+        {
+          "angle": 130,
+          "width": 951,
+          "height": 669,
+          "split": true
+        },
+        {
+          "angle": 180,
+          "width": 951,
+          "height": 669,
+          "split": true
+        },
+        {
+          "angle": 0,
+          "width": 466,
+          "height": 678,
+          "split": false
+        }
+      ],
+      "reportSha256": {
+        "iphone": "b630a41c6dd4845a5f19bd3ec02c9d336b31eef18c9d41b3c07a029c909b758a",
+        "ipad": "14cc2ec9ab13ece30d2e173189531da4a86418d2f73b0af848064c717d9e3738",
+        "duo": "be8d73b972c11c037d94fa1c2b476c927e22ec9270072a6f3d2c545c8fec6b73",
+        "android": "809d8195363f55dcb49f8b96d6bda2f73f020406606ce451a79ce95bea48395b"
+      }
     }
   },
   "earlierMobileEvidence": {

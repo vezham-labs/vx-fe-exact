@@ -4,7 +4,7 @@ Two workstreams share the [v1.1 engine and host](./upgrades.md). Keep the [v1.0 
 
 ## Development lock
 
-**2 January 2027.** Use v1.2 for internal development and design review. The [lock record](./v1.2-development.json) pins the reviewed source commit, its Git tree, the engine, both generators and the tested inputs. The review covered all 25 commits in `23dc41aa..6c9a6971` and three fixes through `b03406a6`. The [v1.0 approval](./v1.0-internal.json) still governs Todos, Notes and offline CRM. No new product, distribution channel or production identity is approved. Performance remains deferred.
+**2 January 2027.** Use v1.2 for internal development and design review. The [lock record](./v1.2-development.json) pins the reviewed source commit, its Git tree, the engine, both generators and the tested inputs. The review covered all 25 commits in `23dc41aa..6c9a6971` and three fixes through `b03406a6`. The updated lock through `c2779a92` includes follow-up checks for Mac archive extraction, browser recovery, Apple keyboard dismissal and Android selection. The app sources and both preview packets are unchanged. The [v1.0 approval](./v1.0-internal.json) still governs Todos, Notes and offline CRM. No new product, distribution channel or production identity is approved. Performance remains deferred.
 
 - Generate every web app with `@vx-cli/react:app`, use the Vezham React packages and keep CSS local. The Exact browser preview is a Contract test surface.
 - Share the examples and save rules through `@vx/playground`. Each view owns its draft. Changing just the due date or the pin enables **Account → Clear draft**. Clearing restores the original date and removes the pin. The title limit no longer affects the native layout width.
@@ -32,7 +32,7 @@ Start from a full clone containing the lock record. Set `EXACT3` to the [develop
 )
 ```
 
-### Local verification on the locked source
+### Verification on the locked source
 
 | Area               | Results                                                                                                                                                                                                                                                |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -43,7 +43,7 @@ Start from a full clone containing the lock record. Set `EXACT3` to the [develop
 | Mac review         | All 13 local review tests passed. The dry run selected React Playground and the expected native fixture. See [the earlier live tiling evidence](./mac-review.md) for Notes and Todos.                                                                  |
 | Recovery           | All 18 current and previous source checks passed across macOS, iOS and Android. The browser rehearsals recovered Todos, Notes and CRM. The [local Go rehearsal](./service-recovery.md) and separate CRM service test retained one receipt after retry. |
 | Framework          | All 74 host, eight launcher and 233 release tests passed.                                                                                                                                                                                              |
-| Mobile inputs      | Both preview packet sets compiled and passed staging checks. The [simulator and emulator results](#mobile-playground-results) apply to the 1 January sources.                                                                                          |
+| Mobile Playground  | The Mac and mini produced identical packets for both platforms. All [16 phases and captures](#mobile-playground-results) passed on the locked inputs.                                                                                                  |
 
 To qualify a new mobile revision, repeat the [lab checks](#repeat-the-mobile-checks) on that revision. Physical devices, production sign-in, distribution and hands-on screen reader testing are still outside this lock.
 
@@ -65,7 +65,7 @@ Use the [private Apple and Android kits](./native-recovery.md#build-and-collect)
 
 The local browser runs on `23dc41aa` passed `test-web` for Todos, Notes and CRM. With `CRM_RESTORE_EXACT3` set to the approved v1.0 SDK, `crm-native:test-restore-web` passed both rollback paths. The approved app and the earlier `277d5f36` client each preserved the two current slots on return.
 
-Run the paired browser checks with the verified [Go fixture](./service-recovery.md) in `VX_API_OUTPUT` and the approved SDK in `CRM_RESTORE_EXACT3`. The source check also needs the [pinned Android libraries](./exact/android-providers.md). Prepare them once in an external cache.
+Run the paired browser checks with the verified [Go fixture](./service-recovery.md) in `VX_API_OUTPUT` and the approved SDK in `CRM_RESTORE_EXACT3`. Notes uses the TypeScript tools directory resolved by the pinned SDK for esbuild. The source check also needs the [pinned Android libraries](./exact/android-providers.md). Prepare them once in an external cache.
 
 ```sh
 pnpm nx run @vx:test:recovery-web --skipNxCache
@@ -160,7 +160,7 @@ The shared [Contract patterns](../../../packages/vx/native/exact3/patterns.contr
 
 Use the [isolated interaction procedure](./crm.md#repeat-the-interaction-checks) with these changes.
 
-1. Stage a new directory and preserve it for verification.
+1. Use a separate shell for staging and verification. Keep the directory for the final comparison. Close the shell before running general host tests so they use the default project registry.
 
    ```sh
    export VX_LAB_REGISTERED=playground VX_LAB_TITLE='Native Playground'
@@ -177,15 +177,25 @@ The Contract checks passed on all four compiler targets. Chromium passed the lig
 
 ### Mobile Playground results
 
-On 1 January 2027 the lab used the published Native Go host at `97ff1224` with local Playground packets and the observer through `7a274cd5`. The host came from Xcode Cloud build 21 for Apple and GitHub Actions run `53138697568` for Android. The standalone recovery kits above are separate builds.
+On 2 January 2027 we verified the locked Playground on `vezham-lab-mini` through Rex. We regenerated the two packet files with the pinned Exact compiler and checked their hashes against the development lock. The retained Native Go host at `97ff1224` came from Xcode Cloud build 21 and GitHub Actions run `53138697568`, attempt 1. The mini rebuilt the Playground XCTest observer with Xcode 27.3. This run exercised the Playground and a fresh Notes preview in Native Go. The standalone recovery runs above remain tied to their earlier revision.
 
 | Dedicated target                 | Layout                                                               | Result |
 | -------------------------------- | -------------------------------------------------------------------- | ------ |
 | iPhone 17 Pro, iOS 26.3          | 402 × 874 points, compact tabs                                       | 4/4    |
 | iPad Pro 11-inch M5, iPadOS 26.3 | 834 × 1210 points, side navigation                                   | 4/4    |
 | Duo, iOS 27.3                    | 466 × 678 at 0°, 951 × 669 at 130° and 180°, 466 × 678 after closing | 4/4    |
-| Medium Phone, Android API 36.1   | Compact tabs, arm64 emulator                                         | 4/4    |
+| Medium Phone, Android API 36.1   | 1080 × 2400 pixels, compact tabs, arm64 emulator                     | 4/4    |
 
 The uncached verifier matched the trusted host receipts, staged packets, phase reports, 16 screenshots and the return to a fresh Notes preview in each host process. The Duo used the available width at every angle and kept the task while the controls moved between compact and split layouts.
 
-Early runs found a missed pin or field focus on Apple, a covered Save action on the closed Duo and transient Android focus and accessibility reads. The final tests pin before typing. The Apple observer targets the editable text field and sends Return to end single-line editing before Save. All three Apple targets passed with that observer. Android passed with the existing tree checks and no repeated taps. Failed attempts are excluded from the pass counts.
+On each target we saved a pinned task, reversed the directory sort, selected Maya Ravi and retried a failed save. We went offline and switched to Tamil and back to English. We verified the draft survived navigation, reset the editor and switched to Notes. The [lock record](./v1.2-development.json) contains the packet, host receipt, observer and final report hashes for both platforms. Each report identifies its four screenshots. Keep captures and raw reports private.
+
+#### Notes on reruns
+
+Only the final complete runs count toward the table.
+
+- On the closed Duo, sending the title and newline together left Save behind the keyboard twice. The observer now finishes text entry separately, taps Done or Return when available and waits for the keyboard to disappear before tapping Save.
+- An earlier iPad attempt timed out after tapping People. A complete repeat passed before the observer change. All three Apple targets then passed with the rebuilt observer.
+- On Android, the first run saved an unpinned task. A second instance returned no app accessibility tree before the first tap. The passing run verified a stable checkbox position, tapped once, confirmed the checked state and then saved.
+
+The 1 January run used the same host with Playground sources through `7a274cd5`. Its evidence remains separate under `earlierMobileEvidence`.
