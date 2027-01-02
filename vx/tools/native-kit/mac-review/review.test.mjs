@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -192,6 +199,9 @@ with zipfile.ZipFile(sys.argv[1], 'w') as z:
 test('React review serves a fixed snapshot only on loopback', async t => {
   const dir = temp(t)
   writeFileSync(join(dir, '_shell.html'), 'react')
+  mkdirSync(join(dir, 'assets/.private'), { recursive: true })
+  writeFileSync(join(dir, 'assets/.private/info.json'), 'hidden')
+  writeFileSync(join(dir, 'assets/module.mjs'), 'export default true')
   writeFileSync(join(dir, '.env'), 'hidden')
   writeFileSync(join(dir, 'main.js.map'), 'hidden')
   const { server, url } = await serve(dir)
@@ -199,7 +209,28 @@ test('React review serves a fixed snapshot only on loopback', async t => {
   assert.equal(server.address().address, '127.0.0.1')
   writeFileSync(join(dir, '_shell.html'), 'changed')
   assert.equal(await (await fetch(url)).text(), 'react')
-  for (const file of ['.env', 'main.js.map', 'review', 'native', 'absent'])
+  const module = await fetch(url + 'assets/module.mjs')
+  assert.equal(module.headers.get('content-type'), 'text/javascript')
+  for (const file of [
+    '.env',
+    'assets/.private/info.json',
+    'main.js.map',
+    'review',
+    'native',
+    'absent'
+  ])
     assert.equal((await fetch(url + file)).status, 404)
   assert.equal((await fetch(url, { method: 'POST' })).status, 404)
+})
+
+test('a review requires a regular shell and cannot shadow the paired preview', async t => {
+  const dir = temp(t)
+  const other = join(dir, 'other.html')
+  writeFileSync(other, 'fixture')
+  symlinkSync(other, join(dir, '_shell.html'))
+  await assert.rejects(serve(dir), /regular React shell/)
+  await assert.rejects(
+    serve(dir, [['/other.html', other]]),
+    /Duplicate review path/
+  )
 })

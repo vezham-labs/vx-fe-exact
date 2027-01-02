@@ -137,11 +137,10 @@ export const exchange = async (job, dir, manual) => {
   const ready = Promise.withResolvers()
   const boot = join(dir, 'rex.txt')
   const timeout = ms =>
-    setTimeout(
-      () =>
-        ready.reject(Error('Mini review timed out. Inspect the new Rex tab.')),
-      ms
-    )
+    setTimeout(() => {
+      ready.reject(Error('Mini review timed out. Inspect the new Rex tab.'))
+      server.closeAllConnections()
+    }, ms)
   let timer = timeout(300000)
   const network = setInterval(() => {
     try {
